@@ -479,7 +479,9 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         tickfont=dict(size=10.5, color="#475569"),
     )
     out_path = f"static/spannungszahl/{fname_p}{sfx}.html"
-    post_script = """(function(gd) {
+
+    post_script = """(function() {
+        const gd = document.querySelector(".plotly-graph-div");
         if (!gd || !gd.layout) return;
         const annLen = (gd.layout.annotations || []).length;
         const srcIdx = annLen - 2;
@@ -535,8 +537,7 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         };
         window.addEventListener("resize", updateResponsive);
         updateResponsive();
-    })(document.getElementById("{plot_id}"));"""
-
+    })();"""
     fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
     with open(out_path, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
