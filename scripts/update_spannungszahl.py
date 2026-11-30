@@ -487,7 +487,13 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         const desktopTickVals = gd.layout.xaxis ? gd.layout.xaxis.tickvals : null;
         const desktopTickText = gd.layout.xaxis ? gd.layout.xaxis.ticktext : null;
         const isMultiYear = Array.isArray(desktopTickText) && desktopTickText.length > 14;
+        const desktopSrc = srcIdx >= 0 ? gd.layout.annotations[srcIdx].text : "";
+        const desktopTitle = gd.layout.title ? gd.layout.title.text : "";
+        const mobileTitle = desktopTitle.replace(" (", "<br>(");
         const desktopLayout = {
+            "title.text": desktopTitle,
+            "title.font.size": 16,
+            "title.x": 0.03,
             "legend.y": gd.layout.legend.y,
             "legend.yanchor": gd.layout.legend.yanchor,
             "margin.t": gd.layout.margin.t,
@@ -528,9 +534,12 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
             if (isMobile) {
                 const narrowSrc = window.innerWidth < 460 ? desktopSrc.replace(" | ", "<br>") : desktopSrc;
                 const mobileInit = {
+                    "title.text": mobileTitle,
+                    "title.font.size": 13,
+                    "title.x": 0.01,
                     "legend.y": -0.28,
                     "legend.yanchor": "top",
-                    "margin.t": 95,
+                    "margin.t": 105,
                     "margin.b": 220
                 };
                 if (isMultiYear) {
