@@ -484,13 +484,18 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         const srcIdx = annLen - 2;
         const thIdx = annLen - 1;
         const desktopSrc = srcIdx >= 0 ? gd.layout.annotations[srcIdx].text : "";
+        const desktopTickVals = gd.layout.xaxis ? gd.layout.xaxis.tickvals : null;
+        const desktopTickText = gd.layout.xaxis ? gd.layout.xaxis.ticktext : null;
+        const isMultiYear = Array.isArray(desktopTickText) && desktopTickText.length > 14;
         const desktopLayout = {
             "legend.y": gd.layout.legend.y,
             "legend.yanchor": gd.layout.legend.yanchor,
             "margin.t": gd.layout.margin.t,
             "margin.b": gd.layout.margin.b,
-            "height": gd.layout.height
-        };
+            "height": gd.layout.height,
+            "xaxis.tickvals": desktopTickVals,
+            "xaxis.ticktext": desktopTickText
+        };        
         if (srcIdx >= 0) {
             desktopLayout["annotations[" + srcIdx + "].text"] = desktopSrc;
             desktopLayout["annotations[" + srcIdx + "].y"] = gd.layout.annotations[srcIdx].y;
@@ -528,6 +533,10 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
                     "margin.t": 95,
                     "margin.b": 220
                 };
+                if (isMultiYear) {
+                    mobileInit["xaxis.tickvals"] = desktopTickVals.filter((_, i) => i % 2 === 0);
+                    mobileInit["xaxis.ticktext"] = desktopTickText.filter((_, i) => i % 2 === 0);
+                }
                 if (srcIdx >= 0) {
                     mobileInit["annotations[" + srcIdx + "].text"] = narrowSrc;
                     mobileInit["annotations[" + srcIdx + "].y"] = -0.85;
