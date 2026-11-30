@@ -444,7 +444,7 @@ def draw_p4(ax, t, d):
         end_items.append((xm, values, color))
     if is_overview:
         mark_ends(ax, end_items, t["comma"], yhi - ylo)
-    ax.set_xticks(xm); ax.set_xticklabels(d["month_labels"]); set_legend(ax, 2)
+    ax.set_xticks(xm); ax.set_xticklabels(d["pe_labels"]); set_legend(ax, 2)
 
 def draw_p5(ax, t, d):
     s_lb = d["s_lb"]; xm = np.arange(len(s_lb))
@@ -566,9 +566,10 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     t, use_c = TEXTS[lang], TEXTS[lang]["comma"]; plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     fmt_m = lambda idx: [f"{MONTH_LABELS[lang][period[5:7]]} {period[2:4]}" for period in idx]
     month_labels = fmt_m(data.get("month_periods", []))
+    pe_labels = fmt_m(data.get("pe_periods", data.get("month_periods", [])))
     lb_labels = fmt_m(data["s_lb"].index) if "s_lb" in data else []
     al_hv_labels = fmt_m(data["s_al"].index) if "s_al" in data else []
-    data = {**data, "month_labels": month_labels, "month_table_labels": month_labels, "lb_labels": lb_labels, "al_hv_labels": al_hv_labels}
+    data = {**data, "month_labels": month_labels, "month_table_labels": month_labels, "pe_labels": pe_labels, "pe_table_labels": pe_labels, "lb_labels": lb_labels, "al_hv_labels": al_hv_labels}
     if lang == "en":
         def english_axis_period_label(label):
             match = re.fullmatch(r"Q([1-4]) (\d{2})", label)
@@ -626,8 +627,10 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         })
     for fn, nm, sk, tp in singles:
         monthly_table = nm in ("03_auftragseingaenge", "04_produktion_einzelhandel", "05_leistungsbilanz", "06_arbeitslosigkeit_inflation")
-        if nm in ("03_auftragseingaenge", "04_produktion_einzelhandel"):
+        if nm == "03_auftragseingaenge":
             table_labels = data["month_table_labels"]
+        elif nm == "04_produktion_einzelhandel":
+            table_labels = data["pe_table_labels"]
         elif nm == "05_leistungsbilanz":
             table_labels = [f"{MONTH_LABELS[lang][period[5:7]]} {period[2:4]}" for period in data["s_lb"].index]
         elif nm == "06_arbeitslosigkeit_inflation":
@@ -743,7 +746,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
         fp4.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.2), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 150, 470, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.01)
+     save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 155, 485, data["pe_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.01)
     if cache:
         return
 
@@ -875,8 +878,6 @@ def main(bip_only=False, cache=False):
     s_pi = pd.Series(extract_by_codes(df_prod, ind_prod_codes, m_pe), index=m_pe, dtype=float)
     s_pb = pd.Series(extract_by_codes(df_prod, bau_prod_codes, m_pe), index=m_pe, dtype=float)
     s_eh = pd.Series(extract_by_codes(df_eh, retail_codes, m_pe), index=m_pe, dtype=float)
-    if m_pe != m_ae:
-        raise RuntimeError(f"Monatszeiträume der Grafiken 3/4 unterscheiden sich: {m_ae} / {m_pe}")
 
     if cache:
         balance_traces = load_plotly_traces("static/dashboard/05_leistungsbilanz.html")
@@ -899,7 +900,7 @@ def main(bip_only=False, cache=False):
         s_al = pd.Series(extract_by_codes(df_al, ["ERW112"], m_al_hv, is_rate=True), index=m_al_hv)
         s_hv = pd.Series(extract_by_codes(df_hv, ["DG", "VRM002"], m_al_hv, is_rate=True), index=m_al_hv)
 
-    data.update({**monthly_series, "s_pi": s_pi, "s_pb": s_pb, "s_eh": s_eh, "s_lb": s_lb, "s_al": s_al, "s_hv": s_hv, "month_periods": m_ae})
+    data.update({**monthly_series, "s_pi": s_pi, "s_pb": s_pb, "s_eh": s_eh, "s_lb": s_lb, "s_al": s_al, "s_hv": s_hv, "month_periods": m_ae, "pe_periods": m_pe})
     build_for_lang("de", data, cache=cache); build_for_lang("en", data, cache=cache)
 
 if __name__ == "__main__":
