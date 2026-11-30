@@ -19,11 +19,11 @@ TEXTS = {
         "p2_l": ("Nominales BIP", "Konsumausgaben der privaten Haushalte", "Konsumausgaben des Staates", "Ausrüstungsinvestitionen", "Bauinvestitionen", "Exporte", "Importe"),
         "p2_h": ("Nom. BIP", "Konsum priv. HH", "Konsum Staat", "Ausrüstungen", "Bauten", "Exporte", "Importe"),
         "p3_t": "Auftragseingänge", "p3_s": "Volumenindex, Veränderung zum Vorjahr in % (kalenderbereinigte Werte)",
-        "p3_l": ("Verarbeitendes Gewerbe: Insgesamt", "Verarbeitendes Gewerbe: Inland", "Verarbeitendes Gewerbe: Ausland", "Bauhauptgewerbe: Hoch- und Tiefbau"),
-        "p3_table_l": ("Verarbeitendes Gewerbe: Insgesamt", "Verarbeitendes Gewerbe: Inland", "Verarbeitendes Gewerbe: Ausland", "Bauhauptgewerbe: Hoch- und Tiefbau"),
+        "p3_l": ("Auftragseingänge Industrie (Insgesamt)", "Auftragseingänge Industrie (Inland)", "Auftragseingänge Industrie (Ausland)", "Auftragseingänge Bauhauptgewerbe (Hoch- und Tiefbau)"),
+        "p3_table_l": ("Auftragseingänge Industrie (Insgesamt)", "Auftragseingänge Industrie (Inland)", "Auftragseingänge Industrie (Ausland)", "Auftragseingänge Bauhauptgewerbe (Hoch- und Tiefbau)"),
         "p4_t": "Produktion und Einzelhandelsumsätze", "p4_s": "Real, Veränderung zum Vorjahr in % (kalenderbereinigte Werte)",
-        "p4_l": ("Produktion Gesamtwirtschaft", "Einzelhandel ohne Kfz"),
-        "p4_table_l": ("Produktion Gesamtwirtschaft", "Einzelhandel ohne Kfz"),
+        "p4_l": ("Industrieproduktion", "Bauproduktion", "Einzelhandelsumsätze (ohne Kfz)"),
+        "p4_table_l": ("Industrieproduktion", "Bauproduktion", "Einzelhandelsumsätze (ohne Kfz)"),
         "p5_t": "Leistungsbilanzsaldo", "p5_s": "Monatlicher Saldo in Mrd. Euro (Ursprungswerte)", "p5_l": "Leistungsbilanzsaldo",
         "p6_t": "Arbeitslosigkeit und Inflation", "p6_s": "Quote bzw. Veränderung zum Vorjahr in % (Ursprungswerte)",
         "p6_l": ("Arbeitslosenquote", "Vollbeschäftigung (3%)", "Inflation (HVPI)", "EZB-Inflationsziel (2%)"),
@@ -42,11 +42,11 @@ TEXTS = {
         "p2_l": ("Nominal GDP", "Household final consumption expenditure", "Government final consumption expenditure", "Gross fixed capital formation in machinery and equipment", "Gross fixed capital formation in construction", "Exports", "Imports"),
         "p2_h": ("Nom. GDP", "Household consumption", "Government consumption", "Machinery/equip.", "Construction", "Exports", "Imports"),
         "p3_t": "New Orders", "p3_s": "Volume index, year-on-year change in % (calendar-adjusted values)",
-        "p3_l": ("Manufacturing: Total", "Manufacturing: Domestic", "Manufacturing: Foreign", "Main construction industry: Total"),
-        "p3_table_l": ("Manufacturing: Total", "Manufacturing: Domestic", "Manufacturing: Foreign", "Main construction industry: Total"),
+        "p3_l": ("New orders: Manufacturing (Total)", "New orders: Manufacturing (Domestic)", "New orders: Manufacturing (Foreign)", "New orders: Construction (Total)"),
+        "p3_table_l": ("New orders: Manufacturing (Total)", "New orders: Manufacturing (Domestic)", "New orders: Manufacturing (Foreign)", "New orders: Construction (Total)"),
         "p4_t": "Production and Retail Sales", "p4_s": "Real, year-on-year change in % (calendar-adjusted values)",
-        "p4_l": ("Total economy production", "Retail trade (excl. motor vehicles)"),
-        "p4_table_l": ("Total economy production", "Retail trade excl. motor vehicles"),
+        "p4_l": ("Industrial production", "Construction output", "Retail sales (excl. motor vehicles)"),
+        "p4_table_l": ("Industrial production", "Construction output", "Retail sales (excl. motor vehicles)"),
         "p5_t": "Current Account Balance", "p5_s": "Monthly balance in billion euros (unadjusted data)", "p5_l": "Current account balance",
         "p6_t": "Unemployment and Inflation", "p6_s": "Rate / change on previous year in % (unadjusted data)",
         "p6_l": ("Unemployment rate", "Full employment (3%)", "Inflation (HICP)", "ECB inflation target (2%)"),
@@ -413,37 +413,56 @@ def draw_p3(ax, t, d):
     xm = np.arange(len(d["s_ai"]))
     all_values = np.concatenate([d[key].to_numpy(dtype=float) for key, _, _ in series_specs])
     ylo, yhi, yt, _ = sync_ylim_like_plotly(all_values)
+    is_overview = ax.figure.get_figheight() > 10
     style_panel(ax, t["p3_t"], t["p3_s"], ylo, yhi, yt, t["comma"])
-    legend_labels = t["p3_table_l"] if ax.figure.get_figheight() > 10 else t["p3_l"]
+    legend_labels = t["p3_table_l"] if is_overview else t["p3_l"]
+    end_items = []
     for (key, color, marker), label in zip(series_specs, legend_labels):
         values = d[key].to_numpy(dtype=float)
         ax.plot(xm, values, color=color, lw=1.8, marker=marker, ms=3, label=label, zorder=3)
+        end_items.append((xm, values, color))
+    if is_overview:
+        mark_ends(ax, end_items, t["comma"], yhi - ylo)
     ax.set_xticks(xm); ax.set_xticklabels(d["month_labels"]); set_legend(ax, 2)
 
 def draw_p4(ax, t, d):
-    s_pi, s_eh = d["s_pi"], d["s_eh"]; xm = np.arange(len(s_pi))
-    ylo, yhi, yt, _ = sync_ylim_like_plotly(np.concatenate([s_pi.to_numpy(dtype=float), s_eh.to_numpy(dtype=float)]))
+    series_specs = (
+        ("s_pi", "#1B3A6B", "o"),
+        ("s_pb", "#0284C7", "s"),
+        ("s_eh", "#059669", "^"),
+    )
+    xm = np.arange(len(d["s_pi"]))
+    all_values = np.concatenate([d[key].to_numpy(dtype=float) for key, _, _ in series_specs])
+    ylo, yhi, yt, _ = sync_ylim_like_plotly(all_values)
+    is_overview = ax.figure.get_figheight() > 10
     style_panel(ax, t["p4_t"], t["p4_s"], ylo, yhi, yt, t["comma"])
-    legend_labels = t["p4_table_l"] if ax.figure.get_figheight() > 10 else t["p4_l"]
-    ax.plot(xm, s_pi.values, color="#1B3A6B", lw=2.1, marker="o", ms=3, label=legend_labels[0], zorder=3)
-    ax.plot(xm, s_eh.values, color="#059669", lw=2.0, marker="^", ms=3.5, label=legend_labels[1], zorder=3)
+    legend_labels = t["p4_table_l"] if is_overview else t["p4_l"]
+    end_items = []
+    for (key, color, marker), label in zip(series_specs, legend_labels):
+        values = d[key].to_numpy(dtype=float)
+        ax.plot(xm, values, color=color, lw=2.0, marker=marker, ms=3.2, label=label, zorder=3)
+        end_items.append((xm, values, color))
+    if is_overview:
+        mark_ends(ax, end_items, t["comma"], yhi - ylo)
     ax.set_xticks(xm); ax.set_xticklabels(d["month_labels"]); set_legend(ax, 2)
 
 def draw_p5(ax, t, d):
     s_lb = d["s_lb"]; xm = np.arange(len(s_lb))
     ylo, yhi, yt, _ = sync_ylim_like_plotly(list(s_lb.values))
     style_panel(ax, t["p5_t"], t["p5_s"], ylo, yhi, yt, t["comma"], z=(ylo < 0))
-    draw_bars_with_labels(ax, xm, s_lb.values, t["p5_l"], t["comma"], yhi - ylo); ax.set_xticks(xm); ax.set_xticklabels(list(s_lb.index)); set_legend(ax, 1)
+    draw_bars_with_labels(ax, xm, s_lb.values, t["p5_l"], t["comma"], yhi - ylo); ax.set_xticks(xm); ax.set_xticklabels(d["lb_labels"]); set_legend(ax, 1)
 
 def draw_p6(ax, t, d):
     s_al, s_hv = d["s_al"], d["s_hv"]; xm = np.arange(len(s_al))
     ylo, yhi, yt, _ = sync_ylim_like_plotly(list(s_al.values) + list(s_hv.values) + [2.0, 3.0])
+    is_overview = ax.figure.get_figheight() > 10
     style_panel(ax, t["p6_t"], t["p6_s"], ylo, yhi, yt, t["comma"], z=False)
     l6_0, l6_1, l6_2, l6_3 = t["p6_l"]
     ax.plot(xm, s_al.values, color="#1B3A6B", lw=2.2, marker="o", ms=3.2, label=l6_0, zorder=3); ax.axhline(3.0, color="#1B3A6B", ls=":", lw=1.3, label=l6_1, zorder=2)
     ax.plot(xm, s_hv.values, color="#D97706", lw=2.2, marker="s", ms=3.2, label=l6_2, zorder=3); ax.axhline(2.0, color="#D97706", ls=":", lw=1.3, label=l6_3, zorder=2)
-    mark_ends(ax, [(xm, s_al.values, "#1B3A6B"), (xm, s_hv.values, "#D97706")], t["comma"], yhi - ylo)
-    ax.set_xticks(xm); ax.set_xticklabels(list(s_al.index)); set_legend(ax, 2)
+    if is_overview:
+        mark_ends(ax, [(xm, s_al.values, "#1B3A6B"), (xm, s_hv.values, "#D97706")], t["comma"], yhi - ylo)
+    ax.set_xticks(xm); ax.set_xticklabels(d["al_hv_labels"]); set_legend(ax, 2)
 
 def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, plain=False):
     row_count = len(rows) + 1
@@ -512,16 +531,17 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, pl
             elif column == 0:
                 cell.set_facecolor("#F8FAFC")
                 cell.set_text_props(weight="bold", color="#1E293B", ha="left")
+            
             else:
                 cell.set_facecolor("white")
                 cell.set_text_props(color="#334155")
-    separator_x = indicator_width + period_column_width * 7
-    table_ax.plot(
-        (separator_x, separator_x), (0, 1),
-        color="#94A3B8", linewidth=0.7,
-        transform=table_ax.transAxes, zorder=5,
-    )
-
+    if not plain:
+        separator_x = indicator_width + period_column_width * 7
+        table_ax.plot(
+            (separator_x, separator_x), (0, 1),
+            color="#94A3B8", linewidth=0.7,
+            transform=table_ax.transAxes, zorder=5,
+        )
 
 def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None, table_period_labels=None, plain_table=False):
     fig_width = 9.0 if plain_table else 7.4
@@ -544,8 +564,11 @@ def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None,
 
 def build_for_lang(lang, data, bip_only=False, cache=False):
     t, use_c = TEXTS[lang], TEXTS[lang]["comma"]; plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
-    month_labels = [f"{MONTH_LABELS[lang][period[5:7]]} {period[2:4]}" for period in data.get("month_periods", [])]
-    data = {**data, "month_labels": month_labels, "month_table_labels": month_labels}
+    fmt_m = lambda idx: [f"{MONTH_LABELS[lang][period[5:7]]} {period[2:4]}" for period in idx]
+    month_labels = fmt_m(data.get("month_periods", []))
+    lb_labels = fmt_m(data["s_lb"].index) if "s_lb" in data else []
+    al_hv_labels = fmt_m(data["s_al"].index) if "s_al" in data else []
+    data = {**data, "month_labels": month_labels, "month_table_labels": month_labels, "lb_labels": lb_labels, "al_hv_labels": al_hv_labels}
     if lang == "en":
         def english_axis_period_label(label):
             match = re.fullmatch(r"Q([1-4]) (\d{2})", label)
@@ -591,8 +614,8 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             )),
             "04_produktion_einzelhandel": list(zip(
                 t["p4_table_l"],
-                [data[key].values for key in ("s_pi", "s_eh")],
-            )),
+                [data[key].values for key in ("s_pi", "s_pb", "s_eh")],
+            )),            
             "05_leistungsbilanz": [(t["p5_l"], data["s_lb"].values)],
             "06_arbeitslosigkeit_inflation": [
                 (t["p6_l"][0], data["s_al"].values),
@@ -631,29 +654,51 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         else:
             fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10.5, color="#475569"))
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
-        out_path = f"static/dashboard/{fname_p}{t['sfx']}.html"
+        out_path = f"static/dashboard/{fname_p}{t['sfx']}.html"     
+      
+
         post_script = """(function(gd) {
+            const annLen = (gd.layout.annotations || []).length;
+            const srcIdx = annLen - 2;
+            const thIdx = annLen - 1;
+            const hasLegend = (gd.data || []).length > 1;
             const desktopLayout = {
                 "legend.y": gd.layout.legend.y,
                 "legend.yanchor": gd.layout.legend.yanchor,
+                "legend.orientation": gd.layout.legend.orientation,
                 "margin.t": gd.layout.margin.t,
                 "margin.b": gd.layout.margin.b
             };
+            if (srcIdx >= 0) {
+                desktopLayout["annotations[" + srcIdx + "].y"] = gd.layout.annotations[srcIdx].y;
+                desktopLayout["annotations[" + thIdx + "].y"] = gd.layout.annotations[thIdx].y;
+            }
             let mobileMode = null;
             const updateLegendPosition = () => {
                 const isMobile = window.innerWidth < 680;
                 if (isMobile === mobileMode) return;
                 mobileMode = isMobile;
-                Plotly.relayout(gd, isMobile ? {
-                    "legend.y": -0.32,
-                    "legend.yanchor": "top",
-                    "margin.t": 110,
-                    "margin.b": 210
-                } : desktopLayout);
+                if (isMobile) {
+                    const mobileUpdate = {
+                        "legend.orientation": "h",
+                        "legend.y": -0.30,
+                        "legend.yanchor": "top",
+                        "margin.t": 112,
+                        "margin.b": hasLegend ? 235 : 135
+                    };
+                    if (srcIdx >= 0) {
+                        const footerY = hasLegend ? -0.78 : -0.38;
+                        mobileUpdate["annotations[" + srcIdx + "].y"] = footerY;
+                        mobileUpdate["annotations[" + thIdx + "].y"] = footerY;
+                    }
+                    Plotly.relayout(gd, mobileUpdate);
+                } else {
+                    Plotly.relayout(gd, desktopLayout);
+                }
             };
             window.addEventListener("resize", updateLegendPosition);
             updateLegendPosition();
-        })(document.getElementById("{plot_id}"));"""
+        })(document.getElementById("{plot_id}"));"""        
         fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
         with open(out_path, "r", encoding="utf-8") as fh: html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
         with open(out_path, "w", encoding="utf-8") as fh: fh.write(html_s)
@@ -677,7 +722,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     y2_values = np.concatenate([data[key] for key in ("bip_n", "kp", "kph", "aus", "binv", "exp", "imp")])
     y2_lo, y2_hi, _, _ = sync_ylim_like_plotly(y2_values)
     add_bar_value_annotations(fp2, data["xi"], data["bip_n"], [data[key] for key in ("kp", "kph", "aus", "binv", "exp", "imp")], 3.2, use_c)
-    save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 155, 535, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02)
+    save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 178, 555, xq_p, False, title_y=0.96, legend_orientation="h", legend_y=1.01)
 
     if bip_only:
         return
@@ -811,16 +856,24 @@ def main(bip_only=False, cache=False):
         for key, codes in ae_codes.items()
     }
 
-    df_prod = fetch_destatis_table("48311-0001", "2024")
+    df_prod = fetch_destatis_table("42153-0001", "2024")
     df_eh = fetch_destatis_table("45212-0005", "2024")
-    prod_codes = ["DG", "X13JDKB", "PRO103"]
+    ind_prod_codes = ["DG", "X13JDKB", "WZ08-B-03", "PRO103"]
+    if not valid_times(df_prod, ind_prod_codes, r"^\d{4}-\d{2}$") and "2_variable_attribute_label" in df_prod.columns:
+        lbl_col = df_prod["2_variable_attribute_label"].astype(str).str.strip()
+        matched_codes = df_prod.loc[lbl_col.str.contains("ohne Energie", case=False, na=False), "2_variable_attribute_code"].dropna().unique()
+        if len(matched_codes) > 0:
+            ind_prod_codes = ["DG", "X13JDKB", str(matched_codes[0]).strip(), "PRO103"]
+    bau_prod_codes = ["DG", "X13JDKB", "WZ08-F", "PRO103"]
     retail_codes = ["DG", "REAL", "X13JDKB", "WZ08-47", "UMS103"]
-    pe_periods = set(valid_times(df_prod, prod_codes, r"^\d{4}-\d{2}$"))
+    pe_periods = set(valid_times(df_prod, ind_prod_codes, r"^\d{4}-\d{2}$"))
+    pe_periods.update(valid_times(df_prod, bau_prod_codes, r"^\d{4}-\d{2}$"))
     pe_periods.update(valid_times(df_eh, retail_codes, r"^\d{4}-\d{2}$"))
     m_pe = sorted(pe_periods)[-13:]
     if len(m_pe) != 13:
         raise RuntimeError(f"Produktion/Einzelhandel: 13 Monatswerte erwartet, gefunden: {len(m_pe)}")
-    s_pi = pd.Series(extract_by_codes(df_prod, prod_codes, m_pe), index=m_pe, dtype=float)
+    s_pi = pd.Series(extract_by_codes(df_prod, ind_prod_codes, m_pe), index=m_pe, dtype=float)
+    s_pb = pd.Series(extract_by_codes(df_prod, bau_prod_codes, m_pe), index=m_pe, dtype=float)
     s_eh = pd.Series(extract_by_codes(df_eh, retail_codes, m_pe), index=m_pe, dtype=float)
     if m_pe != m_ae:
         raise RuntimeError(f"Monatszeiträume der Grafiken 3/4 unterscheiden sich: {m_ae} / {m_pe}")
@@ -846,7 +899,7 @@ def main(bip_only=False, cache=False):
         s_al = pd.Series(extract_by_codes(df_al, ["ERW112"], m_al_hv, is_rate=True), index=m_al_hv)
         s_hv = pd.Series(extract_by_codes(df_hv, ["DG", "VRM002"], m_al_hv, is_rate=True), index=m_al_hv)
 
-    data.update({**monthly_series, "s_pi": s_pi, "s_eh": s_eh, "s_lb": s_lb, "s_al": s_al, "s_hv": s_hv, "month_periods": m_ae})
+    data.update({**monthly_series, "s_pi": s_pi, "s_pb": s_pb, "s_eh": s_eh, "s_lb": s_lb, "s_al": s_al, "s_hv": s_hv, "month_periods": m_ae})
     build_for_lang("de", data, cache=cache); build_for_lang("en", data, cache=cache)
 
 if __name__ == "__main__":
