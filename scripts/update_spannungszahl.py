@@ -484,43 +484,67 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         const srcIdx = annLen - 2;
         const thIdx = annLen - 1;
         const desktopSrc = srcIdx >= 0 ? gd.layout.annotations[srcIdx].text : "";
-        const mobileSrc = desktopSrc.replace(" | ", "<br>");
         const desktopLayout = {
             "legend.y": gd.layout.legend.y,
             "legend.yanchor": gd.layout.legend.yanchor,
             "margin.t": gd.layout.margin.t,
-            "margin.b": gd.layout.margin.b
+            "margin.b": gd.layout.margin.b,
+            "height": gd.layout.height
         };
         if (srcIdx >= 0) {
             desktopLayout["annotations[" + srcIdx + "].text"] = desktopSrc;
             desktopLayout["annotations[" + srcIdx + "].y"] = gd.layout.annotations[srcIdx].y;
             desktopLayout["annotations[" + thIdx + "].y"] = gd.layout.annotations[thIdx].y;
         }
-        let mobileMode = null;
+        const fitMobileFooter = () => {
+            if (window.innerWidth >= 680) return;
+            const plotEl = gd.querySelector(".plot");
+            const legEl = gd.querySelector(".legend");
+            const plotH = plotEl ? plotEl.getBoundingClientRect().height : 220;
+            const legH = legEl ? legEl.getBoundingClientRect().height : 40;
+            const axisSpace = 68;
+            const footerGap = 16;
+            const footerH = 38;
+            const neededBottom = Math.ceil(axisSpace + legH + footerGap + footerH);
+            const footerY = -((axisSpace + legH + footerGap) / Math.max(plotH, 160));
+            const newHeight = Math.ceil(95 + plotH + neededBottom);
+            const upd = { "margin.b": neededBottom, "height": newHeight };
+            if (srcIdx >= 0) {
+                upd["annotations[" + srcIdx + "].y"] = footerY;
+                upd["annotations[" + thIdx + "].y"] = footerY;
+            }
+            Plotly.relayout(gd, upd);
+            if (window.frameElement) {
+                window.frameElement.style.height = newHeight + "px";
+            }
+        };
         const updateResponsive = () => {
             const isMobile = window.innerWidth < 680;
-            if (isMobile === mobileMode) return;
-            mobileMode = isMobile;
             if (isMobile) {
-                const mobileUpdate = {
+                const narrowSrc = window.innerWidth < 460 ? desktopSrc.replace(" | ", "<br>") : desktopSrc;
+                const mobileInit = {
                     "legend.y": -0.28,
                     "legend.yanchor": "top",
                     "margin.t": 95,
-                    "margin.b": 235
+                    "margin.b": 220
                 };
                 if (srcIdx >= 0) {
-                    mobileUpdate["annotations[" + srcIdx + "].text"] = mobileSrc;
-                    mobileUpdate["annotations[" + srcIdx + "].y"] = -0.74;
-                    mobileUpdate["annotations[" + thIdx + "].y"] = -0.84;
+                    mobileInit["annotations[" + srcIdx + "].text"] = narrowSrc;
+                    mobileInit["annotations[" + srcIdx + "].y"] = -0.85;
+                    mobileInit["annotations[" + thIdx + "].y"] = -0.85;
                 }
-                Plotly.relayout(gd, mobileUpdate);
+                Plotly.relayout(gd, mobileInit).then(fitMobileFooter);
             } else {
                 Plotly.relayout(gd, desktopLayout);
+                if (window.frameElement) {
+                    window.frameElement.style.height = desktopLayout.height + "px";
+                }
             }
         };
         window.addEventListener("resize", updateResponsive);
-        updateResponsive();
+        setTimeout(updateResponsive, 80);
     })(document.getElementById("{plot_id}"));"""
+       
     fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
     with open(out_path, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
