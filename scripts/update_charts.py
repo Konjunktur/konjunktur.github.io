@@ -22,8 +22,9 @@ TEXTS = {
         "p3_l": ("Verarbeitendes Gewerbe: Insgesamt", "Verarbeitendes Gewerbe: Inland", "Verarbeitendes Gewerbe: Ausland", "Bauhauptgewerbe: Hoch- und Tiefbau"),
         "p3_table_l": ("Verarbeitendes Gewerbe: Insgesamt", "Verarbeitendes Gewerbe: Inland", "Verarbeitendes Gewerbe: Ausland", "Bauhauptgewerbe: Hoch- und Tiefbau"),
         "p4_t": "Produktion und Einzelhandelsumsätze", "p4_s": "Real, Veränderung zum Vorjahr in % (kalenderbereinigte Werte)",
-        "p4_l": ("Produktion Gesamtwirtschaft", "Einzelhandel ohne Kfz"),
-        "p4_table_l": ("Produktion Gesamtwirtschaft", "Einzelhandel ohne Kfz"),
+        "p4_l": ("Industrieproduktion (Produzierendes Gewerbe ohne Energie u. Baugewerbe)", "Bauproduktion (Baugewerbe)", "Einzelhandelsumsätze (ohne Kfz)"),
+        "p4_h": ("Industrieproduktion", "Bauproduktion", "Einzelhandel o. Kfz"),
+        "p4_table_l": ("Industrieproduktion", "Bauproduktion", "Einzelhandel ohne Kfz"),
         "p5_t": "Leistungsbilanzsaldo", "p5_s": "Monatlicher Saldo in Mrd. Euro (Ursprungswerte)", "p5_l": "Leistungsbilanzsaldo",
         "p6_t": "Arbeitslosigkeit und Inflation", "p6_s": "Quote bzw. Veränderung zum Vorjahr in % (Ursprungswerte)",
         "p6_l": ("Arbeitslosenquote", "Vollbeschäftigung (3%)", "Inflation (HVPI)", "EZB-Inflationsziel (2%)"),
@@ -45,8 +46,9 @@ TEXTS = {
         "p3_l": ("Manufacturing: Total", "Manufacturing: Domestic", "Manufacturing: Foreign", "Main construction industry: Total"),
         "p3_table_l": ("Manufacturing: Total", "Manufacturing: Domestic", "Manufacturing: Foreign", "Main construction industry: Total"),
         "p4_t": "Production and Retail Sales", "p4_s": "Real, year-on-year change in % (calendar-adjusted values)",
-        "p4_l": ("Total economy production", "Retail trade (excl. motor vehicles)"),
-        "p4_table_l": ("Total economy production", "Retail trade excl. motor vehicles"),
+        "p4_l": ("Industrial production (manufacturing excl. energy and construction)", "Construction output (construction industry)", "Retail sales (excl. motor vehicles)"),
+        "p4_h": ("Industrial production", "Construction output", "Retail excl. motor vehicles"),
+        "p4_table_l": ("Industrial production", "Construction output", "Retail sales excl. motor vehicles"),
         "p5_t": "Current Account Balance", "p5_s": "Monthly balance in billion euros (unadjusted data)", "p5_l": "Current account balance",
         "p6_t": "Unemployment and Inflation", "p6_s": "Rate / change on previous year in % (unadjusted data)",
         "p6_l": ("Unemployment rate", "Full employment (3%)", "Inflation (HICP)", "ECB inflation target (2%)"),
@@ -63,6 +65,39 @@ MONTH_LABELS = {
     "de": {"01": "Jan", "02": "Feb", "03": "Mär", "04": "Apr", "05": "Mai", "06": "Jun", "07": "Jul", "08": "Aug", "09": "Sep", "10": "Okt", "11": "Nov", "12": "Dez"},
     "en": {"01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr", "05": "May", "06": "Jun", "07": "Jul", "08": "Aug", "09": "Sep", "10": "Oct", "11": "Nov", "12": "Dec"},
 }
+
+
+def compact_month_labels(periods, lang):
+    labels = []
+    for period in periods:
+        text = str(period)
+        if re.fullmatch(r"\d{4}-\d{2}", text):
+            labels.append(f"{MONTH_LABELS[lang][text[5:7]]} {text[2:4]}")
+        else:
+            labels.append(text)
+    return tuple(labels)
+
+
+def extract_prod_42153(df, target_times, label_fragment, fallback_codes):
+    if df.empty or "ZEIT" not in df.columns:
+        return pd.Series(extract_by_codes(df, fallback_codes, target_times), index=target_times, dtype=float)
+    label_cols = [c for c in df.columns if "label" in c.lower()]
+    if label_cols:
+        row_text = df[label_cols].fillna("").astype(str).agg(" | ".join, axis=1).str.lower()
+        mask = (
+            row_text.str.contains(label_fragment.lower(), regex=False)
+            & row_text.str.contains("kalenderbereinigt", regex=False)
+            & row_text.str.contains("vorjahresmonat", regex=False)
+        )
+        sub = df[mask].copy()
+        sub["V"] = pd.to_numeric(sub["WERT"].astype(str).str.replace(",", "."), errors="coerce")
+        sub = sub.dropna(subset=["V"])
+        sub = sub[sub["ZEIT"].astype(str).str.match(r"^\d{4}-\d{2}$")]
+        if not sub.empty:
+            sub = sub.drop_duplicates(subset=["ZEIT"], keep="first")
+            val_map = dict(zip(sub["ZEIT"].astype(str).str.strip(), sub["V"]))
+            return pd.Series([val_map.get(t, np.nan) for t in target_times], index=target_times, dtype=float)
+    return pd.Series(extract_by_codes(df, fallback_codes, target_times), index=target_times, dtype=float)
 
 def get_bbk(keys, n=13, scale=1.0):
     for key in ([keys] if isinstance(keys, str) else keys):
@@ -338,7 +373,7 @@ def update_dashboard_content(lang, data):
         replacement = f"{start_marker}\n{build_chart_embed(lang, chart_key, height)}\n{end_marker}"
         content = pattern.sub(lambda _: replacement, content, count=1)
 
-    content = re.sub(r"(?m)^- \*(?:Erläuterung|Quelle|Explanation|Source)\* - .*\n?", "", content)
+    content = re.sub(r"(?im)^- \*(?:Erläuterung|Quellen?|Explanation|Sources?)\*\s*[–-]\s*.*(?:\n|$)", "", content)
 
     for name in ("BIP_ENTSTEHUNG", "BIP_VERWENDUNG"):
         start_marker, end_marker = f"<!-- TABLE_{name}_START -->", f"<!-- TABLE_{name}_END -->"
@@ -421,19 +456,20 @@ def draw_p3(ax, t, d):
     ax.set_xticks(xm); ax.set_xticklabels(d["month_labels"]); set_legend(ax, 2)
 
 def draw_p4(ax, t, d):
-    s_pi, s_eh = d["s_pi"], d["s_eh"]; xm = np.arange(len(s_pi))
-    ylo, yhi, yt, _ = sync_ylim_like_plotly(np.concatenate([s_pi.to_numpy(dtype=float), s_eh.to_numpy(dtype=float)]))
+    series_specs = (("s_pi", "#1B3A6B", "o"), ("s_pb", "#D97706", "s"), ("s_eh", "#059669", "^"))
+    xm = np.arange(len(d["s_pi"]))
+    ylo, yhi, yt, _ = sync_ylim_like_plotly(np.concatenate([d[key].to_numpy(dtype=float) for key, _, _ in series_specs]))
     style_panel(ax, t["p4_t"], t["p4_s"], ylo, yhi, yt, t["comma"])
-    legend_labels = t["p4_table_l"] if ax.figure.get_figheight() > 10 else t["p4_l"]
-    ax.plot(xm, s_pi.values, color="#1B3A6B", lw=2.1, marker="o", ms=3, label=legend_labels[0], zorder=3)
-    ax.plot(xm, s_eh.values, color="#059669", lw=2.0, marker="^", ms=3.5, label=legend_labels[1], zorder=3)
-    ax.set_xticks(xm); ax.set_xticklabels(d["month_labels"]); set_legend(ax, 2)
+    legend_labels = t["p4_h"] if ax.figure.get_figheight() > 10 else t["p4_table_l"]
+    for (key, color, marker), label in zip(series_specs, legend_labels):
+        ax.plot(xm, d[key].values, color=color, lw=2.0, marker=marker, ms=3.2, label=label, zorder=3)
+    ax.set_xticks(xm); ax.set_xticklabels(d["month_labels"]); set_legend(ax, 3)
 
 def draw_p5(ax, t, d):
     s_lb = d["s_lb"]; xm = np.arange(len(s_lb))
     ylo, yhi, yt, _ = sync_ylim_like_plotly(list(s_lb.values))
     style_panel(ax, t["p5_t"], t["p5_s"], ylo, yhi, yt, t["comma"], z=(ylo < 0))
-    draw_bars_with_labels(ax, xm, s_lb.values, t["p5_l"], t["comma"], yhi - ylo); ax.set_xticks(xm); ax.set_xticklabels(list(s_lb.index)); set_legend(ax, 1)
+    draw_bars_with_labels(ax, xm, s_lb.values, t["p5_l"], t["comma"], yhi - ylo); ax.set_xticks(xm); ax.set_xticklabels(d["month_labels_lb"]); set_legend(ax, 1)
 
 def draw_p6(ax, t, d):
     s_al, s_hv = d["s_al"], d["s_hv"]; xm = np.arange(len(s_al))
@@ -443,7 +479,7 @@ def draw_p6(ax, t, d):
     ax.plot(xm, s_al.values, color="#1B3A6B", lw=2.2, marker="o", ms=3.2, label=l6_0, zorder=3); ax.axhline(3.0, color="#1B3A6B", ls=":", lw=1.3, label=l6_1, zorder=2)
     ax.plot(xm, s_hv.values, color="#D97706", lw=2.2, marker="s", ms=3.2, label=l6_2, zorder=3); ax.axhline(2.0, color="#D97706", ls=":", lw=1.3, label=l6_3, zorder=2)
     mark_ends(ax, [(xm, s_al.values, "#1B3A6B"), (xm, s_hv.values, "#D97706")], t["comma"], yhi - ylo)
-    ax.set_xticks(xm); ax.set_xticklabels(list(s_al.index)); set_legend(ax, 2)
+    ax.set_xticks(xm); ax.set_xticklabels(d["month_labels_al"]); set_legend(ax, 2)
 
 def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, plain=False):
     row_count = len(rows) + 1
@@ -544,15 +580,21 @@ def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None,
 
 def build_for_lang(lang, data, bip_only=False, cache=False):
     t, use_c = TEXTS[lang], TEXTS[lang]["comma"]; plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
-    month_labels = [f"{MONTH_LABELS[lang][period[5:7]]} {period[2:4]}" for period in data.get("month_periods", [])]
-    data = {**data, "month_labels": month_labels, "month_table_labels": month_labels}
+    month_labels = list(compact_month_labels(data.get("month_periods", []), lang))
+    data = {
+        **data,
+        "month_labels": month_labels,
+        "month_table_labels": month_labels,
+        "month_labels_lb": list(compact_month_labels(data.get("lb_periods", []), lang)),
+        "month_labels_al": list(compact_month_labels(data.get("al_periods", []), lang)),
+    }
     if lang == "en":
         def english_axis_period_label(label):
-            match = re.fullmatch(r"Q([1-4]) (\d{2})", label)
+            match = re.fullmatch(r"([1-4])\. Q (\d{2})", label)
             return f"Q{match.group(1)} {match.group(2)}" if match else label
 
         def english_table_period_label(label):
-            match = re.fullmatch(r"Q([1-4]) (\d{2})", label)
+            match = re.fullmatch(r"([1-4])\. Q (\d{2})", label)
             return f"Q{match.group(1)} {match.group(2)}" if match else label
 
         data = {
@@ -591,7 +633,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             )),
             "04_produktion_einzelhandel": list(zip(
                 t["p4_table_l"],
-                [data[key].values for key in ("s_pi", "s_eh")],
+                [data[key].values for key in ("s_pi", "s_pb", "s_eh")],
             )),
             "05_leistungsbilanz": [(t["p5_l"], data["s_lb"].values)],
             "06_arbeitslosigkeit_inflation": [
@@ -606,23 +648,29 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         if nm in ("03_auftragseingaenge", "04_produktion_einzelhandel"):
             table_labels = data["month_table_labels"]
         elif nm == "05_leistungsbilanz":
-            table_labels = [f"{MONTH_LABELS[lang][period[5:7]]} {period[2:4]}" for period in data["s_lb"].index]
+            table_labels = list(compact_month_labels(data["lb_periods"], lang))
         elif nm == "06_arbeitslosigkeit_inflation":
-            table_labels = [f"{MONTH_LABELS[lang][period[5:7]]} {period[2:4]}" for period in data["s_al"].index]
+            table_labels = list(compact_month_labels(data["al_periods"], lang))
         else:
             table_labels = data["bip_table_labels"]
         save_single(fn, t, data, nm, sk, tp, png_table_rows.get(nm), table_labels, monthly_table)
     update_dashboard_content(lang, data)
     now_str_p, fmt_arr = datetime.now().strftime(t["date_fmt"]), lambda seq: [fmt_num(v, use_c) for v in seq]
 
-    def save_dash_plotly(fig_p, title_p, sub_p, src_key, fname_p, top_m=132, height_p=470, x_tick_labels=None, show_y_grid=True, title_y=0.955, legend_orientation="v", legend_y=1.01):
+    def save_dash_plotly(fig_p, title_p, sub_p, src_key, fname_p, top_m=132, height_p=470, x_tick_labels=None, show_y_grid=True, title_y=0.955, legend_orientation="h", legend_y=1.02, legend_font_size=10.5):
+        existing_annotations = list(fig_p.layout.annotations or [])
+        src_index, th_index = len(existing_annotations), len(existing_annotations) + 1
+        annotations = existing_annotations + [
+            dict(text=f"{t[src_key]}{now_str_p}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
+            dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right"),
+        ]
         fig_p.update_layout(
             title=dict(text=f"<b>{title_p}</b><br><span style='font-size:11.5px;color:#475569;'>{sub_p}</span>", x=0.03, y=title_y, yanchor="top", font=dict(size=16, color="#0F172A", family="DejaVu Sans, sans-serif")),
             plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
             hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
-            legend=dict(orientation=legend_orientation, x=0.0, y=legend_y, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10.5, color="#1E293B")),
+            legend=dict(orientation=legend_orientation, x=0.0, y=legend_y, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=legend_font_size, color="#1E293B")),
             margin=dict(l=46, r=16, t=top_m, b=95), height=height_p,
-            annotations=list(fig_p.layout.annotations or []) + [dict(text=f"{t[src_key]}{now_str_p}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"), dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")]
+            annotations=annotations
         )
         if use_c:
             fig_p.update_layout(separators=",.")
@@ -636,24 +684,39 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             const desktopLayout = {
                 "legend.y": gd.layout.legend.y,
                 "legend.yanchor": gd.layout.legend.yanchor,
+                "legend.font.size": gd.layout.legend.font.size,
                 "margin.t": gd.layout.margin.t,
-                "margin.b": gd.layout.margin.b
+                "margin.b": gd.layout.margin.b,
+                "xaxis.tickangle": gd.layout.xaxis.tickangle,
+                "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+                "annotations[{src_index}].y": gd.layout.annotations[{src_index}].y,
+                "annotations[{src_index}].font.size": gd.layout.annotations[{src_index}].font.size,
+                "annotations[{th_index}].y": gd.layout.annotations[{th_index}].y,
+                "annotations[{th_index}].font.size": gd.layout.annotations[{th_index}].font.size
+            };
+            const mobileLayout = {
+                "legend.y": -0.34,
+                "legend.yanchor": "top",
+                "legend.font.size": 9,
+                "xaxis.tickangle": 0,
+                "xaxis.tickfont.size": 9,
+                "margin.t": 110,
+                "margin.b": 190,
+                "annotations[{src_index}].y": -0.70,
+                "annotations[{src_index}].font.size": 8.5,
+                "annotations[{th_index}].y": -0.88,
+                "annotations[{th_index}].font.size": 9
             };
             let mobileMode = null;
-            const updateLegendPosition = () => {
+            const applyLayout = () => {
                 const isMobile = window.innerWidth < 680;
                 if (isMobile === mobileMode) return;
                 mobileMode = isMobile;
-                Plotly.relayout(gd, isMobile ? {
-                    "legend.y": -0.32,
-                    "legend.yanchor": "top",
-                    "margin.t": 110,
-                    "margin.b": 210
-                } : desktopLayout);
+                Plotly.relayout(gd, isMobile ? mobileLayout : desktopLayout);
             };
-            window.addEventListener("resize", updateLegendPosition);
-            updateLegendPosition();
-        })(document.getElementById("{plot_id}"));"""
+            window.addEventListener("resize", applyLayout);
+            applyLayout();
+        })(document.getElementById("{plot_id}"));""".replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index))
         fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
         with open(out_path, "r", encoding="utf-8") as fh: html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
         with open(out_path, "w", encoding="utf-8") as fh: fh.write(html_s)
@@ -677,7 +740,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     y2_values = np.concatenate([data[key] for key in ("bip_n", "kp", "kph", "aus", "binv", "exp", "imp")])
     y2_lo, y2_hi, _, _ = sync_ylim_like_plotly(y2_values)
     add_bar_value_annotations(fp2, data["xi"], data["bip_n"], [data[key] for key in ("kp", "kph", "aus", "binv", "exp", "imp")], 3.2, use_c)
-    save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 155, 535, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02)
+    save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 155, 535, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02, legend_font_size=9.0)
 
     if bip_only:
         return
@@ -691,27 +754,27 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
         fp3.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.0), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 150, 545, data["month_labels"], False, title_y=0.96, legend_orientation="v", legend_y=1.01)
+    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 150, 545, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
 
     fp4 = go.Figure()
-    for key_s, color_s, symbol_s, label_s in (("s_pi", "#1B3A6B", "circle", t["p4_l"][0]), ("s_eh", "#059669", "triangle-up", t["p4_l"][1])):
+    for key_s, color_s, symbol_s, label_s in (("s_pi", "#1B3A6B", "circle", t["p4_l"][0]), ("s_pb", "#D97706", "square", t["p4_l"][1]), ("s_eh", "#059669", "triangle-up", t["p4_l"][2])):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
         fp4.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.2), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 150, 470, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.01)
+    save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 150, 470, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
     if cache:
         return
 
-    fp5 = go.Figure(); s_lb = data["s_lb"]; y5 = [None if np.isnan(v) else round(float(v), 1) for v in s_lb.values]
-    fp5.add_trace(go.Bar(x=list(s_lb.index), y=y5, customdata=fmt_arr(y5), name=t["p5_l"], marker_color="#1B3A6B", hovertemplate=f"<b>%{{customdata}} {t['unit_lb']}</b><extra></extra>"))
-    save_dash_plotly(fp5, t["p5_t"], t["p5_s"], "src_bbk", "05_leistungsbilanz", 97, 435)
+    fp5 = go.Figure(); s_lb = data["s_lb"]; y5 = [None if np.isnan(v) else round(float(v), 1) for v in s_lb.values]; x5 = list(range(len(s_lb)))
+    fp5.add_trace(go.Bar(x=x5, y=y5, customdata=fmt_arr(y5), name=t["p5_l"], marker_color="#1B3A6B", hovertemplate=f"<b>%{{customdata}} {t['unit_lb']}</b><extra></extra>"))
+    save_dash_plotly(fp5, t["p5_t"], t["p5_s"], "src_bbk", "05_leistungsbilanz", 97, 435, data["month_labels_lb"])
 
-    fp6 = go.Figure(); l6_0, l6_1, l6_2, l6_3 = t["p6_l"]; s_al, s_hv = data["s_al"], data["s_hv"]; x6 = list(s_al.index); y6_0, y6_2 = [None if np.isnan(v) else round(float(v), 1) for v in s_al.values], [None if np.isnan(v) else round(float(v), 1) for v in s_hv.values]
+    fp6 = go.Figure(); l6_0, l6_1, l6_2, l6_3 = t["p6_l"]; s_al, s_hv = data["s_al"], data["s_hv"]; x6 = list(range(len(s_al))); y6_0, y6_2 = [None if np.isnan(v) else round(float(v), 1) for v in s_al.values], [None if np.isnan(v) else round(float(v), 1) for v in s_hv.values]
     fp6.add_trace(go.Scatter(x=x6, y=y6_0, customdata=fmt_arr(y6_0), name=l6_0, mode="lines+markers", marker=dict(size=5), line=dict(color="#1B3A6B", width=2.3), hovertemplate=f"{l6_0}: <b>%{{customdata}} %</b><extra></extra>"))
     fp6.add_trace(go.Scatter(x=x6, y=[3.0]*len(x6), name=l6_1, mode="lines", line=dict(color="#1B3A6B", width=1.4, dash="dot"), hoverinfo="skip"))
     fp6.add_trace(go.Scatter(x=x6, y=y6_2, customdata=fmt_arr(y6_2), name=l6_2, mode="lines+markers", marker=dict(size=5), line=dict(color="#D97706", width=2.3), hovertemplate=f"{l6_2}: <b>%{{customdata}} %</b><extra></extra>"))
     fp6.add_trace(go.Scatter(x=x6, y=[2.0]*len(x6), name=l6_3, mode="lines", line=dict(color="#D97706", width=1.4, dash="dot"), hoverinfo="skip"))
-    save_dash_plotly(fp6, t["p6_t"], t["p6_s"], "src_ba_destatis", "06_arbeitslosigkeit_inflation", 142, 480)
+    save_dash_plotly(fp6, t["p6_t"], t["p6_s"], "src_ba_destatis", "06_arbeitslosigkeit_inflation", 142, 480, data["month_labels_al"])
 
 def align_series(series_list):
     all_idx = sorted(set().union(*(s.index for s in series_list if not s.empty)))[-13:]
@@ -744,7 +807,7 @@ def main(bip_only=False, cache=False):
         valid_times(df_q1, ["DG", "WERTORG", "VGR014", "VGRPKM"], r"^\d{4}-Q[1-4]$") +
         valid_times(df_q2, ["DG", "WERTORG", "VGR014", "VGRJPM"], r"^\d{4}-Q[1-4]$")
     ))[-5:])
-    xl_bip, xi = yrs + ("",) + tuple(f"Q{q[-1]} {q[2:4]}" for q in qtrs), np.arange(len(yrs) + 1 + len(qtrs))
+    xl_bip, xi = yrs + ("",) + tuple(f"{q[-1]}. Q {q[2:4]}" for q in qtrs), np.arange(len(yrs) + 1 + len(qtrs))
 
     def get_bip_series(df_y, df_q, codes_y, codes_q, is_rate=False):
         vy = extract_by_codes(df_y, codes_y, yrs, is_rate=is_rate)
@@ -766,7 +829,7 @@ def main(bip_only=False, cache=False):
 
     table_indices = list(range(len(yrs))) + list(range(len(yrs) + 1, len(xl_bip)))
     table_periods = yrs + qtrs
-    table_labels = yrs + tuple(f"Q{quarter[-1]} {quarter[2:4]}" for quarter in qtrs)
+    table_labels = yrs + tuple(f"{quarter[-1]}. Q {quarter[2:4]}" for quarter in qtrs)
     table_data = {
         f"{key}_table": np.array([series[index] for index in table_indices], dtype=float)
         for key, series in (
@@ -803,27 +866,28 @@ def main(bip_only=False, cache=False):
         period for key, codes in ae_codes.items()
         for period in valid_times(ae_sources[key], codes, r"^\d{4}-\d{2}$")
     }
-    m_ae = sorted(ae_periods)[-13:]
-    if len(m_ae) != 13:
-        raise RuntimeError(f"Auftragseingänge: 13 Monatswerte erwartet, gefunden: {len(m_ae)}")
+    if len(ae_periods) < 13:
+        raise RuntimeError(f"Auftragseingänge: 13 Monatswerte erwartet, gefunden: {len(ae_periods)}")
+
+    df_prod = fetch_destatis_table("42153-0001", "2024")
+    df_eh = fetch_destatis_table("45212-0005", "2024")
+    retail_codes = ["DG", "REAL", "X13JDKB", "WZ08-47", "UMS103"]
+    ind_prod_codes = ["DG", "X13JDKB", "WZ08-B-03", "PRO103"]
+    bau_prod_codes = ["DG", "X13JDKB", "WZ08-F", "PRO103"]
+    pe_periods = set(valid_times(df_prod, ind_prod_codes, r"^\d{4}-\d{2}$"))
+    pe_periods.update(valid_times(df_prod, bau_prod_codes, r"^\d{4}-\d{2}$"))
+    pe_periods.update(valid_times(df_eh, retail_codes, r"^\d{4}-\d{2}$"))
+    if len(pe_periods) < 13:
+        raise RuntimeError(f"Produktion/Einzelhandel: 13 Monatswerte erwartet, gefunden: {len(pe_periods)}")
+
+    m_all = sorted(ae_periods | pe_periods)[-13:]
     monthly_series = {
-        key: pd.Series(extract_by_codes(ae_sources[key], codes, m_ae), index=m_ae, dtype=float)
+        key: pd.Series(extract_by_codes(ae_sources[key], codes, m_all), index=m_all, dtype=float)
         for key, codes in ae_codes.items()
     }
-
-    df_prod = fetch_destatis_table("48311-0001", "2024")
-    df_eh = fetch_destatis_table("45212-0005", "2024")
-    prod_codes = ["DG", "X13JDKB", "PRO103"]
-    retail_codes = ["DG", "REAL", "X13JDKB", "WZ08-47", "UMS103"]
-    pe_periods = set(valid_times(df_prod, prod_codes, r"^\d{4}-\d{2}$"))
-    pe_periods.update(valid_times(df_eh, retail_codes, r"^\d{4}-\d{2}$"))
-    m_pe = sorted(pe_periods)[-13:]
-    if len(m_pe) != 13:
-        raise RuntimeError(f"Produktion/Einzelhandel: 13 Monatswerte erwartet, gefunden: {len(m_pe)}")
-    s_pi = pd.Series(extract_by_codes(df_prod, prod_codes, m_pe), index=m_pe, dtype=float)
-    s_eh = pd.Series(extract_by_codes(df_eh, retail_codes, m_pe), index=m_pe, dtype=float)
-    if m_pe != m_ae:
-        raise RuntimeError(f"Monatszeiträume der Grafiken 3/4 unterscheiden sich: {m_ae} / {m_pe}")
+    s_pi = extract_prod_42153(df_prod, m_all, "ohne energie", ind_prod_codes)
+    s_pb = extract_prod_42153(df_prod, m_all, "| baugewerbe", bau_prod_codes)
+    s_eh = pd.Series(extract_by_codes(df_eh, retail_codes, m_all), index=m_all, dtype=float)
 
     if cache:
         balance_traces = load_plotly_traces("static/dashboard/05_leistungsbilanz.html")
@@ -832,6 +896,8 @@ def main(bip_only=False, cache=False):
         s_lb = pd.Series(balance["y"], index=balance["x"], dtype=float)
         s_al = pd.Series(unemployment["y"], index=unemployment["x"], dtype=float)
         s_hv = pd.Series(inflation["y"], index=inflation["x"], dtype=float)
+        lb_periods = m_all[-len(s_lb):]
+        al_periods = m_all[-len(s_al):]
     else:
         s_lb = get_bbk(["BBFBOPV.M.N.DE.W1.S1.S1.T.B.CA._Z._Z._Z.EUR._T._X.N.ALL"], 13, 0.001)
 
@@ -845,8 +911,15 @@ def main(bip_only=False, cache=False):
         ))[-13:]
         s_al = pd.Series(extract_by_codes(df_al, ["ERW112"], m_al_hv, is_rate=True), index=m_al_hv)
         s_hv = pd.Series(extract_by_codes(df_hv, ["DG", "VRM002"], m_al_hv, is_rate=True), index=m_al_hv)
+        lb_periods = list(s_lb.index)
+        al_periods = list(s_al.index)
 
-    data.update({**monthly_series, "s_pi": s_pi, "s_eh": s_eh, "s_lb": s_lb, "s_al": s_al, "s_hv": s_hv, "month_periods": m_ae})
+    data.update({
+        **monthly_series, "s_pi": s_pi, "s_pb": s_pb, "s_eh": s_eh,
+        "s_lb": s_lb, "s_al": s_al, "s_hv": s_hv,
+        "month_periods": m_all,
+        "lb_periods": lb_periods, "al_periods": al_periods,
+    })
     build_for_lang("de", data, cache=cache); build_for_lang("en", data, cache=cache)
 
 if __name__ == "__main__":

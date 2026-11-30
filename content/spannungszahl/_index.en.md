@@ -40,7 +40,7 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 <iframe src="/spannungszahl/03_erweiterte_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 * [Open in full screen](/spannungszahl/03_erweiterte_spannungszahl_en.png)
-* *Explanation* – Incorporates short-time work in addition to reported job vacancies and registered unemployed persons (unadjusted data, in thousands), shown alongside gray (GCEE/Bundesbank) and light blue (real GDP < 0% YoY) recession shading.
+* *Explanation* – Incorporates the number of short-time workers in addition to reported job vacancies and registered unemployed persons (unadjusted data, in thousands), shown alongside gray (GCEE/Bundesbank) and light blue (real GDP < 0% YoY) recession shading.
 
 ---
 
