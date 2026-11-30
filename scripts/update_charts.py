@@ -681,21 +681,18 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 const isMobile = window.innerWidth < 680;
                 if (isMobile) {
                     const narrowSrc = window.innerWidth < 460 ? desktopSrc.replace(" | ", "<br>") : desktopSrc;
-                    const legCount = (gd.data || []).length;
-                    const estLegH = hasLegend ? Math.ceil(legCount / 2) * 24 + 16 : 0;
-                    const neededBottom = 75 + estLegH + 42;
-                    const footerY = -((75 + estLegH + 10) / 240);
                     const mobileUpdate = {
                         "legend.orientation": "h",
-                        "legend.y": -0.28,
+                        "legend.y": -0.26,
                         "legend.yanchor": "top",
-                        "margin.t": 115,
-                        "margin.b": neededBottom
+                        "margin.t": 95,
+                        "margin.b": hasLegend ? 165 : 105
                     };
                     if (srcIdx >= 0) {
+                        const fy = hasLegend ? -0.62 : -0.34;
                         mobileUpdate["annotations[" + srcIdx + "].text"] = narrowSrc;
-                        mobileUpdate["annotations[" + srcIdx + "].y"] = footerY;
-                        mobileUpdate["annotations[" + thIdx + "].y"] = footerY;
+                        mobileUpdate["annotations[" + srcIdx + "].y"] = fy;
+                        mobileUpdate["annotations[" + thIdx + "].y"] = fy;
                     }
                     Plotly.relayout(gd, mobileUpdate);
                 } else {
