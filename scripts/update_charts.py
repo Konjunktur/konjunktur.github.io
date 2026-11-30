@@ -861,26 +861,32 @@ def main(bip_only=False, cache=False):
     }
     df_prod = fetch_destatis_table("42153-0001", "2024")
     df_eh = fetch_destatis_table("45212-0005", "2024")
-    ind_prod_codes = ["DG", "X13JDKB", "WZ08-B-05", "PRO103"]
-    if not valid_times(df_prod, ind_prod_codes, r"^\d{4}-\d{2}$"):
-        for col in df_prod.columns:
-            if col.endswith("_label"):
-                code_col = col[:-6] + "_code"
-                if code_col in df_prod.columns:
-                    hits = df_prod.loc[df_prod[col].astype(str).str.contains("ohne Energie", case=False, na=False), code_col].dropna().unique()
-                    if len(hits) > 0:
-                        ind_prod_codes = ["DG", "X13JDKB", str(hits[0]).strip(), "PRO103"]
-                        break
-    bau_prod_codes = ["DG", "X13JDKB", "WZ08-F", "PRO103"]
+
+    def extract_prod_42153(df, branch_substr):
+        if df.empty:
+            return {}
+        lbl_cols = [c for c in df.columns if "label" in c.lower()]
+        row_txt = df[lbl_cols].fillna("").astype(str).agg(" | ".join, axis=1).str.lower()
+        mask = (
+            row_txt.str.contains(branch_substr.lower(), regex=False)
+            & row_txt.str.contains("kalenderbereinigt", regex=False)
+            & row_txt.str.contains("vorjahresmonat", regex=False)
+        )
+        sub = df[mask].copy()
+        sub["V"] = pd.to_numeric(sub["WERT"].astype(str).str.replace(",", "."), errors="coerce")
+        sub = sub.dropna(subset=["V"])
+        sub = sub[sub["ZEIT"].astype(str).str.match(r"^\d{4}-\d{2}$")]
+        return dict(zip(sub["ZEIT"].astype(str).str.strip(), sub["V"]))
+
+    pi_map = extract_prod_42153(df_prod, "ohne energie")
+    pb_map = extract_prod_42153(df_prod, "| baugewerbe")
     retail_codes = ["DG", "REAL", "X13JDKB", "WZ08-47", "UMS103"]
-    pe_periods = set(valid_times(df_prod, ind_prod_codes, r"^\d{4}-\d{2}$"))
-    pe_periods.update(valid_times(df_prod, bau_prod_codes, r"^\d{4}-\d{2}$"))
-    pe_periods.update(valid_times(df_eh, retail_codes, r"^\d{4}-\d{2}$"))
+    pe_periods = set(pi_map.keys()) | set(pb_map.keys()) | set(valid_times(df_eh, retail_codes, r"^\d{4}-\d{2}$"))
     m_pe = sorted(pe_periods)[-13:]
     if len(m_pe) != 13:
         raise RuntimeError(f"Produktion/Einzelhandel: 13 Monatswerte erwartet, gefunden: {len(m_pe)}")
-    s_pi = pd.Series(extract_by_codes(df_prod, ind_prod_codes, m_pe), index=m_pe, dtype=float)
-    s_pb = pd.Series(extract_by_codes(df_prod, bau_prod_codes, m_pe), index=m_pe, dtype=float)
+    s_pi = pd.Series([pi_map.get(p, np.nan) for p in m_pe], index=m_pe, dtype=float)
+    s_pb = pd.Series([pb_map.get(p, np.nan) for p in m_pe], index=m_pe, dtype=float)
     s_eh = pd.Series(extract_by_codes(df_eh, retail_codes, m_pe), index=m_pe, dtype=float)
 
     if cache:
