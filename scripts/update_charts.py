@@ -658,82 +658,52 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10.5, color="#475569"))
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
         out_path = f"static/dashboard/{fname_p}{t['sfx']}.html"     
-      
         post_script = """(function(gd) {
+            if (!gd || !gd.layout) return;
             const annLen = (gd.layout.annotations || []).length;
             const srcIdx = annLen - 2;
             const thIdx = annLen - 1;
             const hasLegend = (gd.data || []).length > 1;
             const desktopSrc = srcIdx >= 0 ? gd.layout.annotations[srcIdx].text : "";
-            const desktopTitle = gd.layout.title ? gd.layout.title.text : "";
             const desktopLayout = {
-                "title.text": desktopTitle,
-                "title.font.size": 16,
-                "title.x": 0.03,
                 "legend.y": gd.layout.legend.y,
                 "legend.yanchor": gd.layout.legend.yanchor,
                 "legend.orientation": gd.layout.legend.orientation,
                 "margin.t": gd.layout.margin.t,
-                "margin.b": gd.layout.margin.b,
-                "height": gd.layout.height
+                "margin.b": gd.layout.margin.b
             };
             if (srcIdx >= 0) {
                 desktopLayout["annotations[" + srcIdx + "].text"] = desktopSrc;
                 desktopLayout["annotations[" + srcIdx + "].y"] = gd.layout.annotations[srcIdx].y;
                 desktopLayout["annotations[" + thIdx + "].y"] = gd.layout.annotations[thIdx].y;
             }
-            const fitMobileFooter = () => {
-                if (window.innerWidth >= 680) return;
-                const plotEl = gd.querySelector(".plot");
-                const legEl = gd.querySelector(".legend");
-                const plotH = plotEl ? plotEl.getBoundingClientRect().height : 220;
-                const legH = (hasLegend && legEl) ? legEl.getBoundingClientRect().height : 0;
-                const axisSpace = 68;
-                const footerGap = hasLegend ? 16 : 8;
-                const footerH = 38;
-                const neededBottom = Math.ceil(axisSpace + legH + footerGap + footerH);
-                const footerY = -((axisSpace + legH + footerGap) / Math.max(plotH, 160));
-                const newHeight = Math.ceil(115 + plotH + neededBottom);
-                const upd = { "margin.b": neededBottom, "height": newHeight };
-                if (srcIdx >= 0) {
-                    upd["annotations[" + srcIdx + "].y"] = footerY;
-                    upd["annotations[" + thIdx + "].y"] = footerY;
-                }
-                Plotly.relayout(gd, upd);
-                if (window.frameElement) {
-                    window.frameElement.style.height = newHeight + "px";
-                }
-            };
             const updateLegendPosition = () => {
                 const isMobile = window.innerWidth < 680;
                 if (isMobile) {
                     const narrowSrc = window.innerWidth < 460 ? desktopSrc.replace(" | ", "<br>") : desktopSrc;
-                    const mobileTitle = desktopTitle.replace(" (", "<br>(");
-                    const mobileInit = {
-                        "title.text": mobileTitle,
-                        "title.font.size": 13.5,
-                        "title.x": 0.01,
+                    const legCount = (gd.data || []).length;
+                    const estLegH = hasLegend ? Math.ceil(legCount / 2) * 24 + 16 : 0;
+                    const neededBottom = 75 + estLegH + 42;
+                    const footerY = -((75 + estLegH + 10) / 240);
+                    const mobileUpdate = {
                         "legend.orientation": "h",
                         "legend.y": -0.28,
                         "legend.yanchor": "top",
                         "margin.t": 115,
-                        "margin.b": hasLegend ? 235 : 135
+                        "margin.b": neededBottom
                     };
                     if (srcIdx >= 0) {
-                        mobileInit["annotations[" + srcIdx + "].text"] = narrowSrc;
-                        mobileInit["annotations[" + srcIdx + "].y"] = -0.85;
-                        mobileInit["annotations[" + thIdx + "].y"] = -0.85;
+                        mobileUpdate["annotations[" + srcIdx + "].text"] = narrowSrc;
+                        mobileUpdate["annotations[" + srcIdx + "].y"] = footerY;
+                        mobileUpdate["annotations[" + thIdx + "].y"] = footerY;
                     }
-                    Plotly.relayout(gd, mobileInit).then(fitMobileFooter);
+                    Plotly.relayout(gd, mobileUpdate);
                 } else {
                     Plotly.relayout(gd, desktopLayout);
-                    if (window.frameElement) {
-                        window.frameElement.style.height = desktopLayout.height + "px";
-                    }
                 }
             };
             window.addEventListener("resize", updateLegendPosition);
-            setTimeout(updateLegendPosition, 80);
+            updateLegendPosition();
         })(document.getElementById("{plot_id}"));"""
         
         fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
