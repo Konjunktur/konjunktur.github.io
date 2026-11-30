@@ -480,16 +480,15 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
     )
     out_path = f"static/spannungszahl/{fname_p}{sfx}.html"
     post_script = """(function(gd) {
+        if (!gd || !gd.layout) return;
         const annLen = (gd.layout.annotations || []).length;
         const srcIdx = annLen - 2;
         const thIdx = annLen - 1;
         const desktopSrc = srcIdx >= 0 ? gd.layout.annotations[srcIdx].text : "";
+        const desktopTitle = gd.layout.title ? gd.layout.title.text : "";
         const desktopTickVals = gd.layout.xaxis ? gd.layout.xaxis.tickvals : null;
         const desktopTickText = gd.layout.xaxis ? gd.layout.xaxis.ticktext : null;
         const isMultiYear = Array.isArray(desktopTickText) && desktopTickText.length > 14;
-        const desktopSrc = srcIdx >= 0 ? gd.layout.annotations[srcIdx].text : "";
-        const desktopTitle = gd.layout.title ? gd.layout.title.text : "";
-        const mobileTitle = desktopTitle.replace(" (", "<br>(");
         const desktopLayout = {
             "title.text": desktopTitle,
             "title.font.size": 16,
@@ -498,71 +497,46 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
             "legend.yanchor": gd.layout.legend.yanchor,
             "margin.t": gd.layout.margin.t,
             "margin.b": gd.layout.margin.b,
-            "height": gd.layout.height,
             "xaxis.tickvals": desktopTickVals,
             "xaxis.ticktext": desktopTickText
-        };        
+        };
         if (srcIdx >= 0) {
             desktopLayout["annotations[" + srcIdx + "].text"] = desktopSrc;
             desktopLayout["annotations[" + srcIdx + "].y"] = gd.layout.annotations[srcIdx].y;
             desktopLayout["annotations[" + thIdx + "].y"] = gd.layout.annotations[thIdx].y;
         }
-        const fitMobileFooter = () => {
-            if (window.innerWidth >= 680) return;
-            const plotEl = gd.querySelector(".plot");
-            const legEl = gd.querySelector(".legend");
-            const plotH = plotEl ? plotEl.getBoundingClientRect().height : 220;
-            const legH = legEl ? legEl.getBoundingClientRect().height : 40;
-            const axisSpace = 68;
-            const footerGap = 16;
-            const footerH = 38;
-            const neededBottom = Math.ceil(axisSpace + legH + footerGap + footerH);
-            const footerY = -((axisSpace + legH + footerGap) / Math.max(plotH, 160));
-            const newHeight = Math.ceil(95 + plotH + neededBottom);
-            const upd = { "margin.b": neededBottom, "height": newHeight };
-            if (srcIdx >= 0) {
-                upd["annotations[" + srcIdx + "].y"] = footerY;
-                upd["annotations[" + thIdx + "].y"] = footerY;
-            }
-            Plotly.relayout(gd, upd);
-            if (window.frameElement) {
-                window.frameElement.style.height = newHeight + "px";
-            }
-        };
         const updateResponsive = () => {
             const isMobile = window.innerWidth < 680;
             if (isMobile) {
                 const narrowSrc = window.innerWidth < 460 ? desktopSrc.replace(" | ", "<br>") : desktopSrc;
-                const mobileInit = {
+                const mobileTitle = desktopTitle.replace(" (", "<br>(");
+                const mobileUpdate = {
                     "title.text": mobileTitle,
                     "title.font.size": 13,
                     "title.x": 0.01,
-                    "legend.y": -0.28,
+                    "legend.y": -0.26,
                     "legend.yanchor": "top",
-                    "margin.t": 105,
-                    "margin.b": 220
+                    "margin.t": 90,
+                    "margin.b": 165
                 };
                 if (isMultiYear) {
-                    mobileInit["xaxis.tickvals"] = desktopTickVals.filter((_, i) => i % 2 === 0);
-                    mobileInit["xaxis.ticktext"] = desktopTickText.filter((_, i) => i % 2 === 0);
+                    mobileUpdate["xaxis.tickvals"] = desktopTickVals.filter((_, i) => i % 2 === 0);
+                    mobileUpdate["xaxis.ticktext"] = desktopTickText.filter((_, i) => i % 2 === 0);
                 }
                 if (srcIdx >= 0) {
-                    mobileInit["annotations[" + srcIdx + "].text"] = narrowSrc;
-                    mobileInit["annotations[" + srcIdx + "].y"] = -0.85;
-                    mobileInit["annotations[" + thIdx + "].y"] = -0.85;
+                    mobileUpdate["annotations[" + srcIdx + "].text"] = narrowSrc;
+                    mobileUpdate["annotations[" + srcIdx + "].y"] = -0.62;
+                    mobileUpdate["annotations[" + thIdx + "].y"] = -0.62;
                 }
-                Plotly.relayout(gd, mobileInit).then(fitMobileFooter);
+                Plotly.relayout(gd, mobileUpdate);
             } else {
                 Plotly.relayout(gd, desktopLayout);
-                if (window.frameElement) {
-                    window.frameElement.style.height = desktopLayout.height + "px";
-                }
             }
         };
         window.addEventListener("resize", updateResponsive);
-        setTimeout(updateResponsive, 80);
+        updateResponsive();
     })(document.getElementById("{plot_id}"));"""
-       
+
     fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
     with open(out_path, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
