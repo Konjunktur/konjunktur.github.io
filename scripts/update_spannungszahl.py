@@ -48,7 +48,7 @@ TEXTS = {
         "p4_l1": "Erweiterte Spannungszahl (Diff. gg. Vj.)",
         "p4_l_vj": "bei unveränderter Aktivität gg. Vorjahresmonat",
         "p5_t": "Einfache und erweiterte Spannungszahl sowie reales BIP",
-        "p5_yl": "Reales BIP gg. Vj. (%)",
+        "p5_yl": "BIP (% gg. Vj.)",
         "p5_yr": "Spannungszahl (in Tsd.)",
         "p5_l": (
             "Reales BIP gg. Vj. (%, linke Achse)",
@@ -80,8 +80,8 @@ TEXTS = {
         "p4_l1": "Extended Economic Tension Number (YoY diff.)",
         "p4_l_vj": "unchanged activity vs. prior-year month",
         "p5_t": "Simple and Extended Economic Tension Number and Real GDP",
-        "p5_yl": "Real GDP YoY (%)",
-        "p5_yr": "Economic Tension Number (in thousands)",
+        "p5_yl": "GDP (% YoY)",
+        "p5_yr": "Tension Index (in thous.)",
         "p5_l": (
             "Real GDP YoY (%, left axis)",
             "Simple Economic Tension Number (in thousands, right axis)",
@@ -340,14 +340,13 @@ def add_recession_shading_plotly(fp, months, bip_intervals, t):
             )
         )
 
-
-def style_sz_ax(fig, ax, title, ymin, ymax, yticks, xlabel_text, xlabel_y=-0.31):
+def style_sz_ax(fig, ax, title, ymin, ymax, yticks, xlabel_text, xlabel_y=-0.22):
     fig.suptitle(title, x=0.09, y=0.96, ha="left", fontsize=12.5, fontweight="bold", color="#0F172A")
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
     ax.set_yticks(yticks)
     ax.tick_params(axis="y", colors="#475569", labelsize=8.8, length=0)
-    ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=90, length=3, color="#CBD5E1")
+    ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=45, length=3, color="#CBD5E1")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.axhline(0, color="#64748B", linewidth=1.0, zorder=1)
     ax.set_axisbelow(True)
@@ -356,22 +355,23 @@ def style_sz_ax(fig, ax, title, ymin, ymax, yticks, xlabel_text, xlabel_y=-0.31)
     ax.spines["bottom"].set_color("#94A3B8")
     ax.text(0.5, xlabel_y, xlabel_text, transform=ax.transAxes, ha="center", va="top", fontsize=8.3, color="#475569")
 
-
 def draw_year_groups(ax, months, m_names, step=3, year_y=-0.24):
     ticks, labels = [], []
-    for i, ym in enumerate(months):
-        m = int(ym[5:7])
-        if step == 1 or m in (1, 4, 7, 10):
+    if step == 1:
+        for i, ym in enumerate(months):
+            m = int(ym[5:7])
             ticks.append(i)
-            labels.append(m_names[m - 1])
+            labels.append(f"{m_names[m - 1]} {ym[2:4]}")
+    else:
+        for i, ym in enumerate(months):
+            if ym[5:7] == "01":
+                ticks.append(i)
+                labels.append(ym[:4])
     ax.set_xticks(ticks)
     ax.set_xticklabels(labels)
-    years = sorted(list({ym[:4] for ym in months}))
-    for y in years:
-        idxs = [i for i, ym in enumerate(months) if ym.startswith(y)]
-        if idxs:
-            mid = (min(idxs) + max(idxs)) / 2.0
-            ax.text(mid, year_y, y, transform=ax.get_xaxis_transform(), ha="center", fontsize=8.3, color="#475569")
+    for lbl in ax.get_xticklabels():
+        lbl.set_ha("right")
+
 
 
 def line_unv(diff_series, anchor_ym, months):
@@ -400,8 +400,8 @@ def build_quarter_end_anchors(months_z, t):
             anchors.append((ym, lbl, col, ls))
     return anchors
 
-
-def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460, top_m=115, tick_step=1):
+def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460, top_m=115, tick_step=1, m_short=None):
+    full_src = f"{src_text}{now_str}"
     fig_p.update_layout(
         title=dict(
             text=f"<b>{title_p}</b>",
@@ -424,18 +424,20 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
             bgcolor="rgba(255,255,255,0)",
             font=dict(size=10.0, color="#1E293B"),
         ),
-        margin=dict(l=52, r=24, t=top_m, b=95),
+        margin=dict(l=52, r=36, t=top_m, b=95),
         height=height_p,
-        annotations=[
+        annotations=list(fig_p.layout.annotations or []) + [
             dict(
-                text=f"{src_text}{now_str}",
+                text=full_src,
                 x=0.0,
                 y=-0.30,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
+                align="left",
                 font=dict(size=10, color="#64748B"),
                 xanchor="left",
+                yanchor="top",
             ),
             dict(
                 text="T.H.",
@@ -446,6 +448,7 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
                 showarrow=False,
                 font=dict(size=10.5, color="#94A3B8"),
                 xanchor="right",
+                yanchor="top",
             ),
         ],
     )
@@ -457,10 +460,15 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         linecolor="#94A3B8",
         tickfont=dict(size=10.5, color="#475569"),
     )
-    if tick_step > 1 and fig_p.data and fig_p.data[0].x is not None:
+    if fig_p.data and fig_p.data[0].x is not None:
         all_x = list(fig_p.data[0].x)
-        t_vals = [x for i, x in enumerate(all_x) if i % tick_step == 0]
-        xaxis_kw.update(tickmode="array", tickvals=t_vals, ticktext=t_vals)
+        if tick_step > 1:
+            t_vals = [x for x in all_x if str(x).endswith("-01")]
+            t_text = [str(x)[:4] for x in t_vals]
+            xaxis_kw.update(tickmode="array", tickvals=t_vals, ticktext=t_text)
+        elif m_short is not None:
+            t_text = [f"{m_short[int(str(x)[5:7]) - 1]} {str(x)[2:4]}" for x in all_x]
+            xaxis_kw.update(tickmode="array", tickvals=all_x, ticktext=t_text)
     fig_p.update_xaxes(**xaxis_kw)
     fig_p.update_yaxes(
         fixedrange=True,
@@ -471,12 +479,53 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         tickfont=dict(size=10.5, color="#475569"),
     )
     out_path = f"static/spannungszahl/{fname_p}{sfx}.html"
-    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True})
+    post_script = """(function(gd) {
+        const annLen = (gd.layout.annotations || []).length;
+        const srcIdx = annLen - 2;
+        const thIdx = annLen - 1;
+        const desktopSrc = srcIdx >= 0 ? gd.layout.annotations[srcIdx].text : "";
+        const mobileSrc = desktopSrc.replace(" | ", "<br>");
+        const desktopLayout = {
+            "legend.y": gd.layout.legend.y,
+            "legend.yanchor": gd.layout.legend.yanchor,
+            "margin.t": gd.layout.margin.t,
+            "margin.b": gd.layout.margin.b
+        };
+        if (srcIdx >= 0) {
+            desktopLayout["annotations[" + srcIdx + "].text"] = desktopSrc;
+            desktopLayout["annotations[" + srcIdx + "].y"] = gd.layout.annotations[srcIdx].y;
+            desktopLayout["annotations[" + thIdx + "].y"] = gd.layout.annotations[thIdx].y;
+        }
+        let mobileMode = null;
+        const updateResponsive = () => {
+            const isMobile = window.innerWidth < 680;
+            if (isMobile === mobileMode) return;
+            mobileMode = isMobile;
+            if (isMobile) {
+                const mobileUpdate = {
+                    "legend.y": -0.28,
+                    "legend.yanchor": "top",
+                    "margin.t": 95,
+                    "margin.b": 235
+                };
+                if (srcIdx >= 0) {
+                    mobileUpdate["annotations[" + srcIdx + "].text"] = mobileSrc;
+                    mobileUpdate["annotations[" + srcIdx + "].y"] = -0.74;
+                    mobileUpdate["annotations[" + thIdx + "].y"] = -0.84;
+                }
+                Plotly.relayout(gd, mobileUpdate);
+            } else {
+                Plotly.relayout(gd, desktopLayout);
+            }
+        };
+        window.addEventListener("resize", updateResponsive);
+        updateResponsive();
+    })(document.getElementById("{plot_id}"));"""
+    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
     with open(out_path, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(out_path, "w", encoding="utf-8") as fh:
         fh.write(html_s)
-
 
 def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     t = TEXTS[lang]
@@ -583,10 +632,10 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
             )
 
     add_recession_shading_plotly(fp2, months_z, bip_int_z, t)
-    draw_year_groups(ax, months_z, t["m"], step=1, year_y=-0.31)
+    draw_year_groups(ax, months_z, t["m_short"], step=1, year_y=-0.31)
     ax.legend(handles=[l2_main] + extra_handles + sh2, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=2, frameon=False, fontsize=6.8)
     save_fig(fig, t["src_ba"], "02_einfache_spannungszahl_zoom")
-    save_sz_plotly(fp2, t["p2_t"], t["src_ba"], now_str, "02_einfache_spannungszahl_zoom", t["sfx"], height_p=560, top_m=175)
+    save_sz_plotly(fp2, t["p2_t"], t["src_ba"], now_str, "02_einfache_spannungszahl_zoom", t["sfx"], height_p=560, top_m=175, m_short=t["m_short"])
 
     # 3. Erweiterte Spannungszahl (Gesamtzeitraum ab 2005, ohne Trendlinien)
     months_erw = [ym for ym in sz_erw.index if ym >= "2005-01"]
@@ -668,24 +717,25 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
                 hovertemplate=f"{t['p4_l_vj']}: <b>%{{customdata}}</b><extra></extra>",
             )
         )
+  
     add_recession_shading_plotly(fp4, months_ez, bip_int_ez, t)
-    draw_year_groups(ax, months_ez, t["m"], step=1, year_y=-0.31)
+    draw_year_groups(ax, months_ez, t["m_short"], step=1, year_y=-0.31)
     ax.legend(handles=ez_handles + sh4, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=2, frameon=False, fontsize=7.2)
     save_fig(fig, t["src_ba"], "04_erweiterte_spannungszahl_zoom")
-    save_sz_plotly(fp4, t["p4_t"], t["src_ba"], now_str, "04_erweiterte_spannungszahl_zoom", t["sfx"], height_p=490, top_m=130)
+    save_sz_plotly(fp4, t["p4_t"], t["src_ba"], now_str, "04_erweiterte_spannungszahl_zoom", t["sfx"], height_p=490, top_m=130, m_short=t["m_short"])
 
-    # 5. Spannungszahl und reales BIP (Gesamtzeitraum ab 2005, Dual-Achse)
-    fig, ax1 = plt.subplots(figsize=(8.4, 5.6), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.10, right=0.88, top=0.72, bottom=0.25)
-    style_sz_ax(fig, ax1, t["p5_t"], -12, 12, range(-12, 16, 4), t["x_mq"], xlabel_y=-0.31)
-    ax1.set_ylabel(t["p5_yl"], fontsize=8.0, color="#475569")
+    # 5. Spannungszahl und reales BIP (Gesamtzeitraum ab 2005, Dual-Achse mit waagerechten Achsen-Labels oben)
+    fig, ax1 = plt.subplots(figsize=(8.4, 5.7), dpi=300, facecolor="white")
+    plt.subplots_adjust(left=0.09, right=0.89, top=0.69, bottom=0.24)
+    style_sz_ax(fig, ax1, t["p5_t"], -12, 12, range(-12, 16, 4), t["x_mq"], xlabel_y=-0.22)
+    ax1.text(0.0, 1.02, t["p5_yl"], transform=ax1.transAxes, ha="left", va="bottom", fontsize=7.8, fontweight="bold", color="#059669")
     sh5 = add_recession_shading_mpl(ax1, months_all, bip_int_all, t)
 
     ax2 = ax1.twinx()
     ax2.set_ylim(-8000, 8000)
     ax2.set_yticks(range(-8000, 10000, 2000))
     ax2.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
-    ax2.set_ylabel(t["p5_yr"], fontsize=8.0, color="#475569", labelpad=8)
+    ax2.text(1.0, 1.02, t["p5_yr"], transform=ax2.transAxes, ha="right", va="bottom", fontsize=7.8, fontweight="bold", color="#1B3A6B")
     for s in ("top", "right", "left", "bottom"):
         ax2.spines[s].set_visible(False)
 
@@ -705,7 +755,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     p_erw = ax2.plot(x_all, y_erw, color="#D97706", lw=1.9, label=l5_erw, zorder=3)
     draw_year_groups(ax1, months_all, t["m_short"], step=6, year_y=-0.24)
     handles5 = p_bip + p_einf + p_erw + sh5
-    ax1.legend(handles=handles5, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=2, frameon=False, fontsize=7.0)
+    ax1.legend(handles=handles5, loc="lower left", bbox_to_anchor=(-0.01, 1.09), ncol=2, frameon=False, fontsize=7.0)
     save_fig(fig, t["src_all"], "05_spannungszahl_bip")
 
     y_bip_full = [bip_map.get(ym, None) for ym in months_all]
@@ -751,7 +801,6 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     )
     add_recession_shading_plotly(fp5, months_all, bip_int_all, t)
     fp5.update_yaxes(
-        title_text=t["p5_yl"],
         range=[-12, 12],
         dtick=4,
         fixedrange=True,
@@ -759,18 +808,48 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
         zeroline=True,
         zerolinecolor="#64748B",
         zerolinewidth=1.2,
+        tickfont=dict(size=10.5, color="#475569"),
         secondary_y=False,
     )
     fp5.update_yaxes(
-        title_text=t["p5_yr"],
         range=[-8000, 8000],
         dtick=2000,
         fixedrange=True,
         showgrid=False,
+        tickfont=dict(size=10.5, color="#475569"),
         secondary_y=True,
     )
-    save_sz_plotly(fp5, t["p5_t"], t["src_all"], now_str, "05_spannungszahl_bip", t["sfx"], height_p=510, top_m=145, tick_step=12)
-
+    fp5.update_layout(
+        annotations=[
+            dict(
+                text=f"<b>{t['p5_yl']}</b>",
+                x=0.0,
+                y=1.01,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                xanchor="left",
+                yanchor="bottom",
+                font=dict(size=10.5, color="#059669"),
+            ),
+            dict(
+                text=f"<b>{t['p5_yr']}</b>",
+                x=1.0,
+                y=1.01,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                xanchor="right",
+                yanchor="bottom",
+                font=dict(size=10.5, color="#1B3A6B"),
+            ),
+        ]
+    )
+    save_sz_plotly(fp5, t["p5_t"], t["src_all"], now_str, "05_spannungszahl_bip", t["sfx"], height_p=525, top_m=160, tick_step=12)
+    with open(f"static/spannungszahl/05_spannungszahl_bip{t['sfx']}.html", "r", encoding="utf-8") as fh:
+        html5 = fh.read().replace('"legend.y": -0.28,', '"legend.y": -0.28,').replace('"legend.y": gd.layout.legend.y,', '"legend.y": 1.08,')
+    with open(f"static/spannungszahl/05_spannungszahl_bip{t['sfx']}.html", "w", encoding="utf-8") as fh:
+        fh.write(html5)
 
 def main():
     s_stellen, s_alo, s_kug = load_labor_market()
