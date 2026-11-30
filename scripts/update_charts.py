@@ -858,15 +858,18 @@ def main(bip_only=False, cache=False):
         key: pd.Series(extract_by_codes(ae_sources[key], codes, m_ae), index=m_ae, dtype=float)
         for key, codes in ae_codes.items()
     }
-
     df_prod = fetch_destatis_table("42153-0001", "2024")
     df_eh = fetch_destatis_table("45212-0005", "2024")
-    ind_prod_codes = ["DG", "X13JDKB", "WZ08-B-03", "PRO103"]
-    if not valid_times(df_prod, ind_prod_codes, r"^\d{4}-\d{2}$") and "2_variable_attribute_label" in df_prod.columns:
-        lbl_col = df_prod["2_variable_attribute_label"].astype(str).str.strip()
-        matched_codes = df_prod.loc[lbl_col.str.contains("ohne Energie", case=False, na=False), "2_variable_attribute_code"].dropna().unique()
-        if len(matched_codes) > 0:
-            ind_prod_codes = ["DG", "X13JDKB", str(matched_codes[0]).strip(), "PRO103"]
+    ind_prod_codes = ["DG", "X13JDKB", "WZ08-B-05", "PRO103"]
+    if not valid_times(df_prod, ind_prod_codes, r"^\d{4}-\d{2}$"):
+        for col in df_prod.columns:
+            if col.endswith("_label"):
+                code_col = col[:-6] + "_code"
+                if code_col in df_prod.columns:
+                    hits = df_prod.loc[df_prod[col].astype(str).str.contains("ohne Energie", case=False, na=False), code_col].dropna().unique()
+                    if len(hits) > 0:
+                        ind_prod_codes = ["DG", "X13JDKB", str(hits[0]).strip(), "PRO103"]
+                        break
     bau_prod_codes = ["DG", "X13JDKB", "WZ08-F", "PRO103"]
     retail_codes = ["DG", "REAL", "X13JDKB", "WZ08-47", "UMS103"]
     pe_periods = set(valid_times(df_prod, ind_prod_codes, r"^\d{4}-\d{2}$"))
