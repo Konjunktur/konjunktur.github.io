@@ -78,26 +78,54 @@ def compact_month_labels(periods, lang):
     return tuple(labels)
 
 
-def extract_prod_42153(df, target_times, label_fragment, fallback_codes):
+def _dimension_code_cols(df):
+    """Code columns that identify a data combination (excludes the time dimension)."""
+    cols = []
+    for c in df.columns:
+        if not c.endswith("_code") or c in {"statistics_code", "time_code"}:
+            continue
+        vals = df[c].dropna().astype(str)
+        if len(vals) and vals.str.match(r"^(MONAT|QUART)\d+$").all():
+            continue
+        cols.append(c)
+    return cols
+
+
+def resolve_prod_codes(df, label_fragment, fallback_codes, exclude_fragment=None):
+    """Find the code combination of a 42153-0001 series via its label text.
+
+    The WZ08 sector code (e.g. WZ08-B-03) is not stable across Destatis
+    releases, so the sector is resolved from the label instead of hard-coding
+    it.  The calendar-adjusted combination is preferred.
+    """
+    pattern = r"^\d{4}-\d{2}$"
     if df.empty or "ZEIT" not in df.columns:
-        return pd.Series(extract_by_codes(df, fallback_codes, target_times), index=target_times, dtype=float)
+        return fallback_codes
     label_cols = [c for c in df.columns if "label" in c.lower()]
-    if label_cols:
-        row_text = df[label_cols].fillna("").astype(str).agg(" | ".join, axis=1).str.lower()
-        mask = (
-            row_text.str.contains(label_fragment.lower(), regex=False)
-            & row_text.str.contains("kalenderbereinigt", regex=False)
-            & row_text.str.contains("vorjahresmonat", regex=False)
-        )
-        sub = df[mask].copy()
-        sub["V"] = pd.to_numeric(sub["WERT"].astype(str).str.replace(",", "."), errors="coerce")
-        sub = sub.dropna(subset=["V"])
-        sub = sub[sub["ZEIT"].astype(str).str.match(r"^\d{4}-\d{2}$")]
-        if not sub.empty:
-            sub = sub.drop_duplicates(subset=["ZEIT"], keep="first")
-            val_map = dict(zip(sub["ZEIT"].astype(str).str.strip(), sub["V"]))
-            return pd.Series([val_map.get(t, np.nan) for t in target_times], index=target_times, dtype=float)
-    return pd.Series(extract_by_codes(df, fallback_codes, target_times), index=target_times, dtype=float)
+    code_cols = _dimension_code_cols(df)
+    if not label_cols or not code_cols:
+        return fallback_codes
+    row_text = df[label_cols].fillna("").astype(str).agg(" | ".join, axis=1).str.lower()
+    mask = row_text.str.contains(label_fragment.lower(), regex=False)
+    if exclude_fragment:
+        mask &= ~row_text.str.contains(exclude_fragment.lower(), regex=False)
+    sub = df[mask]
+    if sub.empty:
+        return fallback_codes
+    sub = sub.copy()
+    sub["_combo"] = sub[code_cols].fillna("").astype(str).agg("|".join, axis=1)
+    best_codes, best_score = None, -1
+    for combo, grp in sub.groupby("_combo"):
+        codes = {x.strip() for x in combo.split("|") if x.strip()}
+        first = grp.iloc[0]
+        txt = " | ".join(str(first[c]) for c in label_cols).lower()
+        is_adj = ("kalenderbereinigt" in txt) and ("saisonbereinigt" not in txt)
+        score = len(valid_times(df, codes, pattern)) + (1000 if is_adj else 0)
+        if score > best_score:
+            best_score, best_codes = score, codes
+    if best_codes and valid_times(df, best_codes, pattern):
+        return best_codes
+    return fallback_codes
 
 def get_bbk(keys, n=13, scale=1.0):
     for key in ([keys] if isinstance(keys, str) else keys):
@@ -204,6 +232,45 @@ def extract_by_codes(df, req_codes, target_times, is_rate=False):
         vp = val_map.get(prev_t, np.nan)
         out.append(((vc / vp - 1.0) * 100.0) if (not np.isnan(vc) and not np.isnan(vp) and vp != 0) else np.nan)
     return out
+
+MONTH_PATTERN = r"^\d{4}-\d{2}$"
+
+
+def month_add(period, months):
+    """Shift a 'YYYY-MM' period by `months` calendar months."""
+    year, month = int(period[:4]), int(period[5:7])
+    total = year * 12 + (month - 1) + months
+    return f"{total // 12:04d}-{total % 12 + 1:02d}"
+
+
+def monthly_window(anchor_end, n=13):
+    """Contiguous `n`-month window ending at `anchor_end` ('YYYY-MM')."""
+    return [month_add(anchor_end, offset) for offset in range(-n + 1, 1)]
+
+
+def extract_series_reliable(df, code_variants, target_times, is_rate=False):
+    """Extract a series, trying alternative code sets until one yields data.
+
+    Returns a float array aligned to `target_times`.  Variants are tried in
+    order (most specific / preferred first); the first variant producing any
+    finite value wins.  Nothing is silently dropped: missing months stay NaN
+    so shorter series end at their last available month instead of being
+    hidden.
+    """
+    target_times = list(target_times)
+    best = np.full(len(target_times), np.nan)
+    seen = set()
+    for codes in code_variants:
+        key = frozenset(codes or [])
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        values = np.array(extract_by_codes(df, sorted(key), target_times, is_rate=is_rate), dtype=float)
+        if np.isfinite(values).any():
+            return values
+        best = values
+    return best
+
 
 def fmt_num(val, use_comma):
     if val is None or (isinstance(val, float) and np.isnan(val)): return ""
@@ -453,7 +520,7 @@ def draw_p3(ax, t, d):
     for (key, color, marker), label in zip(series_specs, legend_labels):
         values = d[key].to_numpy(dtype=float)
         ax.plot(xm, values, color=color, lw=1.8, marker=marker, ms=3, label=label, zorder=3)
-    ax.set_xticks(xm); ax.set_xticklabels(d["month_labels"]); set_legend(ax, 2)
+    ax.set_xticks(xm); ax.set_xticklabels(d["month_labels_ae"]); set_legend(ax, 2)
 
 def draw_p4(ax, t, d):
     series_specs = (("s_pi", "#1B3A6B", "o"), ("s_pb", "#D97706", "s"), ("s_eh", "#059669", "^"))
@@ -478,7 +545,6 @@ def draw_p6(ax, t, d):
     l6_0, l6_1, l6_2, l6_3 = t["p6_l"]
     ax.plot(xm, s_al.values, color="#1B3A6B", lw=2.2, marker="o", ms=3.2, label=l6_0, zorder=3); ax.axhline(3.0, color="#1B3A6B", ls=":", lw=1.3, label=l6_1, zorder=2)
     ax.plot(xm, s_hv.values, color="#D97706", lw=2.2, marker="s", ms=3.2, label=l6_2, zorder=3); ax.axhline(2.0, color="#D97706", ls=":", lw=1.3, label=l6_3, zorder=2)
-    mark_ends(ax, [(xm, s_al.values, "#1B3A6B"), (xm, s_hv.values, "#D97706")], t["comma"], yhi - ylo)
     ax.set_xticks(xm); ax.set_xticklabels(d["month_labels_al"]); set_legend(ax, 2)
 
 def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, plain=False):
@@ -585,6 +651,8 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         **data,
         "month_labels": month_labels,
         "month_table_labels": month_labels,
+        "month_labels_ae": list(compact_month_labels(data.get("ae_periods", data.get("month_periods", [])), lang)),
+        "ae_table_labels": list(compact_month_labels(data.get("ae_periods", data.get("month_periods", [])), lang)),
         "month_labels_lb": list(compact_month_labels(data.get("lb_periods", []), lang)),
         "month_labels_al": list(compact_month_labels(data.get("al_periods", []), lang)),
     }
@@ -636,16 +704,12 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 [data[key].values for key in ("s_pi", "s_pb", "s_eh")],
             )),
             "05_leistungsbilanz": [(t["p5_l"], data["s_lb"].values)],
-            "06_arbeitslosigkeit_inflation": [
-                (t["p6_l"][0], data["s_al"].values),
-                (t["p6_l"][1], np.full(len(data["s_al"]), 3.0)),
-                (t["p6_l"][2], data["s_hv"].values),
-                (t["p6_l"][3], np.full(len(data["s_al"]), 2.0)),
-            ],
         })
     for fn, nm, sk, tp in singles:
         monthly_table = nm in ("03_auftragseingaenge", "04_produktion_einzelhandel", "05_leistungsbilanz", "06_arbeitslosigkeit_inflation")
-        if nm in ("03_auftragseingaenge", "04_produktion_einzelhandel"):
+        if nm == "03_auftragseingaenge":
+            table_labels = data["ae_table_labels"]
+        elif nm == "04_produktion_einzelhandel":
             table_labels = data["month_table_labels"]
         elif nm == "05_leistungsbilanz":
             table_labels = list(compact_month_labels(data["lb_periods"], lang))
@@ -823,7 +887,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
         fp3.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.0), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 140, 525, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
+    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 140, 525, data["month_labels_ae"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
 
     fp4 = go.Figure()
     for key_s, color_s, symbol_s, label_s in (("s_pi", "#1B3A6B", "circle", t["p4_l"][0]), ("s_pb", "#D97706", "square", t["p4_l"][1]), ("s_eh", "#059669", "triangle-up", t["p4_l"][2])):
@@ -848,6 +912,14 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
 def align_series(series_list):
     all_idx = sorted(set().union(*(s.index for s in series_list if not s.empty)))[-13:]
     return [s.reindex(all_idx) for s in series_list]
+
+def all_months(df):
+    """Sorted unique 'YYYY-MM' periods present in a table's ZEIT column."""
+    if df is None or df.empty or "ZEIT" not in df.columns:
+        return []
+    zeit = df["ZEIT"].astype(str).str.strip()
+    return sorted(set(zeit[zeit.str.fullmatch(MONTH_PATTERN)]))
+
 
 def valid_times(df, req_codes, pattern):
     if df.empty or "ZEIT" not in df.columns:
@@ -931,32 +1003,64 @@ def main(bip_only=False, cache=False):
         "s_ab_civil": ["DG", "BTR-20UMTP", "BAUART2", "X13JDKB", "AUF102"],
     }
     ae_sources = {key: df_ind_ae if key.startswith("s_ai") else df_bau_ae for key in ae_codes}
-    ae_periods = {
-        period for key, codes in ae_codes.items()
-        for period in valid_times(ae_sources[key], codes, r"^\d{4}-\d{2}$")
+    ae_per_series = {
+        key: valid_times(ae_sources[key], codes, r"^\d{4}-\d{2}$")
+        for key, codes in ae_codes.items()
     }
+    ae_periods = {period for times in ae_per_series.values() for period in times}
     if len(ae_periods) < 13:
         raise RuntimeError(f"Auftragseingänge: 13 Monatswerte erwartet, gefunden: {len(ae_periods)}")
 
     df_prod = fetch_destatis_table("42153-0001", "2024")
     df_eh = fetch_destatis_table("45212-0005", "2024")
     retail_codes = ["DG", "REAL", "X13JDKB", "WZ08-47", "UMS103"]
-    ind_prod_codes = ["DG", "X13JDKB", "WZ08-B-03", "PRO103"]
-    bau_prod_codes = ["DG", "X13JDKB", "WZ08-F", "PRO103"]
+    ind_prod_codes = resolve_prod_codes(
+        df_prod, "ohne energie", ["DG", "X13JDKB", "WZ08-B-03", "PRO103"]
+    )
+    bau_prod_codes = resolve_prod_codes(
+        df_prod, "baugewerbe", ["DG", "X13JDKB", "WZ08-F", "PRO103"], exclude_fragment="ohne"
+    )
+    ind_prod_variants = [ind_prod_codes, ["DG", "X13JDKB", "WZ08-B-03", "PRO103"], ["X13JDKB", "WZ08-B-03", "PRO103"]]
+    bau_prod_variants = [bau_prod_codes, ["DG", "X13JDKB", "WZ08-F", "PRO103"], ["X13JDKB", "WZ08-F", "PRO103"]]
+    retail_variants = [retail_codes, ["DG", "REAL", "X13JDKB", "WZ08-47", "UMS103"], ["DG", "REAL", "X13JDKB", "WZ08-47"], ["REAL", "X13JDKB", "WZ08-47", "UMS103"]]
     pe_periods = set(valid_times(df_prod, ind_prod_codes, r"^\d{4}-\d{2}$"))
     pe_periods.update(valid_times(df_prod, bau_prod_codes, r"^\d{4}-\d{2}$"))
     pe_periods.update(valid_times(df_eh, retail_codes, r"^\d{4}-\d{2}$"))
+    for variant in ind_prod_variants + bau_prod_variants:
+        pe_periods.update(valid_times(df_prod, variant, r"^\d{4}-\d{2}$"))
+    for variant in retail_variants:
+        pe_periods.update(valid_times(df_eh, variant, r"^\d{4}-\d{2}$"))
     if len(pe_periods) < 13:
         raise RuntimeError(f"Produktion/Einzelhandel: 13 Monatswerte erwartet, gefunden: {len(pe_periods)}")
 
-    m_all = sorted(ae_periods | pe_periods)[-13:]
+    # Grafik 3 (Auftragseingänge): die aktuellste Reihe bestimmt den 13-Monats-Zeitraum.
+    ae_anchor_keys = ("s_ai", "s_ai_inland", "s_ai_foreign", "s_ab")
+    ae_ends = [ae_per_series[key][-1] for key in ae_anchor_keys if ae_per_series.get(key)]
+    if not ae_ends:
+        raise RuntimeError("Auftragseingänge: keine Monatswerte gefunden.")
+    m_ae = monthly_window(max(ae_ends), 13)
     monthly_series = {
-        key: pd.Series(extract_by_codes(ae_sources[key], codes, m_all), index=m_all, dtype=float)
+        key: pd.Series(extract_by_codes(ae_sources[key], codes, m_ae), index=m_ae, dtype=float)
         for key, codes in ae_codes.items()
     }
-    s_pi = extract_prod_42153(df_prod, m_all, "ohne energie", ind_prod_codes)
-    s_pb = extract_prod_42153(df_prod, m_all, "| baugewerbe", bau_prod_codes)
-    s_eh = pd.Series(extract_by_codes(df_eh, retail_codes, m_all), index=m_all, dtype=float)
+
+    # Grafik 4 (Produktion & Einzelhandel): die aktuellste Reihe bestimmt den
+    # 13-Monats-Zeitraum; kürzere Reihen enden sauber bei ihrem letzten Monat.
+    m_all = sorted(ae_periods | pe_periods)[-13:]
+    prod_months = all_months(df_prod)
+    eh_months = all_months(df_eh)
+    s_pi_raw = pd.Series(extract_series_reliable(df_prod, ind_prod_variants, prod_months), index=prod_months, dtype=float)
+    s_pb_raw = pd.Series(extract_series_reliable(df_prod, bau_prod_variants, prod_months), index=prod_months, dtype=float)
+    s_eh_raw = pd.Series(extract_series_reliable(df_eh, retail_variants, eh_months), index=eh_months, dtype=float)
+    pe_ends = [
+        series.dropna().index[-1] for series in (s_pi_raw, s_pb_raw, s_eh_raw) if len(series.dropna())
+    ]
+    if not pe_ends:
+        raise RuntimeError("Produktion/Einzelhandel: keine Monatswerte gefunden.")
+    m_pe = monthly_window(max(pe_ends), 13)
+    s_pi = s_pi_raw.reindex(m_pe)
+    s_pb = s_pb_raw.reindex(m_pe)
+    s_eh = s_eh_raw.reindex(m_pe)
 
     if cache:
         balance_traces = load_plotly_traces("static/dashboard/05_leistungsbilanz.html")
@@ -974,10 +1078,12 @@ def main(bip_only=False, cache=False):
         if "2_variable_attribute_label" in df_al.columns:
             df_al = df_al[df_al["2_variable_attribute_label"].astype(str).str.strip() == "Insgesamt"].copy()
         df_hv = fetch_destatis_table("61121-0002", "2018")
-        m_al_hv = sorted(set(
-            valid_times(df_al, ["ERW112"], r"^\d{4}-\d{2}$") +
-            valid_times(df_hv, ["DG", "VRM002"], r"^\d{4}-\d{2}$")
-        ))[-13:]
+        al_times = valid_times(df_al, ["ERW112"], r"^\d{4}-\d{2}$")
+        hv_times = valid_times(df_hv, ["DG", "VRM002"], r"^\d{4}-\d{2}$")
+        al_ends = [times[-1] for times in (al_times, hv_times) if times]
+        if not al_ends:
+            raise RuntimeError("Arbeitslosigkeit/Inflation: keine Monatswerte gefunden.")
+        m_al_hv = monthly_window(max(al_ends), 13)
         s_al = pd.Series(extract_by_codes(df_al, ["ERW112"], m_al_hv, is_rate=True), index=m_al_hv)
         s_hv = pd.Series(extract_by_codes(df_hv, ["DG", "VRM002"], m_al_hv, is_rate=True), index=m_al_hv)
         lb_periods = list(s_lb.index)
@@ -986,7 +1092,7 @@ def main(bip_only=False, cache=False):
     data.update({
         **monthly_series, "s_pi": s_pi, "s_pb": s_pb, "s_eh": s_eh,
         "s_lb": s_lb, "s_al": s_al, "s_hv": s_hv,
-        "month_periods": m_all,
+        "month_periods": m_pe, "ae_periods": m_ae,
         "lb_periods": lb_periods, "al_periods": al_periods,
     })
     build_for_lang("de", data, cache=cache); build_for_lang("en", data, cache=cache)
