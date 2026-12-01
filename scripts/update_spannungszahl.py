@@ -509,22 +509,29 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         tickfont=dict(size=10.5, color="#475569"),
     )
 
-    mobile_layout = {
-        "legend.y": -0.34,
+    mobile_top = 56
+    mobile_base = {
+        "legend.y": -0.25,
         "legend.yanchor": "top",
         "legend.font.size": 8.5,
-        "margin.t": max(top_m, 150),
-        "margin.b": 225,
+        "margin.t": mobile_top,
+        "margin.b": 300,
+        "margin.l": 38,
+        "margin.r": 18,
+        "margin.autoexpand": False,
+        "height": max(height_p, mobile_top + 300),
         "title.font.size": 12,
-        "annotations[0].y": -0.80,
+        "annotations[0].y": -0.5,
+        "annotations[0].yanchor": "top",
         "annotations[0].font.size": 8.5,
-        "annotations[1].y": -1.00,
+        "annotations[1].y": -0.5,
+        "annotations[1].yanchor": "top",
         "annotations[1].font.size": 9,
     }
     desktop_axis_restore = ""
     if year_ticks and mobile_tick_step and all_x:
         mobile_vals = [x for i, x in enumerate(all_x) if i % mobile_tick_step == 0]
-        mobile_layout.update({
+        mobile_base.update({
             "xaxis.tickvals": mobile_vals,
             "xaxis.ticktext": [str(x)[:4] for x in mobile_vals],
         })
@@ -534,30 +541,83 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
             ' "xaxis.tickangle": gd.layout.xaxis.tickangle'
         )
     post_script = """(function(gd) {
+        const desktopHeight = gd.layout.height;
+        const desktopDivHeight = gd.style.height;
         const desktopLayout = {
             "legend.y": gd.layout.legend.y,
             "legend.yanchor": gd.layout.legend.yanchor,
             "legend.font.size": gd.layout.legend.font.size,
             "margin.t": gd.layout.margin.t,
             "margin.b": gd.layout.margin.b,
+            "margin.l": gd.layout.margin.l,
+            "margin.r": gd.layout.margin.r,
+            "margin.autoexpand": gd._fullLayout.margin.autoexpand,
+            "height": desktopHeight,
             "title.text": gd.layout.title.text,
             "title.font.size": gd.layout.title.font.size,
-            "annotations[0].y": gd.layout.annotations[0].y,
+            "annotations[0].y": gd._fullLayout.annotations[0].y,
+            "annotations[0].yanchor": gd._fullLayout.annotations[0].yanchor,
             "annotations[0].font.size": gd.layout.annotations[0].font.size,
-            "annotations[1].y": gd.layout.annotations[1].y,
+            "annotations[1].y": gd._fullLayout.annotations[1].y,
+            "annotations[1].yanchor": gd._fullLayout.annotations[1].yanchor,
             "annotations[1].font.size": gd.layout.annotations[1].font.size""" + desktop_axis_restore + """
         };
-        const mobileLayout = """ + json.dumps(mobile_layout, ensure_ascii=False) + """;
+        const mobileBase = """ + json.dumps(mobile_base, ensure_ascii=False) + """;
         const titleParts = gd.layout.title.text.split(" (");
         const mobileTitle = titleParts.length > 1
             ? titleParts[0] + "<br>(" + titleParts.slice(1).join(" (")
             : gd.layout.title.text;
         let mobileMode = null;
+        let layoutToken = 0;
         const applyLayout = () => {
             const isMobile = window.innerWidth < 680;
             if (isMobile === mobileMode) return;
             mobileMode = isMobile;
-            Plotly.relayout(gd, isMobile ? { ...mobileLayout, "title.text": mobileTitle } : desktopLayout);
+            const token = ++layoutToken;
+            if (!isMobile) {
+                gd.style.height = desktopDivHeight;
+                Plotly.relayout(gd, desktopLayout);
+                return;
+            }
+            Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle }).then(() => {
+                if (token !== layoutToken) return;
+                const svg = gd.querySelector(".main-svg");
+                const size = gd._fullLayout._size;
+                const svgTop = svg.getBoundingClientRect().top;
+                const plotBottom = size.t + size.h;
+                let ticksBottom = plotBottom;
+                gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
+                    const rect = tick.getBoundingClientRect();
+                    if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
+                });
+                const xGap = Math.max(28, Math.ceil(ticksBottom - plotBottom) + 8);
+                const legend = gd.querySelector(".legend");
+                const legendRect = legend ? legend.getBoundingClientRect() : null;
+                const groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
+                    .map(group => group.getBoundingClientRect())
+                    .filter(rect => rect.height > 0)
+                    .map(rect => rect.top).sort((a, b) => a - b) : [];
+                let legendRows = 0;
+                let lastTop = -Infinity;
+                groupTops.forEach(top => {
+                    if (top - lastTop > 4) { legendRows += 1; lastTop = top; }
+                });
+                legendRows = Math.max(1, legendRows);
+                const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
+                const legendHeight = Math.ceil(legendRows * rowHeight);
+                const footerTop = xGap + legendHeight + 20;
+                const marginB = Math.ceil(footerTop + 18 + 8);
+                const plotHeight = Math.max(220, size.h);
+                const height = Math.ceil(mobileBase["margin.t"] + plotHeight + marginB);
+                gd.style.height = height + "px";
+                Plotly.relayout(gd, {
+                    "height": height,
+                    "margin.b": marginB,
+                    "legend.y": -xGap / plotHeight,
+                    "annotations[0].y": -footerTop / plotHeight,
+                    "annotations[1].y": -footerTop / plotHeight
+                });
+            });
         };
         window.addEventListener("resize", applyLayout);
         applyLayout();

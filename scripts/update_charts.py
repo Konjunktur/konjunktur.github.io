@@ -681,38 +681,100 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
         out_path = f"static/dashboard/{fname_p}{t['sfx']}.html"
         post_script = """(function(gd) {
+            const srcKey = "annotations[{src_index}].";
+            const thKey = "annotations[{th_index}].";
+            const desktopHeight = gd.layout.height;
+            const desktopDivHeight = gd.style.height;
             const desktopLayout = {
                 "legend.y": gd.layout.legend.y,
                 "legend.yanchor": gd.layout.legend.yanchor,
                 "legend.font.size": gd.layout.legend.font.size,
                 "margin.t": gd.layout.margin.t,
                 "margin.b": gd.layout.margin.b,
+                "margin.l": gd.layout.margin.l,
+                "margin.r": gd.layout.margin.r,
+                "margin.autoexpand": gd._fullLayout.margin.autoexpand,
+                "height": desktopHeight,
                 "xaxis.tickangle": gd.layout.xaxis.tickangle,
                 "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
-                "annotations[{src_index}].y": gd.layout.annotations[{src_index}].y,
-                "annotations[{src_index}].font.size": gd.layout.annotations[{src_index}].font.size,
-                "annotations[{th_index}].y": gd.layout.annotations[{th_index}].y,
-                "annotations[{th_index}].font.size": gd.layout.annotations[{th_index}].font.size
+                [srcKey + "y"]: gd._fullLayout.annotations[{src_index}].y,
+                [srcKey + "yanchor"]: gd._fullLayout.annotations[{src_index}].yanchor,
+                [srcKey + "font.size"]: gd.layout.annotations[{src_index}].font.size,
+                [thKey + "y"]: gd._fullLayout.annotations[{th_index}].y,
+                [thKey + "yanchor"]: gd._fullLayout.annotations[{th_index}].yanchor,
+                [thKey + "font.size"]: gd.layout.annotations[{th_index}].font.size
             };
-            const mobileLayout = {
-                "legend.y": -0.34,
+            const mobileTop = 60;
+            const mobileBase = {
+                "legend.y": -0.25,
                 "legend.yanchor": "top",
                 "legend.font.size": 9,
+                "margin.t": mobileTop,
+                "margin.b": 260,
+                "margin.l": 36,
+                "margin.r": 12,
+                "margin.autoexpand": false,
+                "height": Math.max(desktopHeight, mobileTop + 260),
                 "xaxis.tickangle": 0,
                 "xaxis.tickfont.size": 9,
-                "margin.t": 110,
-                "margin.b": 190,
-                "annotations[{src_index}].y": -0.70,
-                "annotations[{src_index}].font.size": 8.5,
-                "annotations[{th_index}].y": -0.88,
-                "annotations[{th_index}].font.size": 9
+                [srcKey + "y"]: -0.5,
+                [srcKey + "yanchor"]: "top",
+                [srcKey + "font.size"]: 8.5,
+                [thKey + "y"]: -0.5,
+                [thKey + "yanchor"]: "top",
+                [thKey + "font.size"]: 9
             };
             let mobileMode = null;
+            let layoutToken = 0;
             const applyLayout = () => {
                 const isMobile = window.innerWidth < 680;
                 if (isMobile === mobileMode) return;
                 mobileMode = isMobile;
-                Plotly.relayout(gd, isMobile ? mobileLayout : desktopLayout);
+                const token = ++layoutToken;
+                if (!isMobile) {
+                    gd.style.height = desktopDivHeight;
+                    Plotly.relayout(gd, desktopLayout);
+                    return;
+                }
+                Plotly.relayout(gd, mobileBase).then(() => {
+                    if (token !== layoutToken) return;
+                    const svg = gd.querySelector(".main-svg");
+                    const size = gd._fullLayout._size;
+                    const svgTop = svg.getBoundingClientRect().top;
+                    const plotBottom = size.t + size.h;
+                    let ticksBottom = plotBottom;
+                    gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
+                        const rect = tick.getBoundingClientRect();
+                        if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
+                    });
+                    const xGap = Math.max(28, Math.ceil(ticksBottom - plotBottom) + 8);
+                    const legend = gd.querySelector(".legend");
+                    const legendRect = legend ? legend.getBoundingClientRect() : null;
+                    const groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
+                        .map(group => group.getBoundingClientRect())
+                        .filter(rect => rect.height > 0)
+                        .map(rect => rect.top).sort((a, b) => a - b) : [];
+                    let legendRows = 0;
+                    let lastTop = -Infinity;
+                    groupTops.forEach(top => {
+                        if (top - lastTop > 4) { legendRows += 1; lastTop = top; }
+                    });
+                    legendRows = Math.max(1, legendRows);
+                    const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
+                    const legendHeight = Math.ceil(legendRows * rowHeight);
+                    const footerTop = xGap + legendHeight + 20;
+                    const marginB = Math.ceil(footerTop + 18 + 8);
+                    const plotHeight = Math.max(220, size.h);
+                    const height = Math.ceil(mobileTop + plotHeight + marginB);
+                    gd.style.height = height + "px";
+                    Plotly.relayout(gd, {
+                        "height": height,
+                        "margin.b": marginB,
+                        "legend.y": -xGap / plotHeight,
+                        [srcKey + "y"]: -footerTop / plotHeight,
+                        [thKey + "y"]: -footerTop / plotHeight
+                    });
+                });
             };
             window.addEventListener("resize", applyLayout);
             applyLayout();
