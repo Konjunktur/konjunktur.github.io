@@ -360,10 +360,10 @@ def update_dashboard_content(lang, data):
     with open(md_path, "r", encoding="utf-8") as file:
         content = file.read()
     chart_specs = (
-        ("BIP_ENTSTEHUNG", "01_bip_entstehung", 485),
-        ("BIP_VERWENDUNG", "02_bip_verwendung", 540),
-        ("AUFTRAGSEINGAENGE", "03_auftragseingaenge", 565),
-        ("PRODUKTION_EINZELHANDEL", "04_produktion_einzelhandel", 490),
+        ("BIP_ENTSTEHUNG", "01_bip_entstehung", 510),
+        ("BIP_VERWENDUNG", "02_bip_verwendung", 530),
+    ("AUFTRAGSEINGAENGE", "03_auftragseingaenge", 525),
+    ("PRODUKTION_EINZELHANDEL", "04_produktion_einzelhandel", 525),
     )
     for name, chart_key, height in chart_specs:
         start_marker, end_marker = f"<!-- {name}_CHART_START -->", f"<!-- {name}_CHART_END -->"
@@ -685,6 +685,11 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             const thKey = "annotations[{th_index}].";
             const desktopHeight = gd.layout.height;
             const desktopDivHeight = gd.style.height;
+            const setContainerHeight = h => {
+                if (window.frameElement) window.frameElement.style.height = h + "px";
+                if (gd.parentElement) gd.parentElement.style.height = h + "px";
+            };
+            setContainerHeight(desktopHeight);
             const desktopLayout = {
                 "legend.y": gd.layout.legend.y,
                 "legend.yanchor": gd.layout.legend.yanchor,
@@ -704,7 +709,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 [thKey + "yanchor"]: gd._fullLayout.annotations[{th_index}].yanchor,
                 [thKey + "font.size"]: gd.layout.annotations[{th_index}].font.size
             };
-            const mobileTop = 60;
+            const mobileTop = 56;
             const mobileBase = {
                 "legend.y": -0.25,
                 "legend.yanchor": "top",
@@ -733,6 +738,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 const token = ++layoutToken;
                 if (!isMobile) {
                     gd.style.height = desktopDivHeight;
+                    setContainerHeight(desktopHeight);
                     Plotly.relayout(gd, desktopLayout);
                     return;
                 }
@@ -767,6 +773,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                     const plotHeight = Math.max(220, size.h);
                     const height = Math.ceil(mobileTop + plotHeight + marginB);
                     gd.style.height = height + "px";
+                    setContainerHeight(height);
                     Plotly.relayout(gd, {
                         "height": height,
                         "margin.b": marginB,
@@ -792,7 +799,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     y1_values = np.concatenate([data[key] for key in ("bip_r", "pg", "bau", "hvg")])
     y1_lo, y1_hi, _, _ = sync_ylim_like_plotly(y1_values)
     add_bar_value_annotations(fp1, data["xi"], data["bip_r"], [data[key] for key in ("pg", "bau", "hvg")], 1.8, use_c)
-    save_dash_plotly(fp1, t["p1_t"], t["p1_s"], "src_destatis", "01_bip_entstehung", 135, 480, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02)
+    save_dash_plotly(fp1, t["p1_t"], t["p1_s"], "src_destatis", "01_bip_entstehung", 125, 510, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02)
 
     fp2 = go.Figure(); l2_0, l2_1, l2_2, l2_3, l2_4, l2_5, l2_6 = t["p2_l"]; h2_0, h2_1, h2_2, h2_3, h2_4, h2_5, h2_6 = t["p2_h"]; y2_0 = [None if np.isnan(v) else round(float(v), 1) for v in data["bip_n"]]
     fp2.add_trace(go.Bar(x=list(data["xi"]), y=y2_0, customdata=fmt_arr(y2_0), name=l2_0, marker=dict(color="#DBEAFE", line=dict(color="#1E3A8A", width=1.1)), hovertemplate=f"{h2_0}: <b>%{{customdata}} %</b><extra></extra>"))
@@ -802,7 +809,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     y2_values = np.concatenate([data[key] for key in ("bip_n", "kp", "kph", "aus", "binv", "exp", "imp")])
     y2_lo, y2_hi, _, _ = sync_ylim_like_plotly(y2_values)
     add_bar_value_annotations(fp2, data["xi"], data["bip_n"], [data[key] for key in ("kp", "kph", "aus", "binv", "exp", "imp")], 3.2, use_c)
-    save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 155, 535, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02, legend_font_size=9.0)
+    save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 145, 530, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02, legend_font_size=9.0)
 
     if bip_only:
         return
@@ -816,27 +823,27 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
         fp3.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.0), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 150, 545, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
+    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 140, 525, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
 
     fp4 = go.Figure()
     for key_s, color_s, symbol_s, label_s in (("s_pi", "#1B3A6B", "circle", t["p4_l"][0]), ("s_pb", "#D97706", "square", t["p4_l"][1]), ("s_eh", "#059669", "triangle-up", t["p4_l"][2])):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
         fp4.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.2), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 150, 470, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
+    save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 140, 525, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
     if cache:
         return
 
     fp5 = go.Figure(); s_lb = data["s_lb"]; y5 = [None if np.isnan(v) else round(float(v), 1) for v in s_lb.values]; x5 = list(range(len(s_lb)))
     fp5.add_trace(go.Bar(x=x5, y=y5, customdata=fmt_arr(y5), name=t["p5_l"], marker_color="#1B3A6B", hovertemplate=f"<b>%{{customdata}} {t['unit_lb']}</b><extra></extra>"))
-    save_dash_plotly(fp5, t["p5_t"], t["p5_s"], "src_bbk", "05_leistungsbilanz", 97, 435, data["month_labels_lb"])
+    save_dash_plotly(fp5, t["p5_t"], t["p5_s"], "src_bbk", "05_leistungsbilanz", 90, 475, data["month_labels_lb"])
 
     fp6 = go.Figure(); l6_0, l6_1, l6_2, l6_3 = t["p6_l"]; s_al, s_hv = data["s_al"], data["s_hv"]; x6 = list(range(len(s_al))); y6_0, y6_2 = [None if np.isnan(v) else round(float(v), 1) for v in s_al.values], [None if np.isnan(v) else round(float(v), 1) for v in s_hv.values]
     fp6.add_trace(go.Scatter(x=x6, y=y6_0, customdata=fmt_arr(y6_0), name=l6_0, mode="lines+markers", marker=dict(size=5), line=dict(color="#1B3A6B", width=2.3), hovertemplate=f"{l6_0}: <b>%{{customdata}} %</b><extra></extra>"))
     fp6.add_trace(go.Scatter(x=x6, y=[3.0]*len(x6), name=l6_1, mode="lines", line=dict(color="#1B3A6B", width=1.4, dash="dot"), hoverinfo="skip"))
     fp6.add_trace(go.Scatter(x=x6, y=y6_2, customdata=fmt_arr(y6_2), name=l6_2, mode="lines+markers", marker=dict(size=5), line=dict(color="#D97706", width=2.3), hovertemplate=f"{l6_2}: <b>%{{customdata}} %</b><extra></extra>"))
     fp6.add_trace(go.Scatter(x=x6, y=[2.0]*len(x6), name=l6_3, mode="lines", line=dict(color="#D97706", width=1.4, dash="dot"), hoverinfo="skip"))
-    save_dash_plotly(fp6, t["p6_t"], t["p6_s"], "src_ba_destatis", "06_arbeitslosigkeit_inflation", 142, 480, data["month_labels_al"])
+    save_dash_plotly(fp6, t["p6_t"], t["p6_s"], "src_ba_destatis", "06_arbeitslosigkeit_inflation", 132, 517, data["month_labels_al"])
 
 def align_series(series_list):
     all_idx = sorted(set().union(*(s.index for s in series_list if not s.empty)))[-13:]
