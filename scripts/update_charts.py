@@ -343,10 +343,10 @@ def sync_ylim_like_plotly(vals, include_zero=True):
     yhi = np.ceil(hi_raw / step) * step
     return ylo, yhi, np.arange(ylo, yhi + step * 0.1, step), step
 
-def style_panel(ax, title, sub, ymin, ymax, yticks, use_comma, z=True, title_y=1.40, sub_y=1.32):
+def style_panel(ax, title, sub, ymin, ymax, yticks, use_comma, z=True, title_y=1.30, sub_y=1.22):
     ax.set_facecolor("#F8FAFC")
-    ax.text(0.0, title_y, title, transform=ax.transAxes, fontsize=11.5, fontweight="bold", color="#0F172A")
-    ax.text(0.0, sub_y, sub, transform=ax.transAxes, fontsize=8.2, color="#64748B")
+    ax.text(0.0, title_y, title, transform=ax.transAxes, fontsize=11.5, fontweight="bold", color="#0F172A", va="top")
+    ax.text(0.0, sub_y, sub, transform=ax.transAxes, fontsize=8.2, color="#64748B", va="top")
     ax.set_ylim(ymin, ymax); ax.set_yticks(yticks)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, pos: fmt_clean(x, use_comma, 1)))
     ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
@@ -366,19 +366,19 @@ def set_legend(ax, ncol=2, extra_handles=None):
         labels.extend(handle.get_label() for handle in extra_handles)
     elif len(handles) > 1 and not hasattr(handles[-1], "get_xydata"):
         handles, labels = handles[-1:] + handles[:-1], labels[-1:] + labels[:-1]
-    ax.legend(handles, labels, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=ncol, frameon=False, fontsize=6.9)
+    ax.legend(handles, labels, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=ncol, frameon=False, fontsize=6.9, borderaxespad=0.0, labelspacing=0.25, handlelength=1.4, columnspacing=0.9)
 
 def mark_ends(ax, series_items, use_comma, y_span):
     pts = []
     for x_vals, y_vals, col in series_items:
         valid = [(x, float(y)) for x, y in zip(x_vals, y_vals) if not np.isnan(y)]
         if valid:
-            lx, ly = valid.pop()
+            lx, ly = valid[-1]
             pts.append([lx, ly, ly, col])
     if not pts:
         return
     pts.sort(key=lambda z: z[1])
-    min_gap = y_span * 0.042
+    min_gap = y_span * 0.05
     for _ in range(4):
         for i in range(1, len(pts)):
             diff = pts[i][2] - pts[i - 1][2]
@@ -387,8 +387,19 @@ def mark_ends(ax, series_items, use_comma, y_span):
                 pts[i - 1][2] -= shift
                 pts[i][2] += shift
     for lx, orig_y, text_y, col in pts:
-        ax.plot(lx, orig_y, marker="o", markersize=4.5, color=col, zorder=5)
-        ax.text(lx + 0.85, text_y, fmt_num(orig_y, use_comma), fontsize=8, fontweight="bold", color=col, va="center", ha="right", zorder=6)
+        ax.annotate(
+            fmt_num(orig_y, use_comma),
+            xy=(lx, text_y),
+            xytext=(4, 0),
+            textcoords="offset points",
+            fontsize=8,
+            fontweight="bold",
+            color=col,
+            ha="left",
+            va="center",
+            zorder=6,
+        )
+    ax.set_xlim(ax.get_xlim()[0], max(lx for lx, _, _, _ in pts) + 1.0)
 
 def draw_bars_with_labels(ax, xi, vals, label, use_comma, y_span=18.0):
     bars = ax.bar(xi, vals, width=0.52, facecolor="#DBEAFE", edgecolor="#1E3A8A", lw=1.1, label=label, zorder=2)
@@ -498,14 +509,14 @@ def draw_p2(ax, t, d):
     xi, xl_bip = d["xi"], d["xl_bip"]
     ylo, yhi, yt, _ = sync_ylim_like_plotly(np.concatenate([d["bip_n"], d["kp"], d["kph"], d["aus"], d["binv"], d["exp"], d["imp"]]))
     is_overview = ax.figure.get_figheight() > 10
-    style_panel(ax, t["p2_t"], t["p2_overview_s"] if is_overview else t["p2_s"], ylo, yhi, yt, t["comma"], title_y=1.52, sub_y=1.43)
+    style_panel(ax, t["p2_t"], t["p2_overview_s"] if is_overview else t["p2_s"], ylo, yhi, yt, t["comma"], title_y=1.30 if is_overview else 1.47, sub_y=1.22 if is_overview else 1.36)
     legend_labels = t["p2_h"] if is_overview else t["p2_l"]
     l2_0, l2_1, l2_2, l2_3, l2_4, l2_5, l2_6 = legend_labels
     draw_bars_with_auto_labels(ax, xi, d["bip_n"], [d[k] for k in ("kp", "kph", "aus", "binv", "exp", "imp")], l2_0, t["comma"], 3.2)
     for vals, col, lbl, lstyle in ((d["kp"], "#059669", l2_1, "-"), (d["kph"], "#D97706", l2_2, "--"), (d["aus"], "#7C3AED", l2_3, "-"), (d["binv"], "#0284C7", l2_4, "-"), (d["exp"], "#DC2626", l2_5, "-"), (d["imp"], "#64748B", l2_6, "-")):
         ax.plot(xi, vals, color=col, lw=1.7, ls=lstyle, label=lbl, zorder=3)
     ax.set_xticks(xi); ax.set_xticklabels(xl_bip); ax.yaxis.grid(False)
-    set_legend(ax, 3 if ax.figure.get_figwidth() < 10 else 2)
+    set_legend(ax, 3 if not is_overview else 4)
 
 def draw_p3(ax, t, d):
     series_specs = (
@@ -521,6 +532,8 @@ def draw_p3(ax, t, d):
         values = d[key].to_numpy(dtype=float)
         ax.plot(xm, values, color=color, lw=1.8, marker=marker, ms=3, label=label, zorder=3)
     ax.set_xticks(xm); ax.set_xticklabels(d["month_labels_ae"]); set_legend(ax, 2)
+    if ax.figure.get_figheight() > 10:
+        mark_ends(ax, [(xm, d[key].to_numpy(dtype=float), color) for key, color, _ in series_specs], t["comma"], yhi - ylo)
 
 def draw_p4(ax, t, d):
     series_specs = (("s_pi", "#1B3A6B", "o"), ("s_pb", "#D97706", "s"), ("s_eh", "#059669", "^"))
@@ -531,6 +544,8 @@ def draw_p4(ax, t, d):
     for (key, color, marker), label in zip(series_specs, legend_labels):
         ax.plot(xm, d[key].values, color=color, lw=2.0, marker=marker, ms=3.2, label=label, zorder=3)
     ax.set_xticks(xm); ax.set_xticklabels(d["month_labels"]); set_legend(ax, 3)
+    if ax.figure.get_figheight() > 10:
+        mark_ends(ax, [(xm, d[key].values, color) for key, color, _ in series_specs], t["comma"], yhi - ylo)
 
 def draw_p5(ax, t, d):
     s_lb = d["s_lb"]; xm = np.arange(len(s_lb))
@@ -546,6 +561,8 @@ def draw_p6(ax, t, d):
     ax.plot(xm, s_al.values, color="#1B3A6B", lw=2.2, marker="o", ms=3.2, label=l6_0, zorder=3); ax.axhline(3.0, color="#1B3A6B", ls=":", lw=1.3, label=l6_1, zorder=2)
     ax.plot(xm, s_hv.values, color="#D97706", lw=2.2, marker="s", ms=3.2, label=l6_2, zorder=3); ax.axhline(2.0, color="#D97706", ls=":", lw=1.3, label=l6_3, zorder=2)
     ax.set_xticks(xm); ax.set_xticklabels(d["month_labels_al"]); set_legend(ax, 2)
+    if ax.figure.get_figheight() > 10:
+        mark_ends(ax, [(xm, s_al.values, "#1B3A6B"), (xm, s_hv.values, "#D97706")], t["comma"], yhi - ylo)
 
 def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, plain=False):
     row_count = len(rows) + 1
@@ -639,9 +656,9 @@ def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None,
             t["comma"],
             plain=plain_table,
         )
-    footer_y = 0.004
-    fig.text(0.09, footer_y, f"{t[src_key]}{datetime.now().strftime(t['date_fmt'])}", fontsize=7.5, color="#64748B")
-    fig.text(0.93, footer_y, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    footer_y = 0.015
+    fig.text(0.09, footer_y, f"{t[src_key]}{datetime.now().strftime(t['date_fmt'])}", fontsize=7.0, color="#64748B")
+    fig.text(0.95, footer_y, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
     plt.savefig(f"static/dashboard/{fname}{t['sfx']}.png", dpi=300); plt.close()
 
 def build_for_lang(lang, data, bip_only=False, cache=False):
@@ -743,6 +760,20 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         else:
             fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10.5, color="#475569"))
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
+        mobile_tick_indices, mobile_tick_labels = [], []
+        if x_tick_labels and all(re.fullmatch(r"[A-Za-zÄÖÜäöü]{3} \d{2}", str(label)) for label in x_tick_labels):
+            mobile_tick_indices = sorted(set(range(0, len(x_tick_labels), 3)) | {len(x_tick_labels) - 1})
+            mobile_tick_labels = [x_tick_labels[i] for i in mobile_tick_indices]
+        mobile_axis_layout = (
+            {"xaxis.tickmode": "array", "xaxis.tickvals": mobile_tick_indices, "xaxis.ticktext": mobile_tick_labels}
+            if mobile_tick_indices else {}
+        )
+        desktop_axis_restore = (
+            ', "xaxis.tickmode": gd.layout.xaxis.tickmode,'
+            ' "xaxis.tickvals": gd.layout.xaxis.tickvals,'
+            ' "xaxis.ticktext": gd.layout.xaxis.ticktext'
+            if mobile_tick_indices else ""
+        )
         out_path = f"static/dashboard/{fname_p}{t['sfx']}.html"
         post_script = """(function(gd) {
             const srcKey = "annotations[{src_index}].";
@@ -764,8 +795,10 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 "margin.r": gd.layout.margin.r,
                 "margin.autoexpand": gd._fullLayout.margin.autoexpand,
                 "height": desktopHeight,
+                "title.text": gd.layout.title.text,
+                "title.font.size": gd.layout.title.font.size,
                 "xaxis.tickangle": gd.layout.xaxis.tickangle,
-                "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+                "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size""" + desktop_axis_restore + """,
                 [srcKey + "y"]: gd._fullLayout.annotations[{src_index}].y,
                 [srcKey + "yanchor"]: gd._fullLayout.annotations[{src_index}].yanchor,
                 [srcKey + "font.size"]: gd.layout.annotations[{src_index}].font.size,
@@ -793,6 +826,29 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 [thKey + "yanchor"]: "top",
                 [thKey + "font.size"]: 9
             };
+            Object.assign(mobileBase, """ + json.dumps(mobile_axis_layout, ensure_ascii=False) + """);
+            const desktopTitle = gd.layout.title.text;
+            const wrapTitleText = (text, maxChars) => {
+                const lines = [];
+                let line = "";
+                String(text).split(/\\s+/).filter(Boolean).forEach(word => {
+                    if (!line) { line = word; return; }
+                    if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
+                    else { line += " " + word; }
+                });
+                if (line) lines.push(line);
+                return lines.join("<br>");
+            };
+            const buildMobileTitle = () => {
+                const parts = desktopTitle.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
+                const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
+                const subChars = Math.max(24, Math.floor((window.innerWidth - 72) / 5.8));
+                if (!parts) return wrapTitleText(desktopTitle.replace(/<[^>]*>/g, ""), subChars);
+                const head = parts[1].replace(/^<b>(.*)<\\/b>$/, (_, txt) => "<b>" + wrapTitleText(txt, titleChars) + "</b>");
+                return parts[2] === undefined
+                    ? head
+                    : head + "<br><span style='font-size:11.5px;color:#475569;'>" + wrapTitleText(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars) + "</span>";
+            };
             let mobileMode = null;
             let layoutToken = 0;
             const applyLayout = () => {
@@ -806,7 +862,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                     Plotly.relayout(gd, desktopLayout);
                     return;
                 }
-                Plotly.relayout(gd, mobileBase).then(() => {
+                Plotly.relayout(gd, { ...mobileBase, "title.text": buildMobileTitle() }).then(() => {
                     if (token !== layoutToken) return;
                     const svg = gd.querySelector(".main-svg");
                     const size = gd._fullLayout._size;
