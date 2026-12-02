@@ -564,7 +564,7 @@ def draw_p6(ax, t, d):
     if ax.figure.get_figheight() > 10:
         mark_ends(ax, [(xm, s_al.values, "#1B3A6B"), (xm, s_hv.values, "#D97706")], t["comma"], yhi - ylo)
 
-def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, plain=False):
+def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, plain=False, separator_after=None):
     row_count = len(rows) + 1
     table_height = 230 / 300 if row_count == 5 else 310 / 300
     table_bottom_space = 70 / 300
@@ -634,12 +634,13 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, pl
             else:
                 cell.set_facecolor("white")
                 cell.set_text_props(color="#334155")
-    separator_x = indicator_width + period_column_width * 7
-    table_ax.plot(
-        (separator_x, separator_x), (0, 1),
-        color="#94A3B8", linewidth=0.7,
-        transform=table_ax.transAxes, zorder=5,
-    )
+    if separator_after is not None and separator_after < len(period_labels):
+        separator_x = indicator_width + period_column_width * separator_after
+        table_ax.plot(
+            (separator_x, separator_x), (0, 1),
+            color="#94A3B8", linewidth=0.7,
+            transform=table_ax.transAxes, zorder=5,
+        )
 
 
 def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None, table_period_labels=None, plain_table=False):
@@ -655,6 +656,7 @@ def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None,
             "Indicator" if t["sfx"] else "Indikator",
             t["comma"],
             plain=plain_table,
+            separator_after=None if plain_table else 7,
         )
     footer_y = 0.015
     fig.text(0.09, footer_y, f"{t[src_key]}{datetime.now().strftime(t['date_fmt'])}", fontsize=7.0, color="#64748B")
@@ -721,6 +723,10 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 [data[key].values for key in ("s_pi", "s_pb", "s_eh")],
             )),
             "05_leistungsbilanz": [(t["p5_l"], data["s_lb"].values)],
+            "06_arbeitslosigkeit_inflation": list(zip(
+                (t["p6_l"][0], t["p6_l"][2]),
+                [data[key].values for key in ("s_al", "s_hv")],
+            )),
         })
     for fn, nm, sk, tp in singles:
         monthly_table = nm in ("03_auftragseingaenge", "04_produktion_einzelhandel", "05_leistungsbilanz", "06_arbeitslosigkeit_inflation")
@@ -796,6 +802,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 "margin.autoexpand": gd._fullLayout.margin.autoexpand,
                 "height": desktopHeight,
                 "title.text": gd.layout.title.text,
+                "title.y": gd._fullLayout.title.y,
                 "title.font.size": gd.layout.title.font.size,
                 "xaxis.tickangle": gd.layout.xaxis.tickangle,
                 "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size""" + desktop_axis_restore + """,
@@ -806,29 +813,29 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 [thKey + "yanchor"]: gd._fullLayout.annotations[{th_index}].yanchor,
                 [thKey + "font.size"]: gd.layout.annotations[{th_index}].font.size
             };
-            const mobileTop = 56;
             const mobileBase = {
-                "legend.y": -0.25,
+                "legend.y": 1.02,
                 "legend.yanchor": "top",
                 "legend.font.size": 9,
-                "margin.t": mobileTop,
-                "margin.b": 260,
+                "margin.t": 120,
+                "margin.b": 60,
                 "margin.l": 36,
                 "margin.r": 12,
                 "margin.autoexpand": false,
-                "height": Math.max(desktopHeight, mobileTop + 260),
+                "height": 420,
+                "title.y": 0.95,
                 "xaxis.tickangle": 0,
                 "xaxis.tickfont.size": 9,
-                [srcKey + "y"]: -0.5,
+                [srcKey + "y"]: -0.1,
                 [srcKey + "yanchor"]: "top",
                 [srcKey + "font.size"]: 8.5,
-                [thKey + "y"]: -0.5,
+                [thKey + "y"]: -0.1,
                 [thKey + "yanchor"]: "top",
                 [thKey + "font.size"]: 9
             };
             Object.assign(mobileBase, """ + json.dumps(mobile_axis_layout, ensure_ascii=False) + """);
             const desktopTitle = gd.layout.title.text;
-            const wrapTitleText = (text, maxChars) => {
+            const wrapLines = (text, maxChars) => {
                 const lines = [];
                 let line = "";
                 String(text).split(/\\s+/).filter(Boolean).forEach(word => {
@@ -837,17 +844,23 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                     else { line += " " + word; }
                 });
                 if (line) lines.push(line);
-                return lines.join("<br>");
+                return lines;
             };
             const buildMobileTitle = () => {
                 const parts = desktopTitle.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
                 const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
-                const subChars = Math.max(24, Math.floor((window.innerWidth - 72) / 5.8));
-                if (!parts) return wrapTitleText(desktopTitle.replace(/<[^>]*>/g, ""), subChars);
-                const head = parts[1].replace(/^<b>(.*)<\\/b>$/, (_, txt) => "<b>" + wrapTitleText(txt, titleChars) + "</b>");
-                return parts[2] === undefined
-                    ? head
-                    : head + "<br><span style='font-size:11.5px;color:#475569;'>" + wrapTitleText(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars) + "</span>";
+                const subChars = 40;
+                if (!parts) {
+                    const lines = wrapLines(desktopTitle.replace(/<[^>]*>/g, ""), subChars);
+                    return { html: lines.join("<br>"), titleRows: 0, subRows: lines.length };
+                }
+                const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
+                const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
+                return {
+                    html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
+                    titleRows: titleLines.length,
+                    subRows: subLines.length
+                };
             };
             let mobileMode = null;
             let layoutToken = 0;
@@ -862,8 +875,9 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                     Plotly.relayout(gd, desktopLayout);
                     return;
                 }
-                Plotly.relayout(gd, { ...mobileBase, "title.text": buildMobileTitle() }).then(() => {
-                    if (token !== layoutToken) return;
+                const mobileTitle = buildMobileTitle();
+                const fitMobileLayout = () => {
+                    if (token !== layoutToken) return Promise.resolve();
                     const svg = gd.querySelector(".main-svg");
                     const size = gd._fullLayout._size;
                     const svgTop = svg.getBoundingClientRect().top;
@@ -873,7 +887,13 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                         const rect = tick.getBoundingClientRect();
                         if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
                     });
-                    const xGap = Math.max(28, Math.ceil(ticksBottom - plotBottom) + 8);
+                    const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
+                    const titleNode = svg.querySelector(".gtitle");
+                    const titleRect = titleNode ? titleNode.getBoundingClientRect() : null;
+                    const titleTop = 4;
+                    const titleYNow = Number(gd._fullLayout.title.y);
+                    const titleOffset = (1 - titleYNow) * gd._fullLayout.height - (titleRect ? titleRect.top - svgTop : titleTop);
+                    const titleHeight = Math.max(20, (mobileTitle.titleRows + mobileTitle.subRows) * 20);
                     const legend = gd.querySelector(".legend");
                     const legendRect = legend ? legend.getBoundingClientRect() : null;
                     const groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
@@ -888,24 +908,32 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                     legendRows = Math.max(1, legendRows);
                     const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
                     const legendHeight = Math.ceil(legendRows * rowHeight);
-                    const footerTop = xGap + legendHeight + 20;
-                    const marginB = Math.ceil(footerTop + 18 + 8);
+                    const legendTop = titleTop + Math.ceil(titleHeight) + 16;
+                    const marginT = Math.ceil(legendTop + legendHeight + 10);
+                    const sourceOffset = ticksGap + 10;
+                    const marginB = Math.ceil(sourceOffset + 16 + 8);
                     const plotHeight = Math.max(220, size.h);
-                    const height = Math.ceil(mobileTop + plotHeight + marginB);
+                    const height = Math.ceil(marginT + plotHeight + marginB);
                     gd.style.height = height + "px";
                     setContainerHeight(height);
-                    Plotly.relayout(gd, {
+                    return Plotly.relayout(gd, {
                         "height": height,
+                        "margin.t": marginT,
                         "margin.b": marginB,
-                        "legend.y": -xGap / plotHeight,
-                        [srcKey + "y"]: -footerTop / plotHeight,
-                        [thKey + "y"]: -footerTop / plotHeight
+                        "title.y": Math.min(1, Math.max(0, 1 - (titleTop + titleOffset) / height)),
+                        "legend.y": 1 + (marginT - legendTop) / plotHeight,
+                        [srcKey + "y"]: -sourceOffset / plotHeight,
+                        [thKey + "y"]: -sourceOffset / plotHeight
                     });
-                });
+                };
+                Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html })
+                    .then(fitMobileLayout)
+                    .then(fitMobileLayout);
             };
             window.addEventListener("resize", applyLayout);
             applyLayout();
-        })(document.getElementById("{plot_id}"));""".replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index))
+        })(document.getElementById("{plot_id}"));"""
+        post_script = post_script.replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index))
         fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
         with open(out_path, "r", encoding="utf-8") as fh: html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
         with open(out_path, "w", encoding="utf-8") as fh: fh.write(html_s)
