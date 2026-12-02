@@ -37,7 +37,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@://github.com"
-          git add static/produktionspotenzial/
+          git add static/produktionspotenzial/ content/produktionspotenzial/
           if ! git diff --staged --quiet; then
             git commit -m "Update Produktionspotenzial charts"
             git pull --rebase -X ours origin main
