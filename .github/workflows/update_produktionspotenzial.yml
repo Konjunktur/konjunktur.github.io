@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - scripts/update_produktionspotenzial.py
+      - .github/workflows/update_produktionspotenzial.yml
   schedule:
     - cron: '45 7 5,15,25 * *'
 
@@ -13,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-main-charts
+  group: update-produktionspotenzial-charts
   cancel-in-progress: false
 
 jobs:
