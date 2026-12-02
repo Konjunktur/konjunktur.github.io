@@ -656,7 +656,7 @@ def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None,
             "Indicator" if t["sfx"] else "Indikator",
             t["comma"],
             plain=plain_table,
-            separator_after=None if plain_table else 7,
+            separator_after=7 if fname in ("01_bip_entstehung", "02_bip_verwendung") else None,
         )
     footer_y = 0.015
     fig.text(0.09, footer_y, f"{t[src_key]}{datetime.now().strftime(t['date_fmt'])}", fontsize=7.0, color="#64748B")
@@ -772,7 +772,10 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 mobile_tick_indices = sorted(set(range(0, len(x_tick_labels), 3)) | {len(x_tick_labels) - 1})
             elif mobile_tick_mode == "bip":
                 label_indices = [i for i, label in enumerate(x_tick_labels) if str(label).strip()]
-                mobile_tick_indices = [i for j, i in enumerate(label_indices) if j % 2 == 0 or j == len(label_indices) - 1]
+                mobile_tick_indices = [
+                    i for j, i in enumerate(label_indices)
+                    if j % 2 == (1 if "Q" in str(x_tick_labels[i]) else 0)
+                ]
             mobile_tick_labels = [x_tick_labels[i] for i in mobile_tick_indices]
         mobile_axis_layout = (
             {"xaxis.tickmode": "array", "xaxis.tickvals": mobile_tick_indices, "xaxis.ticktext": mobile_tick_labels}
@@ -828,7 +831,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 "margin.autoexpand": false,
                 "height": 420,
                 "title.y": 0.95,
-                "xaxis.tickangle": 0,
+                "xaxis.tickangle": -45 if mobile_tick_mode == "bip" else 0,
                 "xaxis.tickfont.size": 9,
                 [srcKey + "y"]: -0.1,
                 [srcKey + "yanchor"]: "top",
