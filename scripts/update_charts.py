@@ -744,7 +744,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     update_dashboard_content(lang, data)
     now_str_p, fmt_arr = datetime.now().strftime(t["date_fmt"]), lambda seq: [fmt_num(v, use_c) for v in seq]
 
-    def save_dash_plotly(fig_p, title_p, sub_p, src_key, fname_p, top_m=132, height_p=470, x_tick_labels=None, show_y_grid=True, title_y=0.955, legend_orientation="h", legend_y=1.02, legend_font_size=10.5):
+    def save_dash_plotly(fig_p, title_p, sub_p, src_key, fname_p, top_m=132, height_p=470, x_tick_labels=None, show_y_grid=True, title_y=0.955, legend_orientation="h", legend_y=1.02, legend_font_size=10.5, mobile_tick_mode=None):
         existing_annotations = list(fig_p.layout.annotations or [])
         src_index, th_index = len(existing_annotations), len(existing_annotations) + 1
         annotations = existing_annotations + [
@@ -767,8 +767,12 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10.5, color="#475569"))
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
         mobile_tick_indices, mobile_tick_labels = [], []
-        if x_tick_labels and all(re.fullmatch(r"[A-Za-zÄÖÜäöü]{3} \d{2}", str(label)) for label in x_tick_labels):
-            mobile_tick_indices = sorted(set(range(0, len(x_tick_labels), 3)) | {len(x_tick_labels) - 1})
+        if x_tick_labels:
+            if mobile_tick_mode == "months":
+                mobile_tick_indices = sorted(set(range(0, len(x_tick_labels), 3)) | {len(x_tick_labels) - 1})
+            elif mobile_tick_mode == "bip":
+                label_indices = [i for i, label in enumerate(x_tick_labels) if str(label).strip()]
+                mobile_tick_indices = [i for j, i in enumerate(label_indices) if j % 2 == 0 or j == len(label_indices) - 1]
             mobile_tick_labels = [x_tick_labels[i] for i in mobile_tick_indices]
         mobile_axis_layout = (
             {"xaxis.tickmode": "array", "xaxis.tickvals": mobile_tick_indices, "xaxis.ticktext": mobile_tick_labels}
@@ -947,7 +951,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     y1_values = np.concatenate([data[key] for key in ("bip_r", "pg", "bau", "hvg")])
     y1_lo, y1_hi, _, _ = sync_ylim_like_plotly(y1_values)
     add_bar_value_annotations(fp1, data["xi"], data["bip_r"], [data[key] for key in ("pg", "bau", "hvg")], 1.8, use_c)
-    save_dash_plotly(fp1, t["p1_t"], t["p1_s"], "src_destatis", "01_bip_entstehung", 125, 510, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02)
+    save_dash_plotly(fp1, t["p1_t"], t["p1_s"], "src_destatis", "01_bip_entstehung", 125, 510, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02, mobile_tick_mode="bip")
 
     fp2 = go.Figure(); l2_0, l2_1, l2_2, l2_3, l2_4, l2_5, l2_6 = t["p2_l"]; h2_0, h2_1, h2_2, h2_3, h2_4, h2_5, h2_6 = t["p2_h"]; y2_0 = [None if np.isnan(v) else round(float(v), 1) for v in data["bip_n"]]
     fp2.add_trace(go.Bar(x=list(data["xi"]), y=y2_0, customdata=fmt_arr(y2_0), name=l2_0, marker=dict(color="#DBEAFE", line=dict(color="#1E3A8A", width=1.1)), hovertemplate=f"{h2_0}: <b>%{{customdata}} %</b><extra></extra>"))
@@ -957,7 +961,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     y2_values = np.concatenate([data[key] for key in ("bip_n", "kp", "kph", "aus", "binv", "exp", "imp")])
     y2_lo, y2_hi, _, _ = sync_ylim_like_plotly(y2_values)
     add_bar_value_annotations(fp2, data["xi"], data["bip_n"], [data[key] for key in ("kp", "kph", "aus", "binv", "exp", "imp")], 3.2, use_c)
-    save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 145, 530, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02, legend_font_size=9.0)
+    save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 145, 530, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02, legend_font_size=9.0, mobile_tick_mode="bip")
 
     if bip_only:
         return
@@ -971,14 +975,14 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
         fp3.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.0), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 140, 525, data["month_labels_ae"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
+    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 140, 525, data["month_labels_ae"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months")
 
     fp4 = go.Figure()
     for key_s, color_s, symbol_s, label_s in (("s_pi", "#1B3A6B", "circle", t["p4_l"][0]), ("s_pb", "#D97706", "square", t["p4_l"][1]), ("s_eh", "#059669", "triangle-up", t["p4_l"][2])):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
         fp4.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.2), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 140, 525, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02)
+    save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 140, 525, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months")
     if cache:
         return
 
@@ -991,7 +995,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     fp6.add_trace(go.Scatter(x=x6, y=[3.0]*len(x6), name=l6_1, mode="lines", line=dict(color="#1B3A6B", width=1.4, dash="dot"), hoverinfo="skip"))
     fp6.add_trace(go.Scatter(x=x6, y=y6_2, customdata=fmt_arr(y6_2), name=l6_2, mode="lines+markers", marker=dict(size=5), line=dict(color="#D97706", width=2.3), hovertemplate=f"{l6_2}: <b>%{{customdata}} %</b><extra></extra>"))
     fp6.add_trace(go.Scatter(x=x6, y=[2.0]*len(x6), name=l6_3, mode="lines", line=dict(color="#D97706", width=1.4, dash="dot"), hoverinfo="skip"))
-    save_dash_plotly(fp6, t["p6_t"], t["p6_s"], "src_ba_destatis", "06_arbeitslosigkeit_inflation", 132, 517, data["month_labels_al"])
+    save_dash_plotly(fp6, t["p6_t"], t["p6_s"], "src_ba_destatis", "06_arbeitslosigkeit_inflation", 132, 517, data["month_labels_al"], mobile_tick_mode="months")
 
 def align_series(series_list):
     all_idx = sorted(set().union(*(s.index for s in series_list if not s.empty)))[-13:]
