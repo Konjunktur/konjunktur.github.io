@@ -2,6 +2,10 @@ name: Update Produktionspotenzial
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/update_produktionspotenzial.py
   schedule:
     - cron: '45 7 5,15,25 * *'
 
