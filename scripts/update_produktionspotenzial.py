@@ -124,6 +124,14 @@ def fmt_v(val, comma=True, dec=1):
     return s.replace(".", ",") if comma else s
 
 
+def fmt_axis_tick(val, comma=False):
+    value = float(val)
+    if abs(value - round(value)) < 1e-9:
+        return str(int(round(value)))
+    s = f"{value:.1f}"
+    return s.replace(".", ",") if comma else s
+
+
 def _as_series(frame, col):
     s = frame[col]
     return s.iloc[:, 0] if isinstance(s, pd.DataFrame) else s
@@ -237,7 +245,10 @@ def _destatis_ffcsv(table, startyear="1991", extra=None):
             continue
 
         values = _as_series(df, column).astype(str).str.strip()
-        if values.str.match(r"^QUART0?[1-4]$", case=False).any():
+        if (
+            values.str.match(r"^(?:QUART0?|Q)[1-4]$", case=False).any()
+            and time_values.str.fullmatch(r"\d{4}").any()
+        ):
             quarter = values.str.extract(r"([1-4])", expand=False)
             time_values = pd.Series(
                 np.where(
@@ -781,11 +792,13 @@ def load_all_macro_data():
         time_pattern,
         value_codes=(),
         label_terms=(),
+        source=None,
     ):
-        if df_fin.empty or "NUM" not in df_fin.columns:
+        source = df_fin if source is None else source
+        if source.empty or "NUM" not in source.columns:
             return pd.Series(dtype=float)
 
-        frame = df_fin.loc[:, ~df_fin.columns.duplicated()].copy()
+        frame = source.loc[:, ~source.columns.duplicated()].copy()
         code_cols = [
             column
             for column in frame.columns
@@ -856,11 +869,12 @@ def load_all_macro_data():
             series.index = series.index.astype(int)
         return series
 
-    def _financing_balance(time_pattern):
+    def _financing_balance(time_pattern, source=None):
         balance = _government_amount_series(
             time_pattern,
             value_codes=("VGR114",),
             label_terms=("finanzierungssaldo",),
+            source=source,
         )
         if not balance.empty:
             return balance
@@ -869,16 +883,28 @@ def load_all_macro_data():
             time_pattern,
             value_codes=("INM003",),
             label_terms=("einnahmen",),
+            source=source,
         )
         ausgaben = _government_amount_series(
             time_pattern,
             value_codes=("ASG009",),
             label_terms=("ausgaben",),
+            source=source,
         )
         return einnahmen.subtract(ausgaben).dropna()
 
     fin_y = _financing_balance(r"\d{4}")
     fin_q = _financing_balance(r"\d{4}-Q[1-4]")
+
+    try:
+        df_fin_q = _destatis_ffcsv("81000-0032", "1991")
+    except Exception as exc:
+        print(f"[WARN] 81000-0032 nicht verfügbar: {exc}")
+        df_fin_q = pd.DataFrame()
+    if not df_fin_q.empty:
+        fin_q_2 = _financing_balance(r"\d{4}-Q[1-4]", source=df_fin_q)
+        if not fin_q_2.empty:
+            fin_q = fin_q_2.combine_first(fin_q)
     fin_y_is_pct = False
     fin_q_is_pct = False
 
@@ -997,37 +1023,10 @@ def compute_koehler_tables(d):
     df_y["g_bip"] = (
         df_y["bip_real"] / df_y["bip_real"].shift(1) - 1.0
     ) * 100.0
-    df_y["g_pot_raw"] = (
+    # Claus Köhler: ausschließlich Ursprungswerte ohne Glättung/Trendbereinigung.
+    df_y["g_pot"] = (
         df_y["pot"] / df_y["pot"].shift(1) - 1.0
     ) * 100.0
-
-    # Bei einem Wechsel der Destatis-Einheit kann ein einzelnes pot-Niveau
-    # einen Kettenindex-Sprung erzeugen. Solche Sprünge werden gegen die
-    # vorausgehenden normalen Jahresraten abgeglichen und aus pot sowie
-    # g_pot entfernt.
-    df_y["g_pot"] = df_y["g_pot_raw"].copy()
-    for pos in range(1, len(df_y)):
-        raw_growth = float(df_y["g_pot_raw"].iloc[pos])
-        if not np.isfinite(raw_growth):
-            continue
-        previous = df_y["g_pot"].iloc[max(0, pos - 5):pos]
-        previous = previous.dropna()
-        if previous.empty:
-            continue
-        baseline = float(previous.median())
-        if abs(raw_growth - baseline) >= 3.0:
-            previous_pot = float(df_y["pot"].iloc[pos - 1])
-            df_y.loc[df_y.index[pos], "g_pot"] = baseline
-            df_y.loc[df_y.index[pos], "pot"] = (
-                previous_pot * (1.0 + baseline / 100.0)
-            )
-            print(
-                "[DIAG] g_pot-Ausreißer bereinigt: "
-                f"{df_y.index[pos]} {raw_growth:.4f} % -> "
-                f"{baseline:.4f} % (Median der bis zu fünf Vorjahre)."
-            )
-
-    df_y["ausl"] = (df_y["bip_real"] / df_y["pot"]) * 100.0
     df_y["diff"] = df_y["g_bip"] - df_y["g_pot"]
     df_y["g_alo"] = (
         df_y["alo"] / df_y["alo"].shift(1) - 1.0
@@ -1130,9 +1129,10 @@ def compute_koehler_tables(d):
         else:
             fin_mrd = _to_mrd(fin_q.loc[common_fin_q])
             bip_mrd = _to_mrd(bip_nom_q.loc[common_fin_q])
-            df_q.loc[common_fin_q, "fin_pct"] = (
-                fin_mrd / bip_mrd
-            ) * 100.0
+            fin_pct_q = (fin_mrd / bip_mrd) * 100.0
+            if np.nanmedian(np.abs(fin_pct_q.to_numpy(dtype=float))) > 50:
+                fin_pct_q = (fin_mrd / 1000.0 / bip_mrd) * 100.0
+            df_q.loc[common_fin_q, "fin_pct"] = fin_pct_q
 
     return (
         df_y[df_y.index >= "1991"].copy(),
@@ -1441,6 +1441,94 @@ def add_shades_plotly(fp, svr_spans, bip_spans, t):
         )
 
 
+def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, separator_after=None, max_cols=13):
+    labels = list(period_labels)
+    chunks = [
+        labels[index:index + max_cols]
+        for index in range(0, len(labels), max_cols)
+    ] or [labels]
+    chunk_height = 0.62
+    chunk_gap = 0.07
+    extra = len(chunks) * (chunk_height + chunk_gap) + 0.18
+    original_height = fig.get_figheight()
+    new_height = original_height + extra
+    fig.set_size_inches(fig.get_figwidth(), new_height)
+    for ax in list(fig.axes):
+        x, y, width, height = ax.get_position().bounds
+        y = (y * original_height + extra) / new_height
+        height = height * original_height / new_height
+        ax.set_position((x, y, width, height))
+    for text in list(fig.texts):
+        x, y = text.get_position()
+        if y > 0.8:
+            text.set_position((x, (y * original_height + extra) / new_height))
+        elif y < 0.1:
+            text.set_position((x, 0.05 / new_height))
+    for chunk_index, chunk_labels in enumerate(chunks):
+        bottom = 0.16 + (len(chunks) - 1 - chunk_index) * (chunk_height + chunk_gap)
+        table_ax = fig.add_axes((
+            0.09,
+            bottom / new_height,
+            0.90 if indicator_header else 0.87,
+            chunk_height / new_height,
+        ))
+        table_ax.axis("off")
+        cell_text = []
+        for label, values in rows:
+            values = list(values)[
+                chunk_index * max_cols:(chunk_index + 1) * max_cols
+            ][:len(chunk_labels)]
+            values += [np.nan] * (len(chunk_labels) - len(values))
+            cell_text.append([
+                label,
+                *[
+                    ""
+                    if value is None or not np.isfinite(value)
+                    else fmt_v(value, use_comma, 1)
+                    for value in values
+                ],
+            ])
+        indicator_width = (
+            0.36 if max(len(str(label)) for label, _ in rows) > 20 else 0.28
+        )
+        period_width = (1.0 - indicator_width) / max(1, len(chunk_labels))
+        table = table_ax.table(
+            cellText=cell_text,
+            colLabels=[indicator_header, *chunk_labels],
+            colWidths=[indicator_width] + [period_width] * len(chunk_labels),
+            cellLoc="center",
+            colLoc="center",
+            bbox=(0, 0, 1, 1),
+        )
+        table.auto_set_font_size(False)
+        table.set_fontsize(6.2)
+        header_row_height = table[0, 0].get_height() * 1.35
+        body_row_height = table[1, 0].get_height()
+        for (row, column), cell in table.get_celld().items():
+            cell.set_height(header_row_height if row == 0 else body_row_height)
+            cell.set_edgecolor("#E2E8F0")
+            cell.set_linewidth(0.35)
+            if column == 0:
+                cell.get_text().set_ha("left")
+            if row == 0:
+                cell.set_facecolor("#E2E8F0")
+                cell.get_text().set_weight("bold")
+            elif column == 0:
+                cell.set_facecolor("#F8FAFC")
+                cell.get_text().set_weight("bold")
+            else:
+                cell.set_facecolor("white")
+        if separator_after is not None:
+            chunk_sep = separator_after - chunk_index * max_cols
+            if 0 <= chunk_sep < len(chunk_labels):
+                separator_x = indicator_width + period_width * chunk_sep
+                table_ax.plot(
+                    (separator_x, separator_x), (0, 1),
+                    color="#94A3B8", linewidth=0.7,
+                    transform=table_ax.transAxes, zorder=5,
+                )
+
+
 def _wrap_plt(text, width=108):
     return "\n".join(
         textwrap.wrap(
@@ -1505,7 +1593,7 @@ def _add_separator_plotly(fp, labels):
                 y0=0,
                 y1=1,
                 line=dict(
-                    color="#94A3B8", width=1.0, dash="dash"
+                    color="#94A3B8", width=0.7, dash="dash"
                 ),
                 layer="above",
             )
@@ -1515,6 +1603,8 @@ def _add_separator_plotly(fp, labels):
 
 
 _MOBILE_POST_SCRIPT = """(function(gd) {
+    const srcKey = "annotations[0].";
+    const thKey = "annotations[1].";
     const desktopHeight = gd.layout.height;
     const desktopDivHeight = gd.style.height;
     const setContainerHeight = h => {
@@ -1533,33 +1623,65 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
         "margin.autoexpand": gd._fullLayout.margin.autoexpand,
         "height": desktopHeight,
         "title.text": gd.layout.title.text,
+        "title.y": gd._fullLayout.title.y,
         "title.font.size": gd.layout.title.font.size,
-        "annotations[0].y": gd._fullLayout.annotations[0].y,
-        "annotations[0].yanchor": gd._fullLayout.annotations[0].yanchor,
-        "annotations[0].font.size": gd.layout.annotations[0].font.size,
-        "annotations[1].y": gd._fullLayout.annotations[1].y,
-        "annotations[1].yanchor": gd._fullLayout.annotations[1].yanchor,
-        "annotations[1].font.size": gd.layout.annotations[1].font.size
+        "xaxis.tickangle": gd.layout.xaxis.tickangle,
+        "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+        [srcKey + "y"]: gd._fullLayout.annotations[0].y,
+        [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+        [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
+        [thKey + "y"]: gd._fullLayout.annotations[1].y,
+        [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+        [thKey + "font.size"]: gd.layout.annotations[1].font.size
     };
     const mobileBase = {
-        "legend.y": -0.25,
+        "legend.y": 1.02,
         "legend.yanchor": "top",
-        "legend.font.size": 8.5,
-        "margin.t": 56,
-        "margin.b": 300,
-        "margin.l": 38,
-        "margin.r": 18,
+        "legend.font.size": 9,
+        "margin.t": 120,
+        "margin.b": 60,
+        "margin.l": 36,
+        "margin.r": 12,
         "margin.autoexpand": false,
-        "height": Math.max(desktopHeight, 356),
-        "title.font.size": 12,
-        "annotations[0].y": -0.5,
-        "annotations[0].yanchor": "top",
-        "annotations[0].font.size": 8.5,
-        "annotations[1].y": -0.5,
-        "annotations[1].yanchor": "top",
-        "annotations[1].font.size": 9
+        "height": 420,
+        "title.y": 0.95,
+        "xaxis.tickangle": -45,
+        "xaxis.tickfont.size": 9,
+        [srcKey + "y"]: -0.1,
+        [srcKey + "yanchor"]: "top",
+        [srcKey + "font.size"]: 8.5,
+        [thKey + "y"]: -0.1,
+        [thKey + "yanchor"]: "top",
+        [thKey + "font.size"]: 9
     };
-    const mobileTitle = gd.layout.title.text.replace(/ \\| /g, " |<br>");
+    const desktopTitle = gd.layout.title.text;
+    const wrapLines = (text, maxChars) => {
+        const lines = [];
+        let line = "";
+        String(text).split(/\\s+/).filter(Boolean).forEach(word => {
+            if (!line) { line = word; return; }
+            if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
+            else { line += " " + word; }
+        });
+        if (line) lines.push(line);
+        return lines;
+    };
+    const buildMobileTitle = () => {
+        const parts = desktopTitle.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
+        const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
+        const subChars = 40;
+        if (!parts) {
+            const lines = wrapLines(desktopTitle.replace(/<[^>]*>/g, ""), subChars);
+            return { html: lines.join("<br>"), titleRows: 0, subRows: lines.length };
+        }
+        const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
+        const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
+        return {
+            html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
+            titleRows: titleLines.length,
+            subRows: subLines.length
+        };
+    };
     let mobileMode = null;
     let layoutToken = 0;
     const applyLayout = () => {
@@ -1573,8 +1695,9 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
             Plotly.relayout(gd, desktopLayout);
             return;
         }
-        Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle }).then(() => {
-            if (token !== layoutToken) return;
+        const mobileTitle = buildMobileTitle();
+        const fitMobileLayout = () => {
+            if (token !== layoutToken) return Promise.resolve();
             const svg = gd.querySelector(".main-svg");
             const size = gd._fullLayout._size;
             const svgTop = svg.getBoundingClientRect().top;
@@ -1584,7 +1707,13 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
                 const rect = tick.getBoundingClientRect();
                 if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
             });
-            const xGap = Math.max(28, Math.ceil(ticksBottom - plotBottom) + 8);
+            const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
+            const titleNode = svg.querySelector(".gtitle");
+            const titleRect = titleNode ? titleNode.getBoundingClientRect() : null;
+            const titleTop = 4;
+            const titleYNow = Number(gd._fullLayout.title.y);
+            const titleOffset = (1 - titleYNow) * gd._fullLayout.height - (titleRect ? titleRect.top - svgTop : titleTop);
+            const titleHeight = Math.max(20, (mobileTitle.titleRows + mobileTitle.subRows) * 20);
             const legend = gd.querySelector(".legend");
             const legendRect = legend ? legend.getBoundingClientRect() : null;
             const groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
@@ -1599,24 +1728,32 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
             legendRows = Math.max(1, legendRows);
             const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
             const legendHeight = Math.ceil(legendRows * rowHeight);
-            const footerTop = xGap + legendHeight + 20;
-            const marginB = Math.ceil(footerTop + 18 + 8);
+            const legendTop = titleTop + Math.ceil(titleHeight) + 16;
+            const marginT = Math.ceil(legendTop + legendHeight + 10);
+            const sourceOffset = ticksGap + 10;
+            const marginB = Math.ceil(sourceOffset + 16 + 8);
             const plotHeight = Math.max(220, size.h);
-            const height = Math.ceil(mobileBase["margin.t"] + plotHeight + marginB);
+            const height = Math.ceil(marginT + plotHeight + marginB);
             gd.style.height = height + "px";
             setContainerHeight(height);
-            Plotly.relayout(gd, {
+            return Plotly.relayout(gd, {
                 "height": height,
+                "margin.t": marginT,
                 "margin.b": marginB,
-                "legend.y": -xGap / plotHeight,
-                "annotations[0].y": -footerTop / plotHeight,
-                "annotations[1].y": -footerTop / plotHeight
+                "title.y": Math.min(1, Math.max(0, 1 - (titleTop + titleOffset) / height)),
+                "legend.y": 1 + (marginT - legendTop) / plotHeight,
+                [srcKey + "y"]: -sourceOffset / plotHeight,
+                [thKey + "y"]: -sourceOffset / plotHeight
             });
-        });
+        };
+        Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html })
+            .then(fitMobileLayout)
+            .then(fitMobileLayout);
     };
     window.addEventListener("resize", applyLayout);
     applyLayout();
 })(document.getElementById("{plot_id}"));"""
+
 
 
 def _write_clean_html(fp, out_html):
@@ -1759,6 +1896,12 @@ def save_dual_chart(
     bmax,
     is_short=False,
     show_y_grid=True,
+    line_step=1.0,
+    bar_step=None,
+    table_rows=None,
+    table_labels=None,
+    table_header=None,
+    table_separator_after=None,
 ):
     t = TXT[lang]
     use_c = t["comma"]
@@ -1768,16 +1911,16 @@ def save_dual_chart(
     pp_unit = "Ppkt." if lang == "de" else "pp"
     line_array = np.array(line_vals, dtype=float)
     bar_array = np.array(bar_vals, dtype=float)
-    finite_line = np.abs(line_array[np.isfinite(line_array)])
-    finite_bar = np.abs(bar_array[np.isfinite(bar_array)])
     line_limit = float(lmax)
     bar_limit = float(bmax)
     line_range = (-line_limit, line_limit)
     bar_range = (-bar_limit, bar_limit)
-    line_ticks = np.linspace(*line_range, 7)
-    bar_ticks = np.linspace(*bar_range, 7)
-    line_ticks[3] = 0.0
-    bar_ticks[3] = 0.0
+    if bar_step is None:
+        bar_step = bar_limit * 2.0 / 6.0
+    line_ticks = np.arange(
+        -line_limit, line_limit + line_step / 2.0, line_step
+    )
+    bar_ticks = np.arange(-bar_limit, bar_limit + bar_step / 2.0, bar_step)
 
     fig, ax1 = plt.subplots(
         figsize=(8.2, 5.2),
@@ -1786,6 +1929,7 @@ def save_dual_chart(
     )
     plt.subplots_adjust(left=0.09, right=0.90, top=0.77, bottom=0.24)
     ax2 = ax1.twinx()
+
 
     fig.suptitle(
         title,
@@ -1815,7 +1959,7 @@ def save_dual_chart(
                 index - 0.5,
                 color="#94A3B8",
                 ls="--",
-                lw=0.9,
+                lw=0.7,
                 zorder=1,
             )
             break
@@ -1844,6 +1988,12 @@ def save_dual_chart(
     ax2.set_ylim(*bar_range)
     ax1.set_yticks(line_ticks)
     ax2.set_yticks(bar_ticks)
+    ax1.yaxis.set_major_formatter(
+        plt.FuncFormatter(lambda value, _: fmt_axis_tick(value, use_c))
+    )
+    ax2.yaxis.set_major_formatter(
+        plt.FuncFormatter(lambda value, _: fmt_axis_tick(value, use_c))
+    )
 
     ax1.set_xticks(x)
     label_step = 1 if is_short else 2
@@ -1888,6 +2038,15 @@ def save_dual_chart(
         color="#94A3B8",
         ha="right",
     )
+    if table_rows is not None:
+        add_png_data_table(
+            fig,
+            table_labels if table_labels is not None else axis_labels,
+            table_rows,
+            table_header,
+            use_c,
+            separator_after=table_separator_after,
+        )
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -1908,7 +2067,7 @@ def save_dual_chart(
         go.Scatter(
             x=axis_labels,
             y=[None if np.isnan(v) else round(v, 2) for v in line_vals],
-            customdata=[fmt_v(v, use_c, 2) for v in line_vals],
+            customdata=[fmt_v(v, use_c, 1) for v in line_vals],
             name=line_name,
             mode="lines+markers" if is_short else "lines",
             line=dict(color="#1B3A6B", width=2.4),
@@ -1926,9 +2085,8 @@ def save_dual_chart(
     fig_plotly.update_layout(
         title=dict(
             text=(
-                f"<b>{_wrap_html(title)}</b><br>"
-                f"<span style='font-size:11px;color:#334155;"
-                f"font-weight:normal'>{_wrap_html(sub)}</span>"
+                f"<b>{title}</b><br>"
+                f"<span style='font-size:11.5px;color:#475569;'>{sub}</span>"
             ),
             x=0.02,
             y=0.96,
@@ -1982,6 +2140,7 @@ def save_dual_chart(
         fixedrange=True,
         range=list(line_range),
         tickvals=line_ticks.tolist(),
+        ticktext=[fmt_axis_tick(value, use_c) for value in line_ticks],
         showgrid=show_y_grid,
         gridcolor="#E2E8F0",
         zeroline=True,
@@ -1994,6 +2153,7 @@ def save_dual_chart(
         fixedrange=True,
         range=list(bar_range),
         tickvals=bar_ticks.tolist(),
+        ticktext=[fmt_axis_tick(value, use_c) for value in bar_ticks],
         showgrid=False,
         zeroline=True,
         zerolinecolor="#64748B",
@@ -2023,6 +2183,10 @@ def save_single_series_chart(
     as_bar=False,
     is_short=False,
     show_y_grid=True,
+    table_rows=None,
+    table_labels=None,
+    table_header=None,
+    table_separator_after=None,
 ):
     t = TXT[lang]
     use_c = t["comma"]
@@ -2122,6 +2286,7 @@ def save_single_series_chart(
             max(0, vmin - pad),
             vmax + pad,
         )
+    y_ticks = np.asarray(ax.get_yticks(), dtype=float)
 
     ax.set_xticks(x)
     step_lbl = 1 if is_short else 2
@@ -2163,6 +2328,15 @@ def save_single_series_chart(
         color="#94A3B8",
         ha="right",
     )
+    if table_rows is not None:
+        add_png_data_table(
+            fig,
+            table_labels if table_labels is not None else axis_labels,
+            table_rows,
+            table_header,
+            use_c,
+            separator_after=table_separator_after,
+        )
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -2230,9 +2404,8 @@ def save_single_series_chart(
     fig_plotly.update_layout(
         title=dict(
             text=(
-                f"<b>{_wrap_html(title)}</b><br>"
-                f"<span style='font-size:11px;color:#334155;"
-                f"font-weight:normal'>{_wrap_html(sub)}</span>"
+                f"<b>{title}</b><br>"
+                f"<span style='font-size:11.5px;color:#475569;'>{sub}</span>"
             ),
             x=0.02,
             y=0.96,
@@ -2289,6 +2462,8 @@ def save_single_series_chart(
                 max(0, np.floor(vmin - 1.0)),
                 np.ceil(vmax + 0.8),
             ],
+            tickvals=y_ticks.tolist(),
+            ticktext=[fmt_axis_tick(value, use_c) for value in y_ticks],
             showgrid=show_y_grid,
             gridcolor="#E2E8F0",
             zeroline=True,
@@ -2299,6 +2474,8 @@ def save_single_series_chart(
     else:
         fig_plotly.update_yaxes(
             fixedrange=True,
+            tickvals=y_ticks.tolist(),
+            ticktext=[fmt_axis_tick(value, use_c) for value in y_ticks],
             showgrid=show_y_grid,
             gridcolor="#E2E8F0",
             zeroline=True,
@@ -2322,12 +2499,23 @@ def save_necessary_chart(
     alq0,
     wy_star,
     rows,
+    is_quarter=False,
+    table_rows=None,
+    table_header=None,
 ):
     t = TXT[lang]
     use_c = t["comma"]
     now_s = datetime.now().strftime(t["date_fmt"])
-    month_index = int(start_ym[5:7]) - 1
-    start_label = f"{t['m'][month_index]} {start_ym[2:4]}"
+    if is_quarter:
+        quarter = (int(start_ym[5:7]) - 1) // 3 + 1
+        start_label = (
+            f"Q{quarter} {start_ym[2:4]}"
+            if lang == "en"
+            else f"{quarter}. Q {start_ym[2:4]}"
+        )
+    else:
+        month_index = int(start_ym[5:7]) - 1
+        start_label = f"{t['m'][month_index]} {start_ym[2:4]}"
     labels = [start_label] + [str(row["yr"]) for row in rows[1:]]
 
     alq_values = [row["alq"] for row in rows]
@@ -2391,6 +2579,10 @@ def save_necessary_chart(
     )
 
     ax.set_ylim(0, max(8.0, np.ceil(alq0 + 1.5)))
+    y_ticks = np.asarray(ax.get_yticks(), dtype=float)
+    ax.yaxis.set_major_formatter(
+        plt.FuncFormatter(lambda value, _: fmt_axis_tick(value, use_c))
+    )
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=9.0, color="#334155")
     ax.tick_params(axis="y", labelsize=8.5, colors="#475569", length=0)
@@ -2421,6 +2613,8 @@ def save_necessary_chart(
         color="#94A3B8",
         ha="right",
     )
+    if table_rows is not None:
+        add_png_data_table(fig, labels, table_rows, table_header, use_c)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -2468,9 +2662,8 @@ def save_necessary_chart(
     fig_plotly.update_layout(
         title=dict(
             text=(
-                f"<b>{_wrap_html(title)}</b><br>"
-                f"<span style='font-size:11px;color:#334155;"
-                f"font-weight:normal'>{_wrap_html(subtitle)}</span>"
+                f"<b>{title}</b><br>"
+                f"<span style='font-size:11.5px;color:#475569;'>{subtitle}</span>"
             ),
             x=0.02,
             y=0.96,
@@ -2523,6 +2716,8 @@ def save_necessary_chart(
     fig_plotly.update_yaxes(
         fixedrange=True,
         range=[0, max(8.0, np.ceil(alq0 + 1.5))],
+        tickvals=y_ticks.tolist(),
+        ticktext=[fmt_axis_tick(value, use_c) for value in y_ticks],
         gridcolor="#E2E8F0",
         zeroline=True,
         zerolinecolor="#64748B",
@@ -2533,48 +2728,6 @@ def save_necessary_chart(
         fig_plotly,
         f"{OUT_DIR}/{fname}{t['sfx']}.html",
     )
-
-
-def _markdown_table(header, rows):
-    lines = [
-        "| " + " | ".join(str(value) for value in header) + " |",
-        "|" + "|".join("---" for _ in header) + "|",
-    ]
-    for row in rows:
-        lines.append(
-            "| " + " | ".join(str(value) for value in row) + " |"
-        )
-    return "\n".join(lines)
-
-
-def write_data_tables(lang, tables):
-    md_path = os.path.join(
-        "content",
-        "produktionspotenzial",
-        "_index.en.md" if lang == "en" else "_index.md",
-    )
-    with open(md_path, "r", encoding="utf-8") as file:
-        content = file.read()
-    content = re.sub(
-        r"(?im)^- \*(?:Quelle|Source)\*\s*[–-]\s*.*(?:\n|$)",
-        "",
-        content,
-    )
-    for key, table in tables.items():
-        start, end = (
-            f"<!-- TABLE_{key}_START -->",
-            f"<!-- TABLE_{key}_END -->",
-        )
-        pattern = re.compile(
-            re.escape(start) + r".*?" + re.escape(end), re.DOTALL
-        )
-        replacement = f"{start}\n{table}\n{end}"
-        if pattern.search(content):
-            content = pattern.sub(lambda _: replacement, content, count=1)
-        else:
-            content = content.rstrip() + "\n\n" + replacement + "\n"
-    with open(md_path, "w", encoding="utf-8") as file:
-        file.write(content)
 
 
 def main():
@@ -2592,11 +2745,11 @@ def main():
         "1991–2025:"
     )
     print(df_y_1991_2025.to_string())
-    print("g_pot roh und bereinigt 2020–2025 (%):")
+    print("g_pot aus Ursprungswerten 2020–2025 (%):")
     print(
         df_y.loc[
             (df_y.index >= "2020") & (df_y.index <= "2025"),
-            ["g_pot_raw", "g_pot"],
+            ["g_pot"],
         ].to_string()
     )
 
@@ -2663,13 +2816,11 @@ def main():
             "wY* weicht zwischen Grafik 8 und Grafik 9 ab: "
             f"{wy_y!r} != {wy_q!r}"
         )
-    all_tables = {}
     for lang in ("de", "en"):
         t = TXT[lang]
-
-        # 1–4: Lange Frist ab 1991. Quartalswerte werden nicht mit 4
-        # multipliziert, sondern als gleitende 4-Quartals-Summe der
-        # Ursprungsquartale annualisiert (konsistent mit dem Jahres-BIP).
+        use_c = t["comma"]
+        long_labels = _axis_labels(lbl_long, lang)
+        short_labels = _axis_labels(lbl_short, lang)
         pot_q_roll4 = df_q["pot"].rolling(4, min_periods=4).sum()
         pot_long = []
         for kind, key in keys_long:
@@ -2679,168 +2830,7 @@ def main():
                 pot_long.append(float(pot_q_roll4.loc[key]))
             else:
                 pot_long.append(np.nan)
-        save_single_series_chart(
-            lang,
-            "01_potenzial_lang",
-            t["c1_t"],
-            t["c1_s"],
-            lbl_long,
-            [
-                (
-                    pot_long,
-                    t["c1_l"][0],
-                    "#1B3A6B",
-                ),
-            ],
-            isq_long,
-            "Mrd. €" if lang == "de" else "EUR bn",
-            svr_long,
-            bip_long,
-            show_y_grid=False,
-        )
-        save_single_series_chart(
-            lang,
-            "02_auslastung_lang",
-            t["c2_t"],
-            t["c2_s"],
-            lbl_long,
-            [
-                (
-                    get_long("ausl"),
-                    t["c2_l"][0],
-                    "#1B3A6B",
-                )
-            ],
-            isq_long,
-            "%",
-            svr_long,
-            bip_long,
-            mean_val=mean_ausl_91_19,
-            mean_lbl=t["c2_l"][1],
-            show_y_grid=False,
-        )
-        save_dual_chart(
-            lang,
-            "03_angemessen_alo_lang",
-            t["c3_t"],
-            t["c3_s"],
-            lbl_long,
-            get_long("diff"),
-            t["c3_l"][0],
-            get_long("g_alo"),
-            t["c3_l"][1],
-            "#D97706",
-            isq_long,
-            svr_long,
-            bip_long,
-            3.0,
-            20.0,
-            show_y_grid=False,
-        )
-        save_dual_chart(
-            lang,
-            "04_angemessen_staat_lang",
-            t["c4_t"],
-            t["c4_s"],
-            lbl_long,
-            get_long("diff"),
-            t["c4_l"][0],
-            get_long("fin_pct"),
-            t["c4_l"][1],
-            "#059669",
-            isq_long,
-            svr_long,
-            bip_long,
-            3.0,
-            12.0,
-            show_y_grid=False,
-        )
-
-        # 5–7: Kürzere Frist ab 2019
-        save_single_series_chart(
-            lang,
-            "05_auslastung_kurz",
-            t["c5_t"],
-            t["c5_s"],
-            lbl_short,
-            [
-                (
-                    get_short("ausl"),
-                    t["c5_l"][0],
-                    "#D97706",
-                )
-            ],
-            isq_short,
-            "%",
-            svr_short,
-            bip_short,
-            as_bar=True,
-            is_short=True,
-        )
-        save_dual_chart(
-            lang,
-            "06_angemessen_alo_kurz",
-            t["c6_t"],
-            t["c6_s"],
-            lbl_short,
-            get_short("diff"),
-            t["c6_l"][0],
-            get_short("g_alo"),
-            t["c6_l"][1],
-            "#D97706",
-            isq_short,
-            svr_short,
-            bip_short,
-            3.0,
-            20.0,
-            is_short=True,
-        )
-        save_dual_chart(
-            lang,
-            "07_angemessen_staat_kurz",
-            t["c7_t"],
-            t["c7_s"],
-            lbl_short,
-            get_short("diff"),
-            t["c7_l"][0],
-            get_short("fin_pct"),
-            t["c7_l"][1],
-            "#059669",
-            isq_short,
-            svr_short,
-            bip_short,
-            3.0,
-            12.0,
-            is_short=True,
-        )
-
-        # 8–9: Notwendiges Wirtschaftswachstum
-        save_necessary_chart(
-            lang,
-            "08_notwendig_jahr",
-            "c8_t",
-            "c8_s",
-            start_y,
-            alq0_y,
-            wy_y,
-            rows_y,
-        )
-        save_necessary_chart(
-            lang,
-            "09_notwendig_quartal",
-            "c9_t",
-            "c9_s",
-            start_q,
-            alq0_q,
-            wy_q,
-            rows_q,
-        )
-
-        use_c = t["comma"]
-        fmt = lambda value, digits=1: fmt_v(value, use_c, digits)
-        long_labels = _axis_labels(lbl_long, lang)
-        short_labels = _axis_labels(lbl_short, lang)
-        period_de = "Zeitraum" if lang == "de" else "Period"
+        period_h = "Zeitraum" if lang == "de" else "Period"
         potential_h = (
             "Produktionspotenzial (Mrd. €)"
             if lang == "de"
@@ -2877,70 +2867,275 @@ def main():
             else "Necessary growth (%)"
         )
 
-        def _rows(labels, *series):
-            rows = []
-            for index, label in enumerate(labels):
-                if not str(label).strip():
-                    continue
-                values = []
-                for values_series in series:
-                    value = values_series[index]
-                    values.append(
-                        ""
-                        if value is None or not np.isfinite(value)
-                        else fmt(value)
-                    )
-                rows.append([label, *values])
-            return rows
-
-        tables = {}
-        tables["01"] = _markdown_table(
-            [period_de, potential_h],
-            _rows(long_labels, pot_long),
-        )
-        tables["02"] = _markdown_table(
-            [period_de, util_h],
-            _rows(long_labels, get_long("ausl")),
-        )
-        tables["03"] = _markdown_table(
-            [period_de, growth_h, alo_h],
-            _rows(long_labels, get_long("diff"), get_long("g_alo")),
-        )
-        tables["04"] = _markdown_table(
-            [period_de, growth_h, fin_h],
-            _rows(long_labels, get_long("diff"), get_long("fin_pct")),
-        )
-        tables["05"] = _markdown_table(
-            [period_de, util_h],
-            _rows(short_labels, get_short("ausl")),
-        )
-        tables["06"] = _markdown_table(
-            [period_de, growth_h, alo_h],
-            _rows(short_labels, get_short("diff"), get_short("g_alo")),
-        )
-        tables["07"] = _markdown_table(
-            [period_de, growth_h, fin_h],
-            _rows(short_labels, get_short("diff"), get_short("fin_pct")),
-        )
-        for key, rows, start_ym in (
-            ("08", rows_y, start_y),
-            ("09", rows_q, start_q),
-        ):
+        def _start_label(start_ym, quarter=False):
+            if quarter:
+                quarter_no = (int(start_ym[5:7]) - 1) // 3 + 1
+                return (
+                    f"Q{quarter_no} {start_ym[2:4]}"
+                    if lang == "en"
+                    else f"{quarter_no}. Q {start_ym[2:4]}"
+                )
             month_index = int(start_ym[5:7]) - 1
-            start_label = f"{t['m'][month_index]} {start_ym[2:4]}"
-            labels = [start_label] + [
+            return f"{t['m'][month_index]} {start_ym[2:4]}"
+
+        long_sep = next(
+            (
+                index
+                for index, label in enumerate(long_labels)
+                if not str(label).strip()
+            ),
+            None,
+        )
+        short_sep = next(
+            (
+                index
+                for index, label in enumerate(short_labels)
+                if not str(label).strip()
+            ),
+            None,
+        )
+        table_specs = {
+            "01": (long_labels, [(potential_h, pot_long)], period_h, long_sep),
+            "02": (long_labels, [(util_h, get_long("ausl"))], period_h, long_sep),
+            "03": (
+                long_labels,
+                [
+                    (growth_h, get_long("diff")),
+                    (alo_h, get_long("g_alo")),
+                ],
+                period_h,
+                long_sep,
+            ),
+            "04": (
+                long_labels,
+                [
+                    (growth_h, get_long("diff")),
+                    (fin_h, get_long("fin_pct")),
+                ],
+                period_h,
+                long_sep,
+            ),
+            "05": (short_labels, [(util_h, get_short("ausl"))], period_h, short_sep),
+            "06": (
+                short_labels,
+                [
+                    (growth_h, get_short("diff")),
+                    (alo_h, get_short("g_alo")),
+                ],
+                period_h,
+                short_sep,
+            ),
+            "07": (
+                short_labels,
+                [
+                    (growth_h, get_short("diff")),
+                    (fin_h, get_short("fin_pct")),
+                ],
+                period_h,
+                short_sep,
+            ),
+        }
+        for key, rows, start_ym, quarter in (
+            ("08", rows_y, start_y, False),
+            ("09", rows_q, start_q, True),
+        ):
+            labels = [_start_label(start_ym, quarter)] + [
                 str(row["yr"]) for row in rows[1:]
             ]
-            alq_values = [row["alq"] for row in rows]
-            necessary_values = [row["w_growth"] for row in rows]
-            tables[key] = _markdown_table(
-                [period_de, alq_h, necessary_h],
-                _rows(labels, alq_values, necessary_values),
+            table_specs[key] = (
+                labels,
+                [
+                    (alq_h, [row["alq"] for row in rows]),
+                    (necessary_h, [row["w_growth"] for row in rows]),
+                ],
+                period_h,
+                None,
             )
-        all_tables[lang] = tables
 
-    for lang, tables in all_tables.items():
-        write_data_tables(lang, tables)
+        def _table_kw(key):
+            labels, rows, header, separator = table_specs[key]
+            return {
+                "table_rows": rows,
+                "table_labels": labels,
+                "table_header": header,
+                "table_separator_after": separator,
+            }
+
+        # 1–4: Lange Frist ab 1991. Quartalswerte werden nicht mit 4
+        # multipliziert, sondern als gleitende 4-Quartals-Summe der
+        # Ursprungsquartale annualisiert (konsistent mit dem Jahres-BIP).
+        save_single_series_chart(
+            lang,
+            "01_potenzial_lang",
+            t["c1_t"],
+            t["c1_s"],
+            lbl_long,
+            [
+                (
+                    pot_long,
+                    t["c1_l"][0],
+                    "#1B3A6B",
+                ),
+            ],
+            isq_long,
+            "Mrd. €" if lang == "de" else "EUR bn",
+            svr_long,
+            bip_long,
+            show_y_grid=False,
+            **_table_kw("01"),
+        )
+        save_single_series_chart(
+            lang,
+            "02_auslastung_lang",
+            t["c2_t"],
+            t["c2_s"],
+            lbl_long,
+            [
+                (
+                    get_long("ausl"),
+                    t["c2_l"][0],
+                    "#1B3A6B",
+                )
+            ],
+            isq_long,
+            "%",
+            svr_long,
+            bip_long,
+            mean_val=mean_ausl_91_19,
+            mean_lbl=t["c2_l"][1],
+            show_y_grid=False,
+            **_table_kw("02"),
+        )
+        save_dual_chart(
+            lang,
+            "03_angemessen_alo_lang",
+            t["c3_t"],
+            t["c3_s"],
+            lbl_long,
+            get_long("diff"),
+            t["c3_l"][0],
+            get_long("g_alo"),
+            t["c3_l"][1],
+            "#D97706",
+            isq_long,
+            svr_long,
+            bip_long,
+            3.0,
+            30.0,
+            show_y_grid=False,
+            bar_step=10.0,
+            **_table_kw("03"),
+        )
+        save_dual_chart(
+            lang,
+            "04_angemessen_staat_lang",
+            t["c4_t"],
+            t["c4_s"],
+            lbl_long,
+            get_long("diff"),
+            t["c4_l"][0],
+            get_long("fin_pct"),
+            t["c4_l"][1],
+            "#059669",
+            isq_long,
+            svr_long,
+            bip_long,
+            3.0,
+            12.0,
+            show_y_grid=False,
+            bar_step=4.0,
+            **_table_kw("04"),
+        )
+
+        # 5–7: Kürzere Frist ab 2019
+        save_single_series_chart(
+            lang,
+            "05_auslastung_kurz",
+            t["c5_t"],
+            t["c5_s"],
+            lbl_short,
+            [
+                (
+                    get_short("ausl"),
+                    t["c5_l"][0],
+                    "#D97706",
+                )
+            ],
+            isq_short,
+            "%",
+            svr_short,
+            bip_short,
+            as_bar=True,
+            is_short=True,
+            **_table_kw("05"),
+        )
+        save_dual_chart(
+            lang,
+            "06_angemessen_alo_kurz",
+            t["c6_t"],
+            t["c6_s"],
+            lbl_short,
+            get_short("diff"),
+            t["c6_l"][0],
+            get_short("g_alo"),
+            t["c6_l"][1],
+            "#D97706",
+            isq_short,
+            svr_short,
+            bip_short,
+            3.0,
+            30.0,
+            is_short=True,
+            bar_step=10.0,
+            **_table_kw("06"),
+        )
+        save_dual_chart(
+            lang,
+            "07_angemessen_staat_kurz",
+            t["c7_t"],
+            t["c7_s"],
+            lbl_short,
+            get_short("diff"),
+            t["c7_l"][0],
+            get_short("fin_pct"),
+            t["c7_l"][1],
+            "#059669",
+            isq_short,
+            svr_short,
+            bip_short,
+            3.0,
+            12.0,
+            is_short=True,
+            bar_step=4.0,
+            **_table_kw("07"),
+        )
+
+        # 8–9: Notwendiges Wirtschaftswachstum
+        save_necessary_chart(
+            lang,
+            "08_notwendig_jahr",
+            "c8_t",
+            "c8_s",
+            start_y,
+            alq0_y,
+            wy_y,
+            rows_y,
+            table_rows=table_specs["08"][1],
+            table_header=table_specs["08"][2],
+        )
+        save_necessary_chart(
+            lang,
+            "09_notwendig_quartal",
+            "c9_t",
+            "c9_s",
+            start_q,
+            alq0_q,
+            wy_q,
+            rows_q,
+            is_quarter=True,
+            table_rows=table_specs["09"][1],
+            table_header=table_specs["09"][2],
+        )
 
     print("\n=== KLARTEXT-DIAGNOSE PRODUKTIONSPOTENZIAL ===")
     print(
