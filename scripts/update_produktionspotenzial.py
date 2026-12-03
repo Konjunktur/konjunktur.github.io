@@ -1449,13 +1449,14 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, se
     ] or [labels]
     chunk_height = 0.62
     chunk_gap = 0.07
-    extra = len(chunks) * (chunk_height + chunk_gap) + 0.18
+    title_gap = 0.45
+    extra = len(chunks) * (chunk_height + chunk_gap) + 0.18 + title_gap
     original_height = fig.get_figheight()
     new_height = original_height + extra
     fig.set_size_inches(fig.get_figwidth(), new_height)
     for ax in list(fig.axes):
         x, y, width, height = ax.get_position().bounds
-        y = (y * original_height + extra) / new_height
+        y = (y * original_height + extra - title_gap) / new_height
         height = height * original_height / new_height
         ax.set_position((x, y, width, height))
     for text in list(fig.texts):
