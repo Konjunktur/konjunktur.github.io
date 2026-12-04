@@ -50,6 +50,9 @@ TEXTS = {
         "bev_hist": "Ab Jan. 2005",
         "bev_rec": "Ab Jan. 2022",
         "bev_45": "45°-Linie (v = u)",
+        "bev_prev": "Vorjahresmonate ab 2019",
+        "bev_last": "Aktuellster Monat",
+        "x_m": "Monatswerte",
         "feru_title": "Arbeitslosenquote und Vollbeschäftigungsquote (FERU u*)",
         "feru_sub": "Geometrisches Mittel u* = √(u × v) im Vergleich zur Arbeitslosenquote (u)",
         "feru_u": "Arbeitslosenquote (u)",
@@ -87,6 +90,9 @@ TEXTS = {
         "bev_hist": "From Jan 2005",
         "bev_rec": "From Jan 2022",
         "bev_45": "45° ray (v = u)",
+        "bev_prev": "Same-month prior years from 2019",
+        "bev_last": "Latest month",
+        "x_m": "Monthly values",
         "feru_title": "Unemployment Rate and Full-Employment Rate (FERU u*)",
         "feru_sub": "Geometric average u* = √(u × v) compared to the unemployment rate (u)",
         "feru_u": "Unemployment rate (u)",
@@ -255,9 +261,9 @@ def load_all_labor_data():
 
     u3 = comb["u"].rolling(3).mean()
     v3 = comb["v"].rolling(3).mean()
-    du = u3 - u3.shift(1).rolling(12).min()
-    dv = v3.shift(1).rolling(12).max() - v3
-    comb["michaillat"] = np.minimum(du, dv).clip(lower=0.0)
+    du = u3 - u3.rolling(12).min()
+    dv = v3.rolling(12).max() - v3
+    comb["michaillat"] = np.minimum(du, dv)
 
     rec_peaks = []
     for r_s, r_e in DE_RECESSIONS:
@@ -298,20 +304,183 @@ def _add_rec_shapes_plotly(months, gdp_bands):
             shapes.append(dict(type="rect", xref="x", yref="paper", x0=vis[0], x1=vis[-1], y0=0, y1=1, fillcolor="#93C5FD", opacity=0.30, line_width=0, layer="below"))
     return shapes
 
-def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tick_step=24, shapes=None, zero_line=False, y_range=None):
+def _mobile_post_script(src_index=0, th_index=1):
+    return """(function(gd) {
+        const srcKey = "annotations[{src_index}].";
+        const thKey = "annotations[{th_index}].";
+        const desktopHeight = gd.layout.height;
+        const desktopDivHeight = gd.style.height;
+        const setContainerHeight = h => {
+            if (window.frameElement) window.frameElement.style.height = h + "px";
+            if (gd.parentElement) gd.parentElement.style.height = h + "px";
+        };
+        setContainerHeight(desktopHeight);
+        const desktopLayout = {
+            "legend.y": gd.layout.legend.y,
+            "legend.yanchor": gd.layout.legend.yanchor,
+            "legend.font.size": gd.layout.legend.font.size,
+            "margin.t": gd.layout.margin.t,
+            "margin.b": gd.layout.margin.b,
+            "margin.l": gd.layout.margin.l,
+            "margin.r": gd.layout.margin.r,
+            "margin.autoexpand": gd._fullLayout.margin.autoexpand,
+            "height": desktopHeight,
+            "title.text": gd.layout.title.text,
+            "title.y": gd._fullLayout.title.y,
+            "title.font.size": gd.layout.title.font.size,
+            "xaxis.tickangle": gd.layout.xaxis.tickangle,
+            "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+            "xaxis.tickvals": gd.layout.xaxis.tickvals,
+            "xaxis.ticktext": gd.layout.xaxis.ticktext,
+            [srcKey + "y"]: gd._fullLayout.annotations[{src_index}].y,
+            [srcKey + "yanchor"]: gd._fullLayout.annotations[{src_index}].yanchor,
+            [srcKey + "font.size"]: gd.layout.annotations[{src_index}].font.size,
+            [thKey + "y"]: gd._fullLayout.annotations[{th_index}].y,
+            [thKey + "yanchor"]: gd._fullLayout.annotations[{th_index}].yanchor,
+            [thKey + "font.size"]: gd.layout.annotations[{th_index}].font.size
+        };
+        const mobileBase = {
+            "legend.y": 1.01,
+            "legend.yanchor": "top",
+            "legend.font.size": 8.5,
+            "margin.t": 130,
+            "margin.b": 60,
+            "margin.l": 36,
+            "margin.r": 14,
+            "margin.autoexpand": false,
+            "height": 420,
+            "title.y": 0.95,
+            "xaxis.tickangle": -45,
+            "xaxis.tickfont.size": 9,
+            [srcKey + "y"]: -0.1,
+            [srcKey + "yanchor"]: "top",
+            [srcKey + "font.size"]: 8.5,
+            [thKey + "y"]: -0.1,
+            [thKey + "yanchor"]: "top",
+            [thKey + "font.size"]: 9
+        };
+        const desktopTitle = gd.layout.title.text;
+        const wrapLines = (text, maxChars) => {
+            const lines = [];
+            let line = "";
+            String(text).split(/\\s+/).filter(Boolean).forEach(word => {
+                if (!line) { line = word; return; }
+                if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
+                else { line += " " + word; }
+            });
+            if (line) lines.push(line);
+            return lines;
+        };
+        const buildMobileTitle = () => {
+            const parts = desktopTitle.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
+            const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
+            const subChars = 40;
+            if (!parts) {
+                const lines = wrapLines(desktopTitle.replace(/<[^>]*>/g, ""), subChars);
+                return { html: lines.join("<br>"), titleRows: 0, subRows: lines.length };
+            }
+            const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
+            const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
+            return {
+                html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
+                titleRows: titleLines.length,
+                subRows: subLines.length
+            };
+        };
+        let mobileMode = null;
+        let layoutToken = 0;
+        const applyLayout = () => {
+            const isMobile = window.innerWidth < 680;
+            if (isMobile === mobileMode) return;
+            mobileMode = isMobile;
+            const token = ++layoutToken;
+            if (!isMobile) {
+                gd.style.height = desktopDivHeight;
+                setContainerHeight(desktopHeight);
+                Plotly.relayout(gd, desktopLayout);
+                return;
+            }
+            const mobileTitle = buildMobileTitle();
+            const fitMobileLayout = () => {
+                if (token !== layoutToken) return Promise.resolve();
+                const svg = gd.querySelector(".main-svg");
+                const size = gd._fullLayout._size;
+                const svgTop = svg.getBoundingClientRect().top;
+                const plotBottom = size.t + size.h;
+                let ticksBottom = plotBottom;
+                gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
+                    const rect = tick.getBoundingClientRect();
+                    if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
+                });
+                const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
+                const axisTitle = gd._fullLayout.xaxis && gd._fullLayout.xaxis.title ? gd._fullLayout.xaxis.title : null;
+                const axisTitleGap = axisTitle && axisTitle.text ? 18 + (axisTitle.standoff || 0) : 0;
+                const titleNode = svg.querySelector(".gtitle");
+                const titleRect = titleNode ? titleNode.getBoundingClientRect() : null;
+                const titleTop = 4;
+                const titleYNow = Number(gd._fullLayout.title.y);
+                const titleOffset = (1 - titleYNow) * gd._fullLayout.height - (titleRect ? titleRect.top - svgTop : titleTop);
+                const titleHeight = Math.max(20, (mobileTitle.titleRows + mobileTitle.subRows) * 20);
+                const legend = gd.querySelector(".legend");
+                const legendRect = legend ? legend.getBoundingClientRect() : null;
+                const groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
+                    .map(group => group.getBoundingClientRect())
+                    .filter(rect => rect.height > 0)
+                    .map(rect => rect.top).sort((a, b) => a - b) : [];
+                let legendRows = 0;
+                let lastTop = -Infinity;
+                groupTops.forEach(top => {
+                    if (top - lastTop > 4) { legendRows += 1; lastTop = top; }
+                });
+                legendRows = Math.max(1, legendRows);
+                const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
+                const legendHeight = Math.ceil(legendRows * rowHeight);
+                const legendTop = titleTop + Math.ceil(titleHeight) + 16;
+                const marginT = Math.ceil(legendTop + legendHeight + 10);
+                const sourceOffset = ticksGap + axisTitleGap + 10;
+                const marginB = Math.ceil(sourceOffset + 16 + 8);
+                const plotHeight = Math.max(220, size.h);
+                const height = Math.ceil(marginT + plotHeight + marginB);
+                gd.style.height = height + "px";
+                setContainerHeight(height);
+                return Plotly.relayout(gd, {
+                    "height": height,
+                    "margin.t": marginT,
+                    "margin.b": marginB,
+                    "title.y": Math.min(1, Math.max(0, 1 - (titleTop + titleOffset) / height)),
+                    "legend.y": 1 + (marginT - legendTop) / plotHeight,
+                    [srcKey + "y"]: -sourceOffset / plotHeight,
+                    [thKey + "y"]: -sourceOffset / plotHeight
+                });
+            };
+            Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html })
+                .then(fitMobileLayout)
+                .then(fitMobileLayout);
+        };
+        window.addEventListener("resize", applyLayout);
+        applyLayout();
+    })(document.getElementById("{plot_id}"));""".replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index))
+
+
+def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tick_step=24, shapes=None, zero_line=False, y_range=None, use_c=False, xlabel=None, src_index=0, th_index=1, hovermode="x unified", xaxis_type="category"):
+    existing_annotations = list(fig_p.layout.annotations or [])
+    fig_p.layout.annotations = existing_annotations[:src_index] + [
+        dict(text=f"{src_text}{now_str}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
+        dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right"),
+    ]
     fig_p.update_layout(
         title=dict(text=f"<b>{title_p}</b><br><span style='font-size:11px;color:#475569;'>{sub_p}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=14.5, color="#0F172A", family="DejaVu Sans, sans-serif")),
-        plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
+        plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode=hovermode, dragmode=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=9.8, color="#1E293B")),
         margin=dict(l=50, r=24, t=108, b=95), height=455,
         shapes=shapes or [],
-        annotations=[
-            dict(text=f"{src_text}{now_str}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
-            dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
-        ]
     )
-    xaxis_kw = dict(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10, color="#475569"))
+    if use_c:
+        fig_p.update_layout(separators=",.")
+    xaxis_kw = dict(type=xaxis_type, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10, color="#475569"))
+    if xlabel:
+        xaxis_kw["title"] = dict(text=xlabel, font=dict(size=10.5, color="#475569"), standoff=2)
     if tick_step > 1 and months:
         t_vals = [x for i, x in enumerate(months) if i % tick_step == 0]
         xaxis_kw.update(tickmode="array", tickvals=t_vals, ticktext=t_vals)
@@ -320,7 +489,7 @@ def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tic
     if y_range is not None:
         yaxis_kw["range"] = y_range
     fig_p.update_yaxes(**yaxis_kw)
-    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True})
+    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=_mobile_post_script(src_index, th_index))
     with open(out_path, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(out_path, "w", encoding="utf-8") as fh:
@@ -337,9 +506,9 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     tick_pos = [i for i in range(0, len(months), step)]
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=0.78, bottom=0.21)
+    plt.subplots_adjust(left=0.09, right=0.92, top=0.77, bottom=0.24)
     fig.suptitle(title_t, x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.09, 0.915, sub_t, ha="left", fontsize=7.8, color="#64748B")
+    fig.text(0.09, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
     ax.set_facecolor("#F8FAFC")
     _add_rec_bands_ax(ax, months, gdp_bands)
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
@@ -356,9 +525,10 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
-    ax.tick_params(axis="y", colors="#475569", labelsize=8.2, length=0)
-    ax.tick_params(axis="x", colors="#475569", labelsize=7.8, rotation=45, length=3, color="#CBD5E1")
-    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_clean(v, use_c, dec)))
+    ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
+    ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=45, length=3, color="#CBD5E1")
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_clean(v, use_c, 1)))
+    ax.text(0.5, -0.30, t["x_m"], transform=ax.transAxes, ha="center", va="top", fontsize=8.3, color="#475569")
 
     handles = []
     for vals, lbl, col, ls in series_list:
@@ -367,7 +537,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
         ax.scatter([x[-1]], [vals[-1]], color=col, s=16, zorder=5)
         ax.text(x[-1] + 2.0, vals[-1], fmt_num(vals[-1], use_c, dec), fontsize=7.3, fontweight="bold", color=col, va="center", ha="left")
     for r_val, r_lbl, r_col in (ref_lines or []):
-        ref_h = ax.axhline(r_val, color=r_col, lw=1.4, linestyle="--", label=f"{r_lbl} ({fmt_clean(r_val, use_c, dec)})", zorder=3)
+        ref_h = ax.axhline(r_val, color=r_col, lw=1.4, linestyle="--", label=f"{r_lbl} ({fmt_clean(r_val, use_c, 2)})", zorder=3)
         handles.append(ref_h)
 
     handles.append(Patch(facecolor="#CBD5E1", alpha=0.55, label=t["rec_grey_lbl"]))
@@ -376,9 +546,9 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     ax.set_xlim(-2, len(months) + 18)
     ax.set_xticks(tick_pos)
     ax.set_xticklabels([months[i][:7] for i in tick_pos], ha="right")
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 1.01), ncol=3, frameon=False, fontsize=7.3)
-    fig.text(0.09, 0.015, f"{t['src']}{now_str}", fontsize=7.1, color="#64748B")
-    fig.text(0.92, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 0.985), ncol=3 if len(handles) <= 3 else 2, frameon=False, fontsize=7.3, borderaxespad=0.0, labelspacing=0.25, handlelength=1.4, columnspacing=0.9)
+    fig.text(0.09, 0.015, f"{t['src']}{now_str}", fontsize=7.0, color="#64748B")
+    fig.text(0.95, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
     plt.savefig(f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -387,12 +557,10 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
         dash = "dash" if ls == "--" else "solid"
         fp.add_trace(go.Scatter(x=months, y=[round(float(v), dec) for v in vals], customdata=[fmt_num(v, use_c, dec) for v in vals], name=str(lbl), mode="lines", line=dict(color=col, width=2.1, dash=dash), hovertemplate=f"{lbl}: <b>%{{customdata}}</b><extra></extra>"))
     for r_val, r_lbl, r_col in (ref_lines or []):
-        fp.add_trace(go.Scatter(x=months, y=[round(float(r_val), dec)] * len(months), customdata=[fmt_num(r_val, use_c, dec)] * len(months), name=f"{r_lbl} ({fmt_clean(r_val, use_c, dec)})", mode="lines", line=dict(color=r_col, width=1.6, dash="dash"), hovertemplate=f"{r_lbl}: <b>%{{customdata}}</b><extra></extra>"))
+        fp.add_trace(go.Scatter(x=months, y=[round(float(r_val), dec)] * len(months), customdata=[fmt_num(r_val, use_c, dec)] * len(months), name=f"{r_lbl} ({fmt_clean(r_val, use_c, 2)})", mode="lines", line=dict(color=r_col, width=1.6, dash="dash"), hovertemplate=f"{r_lbl}: <b>%{{customdata}}</b><extra></extra>"))
     fp.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(size=10, color="#CBD5E1", symbol="square"), name=t["rec_grey_lbl"], hoverinfo="skip"))
     fp.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(size=10, color="#93C5FD", symbol="square"), name=t["rec_blue_lbl"], hoverinfo="skip"))
-    if use_c:
-        fp.update_layout(separators=",.")
-    _save_plotly(fp, months, title_t, sub_t, t["src"], now_str, f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.html", tick_step=step, shapes=_add_rec_shapes_plotly(months, gdp_bands), zero_line=zero_line, y_range=y_range)
+    _save_plotly(fp, months, title_t, sub_t, t["src"], now_str, f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.html", tick_step=step, shapes=_add_rec_shapes_plotly(months, gdp_bands), zero_line=zero_line, y_range=y_range, use_c=use_c, xlabel=t["x_m"])
 
 def _fit_hyperbola_r2(u_vals, v_vals):
     inv_u = 1.0 / np.asarray(u_vals, dtype=float)
@@ -417,6 +585,8 @@ def render_beveridge(lang, df):
     lbl_h = t["bev_hist"]
     lbl_r = t["bev_rec"]
     lbl_45 = t["bev_45"]
+    lbl_prev = t["bev_prev"]
+    lbl_last = t["bev_last"]
     hist = df[df.index < "2022-01"]
     rec = df[df.index >= "2022-01"]
     u_max = min(13.5, float(df["u"].max()) * 1.06)
@@ -429,15 +599,29 @@ def render_beveridge(lang, df):
     r2_txt_rec = f"R² (ab 2022) = {fmt_num(r2_rec, use_c, 3)}" if lang == "de" else f"R² (from 2022) = {fmt_num(r2_rec, use_c, 3)}"
 
     last_ym = df.index[-1]
-    prev_ym = f"{int(last_ym[:4]) - 1:04d}-{last_ym[5:7]}"
-    has_prev = prev_ym in df.index
+    month = last_ym[5:7]
     u_last, v_last = float(df["u"].iloc[-1]), float(df["v"].iloc[-1])
-    u_prev, v_prev = (float(df.loc[prev_ym, "u"]), float(df.loc[prev_ym, "v"])) if has_prev else (u_last, v_last)
+    prev_points = []
+    base_offsets = [(9, 8), (-31, -12), (9, 8), (-31, -12), (9, 8), (-31, 8), (9, -12)]
+    for year in range(int(last_ym[:4]) - 1, 2018, -1):
+        ym = f"{year:04d}-{month}"
+        if ym in df.index:
+            u_p, v_p = float(df.loc[ym, "u"]), float(df.loc[ym, "v"])
+            frac = (year - 2019) / max(1, int(last_ym[:4]) - 2020)
+            color = "#{:02X}{:02X}{:02X}".format(
+                int(round(254 - 6 * frac)),
+                int(round(202 - 89 * frac)),
+                int(round(202 - 89 * frac)),
+            )
+            dx, dy = base_offsets[len(prev_points) % len(base_offsets)]
+            if abs(u_p - u_last) < 1.0 and abs(v_p - v_last) < 0.35:
+                dx, dy = (-31, -12) if len(prev_points) % 2 == 0 else (-31, 8)
+            prev_points.append((year, ym, u_p, v_p, color, 20 + 2 * len(prev_points), dx, dy))
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.10, right=0.93, top=0.80, bottom=0.19)
+    plt.subplots_adjust(left=0.10, right=0.93, top=0.77, bottom=0.24)
     fig.suptitle(title_t, x=0.10, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.10, 0.915, sub_t, ha="left", fontsize=7.8, color="#64748B")
+    fig.text(0.10, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
     ax.set_facecolor("#F8FAFC")
     ax.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     for s in ("top", "right"):
@@ -445,20 +629,20 @@ def render_beveridge(lang, df):
     ax.spines["left"].set_color("#94A3B8")
     ax.spines["bottom"].set_color("#94A3B8")
 
-    ax.plot([0, lim], [0, lim], color="#D97706", lw=1.4, linestyle="--", label=lbl_45, zorder=2)
+    h_45, = ax.plot([0, lim], [0, lim], color="#D97706", lw=1.4, linestyle="--", zorder=2)
     if len(ug_all) > 0:
         ax.plot(ug_all, vg_all, color="#64748B", lw=1.2, linestyle=":", zorder=2)
     if len(ug_rec) > 0:
         ax.plot(ug_rec, vg_rec, color="#1B3A6B", lw=1.2, linestyle=":", zorder=2)
-    ax.scatter(hist["u"], hist["v"], color="#94A3B8", s=16, alpha=0.55, label=lbl_h, zorder=3)
+    h_hist = ax.scatter(hist["u"], hist["v"], color="#94A3B8", s=16, alpha=0.55, zorder=3)
     ax.plot(rec["u"], rec["v"], color="#1B3A6B", lw=1.3, alpha=0.75, zorder=4)
-    ax.scatter(rec["u"], rec["v"], color="#1B3A6B", s=22, label=lbl_r, zorder=5)
+    h_rec = ax.scatter(rec["u"], rec["v"], color="#1B3A6B", s=22, zorder=5)
 
-    if has_prev:
-        ax.scatter([u_prev], [v_prev], color="#DC2626", s=45, zorder=6)
-        ax.annotate(prev_ym, xy=(u_prev, v_prev), xytext=(10, 8), textcoords="offset points", fontsize=7.4, fontweight="bold", color="#DC2626", ha="left")
-    ax.scatter([u_last], [v_last], color="#DC2626", s=50, zorder=7)
-    ax.annotate(last_ym, xy=(u_last, v_last), xytext=(10, -10), textcoords="offset points", fontsize=7.5, fontweight="bold", color="#DC2626", ha="left")
+    for year, ym, u_p, v_p, color, size, dx, dy in prev_points:
+        ax.scatter([u_p], [v_p], color=color, s=size, zorder=6)
+        ax.annotate(str(year), xy=(u_p, v_p), xytext=(dx, dy), textcoords="offset points", fontsize=6.6, color=color, ha="left" if dx > 0 else "right", va="bottom" if dy > 0 else "top", bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.75), zorder=8)
+    ax.scatter([u_last], [v_last], color="#DC2626", s=55, zorder=7)
+    ax.annotate(last_ym, xy=(u_last, v_last), xytext=(14, -17), textcoords="offset points", fontsize=7.5, fontweight="bold", color="#DC2626", ha="left", va="top", zorder=9)
 
     ax.text(0.97, 0.08, f"{r2_txt_all}\n{r2_txt_rec}", transform=ax.transAxes, ha="right", va="bottom", fontsize=7.5, color="#334155", bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#CBD5E1", alpha=0.9))
     ax.set_xlim(0, u_max)
@@ -467,9 +651,20 @@ def render_beveridge(lang, df):
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_clean(v, use_c, 1)))
     ax.set_xlabel("u (%)", fontsize=8.5, color="#475569")
     ax.set_ylabel("v (%)", fontsize=8.5, color="#475569")
-    ax.legend(loc="lower left", bbox_to_anchor=(-0.01, 1.01), ncol=3, frameon=False, fontsize=7.8)
-    fig.text(0.10, 0.015, f"{t['src']}{now_str}", fontsize=7.1, color="#64748B")
-    fig.text(0.93, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    h_prev = ax.scatter([], [], color="#F87171", s=26, label=lbl_prev, zorder=6)
+    h_last = ax.scatter([], [], color="#DC2626", s=55, label=lbl_last, zorder=7)
+    handles = [
+        h_45,
+        h_hist,
+        h_rec,
+        h_prev,
+        h_last,
+    ]
+    for handle, label in zip(handles, (lbl_45, lbl_h, lbl_r, lbl_prev, lbl_last)):
+        handle.set_label(label)
+    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 0.985), ncol=2, frameon=False, fontsize=7.4, borderaxespad=0.0, labelspacing=0.25, handlelength=1.4, columnspacing=0.9)
+    fig.text(0.10, 0.015, f"{t['src']}{now_str}", fontsize=7.0, color="#64748B")
+    fig.text(0.95, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
     plt.savefig(f"static/konjunktur-arbeitsmarkt/bev{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -477,32 +672,34 @@ def render_beveridge(lang, df):
     fp.add_trace(go.Scatter(x=[0, round(lim, 2)], y=[0, round(lim, 2)], name=lbl_45, mode="lines", line=dict(color="#D97706", width=1.6, dash="dash"), hoverinfo="skip"))
     if len(ug_all) > 0:
         fp.add_trace(go.Scatter(x=[round(float(z), 2) for z in ug_all], y=[round(float(z), 2) for z in vg_all], mode="lines", line=dict(color="#64748B", width=1.2, dash="dot"), showlegend=False, hoverinfo="skip"))
+    if len(ug_rec) > 0:
+        fp.add_trace(go.Scatter(x=[round(float(z), 2) for z in ug_rec], y=[round(float(z), 2) for z in vg_rec], mode="lines", line=dict(color="#1B3A6B", width=1.2, dash="dot"), showlegend=False, hoverinfo="skip"))
     fp.add_trace(go.Scatter(x=[round(float(x), 2) for x in hist["u"]], y=[round(float(y), 2) for y in hist["v"]], text=list(hist.index), name=lbl_h, mode="markers", marker=dict(color="#94A3B8", size=6, opacity=0.6), hovertemplate="%{text}<br>u: %{x:.2f} % | v: %{y:.2f} %<extra></extra>"))
     fp.add_trace(go.Scatter(x=[round(float(x), 2) for x in rec["u"]], y=[round(float(y), 2) for y in rec["v"]], text=list(rec.index), name=lbl_r, mode="lines+markers", line=dict(color="#1B3A6B", width=1.6), marker=dict(color="#1B3A6B", size=7), hovertemplate="%{text}<br>u: %{x:.2f} % | v: %{y:.2f} %<extra></extra>"))
-    if has_prev:
-        fp.add_trace(go.Scatter(x=[round(u_prev, 2)], y=[round(v_prev, 2)], text=[prev_ym], mode="markers+text", textposition="top right", textfont=dict(size=10, color="#DC2626"), marker=dict(color="#DC2626", size=9), showlegend=False, hovertemplate="%{text}<br>u: %{x:.2f} % | v: %{y:.2f} %<extra></extra>"))
-    fp.add_trace(go.Scatter(x=[round(u_last, 2)], y=[round(v_last, 2)], text=[last_ym], mode="markers+text", textposition="bottom right", textfont=dict(size=10.5, color="#DC2626"), marker=dict(color="#DC2626", size=10), showlegend=False, hovertemplate="%{text}<br>u: %{x:.2f} % | v: %{y:.2f} %<extra></extra>"))
+    for i, (year, ym, u_p, v_p, color, size, dx, dy) in enumerate(prev_points):
+        position = ("top right" if dy > 0 else "bottom right") if dx > 0 else ("top left" if dy > 0 else "bottom left")
+        fp.add_trace(go.Scatter(
+            x=[round(u_p, 2)], y=[round(v_p, 2)], text=[str(year)],
+            name=lbl_prev if i == 0 else None, showlegend=i == 0,
+            mode="markers+text", textposition=position, textfont=dict(size=9.5, color=color),
+            marker=dict(color=color, size=size / 2.2, line=dict(color="white", width=0.5)),
+            hovertemplate=f"{ym}<br>u: %{{x:.2f}} % | v: %{{y:.2f}} %<extra></extra>",
+        ))
+    fp.add_trace(go.Scatter(x=[round(u_last, 2)], y=[round(v_last, 2)], text=[last_ym], name=lbl_last, mode="markers+text", textposition="bottom right", textfont=dict(size=10.5, color="#DC2626"), marker=dict(color="#DC2626", size=12), hovertemplate=f"{last_ym}<br>u: %{{x:.2f}} % | v: %{{y:.2f}} %<extra></extra>"))
     fp.update_layout(
         title=dict(text=f"<b>{title_t}</b><br><span style='font-size:11px;color:#475569;'>{sub_t}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=14.5, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="closest", dragmode=False,
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10.2, color="#1E293B")),
-        margin=dict(l=54, r=24, t=96, b=95), height=455,
+        margin=dict(l=54, r=24, t=108, b=95), height=455,
         annotations=[
             dict(text=f"{r2_txt_all}<br>{r2_txt_rec}", x=0.98, y=0.05, xref="paper", yref="paper", showarrow=False, align="right", bgcolor="rgba(255,255,255,0.85)", bordercolor="#CBD5E1", borderwidth=1, font=dict(size=10, color="#334155"), xanchor="right", yanchor="bottom"),
             dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
             dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
         ]
     )
-    fp.update_xaxes(title="u (%)", range=[0, u_max], fixedrange=True, gridcolor="#E2E8F0", linecolor="#94A3B8", tickfont=dict(size=10))
+    fp.update_xaxes(title=dict(text="u (%)", standoff=10), range=[0, u_max], fixedrange=True, gridcolor="#E2E8F0", linecolor="#94A3B8", tickfont=dict(size=10))
     fp.update_yaxes(title="v (%)", range=[0, v_max], fixedrange=True, gridcolor="#E2E8F0", linecolor="#94A3B8", tickfont=dict(size=10))
-    if use_c:
-        fp.update_layout(separators=",.")
-    out_path = f"static/konjunktur-arbeitsmarkt/bev{t['sfx']}.html"
-    fp.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True})
-    with open(out_path, "r", encoding="utf-8") as fh:
-        html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-    with open(out_path, "w", encoding="utf-8") as fh:
-        fh.write(html_s)
+    _save_plotly(fp, months=list(df.index), title_p=title_t, sub_p=sub_t, src_text=t["src"], now_str=now_str, out_path=f"static/konjunktur-arbeitsmarkt/bev{t['sfx']}.html", tick_step=0, use_c=use_c, src_index=1, th_index=2, hovermode="closest", xaxis_type="linear")
 
 def main():
     df, thr_low, thr_high = load_all_labor_data()
