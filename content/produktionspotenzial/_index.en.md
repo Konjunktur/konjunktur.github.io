@@ -67,7 +67,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 <iframe src="/produktionspotenzial/04_angemessen_staat_lang_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 * [Open full-screen chart](/produktionspotenzial/04_angemessen_staat_lang_en.png)
-* *Explanation* – Appropriate (+) or inappropriate (−) growth in percentage points compared with the general government balance as a percentage of nominal GDP. Gray shading marks German recession and slowdown phases (GCEE/Bundesbank); light blue marks periods of negative real GDP growth year over year (real GDP < 0% YoY).
+* *Explanation* – Appropriate (+) or inappropriate (−) growth in percentage points. Also shown is the general government balance as a percentage of nominal GDP. Gray shading marks German recession and slowdown phases (GCEE/Bundesbank); light blue marks periods of negative real GDP growth year over year (real GDP < 0% YoY).
 
 ---
 
@@ -96,7 +96,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 <iframe src="/produktionspotenzial/07_angemessen_staat_kurz_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 * [Open full-screen chart](/produktionspotenzial/07_angemessen_staat_kurz_en.png)
-* *Explanation* – Appropriate (+) or inappropriate (−) growth in percentage points compared with the general government balance as a percentage of nominal GDP.
+* *Explanation* – Appropriate (+) or inappropriate (−) growth in percentage points. Also shown is the general government balance as a percentage of nominal GDP.
 
 ---
 

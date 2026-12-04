@@ -5,7 +5,7 @@ description: "Produktionspotenzial nach der Methode von Claus Köhler und daraus
 
 Das Produktionspotenzial ist eine zentrale Größe in der Wirtschaftstheorie und -politik. Die vorherrschende Berechnung bzw. Schätzung des Produktionspotenzials ist unbefriedigend (vgl. dazu auch [Thorsten Hild, Vorschlag zur Bestimmung des Produktionspotenzials im Rahmen der grundgesetzlich verankerten Schuldenregel, PDF-Seite 75](https://www.bundeswirtschaftsministerium.de/Redaktion/DE/Downloads/P-R/potenzialschaetzung-und-produktionsluecken-der-bundesregierung-appendix.pdf?__blob=publicationFile&v=1#page=75)). Problematisch ist auch der politische Umgang mit der Größe: So wird bspw. vorwiegend die Entwicklung des Produktionspotenzials diskutiert, nicht aber dessen Auslastung. Darunter leidet die Orientierung in der Wirtschaftspolitik verbunden mit der Gefahr von Fehlentwicklungen bei so zentralen Größen wie Arbeitslosigkeit und Öffentliche Haushalte.
 
-Zu der hier bevorzugten und angewendeten Methode Claus Köhler – früheres Mitglied des Sachverständigenrats zur Begutachtung der Gesamtwirtschaftlichen Entwicklung und des Direktoriums der Deutschen Bundesbank – zur Berechnung des Produktionspotenzials vgl.:
+Zu der hier bevorzugten und angewendeten Methode Claus Köhlers – früheres Mitglied des Sachverständigenrats zur Begutachtung der Gesamtwirtschaftlichen Entwicklung und des Direktoriums der Deutschen Bundesbank – zur Berechnung des Produktionspotenzials vgl.:
 
 * a) [Thorsten Hild, Vorschlag zur Bestimmung des Produktionspotenzials im Rahmen der grundgesetzlich verankerten Schuldenregel, PDF-Seite 75](https://www.bundeswirtschaftsministerium.de/Redaktion/DE/Downloads/P-R/potenzialschaetzung-und-produktionsluecken-der-bundesregierung-appendix.pdf?__blob=publicationFile&v=1#page=75)
 * b) Claus Köhler, *Orientierungshilfen für die Wirtschaftspolitik*, Veröffentlichungen des Instituts für Empirische Wirtschaftsforschung (IEW), Band 41, 2004
@@ -40,7 +40,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 <iframe src="/produktionspotenzial/01_potenzial_lang.html" width="100%" height="520" frameborder="0" style="border:none;"></iframe>
 
 * [Grafik in Vollbild anzeigen](/produktionspotenzial/01_potenzial_lang.png)
-* *Erläuterung* – Produktionspotenzial nach Claus Köhler: Arbeitskräftepotenzial (Erwerbstätige im Inland plus registrierte Arbeitslose) multipliziert mit dem realen BIP je Erwerbstätigem. Gezeigt wird ausschließlich das Produktionspotenzial in Ursprungswerten ohne Saison- und Kalenderbereinigung, als Jahreswerte bis zum letzten abgeschlossenen Kalenderjahr und danach als gleitende 4-Quartals-Summen der Ursprungsquartale; Jahres- und Quartalswerte sind durch eine gestrichelte Linie getrennt. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
+* *Erläuterung* – Produktionspotenzial nach Claus Köhler: Arbeitskräftepotenzial (Erwerbstätige im Inland plus registrierte Arbeitslose) multipliziert mit dem realen BIP je Erwerbstätigen. Gezeigt wird ausschließlich das Produktionspotenzial in Ursprungswerten ohne Saison- und Kalenderbereinigung, als Jahreswerte bis zum letzten abgeschlossenen Kalenderjahr und danach als gleitende 4-Quartals-Summen der Ursprungsquartale; Jahres- und Quartalswerte sind durch eine gestrichelte Linie getrennt. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 
 ---
 
@@ -67,7 +67,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 <iframe src="/produktionspotenzial/04_angemessen_staat_lang.html" width="100%" height="520" frameborder="0" style="border:none;"></iframe>
 
 * [Grafik in Vollbild anzeigen](/produktionspotenzial/04_angemessen_staat_lang.png)
-* *Erläuterung* – Angemessenes (+) beziehungsweise nicht angemessenes (−) Wachstum in Prozentpunkten im Vergleich zum Finanzierungssaldo des Staates in Prozent des nominalen BIP. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
+* *Erläuterung* – Angemessenes (+) beziehungsweise nicht angemessenes (−) Wachstum in Prozentpunkten. Gegenübergestellt ist der Finanzierungssaldo des Staates in % des nominalen BIP. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 
 ---
 
@@ -96,7 +96,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 <iframe src="/produktionspotenzial/07_angemessen_staat_kurz.html" width="100%" height="515" frameborder="0" style="border:none;"></iframe>
 
 * [Grafik in Vollbild anzeigen](/produktionspotenzial/07_angemessen_staat_kurz.png)
-* *Erläuterung* – Angemessenes (+) beziehungsweise nicht angemessenes (−) Wachstum in Prozentpunkten sowie der Finanzierungssaldo des Staates in Prozent des nominalen BIP.
+* *Erläuterung* – Angemessenes (+) beziehungsweise nicht angemessenes (−) Wachstum in Prozentpunkten. Gegenübergestellt ist der Finanzierungssaldo des Staates in % des nominalen BIP.
 
 ---
 

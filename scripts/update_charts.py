@@ -831,7 +831,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 "margin.autoexpand": false,
                 "height": 420,
                 "title.y": 0.95,
-                "xaxis.tickangle": -45 if mobile_tick_mode == "bip" else 0,
+                "xaxis.tickangle": {mobile_tick_angle},
                 "xaxis.tickfont.size": 9,
                 [srcKey + "y"]: -0.1,
                 [srcKey + "yanchor"]: "top",
@@ -940,7 +940,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             window.addEventListener("resize", applyLayout);
             applyLayout();
         })(document.getElementById("{plot_id}"));"""
-        post_script = post_script.replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index))
+        post_script = post_script.replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index)).replace("{mobile_tick_angle}", str(-45 if mobile_tick_mode == "bip" else 0))
         fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
         with open(out_path, "r", encoding="utf-8") as fh: html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
         with open(out_path, "w", encoding="utf-8") as fh: fh.write(html_s)

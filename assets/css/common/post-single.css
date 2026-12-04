@@ -274,7 +274,7 @@
 }
 
 .toc li::marker {
-    color: var(--tertiary);
+    color: var(--primary);
 }
 
 .dark .toc {

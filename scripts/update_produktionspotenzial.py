@@ -53,7 +53,7 @@ TXT = {
         "leg_svr": "Rezession/Schwäche (SVR/BBK)",
         "leg_bip": "Reales BIP < 0 % gg. Vj.",
         "c1_t": "Produktionspotenzial in Deutschland",
-        "c1_s": "Ursprungswerte ohne Saison- und Kalenderbereinigung: Jahreswerte ab 1991 bis zum letzten abgeschlossenen Jahr, danach (ab 2025) gleitende 4-Quartals-Summen der Ursprungsquartale, in Mrd. €",
+        "c1_s": "Ursprungswerte",
         "c1_l": ["Produktionspotenzial"],
         "c2_t": "Auslastung des Produktionspotenzials",
         "c2_s": "Reales BIP in % des Produktionspotenzials (Jahreswerte ab 1991 + aktuelle Quartale)",
@@ -88,7 +88,7 @@ TXT = {
         "leg_svr": "Recession/Weakness (GCEE/BBK)",
         "leg_bip": "Real GDP < 0% YoY",
         "c1_t": "Potential Output in Germany",
-        "c1_s": "Original values, not seasonally or calendar adjusted: annual values from 1991 through the last completed year, then (from 2025) rolling 4-quarter sums of original quarters, in EUR bn",
+        "c1_s": "Original values",
         "c1_l": ["Potential output"],
         "c2_t": "Capacity Utilization of Potential Output",
         "c2_s": "Real GDP as a percentage of potential output (annual values from 1991 + latest quarters)",
@@ -1450,13 +1450,31 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, se
     chunk_height = 0.62
     chunk_gap = 0.07
     title_gap = 0.45
-    extra = len(chunks) * (chunk_height + chunk_gap) + 0.18 + title_gap
+    table_top = (
+        0.16
+        + (len(chunks) - 1) * (chunk_height + chunk_gap)
+        + chunk_height
+    )
     original_height = fig.get_figheight()
+    fig.canvas.draw()
+    label_bottoms = [
+        label.get_window_extent().y0 / float(fig.dpi)
+        for ax in fig.axes
+        for label in ax.get_xticklabels()
+        if str(label.get_text()).strip()
+    ]
+    label_bottom = (
+        min(label_bottoms) if label_bottoms else 0.24 * original_height
+    )
+    shift = max(0.05, table_top + 0.10 - label_bottom)
+    extra = shift + title_gap
     new_height = original_height + extra
     fig.set_size_inches(fig.get_figwidth(), new_height)
-    for ax in list(fig.axes):
-        x, y, width, height = ax.get_position().bounds
-        y = (y * original_height + extra - title_gap) / new_height
+    original_positions = [
+        (ax, ax.get_position().bounds) for ax in list(fig.axes)
+    ]
+    for ax, (x, y, width, height) in original_positions:
+        y = (y * original_height + shift) / new_height
         height = height * original_height / new_height
         ax.set_position((x, y, width, height))
     for text in list(fig.texts):
@@ -1509,6 +1527,10 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, se
             cell.set_height(header_row_height if row == 0 else body_row_height)
             cell.set_edgecolor("#E2E8F0")
             cell.set_linewidth(0.35)
+            if column > 0 and re.search(r"Q\s*\d", str(chunk_labels[column - 1])):
+                cell.PAD = 0.03
+                if row == 0:
+                    cell.get_text().set_fontsize(5.4)
             if column == 0:
                 cell.get_text().set_ha("left")
             if row == 0:
@@ -1974,15 +1996,19 @@ def save_dual_chart(
         label=bar_name,
         zorder=2,
     )
-    lines = ax1.plot(
+    line_scale = float(bar_limit) / float(line_limit) if line_limit else 1.0
+    lines = ax2.plot(
         x,
-        line_array,
+        [
+            None if np.isnan(value) else value * line_scale
+            for value in line_array
+        ],
         color="#1B3A6B",
         lw=2.3,
         marker="o" if is_short else None,
         markersize=4,
         label=line_name,
-        zorder=4,
+        zorder=5,
     )
 
     ax1.set_ylim(*line_range)
@@ -2067,7 +2093,10 @@ def save_dual_chart(
     fig_plotly.add_trace(
         go.Scatter(
             x=axis_labels,
-            y=[None if np.isnan(v) else round(v, 2) for v in line_vals],
+            y=[
+                None if np.isnan(v) else round(v * line_scale, 3)
+                for v in line_vals
+            ],
             customdata=[fmt_v(v, use_c, 1) for v in line_vals],
             name=line_name,
             mode="lines+markers" if is_short else "lines",
@@ -2078,7 +2107,7 @@ def save_dual_chart(
                 "<extra></extra>"
             ),
         ),
-        secondary_y=False,
+        secondary_y=True,
     )
 
     add_shades_plotly(fig_plotly, svr_spans, bip_spans, t)
