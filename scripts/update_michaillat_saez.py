@@ -50,7 +50,7 @@ TEXTS = {
         "bev_hist": "Ab Jan. 2005",
         "bev_rec": "Ab Jan. 2022",
         "bev_45": "45°-Linie (v = u)",
-        "bev_prev": "Vorjahresmonate ab 2019",
+        "bev_prev": "Vorjahresmonate ab 2022",
         "bev_last": "Aktuellster Monat",
         "x_m": "Monatswerte",
         "feru_title": "Arbeitslosenquote und Vollbeschäftigungsquote (FERU u*)",
@@ -90,7 +90,7 @@ TEXTS = {
         "bev_hist": "From Jan 2005",
         "bev_rec": "From Jan 2022",
         "bev_45": "45° ray (v = u)",
-        "bev_prev": "Same-month prior years from 2019",
+        "bev_prev": "Same-month prior years from 2022",
         "bev_last": "Latest month",
         "x_m": "Monthly values",
         "feru_title": "Unemployment Rate and Full-Employment Rate (FERU u*)",
@@ -603,11 +603,11 @@ def render_beveridge(lang, df):
     u_last, v_last = float(df["u"].iloc[-1]), float(df["v"].iloc[-1])
     prev_points = []
     base_offsets = [(9, 8), (-31, -12), (9, 8), (-31, -12), (9, 8), (-31, 8), (9, -12)]
-    for year in range(int(last_ym[:4]) - 1, 2018, -1):
+    for year in range(int(last_ym[:4]) - 1, 2021, -1):
         ym = f"{year:04d}-{month}"
         if ym in df.index:
             u_p, v_p = float(df.loc[ym, "u"]), float(df.loc[ym, "v"])
-            frac = (year - 2019) / max(1, int(last_ym[:4]) - 2020)
+            frac = (year - 2022) / max(1, int(last_ym[:4]) - 2023)
             color = "#{:02X}{:02X}{:02X}".format(
                 int(round(254 - 6 * frac)),
                 int(round(202 - 89 * frac)),

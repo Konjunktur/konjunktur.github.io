@@ -107,7 +107,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 <iframe src="/produktionspotenzial/08_notwendig_jahr.html" width="100%" height="500" frameborder="0" style="border:none;"></iframe>
 
 * [Grafik in Vollbild anzeigen](/produktionspotenzial/08_notwendig_jahr.png)
-* *Erläuterung* – Ausgehend von der Arbeitslosenquote im Januar wird der Wachstumspfad zum jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 % dargestellt. wY* ist das Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* abzüglich des Wachstumsbeitrags der sinkenden Arbeitslosigkeit.
+* *Erläuterung* – Ausgehend von der Arbeitslosenquote im Januar wird der Wachstumspfad zum jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 % dargestellt. wY* ist das Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit.
 
 ---
 
@@ -116,7 +116,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 <iframe src="/produktionspotenzial/09_notwendig_quartal.html" width="100%" height="500" frameborder="0" style="border:none;"></iframe>
 
 * [Grafik in Vollbild anzeigen](/produktionspotenzial/09_notwendig_quartal.png)
-* *Erläuterung* – Quartalsweise aktualisierter Wachstumspfad ausgehend von der Arbeitslosenquote am Ende des letzten verfügbaren Quartals, mit einem jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 %. wY* basiert auf dem Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten.
+* *Erläuterung* – Quartalsweise aktualisierter Wachstumspfad ausgehend von der Arbeitslosenquote am Ende des letzten verfügbaren Quartals, mit einem jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 %. wY* basiert auf dem Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit.
 
 ---
 

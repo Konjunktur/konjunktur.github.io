@@ -48,7 +48,7 @@ Echtzeit-Indikatoren zur Arbeitsmarktanspannung, Vollbeschäftigungsquote (FERU)
 <iframe src="/konjunktur-arbeitsmarkt/bev.html" style="width:100%; height:465px; border:none; overflow:hidden;" scrolling="no"></iframe>
 
 - [In Vollbild anzeigen](/konjunktur-arbeitsmarkt/bev.png)
-- **Konstruktion:** Streudiagramm der Vakanzrate (<i>v</i>) gegen die Arbeitslosenquote (<i>u</i>) inklusive der 45°-Linie (<i>v</i> = <i>u</i>) sowie hyperbolischer Anpassungskurven (<i>v</i> = <i>a</i> + <i>b</i>/<i>u</i>) mit Bestimmtheitsmaß (<i>R</i>²). Kräftig rot hervorgehoben ist der aktuellste Monat, hellrot bis rosafarben die Vorjahresmonate desselben Kalendermonats zurück bis 2019.
+- **Konstruktion:** Streudiagramm der Vakanzrate (<i>v</i>) gegen die Arbeitslosenquote (<i>u</i>) inklusive der 45°-Linie (<i>v</i> = <i>u</i>) sowie hyperbolischer Anpassungskurven (<i>v</i> = <i>a</i> + <i>b</i>/<i>u</i>) mit Bestimmtheitsmaß (<i>R</i>²). Kräftig rot hervorgehoben ist der aktuellste Monat, hellrot bis rosafarben die Vorjahresmonate desselben Kalendermonats zurück bis 2022 (insgesamt fünf Jahre inklusive aktuellem Monat).
 - **Erläuterung:** Die Beveridge-Kurve ist einer der stabilsten Zusammenhänge der Makroökonomie. Im Konjunkturzyklus bewegt sich die Wirtschaft entlang der Kurve: In Rezessionen steigt die Arbeitslosenquote, während die Vakanzrate sinkt; im Aufschwung sinkt die Arbeitslosenquote, während die Vakanzrate steigt. Berechnet nach der Methodik von Michaillat und Saez (2024).
 
 ### Arbeitslosenquote und Vollbeschäftigungsquote (FERU) {#vollbeschaeftigungsquote}

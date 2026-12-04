@@ -107,7 +107,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 <iframe src="/produktionspotenzial/08_notwendig_jahr_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 * [Open full-screen chart](/produktionspotenzial/08_notwendig_jahr_en.png)
-* *Explanation* – Starting from the unemployment rate in January, the chart shows the growth path required to reduce unemployment by one percentage point per year to 3.0% or below. wY* is the mean of the last five completed annual potential growth rates; necessary growth subtracts the contribution of the falling unemployment rate from wY*.
+* *Explanation* – Starting from the unemployment rate in January, the chart shows the growth path required to reduce unemployment by one percentage point per year to 3.0% or below. wY* is the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate.
 
 ---
 
@@ -116,5 +116,5 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 <iframe src="/produktionspotenzial/09_notwendig_quartal_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 * [Open full-screen chart](/produktionspotenzial/09_notwendig_quartal_en.png)
-* *Explanation* – Quarterly update of the growth path from the unemployment rate at the end of the latest available quarter, reducing unemployment by one percentage point per year to 3.0% or below. wY* is based on the mean of the last five completed annual potential growth rates.
+* *Explanation* – Quarterly update of the growth path from the unemployment rate at the end of the latest available quarter, reducing unemployment by one percentage point per year to 3.0% or below. wY* is based on the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate.
 

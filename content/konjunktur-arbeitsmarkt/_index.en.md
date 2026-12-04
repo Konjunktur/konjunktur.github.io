@@ -48,7 +48,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 <iframe src="/konjunktur-arbeitsmarkt/bev_en.html" style="width:100%; height:465px; border:none; overflow:hidden;" scrolling="no"></iframe>
 
 - [View full screen](/konjunktur-arbeitsmarkt/bev_en.png)
-- **Construction:** Scatter plot of the vacancy rate (<i>v</i>) against the unemployment rate (<i>u</i>), including the 45° ray (<i>v</i> = <i>u</i>) and hyperbolic fitted curves (<i>v</i> = <i>a</i> + <i>b</i>/<i>u</i>) with the coefficient of determination (<i>R</i>²). The latest month is highlighted in strong red; the same calendar month in previous years is highlighted in graduated light red back to 2019.
+- **Construction:** Scatter plot of the vacancy rate (<i>v</i>) against the unemployment rate (<i>u</i>), including the 45° ray (<i>v</i> = <i>u</i>) and hyperbolic fitted curves (<i>v</i> = <i>a</i> + <i>b</i>/<i>u</i>) with the coefficient of determination (<i>R</i>²). The latest month is highlighted in strong red; the same calendar month in previous years is highlighted in graduated light red back to 2022 (five years in total including the current month).
 - **Explanation:** The Beveridge curve is one of the most stable relationships in macroeconomics. Over the business cycle, the economy moves along the curve: during recessions, the unemployment rate rises while the vacancy rate falls; during expansions, the unemployment rate falls while the vacancy rate rises. Calculated following the methodology of Michaillat and Saez (2024).
 
 ### Unemployment Rate and Full-Employment Rate (FERU) {#full-employment-rate}

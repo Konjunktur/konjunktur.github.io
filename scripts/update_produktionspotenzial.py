@@ -88,7 +88,7 @@ TXT = {
         "leg_svr": "Recession/Weakness (GCEE/BBK)",
         "leg_bip": "Real GDP < 0% YoY",
         "c1_t": "Potential Output in Germany",
-        "c1_s": "Original values",
+        "c1_s": "Unadjusted figures",
         "c1_l": ["Potential output"],
         "c2_t": "Capacity Utilization of Potential Output",
         "c2_s": "Real GDP as a percentage of potential output (annual values from 1991 + latest quarters)",
@@ -1449,12 +1449,8 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, se
     ] or [labels]
     chunk_height = 0.62
     chunk_gap = 0.07
-    title_gap = 0.45
-    table_top = (
-        0.16
-        + (len(chunks) - 1) * (chunk_height + chunk_gap)
-        + chunk_height
-    )
+    label_gap = 0.06
+    bottom_margin = 0.14
     original_height = fig.get_figheight()
     fig.canvas.draw()
     label_bottoms = [
@@ -1466,25 +1462,23 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, se
     label_bottom = (
         min(label_bottoms) if label_bottoms else 0.24 * original_height
     )
-    shift = max(0.05, table_top + 0.10 - label_bottom)
-    extra = shift + title_gap
+    table_height = chunk_height + (len(chunks) - 1) * (chunk_height + chunk_gap)
+    extra = max(0.0, bottom_margin + label_gap + table_height - label_bottom)
     new_height = original_height + extra
     fig.set_size_inches(fig.get_figwidth(), new_height)
     original_positions = [
         (ax, ax.get_position().bounds) for ax in list(fig.axes)
     ]
     for ax, (x, y, width, height) in original_positions:
-        y = (y * original_height + shift) / new_height
+        y = (y * original_height + extra) / new_height
         height = height * original_height / new_height
         ax.set_position((x, y, width, height))
     for text in list(fig.texts):
         x, y = text.get_position()
-        if y > 0.8:
-            text.set_position((x, (y * original_height + extra) / new_height))
-        elif y < 0.1:
-            text.set_position((x, 0.05 / new_height))
+        text.set_position((x, (y * original_height + extra) / new_height))
+    table_top = label_bottom + extra - label_gap
     for chunk_index, chunk_labels in enumerate(chunks):
-        bottom = 0.16 + (len(chunks) - 1 - chunk_index) * (chunk_height + chunk_gap)
+        bottom = table_top - chunk_height - chunk_index * (chunk_height + chunk_gap)
         table_ax = fig.add_axes((
             0.09,
             bottom / new_height,
