@@ -51,3 +51,7 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 <iframe src="/dashboard/06_arbeitslosigkeit_inflation.html" style="width:100%; height:517px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 <p><a href="/dashboard/06_arbeitslosigkeit_inflation.png" target="_blank" rel="noopener">In Vollbild anzeigen</a></p>
+
+---
+
+[← Zurück zur Übersicht](/)

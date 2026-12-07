@@ -1450,7 +1450,8 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, se
     chunk_height = 0.62
     chunk_gap = 0.07
     label_gap = 0.06
-    bottom_margin = 0.14
+    bottom_margin = 0.34
+    source_y_inches = 0.10
     original_height = fig.get_figheight()
     fig.canvas.draw()
     label_bottoms = [
@@ -1475,7 +1476,10 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, se
         ax.set_position((x, y, width, height))
     for text in list(fig.texts):
         x, y = text.get_position()
-        text.set_position((x, (y * original_height + extra) / new_height))
+        if y <= 0.05:
+            text.set_position((x, source_y_inches / new_height))
+        else:
+            text.set_position((x, (y * original_height + extra) / new_height))
     table_top = label_bottom + extra - label_gap
     for chunk_index, chunk_labels in enumerate(chunks):
         bottom = table_top - chunk_height - chunk_index * (chunk_height + chunk_gap)
@@ -2806,11 +2810,10 @@ def main():
         keys_long,
         d["bip_chain_yoy"],
     )
-    svr_short, _ = get_recession_spans(
+    svr_short, bip_short = get_recession_spans(
         keys_short,
         d["bip_chain_yoy"],
     )
-    bip_short = []
 
     ausl_91_19 = df_y.loc[
         (df_y.index >= "1991")

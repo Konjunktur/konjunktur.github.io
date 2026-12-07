@@ -59,3 +59,7 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 
 * [In Vollbild anzeigen](/spannungszahl/05_spannungszahl_bip.png)
 * *Erläuterung* – Gegenüberstellung der einfachen und der erweiterten Spannungszahl (Monatswerte, rechte Achse) mit der Veränderungsrate des preisbereinigten Bruttoinlandsprodukts gegenüber dem Vorjahr (Quartalswerte, Ursprungswerte, linke Achse). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
+
+---
+
+[← Zurück zur Übersicht](/)

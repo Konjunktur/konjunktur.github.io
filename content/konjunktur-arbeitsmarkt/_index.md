@@ -6,7 +6,7 @@ Echtzeit-Indikatoren zur Arbeitsmarktanspannung, Vollbeschäftigungsquote (FERU)
 
 **Methodik-Prüfung:** Alle acht Indikatoren entsprechen der Methodik von Michaillat und Saez (2024/2025): <i>u</i> = Arbeitslose/Erwerbspersonen, <i>v</i> = offene Stellen/Erwerbspersonen, <i>θ</i> = <i>v</i>/<i>u</i>, Beveridge-Anpassung <i>v</i> = <i>a</i> + <i>b</i>/<i>u</i> mit <i>R</i>², FERU <i>u</i>* = √(<i>u</i> × <i>v</i>), Lücke <i>u</i> − <i>u</i>* sowie der Rezessionsindikator als Minimum aus Sahm- und Vakanzkomponente (3-Monats-Mittel, 12-Monats-Fenster jeweils inklusive aktuellem Monat). Die Rezessionswahrscheinlichkeit skaliert den Indikator linear zwischen den für Deutschland kalibrierten Schwellen (statt der für die USA kalibrierten 0,29/0,81 Prozentpunkte).
 
-**Inhaltsverzeichnis**
+### Inhaltsverzeichnis
 
 - [Arbeitslosenquote (u)](#arbeitslosenquote)
 - [Vakanzrate (v)](#vakanzrate)
@@ -82,3 +82,7 @@ Echtzeit-Indikatoren zur Arbeitsmarktanspannung, Vollbeschäftigungsquote (FERU)
 - [In Vollbild anzeigen](/konjunktur-arbeitsmarkt/rec_prob.png)
 - **Konstruktion:** Die Rezessionswahrscheinlichkeit übersetzt den Wert des Rezessionsindikators in eine Prozentzahl zwischen 0 % und 100 %. Dabei markiert die untere Schwelle den Bereich ohne Rezessionssignal (0 %) und die obere Schwelle den Wert, ab dem historische Rezessionen eindeutig erreicht wurden (100 %).
 - **Erläuterung:** Liegt der Indikator unter der unteren Schwelle, beträgt die Wahrscheinlichkeit 0 %. Steigt er über die untere Schwelle an, wächst die Wahrscheinlichkeit schrittweise bis auf 100 % bei Erreichen der oberen Schwelle und zeigt so laufend das aktuelle Rezessionsrisiko für Deutschland an.
+
+---
+
+[← Zurück zur Übersicht](/)

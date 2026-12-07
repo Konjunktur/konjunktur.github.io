@@ -51,3 +51,7 @@ This dashboard displays current business cycle indicators for Germany. All chart
 <iframe src="/dashboard/06_arbeitslosigkeit_inflation_en.html" style="width:100%; height:517px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 - [Open in full screen](/dashboard/06_arbeitslosigkeit_inflation_en.png)
+
+---
+
+[← Back to overview](/)

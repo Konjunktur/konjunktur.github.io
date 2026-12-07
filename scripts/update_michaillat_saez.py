@@ -304,7 +304,26 @@ def _add_rec_shapes_plotly(months, gdp_bands):
             shapes.append(dict(type="rect", xref="x", yref="paper", x0=vis[0], x1=vis[-1], y0=0, y1=1, fillcolor="#93C5FD", opacity=0.30, line_width=0, layer="below"))
     return shapes
 
-def _mobile_post_script(src_index=0, th_index=1):
+def _year_tick_positions(months, step=2):
+    years = sorted({str(ym)[:4] for ym in months})
+    shown = set(years[::step])
+    return [
+        index
+        for index, ym in enumerate(months)
+        if str(ym)[5:7] == "01" and str(ym)[:4] in shown
+    ]
+
+
+def _mobile_post_script(src_index=0, th_index=1, year_ticks=False, mobile_vals=None):
+    mobile_axis = ""
+    if year_ticks and mobile_vals:
+        mobile_axis = (
+            ', "xaxis.tickvals": '
+            + json.dumps(list(mobile_vals), ensure_ascii=False)
+            + ', "xaxis.ticktext": '
+            + json.dumps([str(x)[:4] for x in mobile_vals], ensure_ascii=False)
+        )
+    mobile_tick_angle = 0 if year_ticks else -45
     return """(function(gd) {
         const srcKey = "annotations[{src_index}].";
         const thKey = "annotations[{th_index}].";
@@ -350,8 +369,8 @@ def _mobile_post_script(src_index=0, th_index=1):
             "margin.autoexpand": false,
             "height": 420,
             "title.y": 0.95,
-            "xaxis.tickangle": -45,
-            "xaxis.tickfont.size": 9,
+            "xaxis.tickangle": {mobile_tick_angle},
+            "xaxis.tickfont.size": 9{mobile_axis},
             [srcKey + "y"]: -0.1,
             [srcKey + "yanchor"]: "top",
             [srcKey + "font.size"]: 8.5,
@@ -459,10 +478,10 @@ def _mobile_post_script(src_index=0, th_index=1):
         };
         window.addEventListener("resize", applyLayout);
         applyLayout();
-    })(document.getElementById("{plot_id}"));""".replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index))
+    })(document.getElementById("{plot_id}"));""".replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index)).replace("{mobile_axis}", mobile_axis).replace("{mobile_tick_angle}", str(mobile_tick_angle))
 
 
-def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tick_step=24, shapes=None, zero_line=False, y_range=None, use_c=False, xlabel=None, src_index=0, th_index=1, hovermode="x unified", xaxis_type="category"):
+def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tick_step=24, shapes=None, zero_line=False, y_range=None, use_c=False, xlabel=None, src_index=0, th_index=1, hovermode="x unified", xaxis_type="category", year_tick_indices=None, mobile_tick_indices=None):
     existing_annotations = list(fig_p.layout.annotations or [])
     fig_p.layout.annotations = existing_annotations[:src_index] + [
         dict(text=f"{src_text}{now_str}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
@@ -481,7 +500,10 @@ def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tic
     xaxis_kw = dict(type=xaxis_type, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10, color="#475569"))
     if xlabel:
         xaxis_kw["title"] = dict(text=xlabel, font=dict(size=10.5, color="#475569"), standoff=2)
-    if tick_step > 1 and months:
+    if year_tick_indices is not None and months:
+        t_vals = [months[i] for i in year_tick_indices if 0 <= i < len(months)]
+        xaxis_kw.update(tickmode="array", tickvals=t_vals, ticktext=[str(x)[:4] for x in t_vals], tickangle=0)
+    elif tick_step > 1 and months:
         t_vals = [x for i, x in enumerate(months) if i % tick_step == 0]
         xaxis_kw.update(tickmode="array", tickvals=t_vals, ticktext=t_vals)
     fig_p.update_xaxes(**xaxis_kw)
@@ -489,7 +511,11 @@ def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tic
     if y_range is not None:
         yaxis_kw["range"] = y_range
     fig_p.update_yaxes(**yaxis_kw)
-    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=_mobile_post_script(src_index, th_index))
+    mobile_vals = (
+        [months[i] for i in mobile_tick_indices if 0 <= i < len(months)]
+        if mobile_tick_indices is not None and months else []
+    )
+    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=_mobile_post_script(src_index, th_index, year_tick_indices is not None, mobile_vals))
     with open(out_path, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(out_path, "w", encoding="utf-8") as fh:
@@ -503,7 +529,8 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     sub_t = t[f"{key}_sub"]
     x = np.arange(len(months))
     step = 24 if len(months) > 120 else 12
-    tick_pos = [i for i in range(0, len(months), step)]
+    tick_pos = _year_tick_positions(months, step=2)
+    mobile_tick_pos = _year_tick_positions(months, step=4)
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.09, right=0.92, top=0.77, bottom=0.24)
@@ -526,7 +553,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
     ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
-    ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=45, length=3, color="#CBD5E1")
+    ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=0, length=3, color="#CBD5E1")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_clean(v, use_c, 1)))
     ax.text(0.5, -0.30, t["x_m"], transform=ax.transAxes, ha="center", va="top", fontsize=8.3, color="#475569")
 
@@ -545,7 +572,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
 
     ax.set_xlim(-2, len(months) + 18)
     ax.set_xticks(tick_pos)
-    ax.set_xticklabels([months[i][:7] for i in tick_pos], ha="right")
+    ax.set_xticklabels([months[i][:4] for i in tick_pos], ha="center")
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 0.985), ncol=3 if len(handles) <= 3 else 2, frameon=False, fontsize=7.3, borderaxespad=0.0, labelspacing=0.25, handlelength=1.4, columnspacing=0.9)
     fig.text(0.09, 0.015, f"{t['src']}{now_str}", fontsize=7.0, color="#64748B")
     fig.text(0.95, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
@@ -555,12 +582,12 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     fp = go.Figure()
     for vals, lbl, col, ls in series_list:
         dash = "dash" if ls == "--" else "solid"
-        fp.add_trace(go.Scatter(x=months, y=[round(float(v), dec) for v in vals], customdata=[fmt_num(v, use_c, dec) for v in vals], name=str(lbl), mode="lines", line=dict(color=col, width=2.1, dash=dash), hovertemplate=f"{lbl}: <b>%{{customdata}}</b><extra></extra>"))
+        fp.add_trace(go.Scatter(x=months, y=[round(float(v), dec) for v in vals], customdata=[fmt_num(v, use_c, 1) for v in vals], name=str(lbl), mode="lines", line=dict(color=col, width=2.1, dash=dash), hovertemplate=f"{lbl}: <b>%{{customdata}}</b><extra></extra>"))
     for r_val, r_lbl, r_col in (ref_lines or []):
-        fp.add_trace(go.Scatter(x=months, y=[round(float(r_val), dec)] * len(months), customdata=[fmt_num(r_val, use_c, dec)] * len(months), name=f"{r_lbl} ({fmt_clean(r_val, use_c, 2)})", mode="lines", line=dict(color=r_col, width=1.6, dash="dash"), hovertemplate=f"{r_lbl}: <b>%{{customdata}}</b><extra></extra>"))
+        fp.add_trace(go.Scatter(x=months, y=[round(float(r_val), dec)] * len(months), customdata=[fmt_num(r_val, use_c, 1)] * len(months), name=f"{r_lbl} ({fmt_clean(r_val, use_c, 2)})", mode="lines", line=dict(color=r_col, width=1.6, dash="dash"), hovertemplate=f"{r_lbl}: <b>%{{customdata}}</b><extra></extra>"))
     fp.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(size=10, color="#CBD5E1", symbol="square"), name=t["rec_grey_lbl"], hoverinfo="skip"))
     fp.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(size=10, color="#93C5FD", symbol="square"), name=t["rec_blue_lbl"], hoverinfo="skip"))
-    _save_plotly(fp, months, title_t, sub_t, t["src"], now_str, f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.html", tick_step=step, shapes=_add_rec_shapes_plotly(months, gdp_bands), zero_line=zero_line, y_range=y_range, use_c=use_c, xlabel=t["x_m"])
+    _save_plotly(fp, months, title_t, sub_t, t["src"], now_str, f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.html", tick_step=step, shapes=_add_rec_shapes_plotly(months, gdp_bands), zero_line=zero_line, y_range=y_range, use_c=use_c, xlabel=t["x_m"], year_tick_indices=tick_pos, mobile_tick_indices=mobile_tick_pos)
 
 def _fit_hyperbola_r2(u_vals, v_vals):
     inv_u = 1.0 / np.asarray(u_vals, dtype=float)
@@ -575,6 +602,52 @@ def _fit_hyperbola_r2(u_vals, v_vals):
     u_grid = np.linspace(float(u_vals.min()), float(u_vals.max()), 60)
     v_grid = a + b / u_grid
     return r2, u_grid, v_grid
+
+def _place_compact_labels(ax, items, renderer, dx=7):
+    """Kompakte, geordnete und kollisionsfreie Label-Offsets (in Punkten)."""
+    ax_box = ax.get_window_extent()
+    placed = []
+    offsets = []
+    for x, y, text, fontprop in items:
+        px, py = ax.transData.transform((x, y))
+        width, height, _ = renderer.get_text_width_height_descent(text, fontprop, False)
+        preferred = 0
+        chosen = None
+        for shift in (0, -11, 11, -22, 22, -33, 33):
+            dy = preferred + shift
+            for dx_sign in (1, -1):
+                ox = dx * dx_sign
+                left = px + ox if dx_sign > 0 else px + ox - width
+                if dy > 0:
+                    bottom = py + dy
+                elif dy < 0:
+                    bottom = py + dy - height
+                else:
+                    bottom = py - height / 2.0
+                rect = (left - 6, bottom - 6, left + width + 6, bottom + height + 6)
+                if (
+                    rect[0] < ax_box.x0 or rect[2] > ax_box.x1
+                    or rect[1] < ax_box.y0 or rect[3] > ax_box.y1
+                ):
+                    continue
+                if any(
+                    not (
+                        rect[2] <= other[0] or rect[0] >= other[2]
+                        or rect[3] <= other[1] or rect[1] >= other[3]
+                    )
+                    for other in placed
+                ):
+                    continue
+                chosen = (ox, dy, rect)
+                break
+            if chosen is not None:
+                break
+        if chosen is None:
+            chosen = (dx, preferred, (px + dx, py + preferred, px + dx + width, py + preferred + height))
+        offsets.append((chosen[0], chosen[1]))
+        placed.append(chosen[2])
+    return offsets
+
 
 def render_beveridge(lang, df):
     t = TEXTS[lang]
@@ -601,22 +674,20 @@ def render_beveridge(lang, df):
     last_ym = df.index[-1]
     month = last_ym[5:7]
     u_last, v_last = float(df["u"].iloc[-1]), float(df["v"].iloc[-1])
-    prev_points = []
-    base_offsets = [(9, 8), (-31, -12), (9, 8), (-31, -12), (9, 8), (-31, 8), (9, -12)]
+    prev_raw = []
     for year in range(int(last_ym[:4]) - 1, 2021, -1):
         ym = f"{year:04d}-{month}"
         if ym in df.index:
-            u_p, v_p = float(df.loc[ym, "u"]), float(df.loc[ym, "v"])
-            frac = (year - 2022) / max(1, int(last_ym[:4]) - 2023)
-            color = "#{:02X}{:02X}{:02X}".format(
-                int(round(254 - 6 * frac)),
-                int(round(202 - 89 * frac)),
-                int(round(202 - 89 * frac)),
-            )
-            dx, dy = base_offsets[len(prev_points) % len(base_offsets)]
-            if abs(u_p - u_last) < 1.0 and abs(v_p - v_last) < 0.35:
-                dx, dy = (-31, -12) if len(prev_points) % 2 == 0 else (-31, 8)
-            prev_points.append((year, ym, u_p, v_p, color, 20 + 2 * len(prev_points), dx, dy))
+            prev_raw.append((year, ym, float(df.loc[ym, "u"]), float(df.loc[ym, "v"])))
+    prev_points = []
+    for rank, (year, ym, u_p, v_p) in enumerate(prev_raw):
+        frac = rank / max(1, len(prev_raw) - 1)
+        color = "#{:02X}{:02X}{:02X}".format(
+            int(round(248 + 6 * frac)),
+            int(round(113 + 89 * frac)),
+            int(round(113 + 89 * frac)),
+        )
+        prev_points.append((year, ym, u_p, v_p, color, 20 + 2 * (len(prev_raw) - rank), rank))
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.10, right=0.93, top=0.77, bottom=0.24)
@@ -638,11 +709,26 @@ def render_beveridge(lang, df):
     ax.plot(rec["u"], rec["v"], color="#1B3A6B", lw=1.3, alpha=0.75, zorder=4)
     h_rec = ax.scatter(rec["u"], rec["v"], color="#1B3A6B", s=22, zorder=5)
 
-    for year, ym, u_p, v_p, color, size, dx, dy in prev_points:
+    for year, ym, u_p, v_p, color, size, rank in prev_points:
         ax.scatter([u_p], [v_p], color=color, s=size, zorder=6)
-        ax.annotate(str(year), xy=(u_p, v_p), xytext=(dx, dy), textcoords="offset points", fontsize=6.6, color=color, ha="left" if dx > 0 else "right", va="bottom" if dy > 0 else "top", bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.75), zorder=8)
     ax.scatter([u_last], [v_last], color="#DC2626", s=55, zorder=7)
-    ax.annotate(last_ym, xy=(u_last, v_last), xytext=(14, -17), textcoords="offset points", fontsize=7.5, fontweight="bold", color="#DC2626", ha="left", va="top", zorder=9)
+
+    ann_last = ax.annotate(last_ym, xy=(u_last, v_last), xytext=(12, 0), textcoords="offset points", fontsize=7.5, fontweight="bold", color="#DC2626", zorder=9)
+    ann_prev = [
+        ax.annotate(str(year), xy=(u_p, v_p), xytext=(7, 0), textcoords="offset points", fontsize=6.6, color=color, bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.75), zorder=8)
+        for year, ym, u_p, v_p, color, size, rank in prev_points
+    ]
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    label_items = [(u_last, v_last, last_ym, ann_last.get_fontproperties())] + [
+        (u_p, v_p, str(year), ann.get_fontproperties())
+        for (year, ym, u_p, v_p, color, size, rank), ann in zip(prev_points, ann_prev)
+    ]
+    label_offsets = _place_compact_labels(ax, label_items, renderer)
+    for ann, (dx, dy) in zip([ann_last] + ann_prev, label_offsets):
+        ann.set_position((dx, dy))
+        ann.set_ha("left" if dx > 0 else "right")
+        ann.set_va("bottom" if dy > 0 else "top" if dy < 0 else "center")
 
     ax.text(0.97, 0.08, f"{r2_txt_all}\n{r2_txt_rec}", transform=ax.transAxes, ha="right", va="bottom", fontsize=7.5, color="#334155", bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#CBD5E1", alpha=0.9))
     ax.set_xlim(0, u_max)
@@ -674,18 +760,31 @@ def render_beveridge(lang, df):
         fp.add_trace(go.Scatter(x=[round(float(z), 2) for z in ug_all], y=[round(float(z), 2) for z in vg_all], mode="lines", line=dict(color="#64748B", width=1.2, dash="dot"), showlegend=False, hoverinfo="skip"))
     if len(ug_rec) > 0:
         fp.add_trace(go.Scatter(x=[round(float(z), 2) for z in ug_rec], y=[round(float(z), 2) for z in vg_rec], mode="lines", line=dict(color="#1B3A6B", width=1.2, dash="dot"), showlegend=False, hoverinfo="skip"))
-    fp.add_trace(go.Scatter(x=[round(float(x), 2) for x in hist["u"]], y=[round(float(y), 2) for y in hist["v"]], text=list(hist.index), name=lbl_h, mode="markers", marker=dict(color="#94A3B8", size=6, opacity=0.6), hovertemplate="%{text}<br>u: %{x:.2f} % | v: %{y:.2f} %<extra></extra>"))
-    fp.add_trace(go.Scatter(x=[round(float(x), 2) for x in rec["u"]], y=[round(float(y), 2) for y in rec["v"]], text=list(rec.index), name=lbl_r, mode="lines+markers", line=dict(color="#1B3A6B", width=1.6), marker=dict(color="#1B3A6B", size=7), hovertemplate="%{text}<br>u: %{x:.2f} % | v: %{y:.2f} %<extra></extra>"))
-    for i, (year, ym, u_p, v_p, color, size, dx, dy) in enumerate(prev_points):
-        position = ("top right" if dy > 0 else "bottom right") if dx > 0 else ("top left" if dy > 0 else "bottom left")
+    bev_data = lambda us, vs: [
+        [fmt_num(u, use_c, 1), fmt_num(v, use_c, 1)] for u, v in zip(us, vs)
+    ]
+    bev_hover = "%{text}<br>u: <b>%{customdata[0]} %</b> | v: <b>%{customdata[1]} %</b><extra></extra>"
+    bev_mark_hover = "%{customdata[0]}<br>u: <b>%{customdata[1]} %</b> | v: <b>%{customdata[2]} %</b><extra></extra>"
+    fp.add_trace(go.Scatter(x=[round(float(x), 2) for x in hist["u"]], y=[round(float(y), 2) for y in hist["v"]], text=list(hist.index), customdata=bev_data(hist["u"], hist["v"]), name=lbl_h, mode="markers", marker=dict(color="#94A3B8", size=6, opacity=0.6), hovertemplate=bev_hover))
+    fp.add_trace(go.Scatter(x=[round(float(x), 2) for x in rec["u"]], y=[round(float(y), 2) for y in rec["v"]], text=list(rec.index), customdata=bev_data(rec["u"], rec["v"]), name=lbl_r, mode="lines+markers", line=dict(color="#1B3A6B", width=1.6), marker=dict(color="#1B3A6B", size=7), hovertemplate=bev_hover))
+    bev_positions = ["middle right", "bottom right", "top right", "middle left", "bottom left", "top left"]
+    placed_marks = [(u_last, v_last)]
+    for i, (year, ym, u_p, v_p, color, size, rank) in enumerate(prev_points):
+        crowded = any(
+            abs(u_p - pu) < 0.20 and abs(v_p - pv) < 0.15
+            for pu, pv in placed_marks
+        )
+        position = bev_positions[len(placed_marks) % len(bev_positions)] if crowded else "middle right"
+        placed_marks.append((u_p, v_p))
         fp.add_trace(go.Scatter(
             x=[round(u_p, 2)], y=[round(v_p, 2)], text=[str(year)],
+            customdata=[[ym, fmt_num(u_p, use_c, 1), fmt_num(v_p, use_c, 1)]],
             name=lbl_prev if i == 0 else None, showlegend=i == 0,
             mode="markers+text", textposition=position, textfont=dict(size=9.5, color=color),
             marker=dict(color=color, size=size / 2.2, line=dict(color="white", width=0.5)),
-            hovertemplate=f"{ym}<br>u: %{{x:.2f}} % | v: %{{y:.2f}} %<extra></extra>",
+            hovertemplate=bev_mark_hover,
         ))
-    fp.add_trace(go.Scatter(x=[round(u_last, 2)], y=[round(v_last, 2)], text=[last_ym], name=lbl_last, mode="markers+text", textposition="bottom right", textfont=dict(size=10.5, color="#DC2626"), marker=dict(color="#DC2626", size=12), hovertemplate=f"{last_ym}<br>u: %{{x:.2f}} % | v: %{{y:.2f}} %<extra></extra>"))
+    fp.add_trace(go.Scatter(x=[round(u_last, 2)], y=[round(v_last, 2)], text=[last_ym], customdata=[[last_ym, fmt_num(u_last, use_c, 1), fmt_num(v_last, use_c, 1)]], name=lbl_last, mode="markers+text", textposition="bottom right", textfont=dict(size=10.5, color="#DC2626"), marker=dict(color="#DC2626", size=12), hovertemplate=bev_mark_hover))
     fp.update_layout(
         title=dict(text=f"<b>{title_t}</b><br><span style='font-size:11px;color:#475569;'>{sub_t}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=14.5, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="closest", dragmode=False,

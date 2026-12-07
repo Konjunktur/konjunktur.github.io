@@ -6,7 +6,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 
 **Methodology check:** All eight indicators follow the methodology of Michaillat and Saez (2024/2025): <i>u</i> = unemployed/labor force, <i>v</i> = job openings/labor force, <i>θ</i> = <i>v</i>/<i>u</i>, Beveridge fit <i>v</i> = <i>a</i> + <i>b</i>/<i>u</i> with <i>R</i>², FERU <i>u</i>* = √(<i>u</i> × <i>v</i>), gap <i>u</i> − <i>u</i>*, and the recession indicator as the minimum of the Sahm and vacancy components (3-month averages, 12-month windows including the current month). Recession probability scales the indicator linearly between the thresholds calibrated for Germany (instead of the US calibration of 0.29/0.81 percentage points).
 
-**Table of Contents**
+### Table of Contents
 
 - [Unemployment Rate (u)](#unemployment-rate)
 - [Vacancy Rate (v)](#vacancy-rate)
@@ -82,3 +82,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 - [View full screen](/konjunktur-arbeitsmarkt/rec_prob_en.png)
 - **Construction:** Recession probability translates the value of the recession indicator into a percentage between 0 % and 100 %. The lower threshold marks the range with no recession signal (0 %), and the upper threshold marks the level at which historical recessions were clearly reached (100 %).
 - **Explanation:** When the indicator is below the lower threshold, the probability is 0 %. Once it rises above the lower threshold, the probability increases proportionally up to 100 % at the upper threshold, providing an ongoing real-time assessment of recession risk in Germany.
+
+---
+
+[← Back to overview](/)

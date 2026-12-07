@@ -59,3 +59,7 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 * [Open in full screen](/spannungszahl/05_spannungszahl_bip_en.png)
 * *Explanation* – Comparison of the Simple and Extended Economic Tension Number (monthly values, right axis) with year-on-year growth of price-adjusted Gross Domestic Product (quarterly values, unadjusted data, left axis), including gray and light blue recession shading.
+
+---
+
+[← Back to overview](/)
