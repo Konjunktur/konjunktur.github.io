@@ -3,7 +3,7 @@ title: "Schwerpunkt: Industrie / Verarbeitendes Gewerbe"
 description: "Monatlich automatisch aktualisierte Daten zur deutschen Industrie nach Wirtschaftszweigen."
 ---
 
-Vertiefende, monatlich automatisch aktualisierte Zeitreihen und Branchenvergleiche zum Verarbeitenden Gewerbe in Deutschland.
+Vertiefende, automatisch aktualisierte Zeitreihen zur Entwicklung des Verarbeitenden Gewerbes.
 
 - [**Beschäftigte im Verarbeitenden Gewerbe nach Wirtschaftszweigen**](/beschaeftigte/)<br>
   Entwicklung der Beschäftigtenzahlen ab Januar 2019 nach Wirtschaftszweigen (absteigend sortiert nach aktueller Beschäftigtenzahl).
@@ -17,5 +17,10 @@ Vertiefende, monatlich automatisch aktualisierte Zeitreihen und Branchenvergleic
 - [**Außenhandel insgesamt und nach ausgewählten Warengruppen des Verarbeitenden Gewerbes**](/aussenhandel-industrie/)<br>
   Monatliche Entwicklung von Exporten, Importen und Außenhandelssalden insgesamt sowie für Kraftwagen, Stahl und Chemie (Welt und China).
 
-- [**Umsatz insgesamt, Umsatz Inland, Umsatz Ausland und nach ausgewählten Warengruppen des Verarbeitenden Gewerbes**](/umsatz-industrie/)
+- [**Umsatz insgesamt, Umsatz Inland, Umsatz Ausland und nach ausgewählten Warengruppen des Verarbeitenden Gewerbes**](/umsatz-industrie/)<br>
+  Monatliche Entwicklung des Gesamt-, Inlands- und Auslandsumsatzes sowie ausgewählter Warengruppen ab Januar 2019 (in Milliarden Euro und Veränderung gegenüber dem Vorjahresmonat in %).
+
+---
+
+[← Zurück zur Übersicht](/)
 

@@ -1,4 +1,4 @@
-import os, io, re, csv, json, time, zipfile, requests
+import os, io, re, csv, json, sys, time, textwrap, zipfile, requests
 from operator import itemgetter
 import pandas as pd
 import numpy as np
@@ -10,6 +10,7 @@ os.makedirs("static/beschaeftigte", exist_ok=True)
 D_USER = os.environ.get("DESTATIS_USER", "")
 D_PASS = os.environ.get("DESTATIS_PASS", "")
 G_BASE = "https://www-genesis." + "destatis.de/genesisWS/rest/2020/data"
+CACHE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "cache", "42111-0004.csv")
 
 MONATE_DE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
 MONATE_EN = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -71,6 +72,12 @@ TEXTS = {
         "sfx": "_en"
     }
 }
+
+def fmt_num(val, use_comma, dec=1):
+    if val is None or (isinstance(val, float) and np.isnan(val)):
+        return ""
+    s = f"{float(val):,.{dec}f}"
+    return s.replace(",", "\x00").replace(".", ",").replace("\x00", ".") if use_comma else s
 
 def fmt_int(val, use_comma):
     if val is None or (isinstance(val, float) and np.isnan(val)):
@@ -145,6 +152,13 @@ def fetch_42111_0004():
     wz_codes = [c for c, _, _ in WZ_META if c in piv.columns]
     piv = piv[wz_codes].dropna(how="all")
     piv["WZ08-C"] = piv[wz_codes].sum(axis=1, min_count=len(wz_codes))
+    return piv
+
+def load_cached_pivot():
+    if not os.path.isfile(CACHE_PATH):
+        raise FileNotFoundError(f"Destatis-Cache fehlt: {CACHE_PATH}")
+    df = pd.read_csv(CACHE_PATH, sep=";", dtype=str, keep_default_na=False)
+    piv = df.set_index("ZEIT").apply(pd.to_numeric, errors="coerce").sort_index()
     return piv
 
 def detect_peaks_and_lows(y_vals):
@@ -248,16 +262,19 @@ def render_series_charts(lang, slug, code, title_name, ser):
     }[corner]
 
     # 1. Statisches PNG (kompakt ohne Legende)
+    title_lines = textwrap.wrap(full_title, width=72, break_long_words=False, break_on_hyphens=False)
+    title_rows = max(1, len(title_lines))
+    sub_y = 0.905 if title_rows == 1 else 0.905 - (title_rows - 1) * 0.045
     fig, ax = plt.subplots(figsize=(8.2, 5.2), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.11, right=0.95, top=0.84, bottom=0.29)
-    fig.suptitle(full_title, x=0.11, y=0.955, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
-    fig.text(0.11, 0.905, t["sub"], ha="left", fontsize=8.0, color="#64748B")
+    plt.subplots_adjust(left=0.09, right=0.95, top=0.86 - (title_rows - 1) * 0.055, bottom=0.35)
+    fig.suptitle("\n".join(title_lines), x=0.09, y=0.96, ha="left", va="top", linespacing=1.0, fontsize=12.5, fontweight="bold", color="#0F172A")
+    fig.text(0.09, sub_y, t["sub"], ha="left", fontsize=8.0, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
     ax.set_xlim(-1.5, len(months) + 2.5)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, pos: fmt_int(x, use_c)))
-    ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
+    ax.tick_params(axis="y", colors="#475569", labelsize=8.8, length=0)
     ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=90, length=3, color="#CBD5E1")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.set_axisbelow(True)
@@ -271,7 +288,14 @@ def render_series_charts(lang, slug, code, title_name, ser):
     for idx_k in key_indices:
         yv = y_vals[idx_k]
         if idx_k == len(y_vals) - 1:
-            ax.text(x_idx[idx_k] + 0.8, yv, fmt_int(yv, use_c), fontsize=7.5, fontweight="bold", color="#1B3A6B", ha="left", va="center", zorder=5)
+            headroom = ymax - yv
+            dy = min(span * 0.055, max(span * 0.02, headroom * 0.35))
+            ax.text(
+                x_idx[idx_k], yv + dy, fmt_int(yv, use_c),
+                fontsize=8.2, fontweight="bold", color="#1B3A6B",
+                ha="center", va="bottom", zorder=5,
+                bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.5),
+            )
             continue
         is_peak = (idx_k == 0 and y_vals[1] <= yv) or (0 < idx_k < len(y_vals) - 1 and yv >= y_vals[idx_k - 1] and yv >= y_vals[idx_k + 1])
         dy = span * 0.048 if is_peak else -span * 0.058
@@ -288,14 +312,14 @@ def render_series_charts(lang, slug, code, title_name, ser):
 
     draw_year_groups(ax, months, t["m"], step=4, year_y=-0.30)
     ax.text(0.5, -0.37, t["xlabel"], transform=ax.transAxes, ha="center", va="top", fontsize=8.3, color="#475569")
-    fig.text(0.11, 0.015, f"{t['src']}{now_str}", fontsize=7.2, color="#64748B")
-    fig.text(0.95, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    fig.text(0.09, 0.040, f"{t['src']}{now_str}", fontsize=7.0, color="#64748B")
+    fig.text(0.95, 0.012, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
     plt.savefig(f"static/beschaeftigte/{slug}{t['sfx']}.png", dpi=300)
     plt.close()
 
     # 2. Interaktives HTML (kompakt ohne Legende & ohne Scrollbalken)
     fp = go.Figure()
-    custom_y = [fmt_int(v, use_c) for v in y_vals]
+    custom_y = [fmt_num(v, use_c) for v in y_vals]
     fp.add_trace(go.Scatter(
         x=months, y=[round(v) for v in y_vals], customdata=custom_y,
         name=t["title_prefix"], mode="lines", line=dict(color="#1B3A6B", width=2.4), showlegend=False,
@@ -303,9 +327,11 @@ def render_series_charts(lang, slug, code, title_name, ser):
     ))
     pos_list = []
     for i in key_indices:
-        if i == len(y_vals) - 1:
-            pos_list.append("middle right" if y_vals[-2] > y_vals[-1] else "top center")
-        elif (i == 0 and y_vals[1] <= y_vals[i]) or (0 < i < len(y_vals) - 1 and y_vals[i] >= y_vals[i - 1]):
+        if i == 0:
+            pos_list.append("top right")
+        elif i == len(y_vals) - 1:
+            pos_list.append("top left")
+        elif y_vals[i] >= y_vals[i - 1]:
             pos_list.append("top center")
         else:
             pos_list.append("bottom center")
@@ -322,11 +348,13 @@ def render_series_charts(lang, slug, code, title_name, ser):
     ))
 
     t_vals = [m for m in months if m.endswith("-01") or m.endswith("-07")]
+    m_vals = [m for m in t_vals if m.endswith("-01")]
+    m_text = [m[:4] for m in m_vals]
     fp.update_layout(
-        title=dict(text=f"<b>{full_title}</b><br><span style='font-size:11.5px;color:#475569;'>{t['sub']}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=15, color="#0F172A", family="DejaVu Sans, sans-serif")),
+        title=dict(text=f"<b>{full_title}</b><br><span style='font-size:11.5px;color:#475569;'>{t['sub']}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=16, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False, showlegend=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
-        margin=dict(l=64, r=42, t=72, b=95), height=430,
+        margin=dict(l=52, r=24, t=68, b=95), height=430,
         annotations=[
             dict(
                 text=f"<b>{diff_line_1}</b><br><b>{diff_line_2}</b>",
@@ -343,15 +371,142 @@ def render_series_charts(lang, slug, code, title_name, ser):
     fp.update_yaxes(range=[ymin, ymax], fixedrange=True, gridcolor="#E2E8F0", tickformat=",.0f", separatethousands=True, tickfont=dict(size=10.5, color="#475569"))
     if use_c:
         fp.update_layout(separators=",.")
+
+    mobile_axis = {"xaxis.tickvals": m_vals, "xaxis.ticktext": m_text, "xaxis.tickangle": 0}
+    post_script = """(function(gd) {
+        const srcKey = "annotations[1].";
+        const thKey = "annotations[2].";
+        const desktopHeight = gd.layout.height;
+        const desktopDivHeight = gd.style.height;
+        const setContainerHeight = h => {
+            if (window.frameElement) window.frameElement.style.height = h + "px";
+            if (gd.parentElement) gd.parentElement.style.height = h + "px";
+        };
+        setContainerHeight(desktopHeight);
+        const desktopLayout = {
+            "title.text": gd.layout.title.text,
+            "title.y": gd._fullLayout.title.y,
+            "title.font.size": gd.layout.title.font.size,
+            "margin.t": gd.layout.margin.t,
+            "margin.b": gd.layout.margin.b,
+            "margin.l": gd.layout.margin.l,
+            "margin.r": gd.layout.margin.r,
+            "margin.autoexpand": gd._fullLayout.margin.autoexpand,
+            "height": desktopHeight,
+            "xaxis.tickmode": gd.layout.xaxis.tickmode,
+            "xaxis.tickvals": gd.layout.xaxis.tickvals,
+            "xaxis.ticktext": gd.layout.xaxis.ticktext,
+            "xaxis.tickangle": gd.layout.xaxis.tickangle,
+            "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+            [srcKey + "y"]: gd._fullLayout.annotations[1].y,
+            [srcKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+            [srcKey + "font.size"]: gd.layout.annotations[1].font.size,
+            [thKey + "y"]: gd._fullLayout.annotations[2].y,
+            [thKey + "yanchor"]: gd._fullLayout.annotations[2].yanchor,
+            [thKey + "font.size"]: gd.layout.annotations[2].font.size
+        };
+        const textTrace = gd.data.findIndex(t => t.mode && t.mode.indexOf("text") >= 0 && t.hoverinfo === "skip");
+        const fullText = textTrace >= 0 ? gd.data[textTrace].text : null;
+        const mobileText = fullText ? fullText.map((v, i) => (i === 0 || i === fullText.length - 1) ? v : "") : null;
+        const mobileBase = {
+            "margin.t": 56, "margin.b": 60, "margin.l": 38, "margin.r": 18,
+            "margin.autoexpand": false, "height": 420, "title.font.size": 12,
+            "xaxis.tickfont.size": 9,
+            [srcKey + "yanchor"]: "top", [srcKey + "font.size"]: 8.5,
+            [thKey + "yanchor"]: "top", [thKey + "font.size"]: 9
+        };
+        Object.assign(mobileBase, """ + json.dumps(mobile_axis, ensure_ascii=False) + """);
+        const wrapLines = (text, maxChars) => {
+            const lines = [];
+            let line = "";
+            String(text).split(/\\s+/).filter(Boolean).forEach(word => {
+                if (!line) { line = word; return; }
+                if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
+                else { line += " " + word; }
+            });
+            if (line) lines.push(line);
+            return lines;
+        };
+        const buildMobileTitle = () => {
+            const parts = gd.layout.title.text.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
+            const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
+            const subChars = Math.max(28, titleChars + 18);
+            if (!parts) {
+                const lines = wrapLines(gd.layout.title.text.replace(/<[^>]*>/g, ""), subChars);
+                return { html: lines.join("<br>"), rows: lines.length };
+            }
+            const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
+            const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
+            return {
+                html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
+                rows: titleLines.length + subLines.length
+            };
+        };
+        let mobileMode = null;
+        let layoutToken = 0;
+        const applyLayout = () => {
+            const isMobile = window.innerWidth < 680;
+            if (isMobile === mobileMode) return;
+            mobileMode = isMobile;
+            const token = ++layoutToken;
+            if (!isMobile) {
+                gd.style.height = desktopDivHeight;
+                setContainerHeight(desktopHeight);
+                if (textTrace >= 0) Plotly.restyle(gd, {"text": [fullText], "textfont.size": [10]}, textTrace);
+                Plotly.relayout(gd, desktopLayout);
+                return;
+            }
+            if (textTrace >= 0) Plotly.restyle(gd, {"text": [mobileText], "textfont.size": [8]}, textTrace);
+            const mTitle = buildMobileTitle();
+            const fitMobileLayout = () => {
+                if (token !== layoutToken) return Promise.resolve();
+                const svg = gd.querySelector(".main-svg");
+                const size = gd._fullLayout._size;
+                const svgTop = svg.getBoundingClientRect().top;
+                const plotBottom = size.t + size.h;
+                let ticksBottom = plotBottom;
+                gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
+                    const rect = tick.getBoundingClientRect();
+                    if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
+                });
+                const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
+                const marginT = Math.max(56, Math.ceil(mTitle.rows * 17 + 14));
+                const sourceOffset = ticksGap + 12;
+                const marginB = Math.ceil(sourceOffset + 24);
+                const plotHeight = Math.max(220, size.h);
+                const height = Math.ceil(marginT + plotHeight + marginB);
+                gd.style.height = height + "px";
+                setContainerHeight(height);
+                return Plotly.relayout(gd, {
+                    "height": height,
+                    "margin.t": marginT,
+                    "margin.b": marginB,
+                    [srcKey + "y"]: -sourceOffset / plotHeight,
+                    [thKey + "y"]: -(sourceOffset + 14) / plotHeight
+                });
+            };
+            Plotly.relayout(gd, { ...mobileBase, "title.text": mTitle.html })
+                .then(fitMobileLayout)
+                .then(fitMobileLayout);
+        };
+        window.addEventListener("resize", applyLayout);
+        applyLayout();
+    })(document.getElementById("{plot_id}"));"""
     out_html = f"static/beschaeftigte/{slug}{t['sfx']}.html"
-    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True})
+    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
     with open(out_html, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(out_html, "w", encoding="utf-8") as fh:
         fh.write(html_s)
 
-def main():
-    piv = fetch_42111_0004()
+def main(cache=False):
+    if cache:
+        piv = load_cached_pivot()
+    else:
+        try:
+            piv = fetch_42111_0004()
+        except RuntimeError:
+            piv = load_cached_pivot()
     latest_row = piv.iloc[-1]
 
     ranked_wz = sorted(
@@ -376,4 +531,4 @@ def main():
     print(f"[OK] {len(ordered_items)} Grafiken (DE & EN) bis {piv.index[-1]} erzeugt.")
 
 if __name__ == "__main__":
-    main()
+    main(cache="--cache" in sys.argv)
