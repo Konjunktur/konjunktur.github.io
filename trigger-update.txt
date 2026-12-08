@@ -1,1 +1,1 @@
-temporary trigger for one-time chart regeneration (retry)
+temporary trigger for one-time chart regeneration (final polish)

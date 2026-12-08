@@ -1,4 +1,4 @@
-import os, io, re, csv, json, time, zipfile, requests
+import os, io, re, csv, json, time, zipfile, textwrap, requests
 from operator import itemgetter
 import pandas as pd
 import numpy as np
@@ -303,8 +303,9 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     # 1. PNG-Grafik (ohne Y-Achsenbeschriftung über den vertikalen Achsen)
     fig, ax1 = plt.subplots(figsize=(8.2, 5.8), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.11, right=0.88, top=0.74, bottom=0.27)
-    fig.suptitle(full_title, x=0.11, y=0.96, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
-    fig.text(0.11, 0.915, t["title_sub"], ha="left", fontsize=8.3, color="#475569")
+    title_lines = textwrap.wrap(full_title, width=70, break_long_words=False, break_on_hyphens=False) or [full_title]
+    fig.suptitle("\n".join(title_lines), x=0.11, y=0.96, ha="left", va="top", fontsize=11.5, fontweight="bold", color="#0F172A")
+    fig.text(0.11, 0.915 if len(title_lines) == 1 else 0.865, t["title_sub"], ha="left", fontsize=8.3, color="#475569")
     ax1.set_facecolor("#F8FAFC")
     ax1.set_ylim(l_min, l_max)
     ax1.set_yticks(np.arange(l_min, l_max + l_step * 0.1, l_step))
@@ -453,7 +454,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         };
         const mobileBase = {
             "margin.t": 74, "margin.b": 60, "margin.l": 34, "margin.r": 20,
-            "margin.autoexpand": false, "height": 430, "title.font.size": 12,
+            "margin.autoexpand": false, "height": 430, "title.font.size": 12, "title.y": 0.986,
             "xaxis.tickfont.size": 9, "legend.font.size": 9, "legend.tracegroupgap": 2,
             [srcKey + "yanchor"]: "top", [srcKey + "font.size"]: 8.5,
             [thKey + "yanchor"]: "top", [thKey + "font.size"]: 9
@@ -472,8 +473,8 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         };
         const buildMobileTitle = () => {
             const parts = gd.layout.title.text.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
-            const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
-            const subChars = Math.max(28, titleChars + 18);
+            const titleChars = Math.max(18, Math.floor((window.innerWidth - 64) / 8.5));
+            const subChars = Math.max(26, titleChars + 16);
             if (!parts) {
                 const lines = wrapLines(gd.layout.title.text.replace(/<[^>]*>/g, " "), subChars);
                 return { html: lines.join("<br>"), rows: lines.length };
@@ -511,7 +512,11 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
                     if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
                 });
                 const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
-                const marginT = Math.max(74, Math.ceil(mTitle.rows * 17 + 32));
+                const titleEl = gd.querySelector(".gtitle");
+                const legendEl = gd.querySelector(".legend");
+                const titleH = titleEl ? titleEl.getBoundingClientRect().height : mTitle.rows * 17;
+                const legendH = legendEl ? legendEl.getBoundingClientRect().height : 80;
+                const marginT = Math.max(74, Math.ceil(titleH + legendH + 24));
                 const sourceOffset = ticksGap + 12;
                 const marginB = Math.ceil(sourceOffset + 24);
                 const plotHeight = Math.max(220, size.h);
