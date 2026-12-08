@@ -417,7 +417,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     fp.update_yaxes(range=[r_min, r_max], tickmode="array", tickvals=r_ticks, ticktext=[fmt_axis(v, use_c) for v in r_ticks], fixedrange=True, showgrid=False, zeroline=False, tickfont=dict(size=10.5, color="#475569"), secondary_y=True)
     if use_c:
         fp.update_layout(separators=",.")
-    mobile_axis = {"xaxis.tickvals": m_vals, "xaxis.ticktext": m_text, "xaxis.tickangle": 0}
+    mobile_axis = {"xaxis.tickvals": m_vals, "xaxis.ticktext": m_text, "xaxis.tickangle": 0, "xaxis.ticks": "outside", "xaxis.ticklen": 9, "xaxis.tickwidth": 0}
     post_script = """(function(gd) {
         const srcKey = "annotations[0].";
         const thKey = "annotations[1].";
@@ -443,8 +443,12 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             "xaxis.ticktext": gd.layout.xaxis.ticktext,
             "xaxis.tickangle": gd.layout.xaxis.tickangle,
             "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+            "xaxis.ticks": gd._fullLayout.xaxis.ticks,
+            "xaxis.ticklen": gd._fullLayout.xaxis.ticklen,
+            "xaxis.tickwidth": gd._fullLayout.xaxis.tickwidth,
             "legend.font.size": gd.layout.legend.font.size,
             "legend.tracegroupgap": gd.layout.legend.tracegroupgap,
+            [srcKey + "text"]: gd.layout.annotations[0].text,
             [srcKey + "y"]: gd._fullLayout.annotations[0].y,
             [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
             [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
@@ -500,6 +504,8 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
                 return;
             }
             const mTitle = buildMobileTitle();
+            const srcMaxChars = Math.max(16, Math.floor((window.innerWidth - 100) / 4.6));
+            const srcLines = wrapLines(gd.layout.annotations[0].text, srcMaxChars);
             const fitMobileLayout = () => {
                 if (token !== layoutToken) return Promise.resolve();
                 const svg = gd.querySelector(".main-svg");
@@ -518,7 +524,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
                 const legendH = legendEl ? legendEl.getBoundingClientRect().height : 80;
                 const marginT = Math.max(74, Math.ceil(titleH + legendH + 24));
                 const sourceOffset = ticksGap + 12;
-                const marginB = Math.ceil(sourceOffset + 24);
+                const marginB = Math.ceil(sourceOffset + Math.max(24, srcLines.length * 11 + 6));
                 const plotHeight = Math.max(220, size.h);
                 const height = Math.ceil(marginT + plotHeight + marginB);
                 gd.style.height = height + "px";
@@ -528,10 +534,10 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
                     "margin.t": marginT,
                     "margin.b": marginB,
                     [srcKey + "y"]: -sourceOffset / plotHeight,
-                    [thKey + "y"]: -(sourceOffset + 14) / plotHeight
+                    [thKey + "y"]: -sourceOffset / plotHeight
                 });
             };
-            Plotly.relayout(gd, { ...mobileBase, "title.text": mTitle.html })
+            Plotly.relayout(gd, { ...mobileBase, "title.text": mTitle.html, [srcKey + "text"]: srcLines.join("<br>") })
                 .then(fitMobileLayout)
                 .then(fitMobileLayout);
         };
