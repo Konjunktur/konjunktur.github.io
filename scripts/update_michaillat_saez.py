@@ -347,7 +347,7 @@ def _mobile_post_script(src_index=0, th_index=1, year_ticks=False, mobile_vals=N
             "title.text": gd.layout.title.text,
             "title.y": gd._fullLayout.title.y,
             "title.font.size": gd.layout.title.font.size,
-            "xaxis.tickangle": gd.layout.xaxis.tickangle,
+            "xaxis.tickangle": {tickangle},
             "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
             "xaxis.tickvals": gd.layout.xaxis.tickvals,
             "xaxis.ticktext": gd.layout.xaxis.ticktext,
@@ -478,7 +478,7 @@ def _mobile_post_script(src_index=0, th_index=1, year_ticks=False, mobile_vals=N
         };
         window.addEventListener("resize", applyLayout);
         applyLayout();
-    })(document.getElementById("{plot_id}"));""".replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index)).replace("{mobile_axis}", mobile_axis).replace("{mobile_tick_angle}", str(mobile_tick_angle))
+    })(document.getElementById("{plot_id}"));""".replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index)).replace("{mobile_axis}", mobile_axis).replace("{mobile_tick_angle}", str(mobile_tick_angle)).replace("{tickangle}", str(tickangle))
 
 
 def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tick_step=24, shapes=None, zero_line=False, y_range=None, use_c=False, xlabel=None, src_index=0, th_index=1, hovermode="x unified", xaxis_type="category", year_tick_indices=None, mobile_tick_indices=None, tickangle=-45):
@@ -606,7 +606,7 @@ def _fit_hyperbola_r2(u_vals, v_vals):
 def _bev_label_layout(last_label, last_u, last_v, prev_points, u_max, v_max):
     """Geordnete Label-Ziele rechts außerhalb der Punktwolke (für PNG und HTML)."""
     entries = [(last_label, last_u, last_v, "#DC2626", 7.5)] + [
-        (str(year), u_p, v_p, color, 6.6)
+        (ym, u_p, v_p, color, 6.6)
         for year, ym, u_p, v_p, color, size, rank in prev_points
     ]
     x_label = min(u_max - 0.4, max(e[1] for e in entries) + 1.8)
@@ -769,7 +769,7 @@ def render_beveridge(lang, df):
             dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
         ]
     )
-    fp.update_xaxes(title=dict(text="u (%)", standoff=10), range=[0, u_max], fixedrange=True, gridcolor="#E2E8F0", linecolor="#94A3B8", tickfont=dict(size=10))
+    fp.update_xaxes(title=dict(text="u (%)", standoff=10), range=[0, u_max], fixedrange=True, tickangle=0, gridcolor="#E2E8F0", linecolor="#94A3B8", tickfont=dict(size=10))
     fp.update_yaxes(title="v (%)", range=[0, v_max], fixedrange=True, gridcolor="#E2E8F0", linecolor="#94A3B8", tickfont=dict(size=10))
     _save_plotly(fp, months=list(df.index), title_p=title_t, sub_p=sub_t, src_text=t["src"], now_str=now_str, out_path=f"static/konjunktur-arbeitsmarkt/bev{t['sfx']}.html", tick_step=0, use_c=use_c, src_index=1, th_index=2, hovermode="closest", xaxis_type="linear", tickangle=0)
 

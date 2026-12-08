@@ -14,6 +14,8 @@ CACHE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 
 MONATE_DE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
 MONATE_EN = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+MONATE_KURZ_DE = ("Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez")
+MONATE_KURZ_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 WZ_META = [
     ("WZ08-10", "Herstellung von Nahrungs- und Futtermitteln", "Manufacture of food products"),
@@ -45,11 +47,11 @@ WZ_META = [
 TEXTS = {
     "de": {
         "m": MONATE_DE,
+        "m_short": MONATE_KURZ_DE,
         "total_code": "WZ08-C",
         "total_name": "Verarbeitendes Gewerbe insgesamt",
         "title_prefix": "Beschäftigte",
         "sub": "Tätige Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte)",
-        "xlabel": "Monatswerte",
         "diff_title": "Differenz",
         "diff_unit": "Beschäftigte",
         "src": "Quelle: Statistisches Bundesamt | Stand: ",
@@ -59,11 +61,11 @@ TEXTS = {
     },
     "en": {
         "m": MONATE_EN,
+        "m_short": MONATE_KURZ_EN,
         "total_code": "WZ08-C",
         "total_name": "Manufacturing total",
         "title_prefix": "Employees",
         "sub": "Persons employed in local units with 20 or more persons employed (unadjusted data)",
-        "xlabel": "Monthly values",
         "diff_title": "Change",
         "diff_unit": "employees",
         "src": "Source: Federal Statistical Office | As of: ",
@@ -187,21 +189,15 @@ def detect_peaks_and_lows(y_vals):
         filtered.append(sorted_pts[-1])
     return filtered
 
-def draw_year_groups(ax, months, m_names, step=4, year_y=-0.30):
-    ticks, labels = [], []
-    for i, ym in enumerate(months):
-        m = int(ym[5:7])
-        if step == 1 or m in (1, 5, 9):
-            ticks.append(i)
-            labels.append(m_names[m - 1])
+def compact_month_labels(months, m_short):
+    return [f"{m_short[int(ym[5:7]) - 1]} {ym[2:4]}" for ym in months]
+
+
+def draw_compact_month_ticks(ax, months, m_short, step=4):
+    ticks = [i for i, ym in enumerate(months) if step == 1 or int(ym[5:7]) in (1, 5, 9)]
+    labels = compact_month_labels([months[i] for i in ticks], m_short)
     ax.set_xticks(ticks)
-    ax.set_xticklabels(labels)
-    years = sorted(list({ym[:4] for ym in months}))
-    for y in years:
-        idxs = [i for i, ym in enumerate(months) if ym.startswith(y)]
-        if idxs:
-            mid = (min(idxs) + max(idxs)) / 2.0
-            ax.text(mid, year_y, y, transform=ax.get_xaxis_transform(), ha="center", fontsize=8.3, color="#475569")
+    ax.set_xticklabels(labels, rotation=45, ha="right")
 
 def choose_box_corner(y_vals, ymin, ymax):
     n = len(y_vals)
@@ -275,7 +271,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     ax.set_xlim(-1.5, len(months) + 2.5)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, pos: fmt_int(x, use_c)))
     ax.tick_params(axis="y", colors="#475569", labelsize=8.8, length=0)
-    ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=90, length=3, color="#CBD5E1")
+    ax.tick_params(axis="x", colors="#475569", labelsize=8.0, length=3, color="#CBD5E1")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.set_axisbelow(True)
     for s in ("top", "right", "left"):
@@ -310,8 +306,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         bbox=dict(boxstyle="round,pad=0.45", facecolor="white", edgecolor="#CBD5E1", linewidth=1.0), zorder=6
     )
 
-    draw_year_groups(ax, months, t["m"], step=4, year_y=-0.30)
-    ax.text(0.5, -0.37, t["xlabel"], transform=ax.transAxes, ha="center", va="top", fontsize=8.3, color="#475569")
+    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     fig.text(0.09, 0.040, f"{t['src']}{now_str}", fontsize=7.0, color="#64748B")
     fig.text(0.95, 0.012, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
     plt.savefig(f"static/beschaeftigte/{slug}{t['sfx']}.png", dpi=300)
@@ -325,31 +320,10 @@ def render_series_charts(lang, slug, code, title_name, ser):
         name=t["title_prefix"], mode="lines", line=dict(color="#1B3A6B", width=2.4), showlegend=False,
         hovertemplate=f"{t['title_prefix']}: <b>%{{customdata}}</b><extra></extra>"
     ))
-    pos_list = []
-    for i in key_indices:
-        if i == 0:
-            pos_list.append("top right")
-        elif i == len(y_vals) - 1:
-            pos_list.append("top left")
-        elif y_vals[i] >= y_vals[i - 1]:
-            pos_list.append("top center")
-        else:
-            pos_list.append("bottom center")
-
-    fp.add_trace(go.Scatter(
-        x=[months[i] for i in key_indices],
-        y=[round(y_vals[i]) for i in key_indices],
-        text=[fmt_int(y_vals[i], use_c) for i in key_indices],
-        mode="markers+text",
-        textposition=pos_list,
-        textfont=dict(size=10, color="#0F172A", family="DejaVu Sans, sans-serif"),
-        marker=dict(size=6, color="#1B3A6B"),
-        showlegend=False, hoverinfo="skip"
-    ))
-
-    t_vals = [m for m in months if m.endswith("-01") or m.endswith("-07")]
+    t_vals = [m for m in months if int(m[5:7]) in (1, 5, 9)]
+    t_text = compact_month_labels(t_vals, t["m_short"])
     m_vals = [m for m in t_vals if m.endswith("-01")]
-    m_text = [m[:4] for m in m_vals]
+    m_text = compact_month_labels(m_vals, t["m_short"])
     fp.update_layout(
         title=dict(text=f"<b>{full_title}</b><br><span style='font-size:11.5px;color:#475569;'>{t['sub']}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=16, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False, showlegend=False,
@@ -367,7 +341,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
             dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
         ]
     )
-    fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=t_vals, ticktext=t_vals, tickfont=dict(size=10.5, color="#475569"))
+    fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=t_vals, ticktext=t_text, tickfont=dict(size=10.5, color="#475569"))
     fp.update_yaxes(range=[ymin, ymax], fixedrange=True, gridcolor="#E2E8F0", tickformat=",.0f", separatethousands=True, tickfont=dict(size=10.5, color="#475569"))
     if use_c:
         fp.update_layout(separators=",.")
