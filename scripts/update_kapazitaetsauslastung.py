@@ -20,9 +20,7 @@ TEXTS = {
         "src": "Quelle: Deutsche Bundesbank (EU-Kommission / DG ECFIN) | Stand: ",
         "date_fmt": "%d.%m.%Y",
         "comma": True,
-        "sfx": "",
-        "table_header": "Kennzahl",
-        "util_h": "Kapazitätsauslastung (%)"
+        "sfx": ""
     },
     "en": {
         "title": "Capacity Utilisation in Manufacturing",
@@ -34,9 +32,7 @@ TEXTS = {
         "src": "Source: Deutsche Bundesbank (European Commission / DG ECFIN) | As of: ",
         "date_fmt": "%Y-%m-%d",
         "comma": False,
-        "sfx": "_en",
-        "table_header": "Indicator",
-        "util_h": "Capacity utilisation (%)"
+        "sfx": "_en"
     }
 }
 
@@ -61,76 +57,6 @@ def quarter_label(period, lang):
         return str(period)
     year, quarter = match.group(1)[2:], match.group(2)
     return f"Q{quarter} {year}" if lang == "en" else f"{quarter}. Q {year}"
-
-
-def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, max_cols=13):
-    labels = list(period_labels)
-    chunks = [labels[i:i + max_cols] for i in range(0, len(labels), max_cols)] or [labels]
-    chunk_height = 0.62
-    chunk_gap = 0.07
-    label_gap = 0.06
-    bottom_margin = 0.34
-    source_y_inches = 0.10
-    original_height = fig.get_figheight()
-    fig.canvas.draw()
-    label_bottoms = [
-        label.get_window_extent().y0 / float(fig.dpi)
-        for ax in fig.axes
-        for label in ax.get_xticklabels()
-        if str(label.get_text()).strip()
-    ]
-    label_bottom = min(label_bottoms) if label_bottoms else 0.27 * original_height
-    table_height = chunk_height + (len(chunks) - 1) * (chunk_height + chunk_gap)
-    extra = max(0.0, bottom_margin + label_gap + table_height - label_bottom)
-    new_height = original_height + extra
-    fig.set_size_inches(fig.get_figwidth(), new_height)
-    for ax, (x, y, width, height) in [(a, a.get_position().bounds) for a in list(fig.axes)]:
-        ax.set_position((x, (y * original_height + extra) / new_height, width, height * original_height / new_height))
-    for text in list(fig.texts):
-        x, y = text.get_position()
-        text.set_position((x, (y * original_height + extra) / new_height if y > 0.05 else source_y_inches / new_height))
-    table_top = label_bottom + extra - label_gap
-    for chunk_index, chunk_labels in enumerate(chunks):
-        bottom = table_top - chunk_height - chunk_index * (chunk_height + chunk_gap)
-        table_ax = fig.add_axes((0.09, bottom / new_height, 0.90, chunk_height / new_height))
-        table_ax.axis("off")
-        cell_text = []
-        for label, values in rows:
-            values = list(values)[chunk_index * max_cols:(chunk_index + 1) * max_cols][:len(chunk_labels)]
-            values += [np.nan] * (len(chunk_labels) - len(values))
-            cell_text.append([label, *[
-                "" if value is None or not np.isfinite(value) else fmt_val(value, use_comma)
-                for value in values
-            ]])
-        indicator_width = 0.30
-        period_width = (1.0 - indicator_width) / max(1, len(chunk_labels))
-        table = table_ax.table(
-            cellText=cell_text,
-            colLabels=[indicator_header, *chunk_labels],
-            colWidths=[indicator_width] + [period_width] * len(chunk_labels),
-            cellLoc="center", colLoc="center", bbox=(0, 0, 1, 1),
-        )
-        table.auto_set_font_size(False)
-        table.set_fontsize(6.2)
-        header_row_height = table[0, 0].get_height() * 1.35
-        body_row_height = table[1, 0].get_height()
-        for (row, column), cell in table.get_celld().items():
-            cell.set_height(header_row_height if row == 0 else body_row_height)
-            cell.set_edgecolor("#E2E8F0")
-            cell.set_linewidth(0.35)
-            cell.get_text().set_ha("left" if column == 0 else "center")
-            if column > 0 and re.search(r"Q\s*\d", str(chunk_labels[column - 1])):
-                cell.PAD = 0.03
-                if row == 0:
-                    cell.get_text().set_fontsize(5.4)
-            if row == 0:
-                cell.set_facecolor("#E2E8F0")
-                cell.get_text().set_weight("bold")
-            elif column == 0:
-                cell.set_facecolor("#F8FAFC")
-                cell.get_text().set_weight("bold")
-            else:
-                cell.set_facecolor("white")
 
 
 def fetch_bundesbank_caputil():
@@ -336,12 +262,7 @@ def render_caputil_charts(lang, ser):
 
     min_i = int(np.argmin(y_vals))
     max_i = int(np.argmax(y_vals))
-    after_max = list(range(max_i + 1, len(y_vals)))
-    local_min_i = None
-    if after_max:
-        after_min = min(y_vals[i] for i in after_max)
-        local_min_i = max(i for i in after_max if y_vals[i] == after_min)
-    key_indices = sorted({0, min_i, max_i, local_min_i, len(y_vals) - 1} - {None})
+    key_indices = sorted({0, min_i, max_i, len(y_vals) - 1})
 
     all_v = y_vals + [mean_val]
     ymin_raw, ymax_raw = min(all_v), max(all_v)
@@ -387,7 +308,7 @@ def render_caputil_charts(lang, ser):
         if idx_k == len(y_vals) - 1:
             ax.text(x_idx[idx_k] + 0.35, yv, fmt_val(yv, use_c), fontsize=7.6, fontweight="bold", color="#1B3A6B", ha="left", va="center", zorder=5)
             continue
-        is_low = idx_k in (min_i, local_min_i)
+        is_low = idx_k == min_i
         dy = -(ymax - ymin) * 0.045 if is_low else (ymax - ymin) * 0.032
         va = "top" if is_low else "bottom"
         ha = "left" if idx_k == 0 else "center"
@@ -401,14 +322,6 @@ def render_caputil_charts(lang, ser):
     ax.legend(loc="lower left", bbox_to_anchor=(-0.01, 1.01), ncol=2, frameon=False, fontsize=7.8, columnspacing=1.5)
     fig.text(0.10, 0.015, f"{t['src']}{now_str}", fontsize=7.2, color="#64748B")
     fig.text(0.94, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
-    add_png_data_table(
-        fig,
-        [quarter_label(q, lang) for q in quarters],
-        [(t["util_h"], y_vals)],
-        t["table_header"],
-        use_c,
-        max_cols=13,
-    )
     plt.savefig(f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.png", dpi=300)
     plt.close()
 
