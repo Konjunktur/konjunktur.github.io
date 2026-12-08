@@ -562,9 +562,9 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
         line_h, = ax.plot(x, vals, color=col, lw=1.9, linestyle=ls, label=str(lbl), zorder=4)
         handles.append(line_h)
         ax.scatter([x[-1]], [vals[-1]], color=col, s=16, zorder=5)
-        ax.text(x[-1] + 2.0, vals[-1], fmt_num(vals[-1], use_c, dec), fontsize=7.3, fontweight="bold", color=col, va="center", ha="left")
+        ax.text(x[-1] + 2.0, vals[-1], fmt_num(vals[-1], use_c, 1), fontsize=7.3, fontweight="bold", color=col, va="center", ha="left")
     for r_val, r_lbl, r_col in (ref_lines or []):
-        ref_h = ax.axhline(r_val, color=r_col, lw=1.4, linestyle="--", label=f"{r_lbl} ({fmt_clean(r_val, use_c, 2)})", zorder=3)
+        ref_h = ax.axhline(r_val, color=r_col, lw=1.4, linestyle="--", label=f"{r_lbl} ({fmt_num(r_val, use_c, 1)})", zorder=3)
         handles.append(ref_h)
 
     handles.append(Patch(facecolor="#CBD5E1", alpha=0.55, label=t["rec_grey_lbl"]))
@@ -643,8 +643,8 @@ def render_beveridge(lang, df):
 
     r2_all, ug_all, vg_all = _fit_hyperbola_r2(df["u"].values, df["v"].values)
     r2_rec, ug_rec, vg_rec = _fit_hyperbola_r2(rec["u"].values, rec["v"].values)
-    r2_txt_all = f"R² ({min(df.index)[:4]}–{max(df.index)[:4]}) = {fmt_num(r2_all, use_c, 3)}"
-    r2_txt_rec = f"R² (ab 2022) = {fmt_num(r2_rec, use_c, 3)}" if lang == "de" else f"R² (from 2022) = {fmt_num(r2_rec, use_c, 3)}"
+    r2_txt_all = f"R² ({min(df.index)[:4]}–{max(df.index)[:4]}) = {fmt_num(r2_all, use_c, 1)}"
+    r2_txt_rec = f"R² (ab 2022) = {fmt_num(r2_rec, use_c, 1)}" if lang == "de" else f"R² (from 2022) = {fmt_num(r2_rec, use_c, 1)}"
 
     last_ym = df.index[-1]
     month = last_ym[5:7]

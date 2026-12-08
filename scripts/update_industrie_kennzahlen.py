@@ -15,6 +15,8 @@ G_BASE = "https://www-genesis." + "destatis.de/genesisWS/rest/2020/data"
 
 MONATE_DE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
 MONATE_EN = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+MONATE_KURZ_DE = ("Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez")
+MONATE_KURZ_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 WZ_META = [
     ("WZ08-10", "Herstellung von Nahrungs- und Futtermitteln", "Manufacture of food products"),
@@ -46,6 +48,8 @@ WZ_META = [
 TEXTS = {
     "de": {
         "m": MONATE_DE,
+        "m_short": MONATE_KURZ_DE,
+        "table_header": "Kennzahl",
         "total_name": "Verarbeitendes Gewerbe insgesamt",
         "title_sub": "Umsatz, Arbeitsstunden, Beschäftigte, Löhne – Veränderung gegenüber Vorjahr in %",
         "leg": (
@@ -62,6 +66,8 @@ TEXTS = {
     },
     "en": {
         "m": MONATE_EN,
+        "m_short": MONATE_KURZ_EN,
+        "table_header": "Indicator",
         "total_name": "Manufacturing total",
         "title_sub": "Turnover, Hours Worked, Employees, Wages – Year-on-year change in %",
         "leg": (
@@ -94,6 +100,107 @@ def fmt_axis(val, use_comma):
         v = 0.0
     s = f"{v:.1f}".rstrip("0").rstrip(".")
     return s.replace(".", ",") if use_comma else s
+
+
+def compact_month_labels(months, m_short):
+    return [f"{m_short[int(ym[5:7]) - 1]} {ym[2:4]}" for ym in months]
+
+
+def draw_compact_month_ticks(ax, months, m_short, step=4):
+    ticks = [i for i, ym in enumerate(months) if step == 1 or int(ym[5:7]) in (1, 5, 9)]
+    ax.set_xticks(ticks)
+    ax.set_xticklabels(compact_month_labels([months[i] for i in ticks], m_short), rotation=45, ha="right")
+
+
+def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, max_cols=12):
+    labels = list(period_labels)
+    chunks = [labels[i:i + max_cols] for i in range(0, len(labels), max_cols)] or [labels]
+    chunk_height = 0.62
+    chunk_gap = 0.07
+    label_gap = 0.06
+    bottom_margin = 0.34
+    source_y_inches = 0.10
+    original_height = fig.get_figheight()
+    fig.canvas.draw()
+    label_bottoms = [
+        label.get_window_extent().y0 / float(fig.dpi)
+        for ax in fig.axes
+        for label in ax.get_xticklabels()
+        if str(label.get_text()).strip()
+    ]
+    label_bottom = min(label_bottoms) if label_bottoms else 0.27 * original_height
+    table_height = chunk_height + (len(chunks) - 1) * (chunk_height + chunk_gap)
+    extra = max(0.0, bottom_margin + label_gap + table_height - label_bottom)
+    new_height = original_height + extra
+    fig.set_size_inches(fig.get_figwidth(), new_height)
+    for ax, (x, y, width, height) in [(a, a.get_position().bounds) for a in list(fig.axes)]:
+        ax.set_position((x, (y * original_height + extra) / new_height, width, height * original_height / new_height))
+    for text in list(fig.texts):
+        x, y = text.get_position()
+        text.set_position((x, (y * original_height + extra) / new_height if y > 0.05 else source_y_inches / new_height))
+    table_top = label_bottom + extra - label_gap
+    for chunk_index, chunk_labels in enumerate(chunks):
+        bottom = table_top - chunk_height - chunk_index * (chunk_height + chunk_gap)
+        table_ax = fig.add_axes((0.11, bottom / new_height, 0.77, chunk_height / new_height))
+        table_ax.axis("off")
+        cell_text = []
+        for label, values in rows:
+            values = list(values)[chunk_index * max_cols:(chunk_index + 1) * max_cols][:len(chunk_labels)]
+            values += [np.nan] * (len(chunk_labels) - len(values))
+            cell_text.append([label, *["" if value is None or not np.isfinite(value) else fmt_rate(value, use_comma) for value in values]])
+        indicator_width = 0.30 if max(len(str(label)) for label, _ in rows) > 20 else 0.24
+        period_width = (1.0 - indicator_width) / max(1, len(chunk_labels))
+        table = table_ax.table(
+            cellText=cell_text,
+            colLabels=[indicator_header, *chunk_labels],
+            colWidths=[indicator_width] + [period_width] * len(chunk_labels),
+            cellLoc="center", colLoc="center", bbox=(0, 0, 1, 1),
+        )
+        table.auto_set_font_size(False)
+        table.set_fontsize(6.2)
+        header_row_height = table[0, 0].get_height() * 1.35
+        body_row_height = table[1, 0].get_height()
+        for (row, column), cell in table.get_celld().items():
+            cell.set_height(header_row_height if row == 0 else body_row_height)
+            cell.set_edgecolor("#E2E8F0")
+            cell.set_linewidth(0.35)
+            cell.get_text().set_ha("left" if column == 0 else "center")
+            if row == 0:
+                cell.set_facecolor("#E2E8F0")
+                cell.get_text().set_weight("bold")
+            elif column == 0:
+                cell.set_facecolor("#F8FAFC")
+                cell.get_text().set_weight("bold")
+            else:
+                cell.set_facecolor("white")
+
+
+def _normalized_label(value):
+    s = str(value).strip().lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def verify_wage_calculation(df, wage_per_emp):
+    label_col = next((c for c in df.columns if str(c).endswith("value_variable_label")), None)
+    if label_col is not None:
+        wage_labels = " ".join(_normalized_label(v) for v in df.loc[df["VAR"] == "VST003", label_col].dropna().unique())
+        emp_labels = " ".join(_normalized_label(v) for v in df.loc[df["VAR"] == "ERW012", label_col].dropna().unique())
+        wage_ok = ("bruttolohn" in wage_labels and "gehalt" in wage_labels) or "bruttoloehne" in wage_labels
+        if not wage_ok or "beschaeftigt" not in emp_labels:
+            raise RuntimeError(f"Destatis-Prüfung fehlgeschlagen: VST003={wage_labels!r}, ERW012={emp_labels!r}")
+    source = df[df["VAR"].isin(["VST003", "ERW012"])].pivot_table(index="ZEIT", columns=["WZ", "VAR"], values="V", aggfunc="first")
+    for wz in wage_per_emp.columns:
+        if (wz, "VST003") not in source.columns or (wz, "ERW012") not in source.columns:
+            continue
+        sub = source.xs(wz, level="WZ", axis=1)[["VST003", "ERW012"]].dropna()
+        if sub.empty:
+            continue
+        expected = sub["VST003"] / sub["ERW012"]
+        actual = wage_per_emp[wz].reindex(sub.index)
+        if not np.allclose(expected.values, actual.values, rtol=1e-9, atol=1e-9, equal_nan=True):
+            raise RuntimeError(f"Bruttolöhne/-gehälter je Beschäftigten ({wz}) weichen vom Quotienten der Ausgangsdaten ab.")
+        return "VST003 / ERW012"
+    raise RuntimeError("Keine Ausgangsdaten für die Prüfung der Bruttolöhne/-gehälter je Beschäftigten gefunden.")
 
 
 def _extract_payload(resp):
@@ -155,12 +262,13 @@ def fetch_42111_0004_multi():
     for var_code in target_vars:
         raw_piv[var_code] = raw_piv[var_code].reindex(common_idx)
     wage_per_emp = raw_piv["VST003"] / raw_piv["ERW012"]
+    wage_check = verify_wage_calculation(df, wage_per_emp)
     yoy = {}
     for key, mat in (("ums", raw_piv["UMS002"]), ("hrs", raw_piv["ARBST1"]), ("emp", raw_piv["ERW012"]), ("wag", wage_per_emp)):
         yoy_mat = (mat / mat.shift(12) - 1.0) * 100.0
         yoy[key] = yoy_mat[yoy_mat.index >= "2019-01"]
     yoy["emp_lvl"] = raw_piv["ERW012"][raw_piv["ERW012"].index >= "2019-01"]
-    return yoy
+    return yoy, wage_check
 
 
 def nice_sym_range(vals):
@@ -174,23 +282,6 @@ def nice_sym_range(vals):
     step = 250.0
     lim = np.ceil(m / step) * step
     return -lim, lim, step
-
-
-def draw_year_groups(ax, months, m_names, step=4, year_y=-0.30):
-    ticks, labels = [], []
-    for i, ym in enumerate(months):
-        m = int(ym[5:7])
-        if step == 1 or m in (1, 5, 9):
-            ticks.append(i)
-            labels.append(m_names[m - 1])
-    ax.set_xticks(ticks)
-    ax.set_xticklabels(labels)
-    years = sorted(list({ym[:4] for ym in months}))
-    for y in years:
-        idxs = [i for i, ym in enumerate(months) if ym.startswith(y)]
-        if idxs:
-            mid = (min(idxs) + max(idxs)) / 2.0
-            ax.text(mid, year_y, y, transform=ax.get_xaxis_transform(), ha="center", fontsize=8.3, color="#475569")
 
 
 def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp):
@@ -262,15 +353,31 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             color=col, ha="left", va="center", zorder=6
         )
 
-    draw_year_groups(ax1, months, t["m"], step=4, year_y=-0.30)
-    ax1.text(0.5, -0.37, t["xlabel"], transform=ax1.transAxes, ha="center", va="top", fontsize=8.3, color="#475569")
+    draw_compact_month_ticks(ax1, months, t["m_short"], step=4)
     ax1.legend(handles=[l1, l2, l3, l4], loc="lower left", bbox_to_anchor=(-0.01, 1.03), ncol=2, frameon=False, fontsize=7.4, columnspacing=1.2, handlelength=1.8)
     fig.text(0.11, 0.015, f"{t['src']}{now_str}", fontsize=7.2, color="#64748B")
     fig.text(0.88, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    tbl_months = months[-12:]
+    tbl_labels = compact_month_labels(tbl_months, t["m_short"])
+    if lang == "de":
+        tbl_rows = [
+            ("Umsatz", v_ums[-len(tbl_months):]),
+            ("Arbeitsstunden", v_hrs[-len(tbl_months):]),
+            ("Löhne je Beschäftigten", v_wag[-len(tbl_months):]),
+            ("Beschäftigte", v_emp[-len(tbl_months):]),
+        ]
+    else:
+        tbl_rows = [
+            ("Turnover", v_ums[-len(tbl_months):]),
+            ("Hours worked", v_hrs[-len(tbl_months):]),
+            ("Wages per employee", v_wag[-len(tbl_months):]),
+            ("Employees", v_emp[-len(tbl_months):]),
+        ]
+    add_png_data_table(fig, tbl_labels, tbl_rows, t["table_header"], use_c)
     plt.savefig(f"static/industrie/{slug}{t['sfx']}.png", dpi=300)
     plt.close()
 
-    # 2. Interaktive Plotly-HTML-Grafik (unverändert)
+    # 2. Interaktive Plotly-HTML-Grafik
     fp = make_subplots(specs=[[{"secondary_y": True}]])
     for vals, name, col, sec_y in (
         (v_ums, t["leg"][0], c_ums, False),
@@ -287,7 +394,12 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             ),
             secondary_y=sec_y
         )
-    t_vals = [m for m in months if m.endswith("-01") or m.endswith("-07")]
+    t_vals = [m for m in months if int(m[5:7]) in (1, 5, 9)]
+    t_text = compact_month_labels(t_vals, t["m_short"])
+    m_vals = [m for m in t_vals if m.endswith("-01")]
+    m_text = compact_month_labels(m_vals, t["m_short"])
+    l_ticks = list(np.arange(l_min, l_max + l_step * 0.1, l_step))
+    r_ticks = list(np.arange(r_min, r_max + r_step * 0.1, r_step))
     fp.update_layout(
         title=dict(text=f"<b>{full_title}</b><br><span style='font-size:11.5px;color:#475569;'>{t['title_sub']}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=15, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
@@ -299,13 +411,130 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             dict(text="T.H.", x=1.0, y=-0.27, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
         ]
     )
-    fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=t_vals, ticktext=t_vals, tickfont=dict(size=10.5, color="#475569"))
-    fp.update_yaxes(range=[l_min, l_max], dtick=l_step, fixedrange=True, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", tickfont=dict(size=10.5, color="#475569"), secondary_y=False)
-    fp.update_yaxes(range=[r_min, r_max], dtick=r_step, fixedrange=True, showgrid=False, zeroline=False, tickfont=dict(size=10.5, color="#475569"), secondary_y=True)
+    fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=t_vals, ticktext=t_text, tickfont=dict(size=10.5, color="#475569"))
+    fp.update_yaxes(range=[l_min, l_max], tickmode="array", tickvals=l_ticks, ticktext=[fmt_axis(v, use_c) for v in l_ticks], fixedrange=True, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", tickfont=dict(size=10.5, color="#475569"), secondary_y=False)
+    fp.update_yaxes(range=[r_min, r_max], tickmode="array", tickvals=r_ticks, ticktext=[fmt_axis(v, use_c) for v in r_ticks], fixedrange=True, showgrid=False, zeroline=False, tickfont=dict(size=10.5, color="#475569"), secondary_y=True)
     if use_c:
         fp.update_layout(separators=",.")
+    mobile_axis = {"xaxis.tickvals": m_vals, "xaxis.ticktext": m_text, "xaxis.tickangle": 0}
+    post_script = """(function(gd) {
+        const srcKey = "annotations[0].";
+        const thKey = "annotations[1].";
+        const desktopHeight = gd.layout.height;
+        const desktopDivHeight = gd.style.height;
+        const setContainerHeight = h => {
+            if (window.frameElement) window.frameElement.style.height = h + "px";
+            if (gd.parentElement) gd.parentElement.style.height = h + "px";
+        };
+        setContainerHeight(desktopHeight);
+        const desktopLayout = {
+            "title.text": gd.layout.title.text,
+            "title.y": gd._fullLayout.title.y,
+            "title.font.size": gd.layout.title.font.size,
+            "margin.t": gd.layout.margin.t,
+            "margin.b": gd.layout.margin.b,
+            "margin.l": gd.layout.margin.l,
+            "margin.r": gd.layout.margin.r,
+            "margin.autoexpand": gd._fullLayout.margin.autoexpand,
+            "height": desktopHeight,
+            "xaxis.tickmode": gd.layout.xaxis.tickmode,
+            "xaxis.tickvals": gd.layout.xaxis.tickvals,
+            "xaxis.ticktext": gd.layout.xaxis.ticktext,
+            "xaxis.tickangle": gd.layout.xaxis.tickangle,
+            "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+            "legend.font.size": gd.layout.legend.font.size,
+            "legend.tracegroupgap": gd.layout.legend.tracegroupgap,
+            [srcKey + "y"]: gd._fullLayout.annotations[0].y,
+            [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+            [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
+            [thKey + "y"]: gd._fullLayout.annotations[1].y,
+            [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+            [thKey + "font.size"]: gd.layout.annotations[1].font.size
+        };
+        const mobileBase = {
+            "margin.t": 74, "margin.b": 60, "margin.l": 34, "margin.r": 20,
+            "margin.autoexpand": false, "height": 430, "title.font.size": 12,
+            "xaxis.tickfont.size": 9, "legend.font.size": 9, "legend.tracegroupgap": 2,
+            [srcKey + "yanchor"]: "top", [srcKey + "font.size"]: 8.5,
+            [thKey + "yanchor"]: "top", [thKey + "font.size"]: 9
+        };
+        Object.assign(mobileBase, """ + json.dumps(mobile_axis, ensure_ascii=False) + """);
+        const wrapLines = (text, maxChars) => {
+            const lines = [];
+            let line = "";
+            String(text).split(/\\s+/).filter(Boolean).forEach(word => {
+                if (!line) { line = word; return; }
+                if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
+                else { line += " " + word; }
+            });
+            if (line) lines.push(line);
+            return lines;
+        };
+        const buildMobileTitle = () => {
+            const parts = gd.layout.title.text.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
+            const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
+            const subChars = Math.max(28, titleChars + 18);
+            if (!parts) {
+                const lines = wrapLines(gd.layout.title.text.replace(/<[^>]*>/g, " "), subChars);
+                return { html: lines.join("<br>"), rows: lines.length };
+            }
+            const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
+            const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
+            return {
+                html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
+                rows: titleLines.length + subLines.length
+            };
+        };
+        let mobileMode = null;
+        let layoutToken = 0;
+        const applyLayout = () => {
+            const isMobile = window.innerWidth < 680;
+            if (isMobile === mobileMode) return;
+            mobileMode = isMobile;
+            const token = ++layoutToken;
+            if (!isMobile) {
+                gd.style.height = desktopDivHeight;
+                setContainerHeight(desktopHeight);
+                Plotly.relayout(gd, desktopLayout);
+                return;
+            }
+            const mTitle = buildMobileTitle();
+            const fitMobileLayout = () => {
+                if (token !== layoutToken) return Promise.resolve();
+                const svg = gd.querySelector(".main-svg");
+                const size = gd._fullLayout._size;
+                const svgTop = svg.getBoundingClientRect().top;
+                const plotBottom = size.t + size.h;
+                let ticksBottom = plotBottom;
+                gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
+                    const rect = tick.getBoundingClientRect();
+                    if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
+                });
+                const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
+                const marginT = Math.max(74, Math.ceil(mTitle.rows * 17 + 32));
+                const sourceOffset = ticksGap + 12;
+                const marginB = Math.ceil(sourceOffset + 24);
+                const plotHeight = Math.max(220, size.h);
+                const height = Math.ceil(marginT + plotHeight + marginB);
+                gd.style.height = height + "px";
+                setContainerHeight(height);
+                return Plotly.relayout(gd, {
+                    "height": height,
+                    "margin.t": marginT,
+                    "margin.b": marginB,
+                    [srcKey + "y"]: -sourceOffset / plotHeight,
+                    [thKey + "y"]: -(sourceOffset + 14) / plotHeight
+                });
+            };
+            Plotly.relayout(gd, { ...mobileBase, "title.text": mTitle.html })
+                .then(fitMobileLayout)
+                .then(fitMobileLayout);
+        };
+        window.addEventListener("resize", applyLayout);
+        applyLayout();
+    })(document.getElementById("{plot_id}"));"""
     out_html = f"static/industrie/{slug}{t['sfx']}.html"
-    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True})
+    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
     with open(out_html, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(out_html, "w", encoding="utf-8") as fh:
@@ -313,7 +542,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
 
 
 def main():
-    yoy_data = fetch_42111_0004_multi()
+    yoy_data, wage_check = fetch_42111_0004_multi()
     emp_lvl = yoy_data["emp_lvl"]
     latest_row = emp_lvl.iloc[-1]
     ranked_wz = sorted(
@@ -338,6 +567,7 @@ def main():
         meta_out.append({"slug": slug, "code": code, "de": de_lbl, "en": en_lbl})
     with open("static/industrie/order.json", "w", encoding="utf-8") as fh:
         json.dump(meta_out, fh, ensure_ascii=False, indent=2)
+    print(f"[OK] Bruttolöhne/-gehälter je Beschäftigten geprüft ({wage_check}) vor der Veränderungsrate.")
     print(f"[OK] {len(ordered_items)} Industrie-Kennzahlen-Grafiken (DE & EN) bis {emp_lvl.index[-1]} erzeugt.")
 
 
