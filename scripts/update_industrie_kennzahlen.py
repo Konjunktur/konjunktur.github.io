@@ -524,7 +524,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
                 const legendH = legendEl ? legendEl.getBoundingClientRect().height : 80;
                 const marginT = Math.max(74, Math.ceil(titleH + legendH + 24));
                 const sourceOffset = ticksGap + 12;
-                const marginB = Math.ceil(sourceOffset + Math.max(24, srcLines.length * 11 + 6));
+                const marginB = Math.ceil(sourceOffset + Math.max(24, srcLines.length * 11 + 21));
                 const plotHeight = Math.max(220, size.h);
                 const height = Math.ceil(marginT + plotHeight + marginB);
                 gd.style.height = height + "px";
