@@ -1650,9 +1650,11 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
         "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
         [srcKey + "y"]: gd._fullLayout.annotations[0].y,
         [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+        [srcKey + "align"]: gd.layout.annotations[0].align,
         [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
         [thKey + "y"]: gd._fullLayout.annotations[1].y,
         [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+        [thKey + "align"]: gd.layout.annotations[1].align,
         [thKey + "font.size"]: gd.layout.annotations[1].font.size
     };
     const mobileBase = {
@@ -1670,9 +1672,11 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
         "xaxis.tickfont.size": 9,
         [srcKey + "y"]: -0.1,
         [srcKey + "yanchor"]: "top",
+        [srcKey + "align"]: "left",
         [srcKey + "font.size"]: 8.5,
         [thKey + "y"]: -0.1,
         [thKey + "yanchor"]: "top",
+        [thKey + "align"]: "right",
         [thKey + "font.size"]: 9
     };
     const desktopTitle = gd.layout.title.text;
@@ -1809,9 +1813,8 @@ def compute_necessary_growth(d, df_y, completed_years, mode="year"):
             if quarter_key in d["et_q"].index:
                 unemployed = float(d["alo_m"].loc[ym])
                 employed = float(d["et_q"].loc[quarter_key])
-                alq_values[ym] = round(
-                    unemployed / (employed + unemployed) * 100.0,
-                    1,
+                alq_values[ym] = (
+                    unemployed / (employed + unemployed) * 100.0
                 )
         alq_s = pd.Series(alq_values).sort_index()
 
@@ -1837,7 +1840,7 @@ def compute_necessary_growth(d, df_y, completed_years, mode="year"):
         ]
         start_ym = quarter_ends[-1] if quarter_ends else last_ym
 
-    alq0 = round(float(alq_s.loc[start_ym]), 1)
+    alq0 = float(alq_s.loc[start_ym])
 
     # Arithmetisches Mittel der letzten fünf abgeschlossenen
     # Jahreswachstumsraten aus der Köhler-Jahrestabelle.
@@ -1876,16 +1879,13 @@ def compute_necessary_growth(d, df_y, completed_years, mode="year"):
     step_year = int(start_ym[:4]) + 1
 
     while previous_alq > 3.0 and len(rows) <= 8:
-        next_alq = round(max(previous_alq - 1.0, 0.0), 1)
+        next_alq = max(previous_alq - 1.0, 0.0)
         growth_due_to_alq = (
             (1.0 + next_alq / 100.0)
             / (1.0 + previous_alq / 100.0)
             - 1.0
         ) * 100.0
-        necessary_growth = round(
-            wy_star - growth_due_to_alq,
-            1,
-        )
+        necessary_growth = wy_star - growth_due_to_alq
         rows.append(
             {
                 "ym": None,
@@ -2063,15 +2063,6 @@ def save_dual_chart(
         color="#94A3B8",
         ha="right",
     )
-    if table_rows is not None:
-        add_png_data_table(
-            fig,
-            table_labels if table_labels is not None else axis_labels,
-            table_rows,
-            table_header,
-            use_c,
-            separator_after=table_separator_after,
-        )
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -2079,7 +2070,7 @@ def save_dual_chart(
     fig_plotly.add_trace(
         go.Bar(
             x=axis_labels,
-            y=[None if np.isnan(v) else round(v, 2) for v in bar_vals],
+            y=[None if np.isnan(v) else float(v) for v in bar_vals],
             customdata=[fmt_v(v, use_c, 1) for v in bar_vals],
             name=bar_name,
             marker_color=bar_color,
@@ -2092,7 +2083,7 @@ def save_dual_chart(
         go.Scatter(
             x=axis_labels,
             y=[
-                None if np.isnan(v) else round(v * line_scale, 3)
+                None if np.isnan(v) else v * line_scale
                 for v in line_vals
             ],
             customdata=[fmt_v(v, use_c, 1) for v in line_vals],
@@ -2143,6 +2134,7 @@ def save_dual_chart(
                 showarrow=False,
                 font=dict(size=10, color="#64748B"),
                 xanchor="left",
+                align="left",
             ),
             dict(
                 text="T.H.",
@@ -2356,22 +2348,13 @@ def save_single_series_chart(
         color="#94A3B8",
         ha="right",
     )
-    if table_rows is not None:
-        add_png_data_table(
-            fig,
-            table_labels if table_labels is not None else axis_labels,
-            table_rows,
-            table_header,
-            use_c,
-            separator_after=table_separator_after,
-        )
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
     fig_plotly = go.Figure()
     for vals, lbl, col in series_list:
         y_values = [
-            None if np.isnan(v) else round(v, 2)
+            None if np.isnan(v) else float(v)
             for v in vals
         ]
         custom_values = [fmt_v(v, use_c, 1) for v in vals]
@@ -2415,7 +2398,7 @@ def save_single_series_chart(
         fig_plotly.add_trace(
             go.Scatter(
                 x=axis_labels,
-                y=[round(mean_val, 2)] * len(labels),
+                y=[mean_val] * len(labels),
                 customdata=[m_str] * len(labels),
                 name=m_full,
                 mode="lines",
@@ -2462,6 +2445,7 @@ def save_single_series_chart(
                 showarrow=False,
                 font=dict(size=10, color="#64748B"),
                 xanchor="left",
+                align="left",
             ),
             dict(
                 text="T.H.",
@@ -2606,7 +2590,33 @@ def save_necessary_chart(
         zorder=4,
     )
 
-    ax.set_ylim(0, max(8.0, np.ceil(alq0 + 1.5)))
+    plot_top = max(8.0, np.ceil(alq0 + 1.5))
+    ax.set_ylim(0, plot_top)
+    for rect, value in zip(bars, alq_values):
+        ax.text(
+            rect.get_x() + rect.get_width() / 2,
+            value + plot_top * 0.012,
+            fmt_v(value, use_c, 1),
+            ha="center",
+            va="bottom",
+            fontsize=7.2,
+            color="#1B3A6B",
+            zorder=6,
+        )
+    for xi, value in zip(x[1:], necessary_values[1:]):
+        if np.isnan(value):
+            continue
+        ax.text(
+            xi,
+            value + plot_top * 0.018,
+            fmt_v(value, use_c, 1),
+            ha="center",
+            va="bottom",
+            fontsize=7.2,
+            color="#B45309",
+            bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=0.5),
+            zorder=6,
+        )
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
     ax.yaxis.set_major_formatter(
         plt.FuncFormatter(lambda value, _: fmt_axis_tick(value, use_c))
@@ -2641,8 +2651,6 @@ def save_necessary_chart(
         color="#94A3B8",
         ha="right",
     )
-    if table_rows is not None:
-        add_png_data_table(fig, labels, table_rows, table_header, use_c)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -2659,11 +2667,6 @@ def save_necessary_chart(
             marker_color="#CBD5E1",
             marker_line_color="#1B3A6B",
             marker_line_width=1.2,
-            text=[
-                fmt_v(value, use_c, 1)
-                for value in alq_values
-            ],
-            textposition="outside",
             hovertemplate=(
                 f"{alq_label}: <b>%{{customdata}} %</b>"
                 "<extra></extra>"
@@ -2720,6 +2723,7 @@ def save_necessary_chart(
                 showarrow=False,
                 font=dict(size=10, color="#64748B"),
                 xanchor="left",
+                align="left",
             ),
             dict(
                 text="T.H.",

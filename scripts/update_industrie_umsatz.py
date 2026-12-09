@@ -567,15 +567,18 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
     };
     setContainerHeight(desktopHeight);
     const desktopLayout = {
-        "title.text": gd.layout.title.text,
-        "title.y": gd._fullLayout.title.y,
-        "title.font.size": gd.layout.title.font.size,
+        "legend.y": gd.layout.legend.y,
+        "legend.yanchor": gd.layout.legend.yanchor,
+        "legend.font.size": gd.layout.legend.font.size,
         "margin.t": gd.layout.margin.t,
         "margin.b": gd.layout.margin.b,
         "margin.l": gd.layout.margin.l,
         "margin.r": gd.layout.margin.r,
         "margin.autoexpand": gd._fullLayout.margin.autoexpand,
         "height": desktopHeight,
+        "title.text": gd.layout.title.text,
+        "title.y": gd._fullLayout.title.y,
+        "title.font.size": gd.layout.title.font.size,
         "xaxis.tickmode": gd.layout.xaxis.tickmode,
         "xaxis.tickvals": gd.layout.xaxis.tickvals,
         "xaxis.ticktext": gd.layout.xaxis.ticktext,
@@ -584,7 +587,6 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
         "xaxis.ticks": gd._fullLayout.xaxis.ticks,
         "xaxis.ticklen": gd._fullLayout.xaxis.ticklen,
         "xaxis.tickwidth": gd._fullLayout.xaxis.tickwidth,
-        "legend.font.size": gd.layout.legend.font.size,
         [srcKey + "text"]: gd.layout.annotations[0].text,
         [srcKey + "y"]: gd._fullLayout.annotations[0].y,
         [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
@@ -596,13 +598,28 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
         [thKey + "font.size"]: gd.layout.annotations[1].font.size
     };
     const mobileBase = {
-        "margin.t": 74, "margin.b": 60, "margin.l": 34, "margin.r": 20,
-        "margin.autoexpand": false, "height": 430, "title.font.size": 12, "title.y": 0.986,
-        "xaxis.tickfont.size": 9, "legend.font.size": 9,
-        [srcKey + "yanchor"]: "top", [srcKey + "align"]: "left", [srcKey + "font.size"]: 8.5,
-        [thKey + "yanchor"]: "top", [thKey + "align"]: "right", [thKey + "font.size"]: 9
+        "legend.y": 1.02,
+        "legend.yanchor": "top",
+        "legend.font.size": 9,
+        "margin.t": 120,
+        "margin.b": 60,
+        "margin.l": 36,
+        "margin.r": 12,
+        "margin.autoexpand": false,
+        "height": 420,
+        "title.y": 0.95,
+        "xaxis.tickfont.size": 9,
+        [srcKey + "y"]: -0.1,
+        [srcKey + "yanchor"]: "top",
+        [srcKey + "align"]: "left",
+        [srcKey + "font.size"]: 8.5,
+        [thKey + "y"]: -0.1,
+        [thKey + "yanchor"]: "top",
+        [thKey + "align"]: "right",
+        [thKey + "font.size"]: 9
     };
     Object.assign(mobileBase, __MOBILE_AXIS__);
+    const desktopTitle = gd.layout.title.text;
     const wrapLines = (text, maxChars) => {
         const lines = [];
         let line = "";
@@ -615,18 +632,19 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
         return lines;
     };
     const buildMobileTitle = () => {
-        const parts = gd.layout.title.text.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
-        const titleChars = Math.max(18, Math.floor((window.innerWidth - 64) / 8.5));
-        const subChars = Math.max(26, titleChars + 16);
+        const parts = desktopTitle.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
+        const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
+        const subChars = 40;
         if (!parts) {
-            const lines = wrapLines(gd.layout.title.text.replace(/<[^>]*>/g, " "), subChars);
-            return { html: lines.join("<br>"), rows: lines.length };
+            const lines = wrapLines(desktopTitle.replace(/<[^>]*>/g, " "), subChars);
+            return { html: lines.join("<br>"), titleRows: 0, subRows: lines.length };
         }
         const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
         const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
         return {
             html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
-            rows: titleLines.length + subLines.length
+            titleRows: titleLines.length,
+            subRows: subLines.length
         };
     };
     let mobileMode = null;
@@ -642,7 +660,7 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
             Plotly.relayout(gd, desktopLayout);
             return;
         }
-        const mTitle = buildMobileTitle();
+        const mobileTitle = buildMobileTitle();
         const srcMaxChars = Math.max(16, Math.floor((window.innerWidth - 100) / 4.6));
         const srcLines = wrapLines(gd.layout.annotations[0].text, srcMaxChars);
         const fitMobileLayout = () => {
@@ -657,13 +675,30 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
                 if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
             });
             const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
-            const titleEl = gd.querySelector(".gtitle");
-            const legendEl = gd.querySelector(".legend");
-            const titleH = titleEl ? titleEl.getBoundingClientRect().height : mTitle.rows * 17;
-            const legendH = legendEl ? legendEl.getBoundingClientRect().height : 80;
-            const marginT = Math.max(74, Math.ceil(titleH + legendH + 24));
-            const sourceOffset = ticksGap + 12;
-            const marginB = Math.ceil(sourceOffset + Math.max(48, srcLines.length * 12 + 28));
+            const titleNode = svg.querySelector(".gtitle");
+            const titleRect = titleNode ? titleNode.getBoundingClientRect() : null;
+            const titleTop = 4;
+            const titleYNow = Number(gd._fullLayout.title.y);
+            const titleOffset = (1 - titleYNow) * gd._fullLayout.height - (titleRect ? titleRect.top - svgTop : titleTop);
+            const titleHeight = Math.max(20, (mobileTitle.titleRows + mobileTitle.subRows) * 20);
+            const legend = gd.querySelector(".legend");
+            const legendRect = legend ? legend.getBoundingClientRect() : null;
+            const groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
+                .map(group => group.getBoundingClientRect())
+                .filter(rect => rect.height > 0)
+                .map(rect => rect.top).sort((a, b) => a - b) : [];
+            let legendRows = 0;
+            let lastTop = -Infinity;
+            groupTops.forEach(top => {
+                if (top - lastTop > 4) { legendRows += 1; lastTop = top; }
+            });
+            legendRows = Math.max(1, legendRows);
+            const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
+            const legendHeight = Math.ceil(legendRows * rowHeight);
+            const legendTop = titleTop + Math.ceil(titleHeight) + 16;
+            const marginT = Math.ceil(legendTop + legendHeight + 10);
+            const sourceOffset = ticksGap + 10;
+            const marginB = Math.ceil(sourceOffset + Math.max(16, srcLines.length * 12) + 8);
             const plotHeight = Math.max(220, size.h);
             const height = Math.ceil(marginT + plotHeight + marginB);
             gd.style.height = height + "px";
@@ -672,11 +707,13 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
                 "height": height,
                 "margin.t": marginT,
                 "margin.b": marginB,
+                "title.y": Math.min(1, Math.max(0, 1 - (titleTop + titleOffset) / height)),
+                "legend.y": 1 + (marginT - legendTop) / plotHeight,
                 [srcKey + "y"]: -sourceOffset / plotHeight,
                 [thKey + "y"]: -sourceOffset / plotHeight
             });
         };
-        Plotly.relayout(gd, { ...mobileBase, "title.text": mTitle.html, [srcKey + "text"]: srcLines.join("<br>") })
+        Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html, [srcKey + "text"]: srcLines.join("<br>") })
             .then(fitMobileLayout)
             .then(fitMobileLayout);
     };
@@ -838,38 +875,39 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     plt.close()
 
     fmt_arr = lambda seq: [fmt_num(v, use_c, 1) for v in seq]
+    unit_h = "Mrd. €" if use_c else "EUR bn"
     fp = go.Figure()
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 1) for v in y_tot],
+            y=list(y_tot),
             customdata=fmt_arr(y_tot),
             name=l_tot,
             mode="lines",
             line=dict(color="#1B3A6B", width=2.3),
-            hovertemplate=f"{l_tot}: <b>%{{customdata}} Mrd. €</b><extra></extra>",
+            hovertemplate=f"{l_tot}: <b>%{{customdata}} {unit_h}</b><extra></extra>",
         )
     )
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 1) for v in y_dom],
+            y=list(y_dom),
             customdata=fmt_arr(y_dom),
             name=l_dom,
             mode="lines",
             line=dict(color="#059669", width=2.0),
-            hovertemplate=f"{l_dom}: <b>%{{customdata}} Mrd. €</b><extra></extra>",
+            hovertemplate=f"{l_dom}: <b>%{{customdata}} {unit_h}</b><extra></extra>",
         )
     )
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 1) for v in y_for],
+            y=list(y_for),
             customdata=fmt_arr(y_for),
             name=l_for,
             mode="lines",
             line=dict(color="#D97706", width=2.0),
-            hovertemplate=f"{l_for}: <b>%{{customdata}} Mrd. €</b><extra></extra>",
+            hovertemplate=f"{l_for}: <b>%{{customdata}} {unit_h}</b><extra></extra>",
         )
     )
     add_recession_shading_plotly(fp, months, bip_intervals, t)
@@ -913,7 +951,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 1) if not np.isnan(v) else None for v in y_tot],
+            y=[float(v) if not np.isnan(v) else None for v in y_tot],
             customdata=fmt_arr(y_tot),
             name=l_tot,
             mode="lines",
@@ -924,7 +962,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 1) if not np.isnan(v) else None for v in y_dom],
+            y=[float(v) if not np.isnan(v) else None for v in y_dom],
             customdata=fmt_arr(y_dom),
             name=l_dom,
             mode="lines",
@@ -935,7 +973,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 1) if not np.isnan(v) else None for v in y_for],
+            y=[float(v) if not np.isnan(v) else None for v in y_for],
             customdata=fmt_arr(y_for),
             name=l_for,
             mode="lines",
@@ -994,6 +1032,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
     plt.close()
 
     fmt_arr = lambda seq: [fmt_num(v, use_c, 1) for v in seq]
+    unit_h = "Mrd. €" if use_c else "EUR bn"
     fp = go.Figure()
     traces = [
         (y1_tot, l1_tot, "#1B3A6B", 2.0, "dash"),
@@ -1007,12 +1046,12 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
         fp.add_trace(
             go.Scatter(
                 x=months,
-                y=[round(v, 1) for v in y_seq],
+                y=list(y_seq),
                 customdata=fmt_arr(y_seq),
                 name=lbl,
                 mode="lines",
                 line=dict(color=col, width=wid, dash=dsh),
-                hovertemplate=f"{lbl}: <b>%{{customdata}} Mrd. €</b><extra></extra>",
+                hovertemplate=f"{lbl}: <b>%{{customdata}} {unit_h}</b><extra></extra>",
             )
         )
     add_recession_shading_plotly(fp, months, bip_intervals, t)
@@ -1074,7 +1113,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
         fp.add_trace(
             go.Scatter(
                 x=months,
-                y=[round(v, 1) if not np.isnan(v) else None for v in y_seq],
+                y=[float(v) if not np.isnan(v) else None for v in y_seq],
                 customdata=fmt_arr(y_seq),
                 name=lbl,
                 mode="lines",

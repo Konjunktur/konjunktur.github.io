@@ -5,7 +5,7 @@ description: "Monthly exports, imports and trade balances of Germany in total an
 
 Currently, with reference to China, there is increasing discussion about introducing "local content" requirements and limiting imports from China. The data presented here are intended to provide orientation for analysis and discussion.
 
-### Table of Contents
+### Table of contents
 
 1. [**Germany's Total Foreign Trade and by Selected Product Groups**](#total)
    * [Total foreign trade](#total-overall)

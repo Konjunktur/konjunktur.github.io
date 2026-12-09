@@ -7,7 +7,7 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 
 *Zur Spannungszahl vergleiche ausführlich:* Claus Köhler, *Die Spannungszahl – Ein Indikator der gesamtwirtschaftlichen Entwicklung*, Arbeitspapiere des Instituts für Empirische Wirtschaftsforschung, Band 10, 1993.
 
-**Inhaltsverzeichnis**
+### Inhaltsverzeichnis
 
 - [Einfache Spannungszahl (Gesamtzeitraum)](#einfache-spannungszahl-gesamtzeitraum)
 - [Einfache Spannungszahl (Aktueller 13-Monats-Verlauf)](#einfache-spannungszahl-aktueller-13-monats-verlauf)

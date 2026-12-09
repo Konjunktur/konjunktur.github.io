@@ -16,7 +16,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ---
 
-### Table of Contents
+### Table of contents
 
 * **Part 1: Long-Term Perspective (from 1991 to Latest Available Date)**
   * [Potential Output (in EUR bn)](#potential-output-long)
@@ -117,4 +117,8 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 * [Open full-screen chart](/produktionspotenzial/09_notwendig_quartal_en.png)
 * *Explanation* – Quarterly update of the growth path from the unemployment rate at the end of the latest available quarter, reducing unemployment by one percentage point per year to 3.0% or below. wY* is based on the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate.
+
+---
+
+[← Back to overview](/)
 

@@ -5,7 +5,7 @@ description: "Monthly automatically updated employment trends in German manufact
 
 Background: Layoffs in German industry have gained increasing prominence in media coverage over recent years and months. Updated automatically on a monthly basis, the following charts are intended to provide orientation. The economic sectors are sorted in descending order by current employment (largest industries first).
 
-### Table of Contents
+### Table of contents
 
 - [Manufacturing total](#wz08-c-gesamt)
 - [Manufacture of machinery and equipment n.e.c.](#wz08-28)

@@ -748,7 +748,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         existing_annotations = list(fig_p.layout.annotations or [])
         src_index, th_index = len(existing_annotations), len(existing_annotations) + 1
         annotations = existing_annotations + [
-            dict(text=f"{t[src_key]}{now_str_p}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
+            dict(text=f"{t[src_key]}{now_str_p}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
             dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right"),
         ]
         fig_p.update_layout(
@@ -815,9 +815,11 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size""" + desktop_axis_restore + """,
                 [srcKey + "y"]: gd._fullLayout.annotations[{src_index}].y,
                 [srcKey + "yanchor"]: gd._fullLayout.annotations[{src_index}].yanchor,
+                [srcKey + "align"]: gd.layout.annotations[{src_index}].align,
                 [srcKey + "font.size"]: gd.layout.annotations[{src_index}].font.size,
                 [thKey + "y"]: gd._fullLayout.annotations[{th_index}].y,
                 [thKey + "yanchor"]: gd._fullLayout.annotations[{th_index}].yanchor,
+                [thKey + "align"]: gd.layout.annotations[{th_index}].align,
                 [thKey + "font.size"]: gd.layout.annotations[{th_index}].font.size
             };
             const mobileBase = {
@@ -835,9 +837,11 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                 "xaxis.tickfont.size": 9,
                 [srcKey + "y"]: -0.1,
                 [srcKey + "yanchor"]: "top",
+                [srcKey + "align"]: "left",
                 [srcKey + "font.size"]: 8.5,
                 [thKey + "y"]: -0.1,
                 [thKey + "yanchor"]: "top",
+                [thKey + "align"]: "right",
                 [thKey + "font.size"]: 9
             };
             Object.assign(mobileBase, """ + json.dumps(mobile_axis_layout, ensure_ascii=False) + """);
@@ -946,20 +950,20 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         with open(out_path, "w", encoding="utf-8") as fh: fh.write(html_s)
 
     xq_p = [" " if x == "" else str(x) for x in data["xl_bip"]]
-    fp1 = go.Figure(); l1_0, l1_1, l1_2, l1_3 = t["p1_l"]; h1_0, h1_1, h1_2, h1_3 = t["p1_h"]; y1_0 = [None if np.isnan(v) else round(float(v), 1) for v in data["bip_r"]]
+    fp1 = go.Figure(); l1_0, l1_1, l1_2, l1_3 = t["p1_l"]; h1_0, h1_1, h1_2, h1_3 = t["p1_h"]; y1_0 = [None if np.isnan(v) else float(v) for v in data["bip_r"]]
     fp1.add_trace(go.Bar(x=list(data["xi"]), y=y1_0, customdata=fmt_arr(y1_0), name=l1_0, marker=dict(color="#DBEAFE", line=dict(color="#1E3A8A", width=1.1)), hovertemplate=f"{h1_0}: <b>%{{customdata}} %</b><extra></extra>"))
     for lbl_s, hov_s, key_s, col_s in ((l1_1, h1_1, "pg", "#D97706"), (l1_2, h1_2, "bau", "#64748B"), (l1_3, h1_3, "hvg", "#059669")):
-        ys = [None if np.isnan(v) else round(float(v), 1) for v in data[key_s]]
+        ys = [None if np.isnan(v) else float(v) for v in data[key_s]]
         fp1.add_trace(go.Scatter(x=list(data["xi"]), y=ys, customdata=fmt_arr(ys), name=lbl_s, mode="lines+markers", marker=dict(size=5), line=dict(color=col_s, width=2.1), hovertemplate=f"{hov_s}: <b>%{{customdata}} %</b><extra></extra>"))
     y1_values = np.concatenate([data[key] for key in ("bip_r", "pg", "bau", "hvg")])
     y1_lo, y1_hi, _, _ = sync_ylim_like_plotly(y1_values)
     add_bar_value_annotations(fp1, data["xi"], data["bip_r"], [data[key] for key in ("pg", "bau", "hvg")], 1.8, use_c)
     save_dash_plotly(fp1, t["p1_t"], t["p1_s"], "src_destatis", "01_bip_entstehung", 125, 510, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02, mobile_tick_mode="bip")
 
-    fp2 = go.Figure(); l2_0, l2_1, l2_2, l2_3, l2_4, l2_5, l2_6 = t["p2_l"]; h2_0, h2_1, h2_2, h2_3, h2_4, h2_5, h2_6 = t["p2_h"]; y2_0 = [None if np.isnan(v) else round(float(v), 1) for v in data["bip_n"]]
+    fp2 = go.Figure(); l2_0, l2_1, l2_2, l2_3, l2_4, l2_5, l2_6 = t["p2_l"]; h2_0, h2_1, h2_2, h2_3, h2_4, h2_5, h2_6 = t["p2_h"]; y2_0 = [None if np.isnan(v) else float(v) for v in data["bip_n"]]
     fp2.add_trace(go.Bar(x=list(data["xi"]), y=y2_0, customdata=fmt_arr(y2_0), name=l2_0, marker=dict(color="#DBEAFE", line=dict(color="#1E3A8A", width=1.1)), hovertemplate=f"{h2_0}: <b>%{{customdata}} %</b><extra></extra>"))
     for lbl_s, hov_s, key_s, col_s, d_style in ((l2_1, h2_1, "kp", "#059669", "solid"), (l2_2, h2_2, "kph", "#D97706", "dash"), (l2_3, h2_3, "aus", "#7C3AED", "solid"), (l2_4, h2_4, "binv", "#0284C7", "solid"), (l2_5, h2_5, "exp", "#DC2626", "solid"), (l2_6, h2_6, "imp", "#64748B", "solid")):
-        ys = [None if np.isnan(v) else round(float(v), 1) for v in data[key_s]]
+        ys = [None if np.isnan(v) else float(v) for v in data[key_s]]
         fp2.add_trace(go.Scatter(x=list(data["xi"]), y=ys, customdata=fmt_arr(ys), name=lbl_s, mode="lines+markers", marker=dict(size=5), line=dict(color=col_s, width=2.0, dash=d_style), hovertemplate=f"{hov_s}: <b>%{{customdata}} %</b><extra></extra>"))
     y2_values = np.concatenate([data[key] for key in ("bip_n", "kp", "kph", "aus", "binv", "exp", "imp")])
     y2_lo, y2_hi, _, _ = sync_ylim_like_plotly(y2_values)
@@ -976,24 +980,24 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     )
     for (key_s, color_s, symbol_s), label_s in zip(p3_specs, t["p3_l"]):
         series_p = data[key_s]
-        ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
+        ys = [None if pd.isna(value) else float(value) for value in series_p.values]
         fp3.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.0), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
     save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 140, 525, data["month_labels_ae"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months")
 
     fp4 = go.Figure()
     for key_s, color_s, symbol_s, label_s in (("s_pi", "#1B3A6B", "circle", t["p4_l"][0]), ("s_pb", "#D97706", "square", t["p4_l"][1]), ("s_eh", "#059669", "triangle-up", t["p4_l"][2])):
         series_p = data[key_s]
-        ys = [None if pd.isna(value) else round(float(value), 1) for value in series_p.values]
+        ys = [None if pd.isna(value) else float(value) for value in series_p.values]
         fp4.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.2), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
     save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 140, 525, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months")
     if cache:
         return
 
-    fp5 = go.Figure(); s_lb = data["s_lb"]; y5 = [None if np.isnan(v) else round(float(v), 1) for v in s_lb.values]; x5 = list(range(len(s_lb)))
+    fp5 = go.Figure(); s_lb = data["s_lb"]; y5 = [None if np.isnan(v) else float(v) for v in s_lb.values]; x5 = list(range(len(s_lb)))
     fp5.add_trace(go.Bar(x=x5, y=y5, customdata=fmt_arr(y5), name=t["p5_l"], marker_color="#1B3A6B", hovertemplate=f"<b>%{{customdata}} {t['unit_lb']}</b><extra></extra>"))
     save_dash_plotly(fp5, t["p5_t"], t["p5_s"], "src_bbk", "05_leistungsbilanz", 90, 475, data["month_labels_lb"])
 
-    fp6 = go.Figure(); l6_0, l6_1, l6_2, l6_3 = t["p6_l"]; s_al, s_hv = data["s_al"], data["s_hv"]; x6 = list(range(len(s_al))); y6_0, y6_2 = [None if np.isnan(v) else round(float(v), 1) for v in s_al.values], [None if np.isnan(v) else round(float(v), 1) for v in s_hv.values]
+    fp6 = go.Figure(); l6_0, l6_1, l6_2, l6_3 = t["p6_l"]; s_al, s_hv = data["s_al"], data["s_hv"]; x6 = list(range(len(s_al))); y6_0, y6_2 = [None if np.isnan(v) else float(v) for v in s_al.values], [None if np.isnan(v) else float(v) for v in s_hv.values]
     fp6.add_trace(go.Scatter(x=x6, y=y6_0, customdata=fmt_arr(y6_0), name=l6_0, mode="lines+markers", marker=dict(size=5), line=dict(color="#1B3A6B", width=2.3), hovertemplate=f"{l6_0}: <b>%{{customdata}} %</b><extra></extra>"))
     fp6.add_trace(go.Scatter(x=x6, y=[3.0]*len(x6), name=l6_1, mode="lines", line=dict(color="#1B3A6B", width=1.4, dash="dot"), hoverinfo="skip"))
     fp6.add_trace(go.Scatter(x=x6, y=y6_2, customdata=fmt_arr(y6_2), name=l6_2, mode="lines+markers", marker=dict(size=5), line=dict(color="#D97706", width=2.3), hovertemplate=f"{l6_2}: <b>%{{customdata}} %</b><extra></extra>"))

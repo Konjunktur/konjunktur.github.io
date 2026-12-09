@@ -316,7 +316,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     fp = go.Figure()
     custom_y = [fmt_num(v, use_c) for v in y_vals]
     fp.add_trace(go.Scatter(
-        x=months, y=[round(v) for v in y_vals], customdata=custom_y,
+        x=months, y=y_vals, customdata=custom_y,
         name=t["title_prefix"], mode="lines", line=dict(color="#1B3A6B", width=2.4), showlegend=False,
         hovertemplate=f"{t['title_prefix']}: <b>%{{customdata}}</b><extra></extra>"
     ))
@@ -337,7 +337,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
                 font=dict(size=11, color="#0F172A"),
                 bgcolor="white", bordercolor="#CBD5E1", borderwidth=1, borderpad=6
             ),
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
             dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
         ]
     )
@@ -348,48 +348,169 @@ def render_series_charts(lang, slug, code, title_name, ser):
 
     mobile_axis = {"xaxis.tickvals": m_vals, "xaxis.ticktext": m_text, "xaxis.tickangle": 0}
     post_script = """(function(gd) {
-        const srcKey = "annotations[1].";
-        const thKey = "annotations[2].";
-        const desktopHeight = gd.layout.height;
-        const desktopDivHeight = gd.style.height;
-        const setContainerHeight = h => {
-            if (window.frameElement) window.frameElement.style.height = h + "px";
-            if (gd.parentElement) gd.parentElement.style.height = h + "px";
+    const srcKey = "annotations[0].";
+    const thKey = "annotations[1].";
+    const desktopHeight = gd.layout.height;
+    const desktopDivHeight = gd.style.height;
+    const setContainerHeight = h => {
+        if (window.frameElement) window.frameElement.style.height = h + "px";
+        if (gd.parentElement) gd.parentElement.style.height = h + "px";
+    };
+    setContainerHeight(desktopHeight);
+    const desktopLayout = {
+        "legend.y": gd.layout.legend.y,
+        "legend.yanchor": gd.layout.legend.yanchor,
+        "legend.font.size": gd.layout.legend.font.size,
+        "margin.t": gd.layout.margin.t,
+        "margin.b": gd.layout.margin.b,
+        "margin.l": gd.layout.margin.l,
+        "margin.r": gd.layout.margin.r,
+        "margin.autoexpand": gd._fullLayout.margin.autoexpand,
+        "height": desktopHeight,
+        "title.text": gd.layout.title.text,
+        "title.y": gd._fullLayout.title.y,
+        "title.font.size": gd.layout.title.font.size,
+        "xaxis.tickmode": gd.layout.xaxis.tickmode,
+        "xaxis.tickvals": gd.layout.xaxis.tickvals,
+        "xaxis.ticktext": gd.layout.xaxis.ticktext,
+        "xaxis.tickangle": gd.layout.xaxis.tickangle,
+        "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+        "xaxis.ticks": gd._fullLayout.xaxis.ticks,
+        "xaxis.ticklen": gd._fullLayout.xaxis.ticklen,
+        "xaxis.tickwidth": gd._fullLayout.xaxis.tickwidth,
+        [srcKey + "text"]: gd.layout.annotations[0].text,
+        [srcKey + "y"]: gd._fullLayout.annotations[0].y,
+        [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+        [srcKey + "align"]: gd.layout.annotations[0].align,
+        [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
+        [thKey + "y"]: gd._fullLayout.annotations[1].y,
+        [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+        [thKey + "align"]: gd.layout.annotations[1].align,
+        [thKey + "font.size"]: gd.layout.annotations[1].font.size
+    };
+    const mobileBase = {
+        "legend.y": 1.02,
+        "legend.yanchor": "top",
+        "legend.font.size": 9,
+        "margin.t": 120,
+        "margin.b": 60,
+        "margin.l": 36,
+        "margin.r": 12,
+        "margin.autoexpand": false,
+        "height": 420,
+        "title.y": 0.95,
+        "xaxis.tickfont.size": 9,
+        [srcKey + "y"]: -0.1,
+        [srcKey + "yanchor"]: "top",
+        [srcKey + "align"]: "left",
+        [srcKey + "font.size"]: 8.5,
+        [thKey + "y"]: -0.1,
+        [thKey + "yanchor"]: "top",
+        [thKey + "align"]: "right",
+        [thKey + "font.size"]: 9
+    };
+    Object.assign(mobileBase, __MOBILE_AXIS__);
+    const desktopTitle = gd.layout.title.text;
+    const wrapLines = (text, maxChars) => {
+        const lines = [];
+        let line = "";
+        String(text).split(/\\s+/).filter(Boolean).forEach(word => {
+            if (!line) { line = word; return; }
+            if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
+            else { line += " " + word; }
+        });
+        if (line) lines.push(line);
+        return lines;
+    };
+    const buildMobileTitle = () => {
+        const parts = desktopTitle.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
+        const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
+        const subChars = 40;
+        if (!parts) {
+            const lines = wrapLines(desktopTitle.replace(/<[^>]*>/g, " "), subChars);
+            return { html: lines.join("<br>"), titleRows: 0, subRows: lines.length };
+        }
+        const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
+        const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
+        return {
+            html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
+            titleRows: titleLines.length,
+            subRows: subLines.length
         };
-        setContainerHeight(desktopHeight);
-        const desktopLayout = {
-            "title.text": gd.layout.title.text,
-            "title.y": gd._fullLayout.title.y,
-            "title.font.size": gd.layout.title.font.size,
-            "margin.t": gd.layout.margin.t,
-            "margin.b": gd.layout.margin.b,
-            "margin.l": gd.layout.margin.l,
-            "margin.r": gd.layout.margin.r,
-            "margin.autoexpand": gd._fullLayout.margin.autoexpand,
-            "height": desktopHeight,
-            "xaxis.tickmode": gd.layout.xaxis.tickmode,
-            "xaxis.tickvals": gd.layout.xaxis.tickvals,
-            "xaxis.ticktext": gd.layout.xaxis.ticktext,
-            "xaxis.tickangle": gd.layout.xaxis.tickangle,
-            "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
-            [srcKey + "y"]: gd._fullLayout.annotations[1].y,
-            [srcKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
-            [srcKey + "font.size"]: gd.layout.annotations[1].font.size,
-            [thKey + "y"]: gd._fullLayout.annotations[2].y,
-            [thKey + "yanchor"]: gd._fullLayout.annotations[2].yanchor,
-            [thKey + "font.size"]: gd.layout.annotations[2].font.size
+    };
+    let mobileMode = null;
+    let layoutToken = 0;
+    const applyLayout = () => {
+        const isMobile = window.innerWidth < 680;
+        if (isMobile === mobileMode) return;
+        mobileMode = isMobile;
+        const token = ++layoutToken;
+        if (!isMobile) {
+            gd.style.height = desktopDivHeight;
+            setContainerHeight(desktopHeight);
+            Plotly.relayout(gd, desktopLayout);
+            return;
+        }
+        const mobileTitle = buildMobileTitle();
+        const srcMaxChars = Math.max(16, Math.floor((window.innerWidth - 100) / 4.6));
+        const srcLines = wrapLines(gd.layout.annotations[0].text, srcMaxChars);
+        const fitMobileLayout = () => {
+            if (token !== layoutToken) return Promise.resolve();
+            const svg = gd.querySelector(".main-svg");
+            const size = gd._fullLayout._size;
+            const svgTop = svg.getBoundingClientRect().top;
+            const plotBottom = size.t + size.h;
+            let ticksBottom = plotBottom;
+            gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
+                const rect = tick.getBoundingClientRect();
+                if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
+            });
+            const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
+            const titleNode = svg.querySelector(".gtitle");
+            const titleRect = titleNode ? titleNode.getBoundingClientRect() : null;
+            const titleTop = 4;
+            const titleYNow = Number(gd._fullLayout.title.y);
+            const titleOffset = (1 - titleYNow) * gd._fullLayout.height - (titleRect ? titleRect.top - svgTop : titleTop);
+            const titleHeight = Math.max(20, (mobileTitle.titleRows + mobileTitle.subRows) * 20);
+            const legend = gd.querySelector(".legend");
+            const legendRect = legend ? legend.getBoundingClientRect() : null;
+            const groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
+                .map(group => group.getBoundingClientRect())
+                .filter(rect => rect.height > 0)
+                .map(rect => rect.top).sort((a, b) => a - b) : [];
+            let legendRows = 0;
+            let lastTop = -Infinity;
+            groupTops.forEach(top => {
+                if (top - lastTop > 4) { legendRows += 1; lastTop = top; }
+            });
+            legendRows = Math.max(1, legendRows);
+            const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
+            const legendHeight = Math.ceil(legendRows * rowHeight);
+            const legendTop = titleTop + Math.ceil(titleHeight) + 16;
+            const marginT = Math.ceil(legendTop + legendHeight + 10);
+            const sourceOffset = ticksGap + 10;
+            const marginB = Math.ceil(sourceOffset + Math.max(16, srcLines.length * 12) + 8);
+            const plotHeight = Math.max(220, size.h);
+            const height = Math.ceil(marginT + plotHeight + marginB);
+            gd.style.height = height + "px";
+            setContainerHeight(height);
+            return Plotly.relayout(gd, {
+                "height": height,
+                "margin.t": marginT,
+                "margin.b": marginB,
+                "title.y": Math.min(1, Math.max(0, 1 - (titleTop + titleOffset) / height)),
+                "legend.y": 1 + (marginT - legendTop) / plotHeight,
+                [srcKey + "y"]: -sourceOffset / plotHeight,
+                [thKey + "y"]: -sourceOffset / plotHeight
+            });
         };
-        const textTrace = gd.data.findIndex(t => t.mode && t.mode.indexOf("text") >= 0 && t.hoverinfo === "skip");
-        const fullText = textTrace >= 0 ? gd.data[textTrace].text : null;
-        const mobileText = fullText ? fullText.map((v, i) => (i === 0 || i === fullText.length - 1) ? v : "") : null;
-        const mobileBase = {
-            "margin.t": 56, "margin.b": 60, "margin.l": 38, "margin.r": 18,
-            "margin.autoexpand": false, "height": 420, "title.font.size": 12,
-            "xaxis.tickfont.size": 9,
-            [srcKey + "yanchor"]: "top", [srcKey + "font.size"]: 8.5,
-            [thKey + "yanchor"]: "top", [thKey + "font.size"]: 9
-        };
-        Object.assign(mobileBase, """ + json.dumps(mobile_axis, ensure_ascii=False) + """);
+        Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html, [srcKey + "text"]: srcLines.join("<br>") })
+            .then(fitMobileLayout)
+            .then(fitMobileLayout);
+    };
+    window.addEventListener("resize", applyLayout);
+    applyLayout();
+})(document.getElementById("{plot_id}"));""" + json.dumps(mobile_axis, ensure_ascii=False) + """);
         const wrapLines = (text, maxChars) => {
             const lines = [];
             let line = "";

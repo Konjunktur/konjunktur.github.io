@@ -439,6 +439,7 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
             showarrow=False,
             font=dict(size=10, color="#64748B"),
             xanchor="left",
+            align="left",
         ),
         dict(
             text="T.H.",
@@ -509,23 +510,25 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         tickfont=dict(size=10.5, color="#475569"),
     )
 
-    mobile_top = 56
+    mobile_top = 120
     mobile_base = {
         "legend.y": -0.25,
         "legend.yanchor": "top",
         "legend.font.size": 8.5,
         "margin.t": mobile_top,
         "margin.b": 300,
-        "margin.l": 38,
-        "margin.r": 18,
+        "margin.l": 36,
+        "margin.r": 12,
         "margin.autoexpand": False,
         "height": max(height_p, mobile_top + 300),
-        "title.font.size": 12,
+        "title.y": 0.95,
         "annotations[0].y": -0.5,
         "annotations[0].yanchor": "top",
+        "annotations[0].align": "left",
         "annotations[0].font.size": 8.5,
         "annotations[1].y": -0.5,
         "annotations[1].yanchor": "top",
+        "annotations[1].align": "right",
         "annotations[1].font.size": 9,
     }
     desktop_axis_restore = ""
@@ -559,6 +562,7 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
             "margin.autoexpand": gd._fullLayout.margin.autoexpand,
             "height": desktopHeight,
             "title.text": gd.layout.title.text,
+            "title.y": gd._fullLayout.title.y,
             "title.font.size": gd.layout.title.font.size,
             "annotations[0].y": gd._fullLayout.annotations[0].y,
             "annotations[0].yanchor": gd._fullLayout.annotations[0].yanchor,
@@ -615,11 +619,15 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
                 const marginB = Math.ceil(footerTop + 18 + 8);
                 const plotHeight = Math.max(220, size.h);
                 const height = Math.ceil(mobileBase["margin.t"] + plotHeight + marginB);
+                const titleRect = svg.querySelector(".gtitle") ? svg.querySelector(".gtitle").getBoundingClientRect() : null;
+                const titleYNow = Number(gd._fullLayout.title.y);
+                const titleOffset = (1 - titleYNow) * gd._fullLayout.height - (titleRect ? titleRect.top - svgTop : 4);
                 gd.style.height = height + "px";
                 setContainerHeight(height);
                 Plotly.relayout(gd, {
                     "height": height,
                     "margin.b": marginB,
+                    "title.y": Math.min(1, Math.max(0, 1 - (4 + titleOffset) / height)),
                     "legend.y": -xGap / plotHeight,
                     "annotations[0].y": -footerTop / plotHeight,
                     "annotations[1].y": -footerTop / plotHeight
@@ -674,7 +682,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     fp1.add_trace(
         go.Scatter(
             x=months_all,
-            y=[round(v, 1) for v in y_einf],
+            y=y_einf,
             customdata=fmt_arr(y_einf),
             name=t["p1_l"],
             mode="lines",
@@ -710,7 +718,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     fp2.add_trace(
         go.Scatter(
             x=months_z,
-            y=[round(v, 1) for v in yz],
+            y=yz,
             customdata=fmt_arr(yz),
             name=t["p2_l1"],
             mode="lines+markers",
@@ -727,7 +735,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
             xsu = [months_z.index(ym) for ym in su.index]
             ln, = ax.plot(xsu, su.values, color=anc_col, lw=1.7, ls=anc_ls, label=anc_lbl, zorder=3)
             extra_handles.append(ln)
-            ysu = [round(float(v), 1) for v in su.values]
+            ysu = [float(v) for v in su.values]
             p_dash = "dash" if anc_ls == "--" else ("dot" if anc_ls == ":" else "dashdot")
             fp2.add_trace(
                 go.Scatter(
@@ -770,7 +778,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     fp3.add_trace(
         go.Scatter(
             x=months_erw,
-            y=[round(v, 1) for v in y_erw_v],
+            y=y_erw_v,
             customdata=fmt_arr(y_erw_v),
             name=t["p3_l"],
             mode="lines",
@@ -801,7 +809,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     fp4.add_trace(
         go.Scatter(
             x=months_ez,
-            y=[round(v, 1) for v in yez],
+            y=yez,
             customdata=fmt_arr(yez),
             name=t["p4_l1"],
             mode="lines+markers",
@@ -815,7 +823,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
         xsu4 = [months_ez.index(ym) for ym in su4.index]
         l4_vj, = ax.plot(xsu4, su4.values, color="#1B3A6B", lw=1.7, ls="--", label=t["p4_l_vj"], zorder=3)
         ez_handles.append(l4_vj)
-        ysu4 = [round(float(v), 1) for v in su4.values]
+        ysu4 = [float(v) for v in su4.values]
         fp4.add_trace(
             go.Scatter(
                 x=list(su4.index),
@@ -857,7 +865,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
         if ym_key in months_all:
             bx.append(months_all.index(ym_key))
             by.append(float(v))
-            bip_map[ym_key] = round(float(v), 1)
+            bip_map[ym_key] = float(v)
 
     p_bip = ax1.plot(bx, by, color="#059669", lw=2.1, marker="o", ms=2.6, label=l5_bip, zorder=4)
     p_einf = ax2.plot(x_all, y_einf, color="#1B3A6B", lw=1.9, label=l5_einf, zorder=3)
@@ -886,7 +894,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     fp5.add_trace(
         go.Scatter(
             x=months_all,
-            y=[round(v, 1) for v in y_einf],
+            y=y_einf,
             customdata=fmt_arr(y_einf),
             name=l5_einf,
             mode="lines",
@@ -895,7 +903,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
         ),
         secondary_y=True,
     )
-    y_erw_clean = [None if np.isnan(v) else round(float(v), 1) for v in y_erw]
+    y_erw_clean = [None if np.isnan(v) else float(v) for v in y_erw]
     fp5.add_trace(
         go.Scatter(
             x=months_all,

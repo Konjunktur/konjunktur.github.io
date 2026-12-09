@@ -5,7 +5,7 @@ description: "Monthly automatically updated trends in turnover, hours worked, em
 
 Updated automatically on a monthly basis, the following charts compare year-on-year changes in turnover, hours worked, employees, and gross wages and salaries per employee. Gross wages and salaries per employee are calculated as gross wages and salaries (VST003) divided by the number of employees (ERW012); the script verifies this quotient against the source data before computing the year-on-year rate. The economic sectors are sorted in descending order by current employment (largest industries first).
 
-### Table of Contents
+### Table of contents
 
 - [Manufacturing total](#wz08-c-gesamt)
 - [Manufacture of machinery and equipment n.e.c.](#wz08-28)
@@ -39,7 +39,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/00_wz08_c_gesamt_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/00_wz08_c_gesamt_en.png)
+- [Open in full screen](/industrie/00_wz08_c_gesamt_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -48,7 +48,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/01_wz08_28_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/01_wz08_28_en.png)
+- [Open in full screen](/industrie/01_wz08_28_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -57,7 +57,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/02_wz08_29_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/02_wz08_29_en.png)
+- [Open in full screen](/industrie/02_wz08_29_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -66,7 +66,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/03_wz08_10_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/03_wz08_10_en.png)
+- [Open in full screen](/industrie/03_wz08_10_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -75,7 +75,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/04_wz08_25_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/04_wz08_25_en.png)
+- [Open in full screen](/industrie/04_wz08_25_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -84,7 +84,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/05_wz08_27_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/05_wz08_27_en.png)
+- [Open in full screen](/industrie/05_wz08_27_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -93,7 +93,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/06_wz08_22_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/06_wz08_22_en.png)
+- [Open in full screen](/industrie/06_wz08_22_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -102,7 +102,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/07_wz08_20_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/07_wz08_20_en.png)
+- [Open in full screen](/industrie/07_wz08_20_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -111,7 +111,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/08_wz08_26_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/08_wz08_26_en.png)
+- [Open in full screen](/industrie/08_wz08_26_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -120,7 +120,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/09_wz08_24_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/09_wz08_24_en.png)
+- [Open in full screen](/industrie/09_wz08_24_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -129,7 +129,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/10_wz08_33_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/10_wz08_33_en.png)
+- [Open in full screen](/industrie/10_wz08_33_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -138,7 +138,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/11_wz08_30_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/11_wz08_30_en.png)
+- [Open in full screen](/industrie/11_wz08_30_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -147,7 +147,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/12_wz08_32_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/12_wz08_32_en.png)
+- [Open in full screen](/industrie/12_wz08_32_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -156,7 +156,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/13_wz08_23_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/13_wz08_23_en.png)
+- [Open in full screen](/industrie/13_wz08_23_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -165,7 +165,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/14_wz08_21_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/14_wz08_21_en.png)
+- [Open in full screen](/industrie/14_wz08_21_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -174,7 +174,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/15_wz08_17_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/15_wz08_17_en.png)
+- [Open in full screen](/industrie/15_wz08_17_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -183,7 +183,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/16_wz08_31_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/16_wz08_31_en.png)
+- [Open in full screen](/industrie/16_wz08_31_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -192,7 +192,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/17_wz08_16_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/17_wz08_16_en.png)
+- [Open in full screen](/industrie/17_wz08_16_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -201,7 +201,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/18_wz08_11_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/18_wz08_11_en.png)
+- [Open in full screen](/industrie/18_wz08_11_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -210,7 +210,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/19_wz08_18_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/19_wz08_18_en.png)
+- [Open in full screen](/industrie/19_wz08_18_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -219,7 +219,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/20_wz08_13_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/20_wz08_13_en.png)
+- [Open in full screen](/industrie/20_wz08_13_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -228,7 +228,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/21_wz08_14_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/21_wz08_14_en.png)
+- [Open in full screen](/industrie/21_wz08_14_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -237,7 +237,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/22_wz08_19_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/22_wz08_19_en.png)
+- [Open in full screen](/industrie/22_wz08_19_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -246,7 +246,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/23_wz08_15_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/23_wz08_15_en.png)
+- [Open in full screen](/industrie/23_wz08_15_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---
@@ -255,7 +255,7 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 <iframe src="/industrie/24_wz08_12_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-- [In Vollbild anzeigen](/industrie/24_wz08_12_en.png)
+- [Open in full screen](/industrie/24_wz08_12_en.png)
 - *Explanation* – Year-on-year change in %: turnover, hours worked, gross wages and salaries per employee, and number of employees.
 
 ---

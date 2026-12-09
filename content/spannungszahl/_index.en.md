@@ -7,7 +7,7 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 *For a detailed discussion of the Economic Tension Number, see:* Claus Köhler, *Die Spannungszahl – Ein Indikator der gesamtwirtschaftlichen Entwicklung*, Working Papers of the Institute for Empirical Economic Research, Vol. 10, 1993.
 
-**Table of Contents**
+### Table of contents
 
 - [Simple Economic Tension Number (Full History)](#simple-economic-tension-number-full-history)
 - [Simple Economic Tension Number (Current 13-Month Trend)](#simple-economic-tension-number-current-13-month-trend)
