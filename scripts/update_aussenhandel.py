@@ -31,7 +31,6 @@ TEXTS = {
         "comma": True,
         "sfx": "",
         "m_short": ("Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"),
-        "table_header": "Kennzahl",
         "charts": {
             "aussenhandel_gesamt": {
                 "title": "Außenhandel Deutschlands insgesamt",
@@ -86,7 +85,6 @@ TEXTS = {
         "comma": False,
         "sfx": "_en",
         "m_short": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
-        "table_header": "Indicator",
         "charts": {
             "aussenhandel_gesamt": {
                 "title": "Germany's Total Foreign Trade",
@@ -153,74 +151,6 @@ def compact_month_labels(months, lang):
     return [f"{names[int(ym[5:7]) - 1]} {ym[2:4]}" for ym in months]
 
 
-def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, max_cols=13):
-    labels = list(period_labels)
-    chunks = [labels[i:i + max_cols] for i in range(0, len(labels), max_cols)] or [labels]
-    chunk_height = 0.62
-    chunk_gap = 0.07
-    label_gap = 0.06
-    bottom_margin = 0.34
-    source_y_inches = 0.10
-    original_height = fig.get_figheight()
-    fig.canvas.draw()
-    label_bottoms = [
-        label.get_window_extent().y0 / float(fig.dpi)
-        for ax in fig.axes
-        for label in ax.get_xticklabels()
-        if str(label.get_text()).strip()
-    ]
-    label_bottom = min(label_bottoms) if label_bottoms else 0.27 * original_height
-    table_height = chunk_height + (len(chunks) - 1) * (chunk_height + chunk_gap)
-    extra = max(0.0, bottom_margin + label_gap + table_height - label_bottom)
-    new_height = original_height + extra
-    fig.set_size_inches(fig.get_figwidth(), new_height)
-    for ax, (x, y, width, height) in [(a, a.get_position().bounds) for a in list(fig.axes)]:
-        ax.set_position((x, (y * original_height + extra) / new_height, width, height * original_height / new_height))
-    for text in list(fig.texts):
-        x, y = text.get_position()
-        text.set_position((x, (y * original_height + extra) / new_height if y > 0.05 else source_y_inches / new_height))
-    table_top = label_bottom + extra - label_gap
-    for chunk_index, chunk_labels in enumerate(chunks):
-        bottom = table_top - chunk_height - chunk_index * (chunk_height + chunk_gap)
-        table_ax = fig.add_axes((0.09, bottom / new_height, 0.90, chunk_height / new_height))
-        table_ax.axis("off")
-        cell_text = []
-        for label, values in rows:
-            values = list(values)[chunk_index * max_cols:(chunk_index + 1) * max_cols][:len(chunk_labels)]
-            values += [np.nan] * (len(chunk_labels) - len(values))
-            cell_text.append([label, *[
-                "" if value is None or not np.isfinite(value) else fmt_num(value, use_comma)
-                for value in values
-            ]])
-        indicator_width = 0.30 if len(rows) <= 3 else 0.27
-        period_width = (1.0 - indicator_width) / max(1, len(chunk_labels))
-        table = table_ax.table(
-            cellText=cell_text,
-            colLabels=[indicator_header, *chunk_labels],
-            colWidths=[indicator_width] + [period_width] * len(chunk_labels),
-            cellLoc="center", colLoc="center", bbox=(0, 0, 1, 1),
-        )
-        table.auto_set_font_size(False)
-        table.set_fontsize(6.2 if len(rows) <= 3 else 5.7)
-        header_row_height = table[0, 0].get_height() * 1.35
-        body_row_height = table[1, 0].get_height()
-        for (row, column), cell in table.get_celld().items():
-            cell.set_height(header_row_height if row == 0 else body_row_height)
-            cell.set_edgecolor("#E2E8F0")
-            cell.set_linewidth(0.35)
-            cell.get_text().set_ha("left" if column == 0 else "center")
-            if column > 0 and row == 0:
-                cell.get_text().set_fontsize(5.4)
-            if row == 0:
-                cell.set_facecolor("#E2E8F0")
-                cell.get_text().set_weight("bold")
-            elif column == 0:
-                cell.set_facecolor("#F8FAFC")
-                cell.get_text().set_weight("bold")
-            else:
-                cell.set_facecolor("white")
-
-
 def _unpack(resp):
     if resp.content[:2] == b"PK":
         with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
@@ -245,16 +175,34 @@ def fetch_genesis_trade(table, startyear="2019", cvar1=None, ckey1=None, cvar2=N
     if raw.lstrip().startswith("{"):
         rj = requests.post(f"{G_BASE}/tablefile", headers=headers, data={**data, "job": "true"}, timeout=90)
         rj.raise_for_status()
-        m = re.search(r"([0-9A-Z\-]+_[0-9]+)", str(json.loads(rj.text).get("Status", {}).get("Content", "")))
+        status = json.loads(rj.text).get("Status", {})
+        m = re.search(r"([0-9A-Z\-]+_[0-9]+)", str(status.get("Content", "")))
         if not m:
             raise RuntimeError(f"Job-ID nicht gefunden für {table}: {rj.text[:250]}")
+        job_id = m.group(1)
         raw = ""
         for _ in range(120):
             time.sleep(3)
-            txt = _unpack(requests.post(f"{G_BASE}/resultfile", headers=headers, data={"name": m.group(1), "area": "all", "compress": "false", "language": "de"}, timeout=90))
+            resp_res = requests.post(
+                f"{G_BASE}/resultfile",
+                headers=headers,
+                data={"name": job_id, "area": "all", "compress": "false", "language": "de"},
+                timeout=90,
+            )
+            resp_res.raise_for_status()
+            txt = _unpack(resp_res)
             if not txt.lstrip().startswith("{"):
                 raw = txt
                 break
+            try:
+                res_status = json.loads(txt).get("Status", {})
+            except ValueError:
+                res_status = {}
+            code = str(res_status.get("Code", ""))
+            if code == "7000":
+                continue
+            if res_status.get("Type") in ("Error", "Fehler"):
+                raise RuntimeError(f"Destatis Batch {code} für {table}: {res_status.get('Content', txt[:200])}")
         if not raw:
             raise RuntimeError(f"Job für {table} nicht rechtzeitig beendet.")
 
@@ -363,17 +311,19 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
         [srcKey + "text"]: gd.layout.annotations[0].text,
         [srcKey + "y"]: gd._fullLayout.annotations[0].y,
         [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+        [srcKey + "align"]: gd.layout.annotations[0].align,
         [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
         [thKey + "y"]: gd._fullLayout.annotations[1].y,
         [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+        [thKey + "align"]: gd.layout.annotations[1].align,
         [thKey + "font.size"]: gd.layout.annotations[1].font.size
     };
     const mobileBase = {
         "margin.t": 74, "margin.b": 60, "margin.l": 34, "margin.r": 20,
         "margin.autoexpand": false, "height": 430, "title.font.size": 12, "title.y": 0.986,
         "xaxis.tickfont.size": 9, "legend.font.size": 9,
-        [srcKey + "yanchor"]: "top", [srcKey + "font.size"]: 8.5,
-        [thKey + "yanchor"]: "top", [thKey + "font.size"]: 9
+        [srcKey + "yanchor"]: "top", [srcKey + "align"]: "left", [srcKey + "font.size"]: 8.5,
+        [thKey + "yanchor"]: "top", [thKey + "align"]: "right", [thKey + "font.size"]: 9
     };
     Object.assign(mobileBase, __MOBILE_AXIS__);
     const wrapLines = (text, maxChars) => {
@@ -436,7 +386,7 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
             const legendH = legendEl ? legendEl.getBoundingClientRect().height : 80;
             const marginT = Math.max(74, Math.ceil(titleH + legendH + 24));
             const sourceOffset = ticksGap + 12;
-            const marginB = Math.ceil(sourceOffset + Math.max(39, srcLines.length * 11 + 21));
+            const marginB = Math.ceil(sourceOffset + Math.max(48, srcLines.length * 12 + 28));
             const plotHeight = Math.max(220, size.h);
             const height = Math.ceil(marginT + plotHeight + marginB);
             gd.style.height = height + "px";
@@ -543,18 +493,6 @@ def render_single(key, lang, exp, imp, bal):
     fig.text(0.09, 0.015, f"{t['src']}{now_str}", fontsize=7.1, color="#64748B")
     fig.text(0.94, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
-    add_png_data_table(
-        fig,
-        compact_month_labels(months, lang),
-        [
-            (f"{t['exp']} ({t['unit']})", ve),
-            (f"{t['imp']} ({t['unit']})", vi),
-            (f"{t['bal']} ({t['unit']})", vb),
-        ],
-        t["table_header"],
-        use_c,
-        max_cols=13,
-    )
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
     plt.close()
 
@@ -570,8 +508,8 @@ def render_single(key, lang, exp, imp, bal):
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10.5, color="#1E293B")),
         margin=dict(l=52, r=24, t=92, b=105), height=430,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
-            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
         ]
     )
     fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=[months[i] for i in tick_pos], ticktext=tick_labels, tickfont=dict(size=10.5, color="#475569"))
@@ -647,21 +585,6 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     fig.text(0.09, 0.015, f"{t['src']}{now_str}", fontsize=7.1, color="#64748B")
     fig.text(0.94, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
-    add_png_data_table(
-        fig,
-        compact_month_labels(months, lang),
-        [
-            (f"{t['exp']} {name_a}", vea),
-            (f"{t['imp']} {name_a}", via),
-            (f"Saldo {name_a}", vba),
-            (f"{t['exp']} {name_b}", veb),
-            (f"{t['imp']} {name_b}", vib),
-            (f"Saldo {name_b}", vbb),
-        ],
-        t["table_header"],
-        use_c,
-        max_cols=13,
-    )
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
     plt.close()
 
@@ -691,8 +614,8 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=9.5, color="#1E293B")),
         margin=dict(l=52, r=24, t=124, b=105), height=465,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
-            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
         ]
     )
     fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=[months[i] for i in tick_pos], ticktext=tick_labels, tickfont=dict(size=10.5, color="#475569"))

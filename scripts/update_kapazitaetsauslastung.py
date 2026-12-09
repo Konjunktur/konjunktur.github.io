@@ -137,17 +137,19 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
         [srcKey + "text"]: gd.layout.annotations[0].text,
         [srcKey + "y"]: gd._fullLayout.annotations[0].y,
         [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+        [srcKey + "align"]: gd.layout.annotations[0].align,
         [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
         [thKey + "y"]: gd._fullLayout.annotations[1].y,
         [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+        [thKey + "align"]: gd.layout.annotations[1].align,
         [thKey + "font.size"]: gd.layout.annotations[1].font.size
     };
     const mobileBase = {
         "margin.t": 74, "margin.b": 60, "margin.l": 34, "margin.r": 20,
         "margin.autoexpand": false, "height": 430, "title.font.size": 12, "title.y": 0.986,
         "xaxis.tickfont.size": 9, "legend.font.size": 9,
-        [srcKey + "yanchor"]: "top", [srcKey + "font.size"]: 8.5,
-        [thKey + "yanchor"]: "top", [thKey + "font.size"]: 9
+        [srcKey + "yanchor"]: "top", [srcKey + "align"]: "left", [srcKey + "font.size"]: 8.5,
+        [thKey + "yanchor"]: "top", [thKey + "align"]: "right", [thKey + "font.size"]: 9
     };
     Object.assign(mobileBase, __MOBILE_AXIS__);
     const wrapLines = (text, maxChars) => {
@@ -210,7 +212,7 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
             const legendH = legendEl ? legendEl.getBoundingClientRect().height : 80;
             const marginT = Math.max(74, Math.ceil(titleH + legendH + 24));
             const sourceOffset = ticksGap + 12;
-            const marginB = Math.ceil(sourceOffset + Math.max(39, srcLines.length * 11 + 21));
+            const marginB = Math.ceil(sourceOffset + Math.max(48, srcLines.length * 12 + 28));
             const plotHeight = Math.max(220, size.h);
             const height = Math.ceil(marginT + plotHeight + marginB);
             gd.style.height = height + "px";
@@ -262,7 +264,12 @@ def render_caputil_charts(lang, ser):
 
     min_i = int(np.argmin(y_vals))
     max_i = int(np.argmax(y_vals))
-    key_indices = sorted({0, min_i, max_i, len(y_vals) - 1})
+    after_max = list(range(max_i + 1, len(y_vals)))
+    local_min_i = None
+    if after_max:
+        after_min = min(y_vals[i] for i in after_max)
+        local_min_i = min(i for i in after_max if y_vals[i] == after_min)
+    key_indices = sorted({0, min_i, max_i, local_min_i, len(y_vals) - 1} - {None})
 
     all_v = y_vals + [mean_val]
     ymin_raw, ymax_raw = min(all_v), max(all_v)
@@ -308,7 +315,7 @@ def render_caputil_charts(lang, ser):
         if idx_k == len(y_vals) - 1:
             ax.text(x_idx[idx_k] + 0.35, yv, fmt_val(yv, use_c), fontsize=7.6, fontweight="bold", color="#1B3A6B", ha="left", va="center", zorder=5)
             continue
-        is_low = idx_k == min_i
+        is_low = idx_k in (min_i, local_min_i)
         dy = -(ymax - ymin) * 0.045 if is_low else (ymax - ymin) * 0.032
         va = "top" if is_low else "bottom"
         ha = "left" if idx_k == 0 else "center"
@@ -318,7 +325,6 @@ def render_caputil_charts(lang, ser):
     ax.set_xticklabels([quarter_label(quarters[i], lang) for i in tick_pos], ha="right")
 
     ax.text(-0.01, 1.02, t["ylabel"], transform=ax.transAxes, ha="right", va="bottom", fontsize=7.8, color="#475569")
-    ax.text(0.5, -0.24, t["xlabel"], transform=ax.transAxes, ha="center", va="top", fontsize=8.3, color="#475569")
     ax.legend(loc="lower left", bbox_to_anchor=(-0.01, 1.01), ncol=2, frameon=False, fontsize=7.8, columnspacing=1.5)
     fig.text(0.10, 0.015, f"{t['src']}{now_str}", fontsize=7.2, color="#64748B")
     fig.text(0.94, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
@@ -358,8 +364,8 @@ def render_caputil_charts(lang, ser):
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10.5, color="#1E293B")),
         margin=dict(l=58, r=42, t=88, b=105), height=425,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
-            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right"),
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right"),
             dict(
                 text=fmt_val(mean_val, use_c),
                 x=0.78, y=mean_val, xref="paper", yref="y", showarrow=False,

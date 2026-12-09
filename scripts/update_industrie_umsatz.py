@@ -49,6 +49,7 @@ TEXTS = {
         "comma": True,
         "date_fmt": "%d.%m.%Y",
         "m": ["Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+        "m_short": ("Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"),
         "x_m": "Monat / Jahr",
         "src": "Quelle: Statistisches Bundesamt (GENESIS-Online, Tabelle 42111-0004) | Stand: ",
         "leg_svr": "Rezession/Schwäche (SVR/BBK)",
@@ -93,6 +94,7 @@ TEXTS = {
         "comma": False,
         "date_fmt": "%Y-%m-%d",
         "m": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        "m_short": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
         "x_m": "Month / Year",
         "src": "Source: Federal Statistical Office (GENESIS-Online, Table 42111-0004) | As of: ",
         "leg_svr": "Recession/Weakness (GCEE/BBK)",
@@ -148,6 +150,26 @@ def fmt_signed(val, use_comma=True, dec=1):
     v = float(val)
     s = f"{v:+.{dec}f}"
     return s.replace(".", ",") if use_comma else s
+
+
+def fmt_axis(val, use_comma):
+    if val is None or (isinstance(val, float) and np.isnan(val)):
+        return ""
+    v = round(float(val), 1)
+    if v == 0:
+        v = 0.0
+    s = f"{v:.1f}".rstrip("0").rstrip(".")
+    return s.replace(".", ",") if use_comma else s
+
+
+def compact_month_labels(months, m_short):
+    return [f"{m_short[int(ym[5:7]) - 1]} {ym[2:4]}" for ym in months]
+
+
+def draw_compact_month_ticks(ax, months, m_short, step=4):
+    ticks = [i for i, ym in enumerate(months) if step == 1 or int(ym[5:7]) in (1, 5, 9)]
+    ax.set_xticks(ticks)
+    ax.set_xticklabels(compact_month_labels([months[i] for i in ticks], m_short), rotation=45, ha="right")
 
 
 def ym_label(ym, lang="de"):
@@ -515,12 +537,13 @@ def add_recession_shading_plotly(fig_p, months, bip_intervals, t):
         )
 
 
-def style_mpl_ax(fig, ax, title, subtitle, ymin, ymax, ystep, xlabel_text, zero_line=False):
+def style_mpl_ax(fig, ax, title, subtitle, ymin, ymax, ystep, xlabel_text, zero_line=False, use_comma=True):
     fig.suptitle(title, x=0.08, y=0.965, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
     fig.text(0.08, 0.922, subtitle, ha="left", fontsize=8.4, color="#334155")
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
     ax.set_yticks(np.arange(ymin, ymax + ystep * 0.5, ystep))
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_axis(v, use_comma)))
     ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
     ax.tick_params(axis="x", colors="#475569", labelsize=7.8, rotation=90, length=3, color="#CBD5E1")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
@@ -533,24 +556,136 @@ def style_mpl_ax(fig, ax, title, subtitle, ymin, ymax, ystep, xlabel_text, zero_
     ax.text(0.5, -0.29, xlabel_text, transform=ax.transAxes, ha="center", va="top", fontsize=8.2, color="#475569")
 
 
-def draw_year_groups(ax, months, m_names):
-    ticks, labels = [], []
-    for i, ym in enumerate(months):
-        m = int(ym[5:7])
-        if m in (1, 4, 7, 10):
-            ticks.append(i)
-            labels.append(m_names[m - 1])
-    ax.set_xticks(ticks)
-    ax.set_xticklabels(labels)
-    years = sorted({ym[:4] for ym in months})
-    for y in years:
-        idxs = [i for i, ym in enumerate(months) if ym.startswith(y)]
-        if idxs:
-            mid = (min(idxs) + max(idxs)) / 2.0
-            ax.text(mid, -0.22, y, transform=ax.get_xaxis_transform(), ha="center", fontsize=8.2, color="#475569")
+_MOBILE_POST_SCRIPT = """(function(gd) {
+    const srcKey = "annotations[0].";
+    const thKey = "annotations[1].";
+    const desktopHeight = gd.layout.height;
+    const desktopDivHeight = gd.style.height;
+    const setContainerHeight = h => {
+        if (window.frameElement) window.frameElement.style.height = h + "px";
+        if (gd.parentElement) gd.parentElement.style.height = h + "px";
+    };
+    setContainerHeight(desktopHeight);
+    const desktopLayout = {
+        "title.text": gd.layout.title.text,
+        "title.y": gd._fullLayout.title.y,
+        "title.font.size": gd.layout.title.font.size,
+        "margin.t": gd.layout.margin.t,
+        "margin.b": gd.layout.margin.b,
+        "margin.l": gd.layout.margin.l,
+        "margin.r": gd.layout.margin.r,
+        "margin.autoexpand": gd._fullLayout.margin.autoexpand,
+        "height": desktopHeight,
+        "xaxis.tickmode": gd.layout.xaxis.tickmode,
+        "xaxis.tickvals": gd.layout.xaxis.tickvals,
+        "xaxis.ticktext": gd.layout.xaxis.ticktext,
+        "xaxis.tickangle": gd.layout.xaxis.tickangle,
+        "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+        "xaxis.ticks": gd._fullLayout.xaxis.ticks,
+        "xaxis.ticklen": gd._fullLayout.xaxis.ticklen,
+        "xaxis.tickwidth": gd._fullLayout.xaxis.tickwidth,
+        "legend.font.size": gd.layout.legend.font.size,
+        [srcKey + "text"]: gd.layout.annotations[0].text,
+        [srcKey + "y"]: gd._fullLayout.annotations[0].y,
+        [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+        [srcKey + "align"]: gd.layout.annotations[0].align,
+        [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
+        [thKey + "y"]: gd._fullLayout.annotations[1].y,
+        [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+        [thKey + "align"]: gd.layout.annotations[1].align,
+        [thKey + "font.size"]: gd.layout.annotations[1].font.size
+    };
+    const mobileBase = {
+        "margin.t": 74, "margin.b": 60, "margin.l": 34, "margin.r": 20,
+        "margin.autoexpand": false, "height": 430, "title.font.size": 12, "title.y": 0.986,
+        "xaxis.tickfont.size": 9, "legend.font.size": 9,
+        [srcKey + "yanchor"]: "top", [srcKey + "align"]: "left", [srcKey + "font.size"]: 8.5,
+        [thKey + "yanchor"]: "top", [thKey + "align"]: "right", [thKey + "font.size"]: 9
+    };
+    Object.assign(mobileBase, __MOBILE_AXIS__);
+    const wrapLines = (text, maxChars) => {
+        const lines = [];
+        let line = "";
+        String(text).split(/\\s+/).filter(Boolean).forEach(word => {
+            if (!line) { line = word; return; }
+            if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
+            else { line += " " + word; }
+        });
+        if (line) lines.push(line);
+        return lines;
+    };
+    const buildMobileTitle = () => {
+        const parts = gd.layout.title.text.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
+        const titleChars = Math.max(18, Math.floor((window.innerWidth - 64) / 8.5));
+        const subChars = Math.max(26, titleChars + 16);
+        if (!parts) {
+            const lines = wrapLines(gd.layout.title.text.replace(/<[^>]*>/g, " "), subChars);
+            return { html: lines.join("<br>"), rows: lines.length };
+        }
+        const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
+        const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
+        return {
+            html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
+            rows: titleLines.length + subLines.length
+        };
+    };
+    let mobileMode = null;
+    let layoutToken = 0;
+    const applyLayout = () => {
+        const isMobile = window.innerWidth < 680;
+        if (isMobile === mobileMode) return;
+        mobileMode = isMobile;
+        const token = ++layoutToken;
+        if (!isMobile) {
+            gd.style.height = desktopDivHeight;
+            setContainerHeight(desktopHeight);
+            Plotly.relayout(gd, desktopLayout);
+            return;
+        }
+        const mTitle = buildMobileTitle();
+        const srcMaxChars = Math.max(16, Math.floor((window.innerWidth - 100) / 4.6));
+        const srcLines = wrapLines(gd.layout.annotations[0].text, srcMaxChars);
+        const fitMobileLayout = () => {
+            if (token !== layoutToken) return Promise.resolve();
+            const svg = gd.querySelector(".main-svg");
+            const size = gd._fullLayout._size;
+            const svgTop = svg.getBoundingClientRect().top;
+            const plotBottom = size.t + size.h;
+            let ticksBottom = plotBottom;
+            gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
+                const rect = tick.getBoundingClientRect();
+                if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
+            });
+            const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
+            const titleEl = gd.querySelector(".gtitle");
+            const legendEl = gd.querySelector(".legend");
+            const titleH = titleEl ? titleEl.getBoundingClientRect().height : mTitle.rows * 17;
+            const legendH = legendEl ? legendEl.getBoundingClientRect().height : 80;
+            const marginT = Math.max(74, Math.ceil(titleH + legendH + 24));
+            const sourceOffset = ticksGap + 12;
+            const marginB = Math.ceil(sourceOffset + Math.max(48, srcLines.length * 12 + 28));
+            const plotHeight = Math.max(220, size.h);
+            const height = Math.ceil(marginT + plotHeight + marginB);
+            gd.style.height = height + "px";
+            setContainerHeight(height);
+            return Plotly.relayout(gd, {
+                "height": height,
+                "margin.t": marginT,
+                "margin.b": marginB,
+                [srcKey + "y"]: -sourceOffset / plotHeight,
+                [thKey + "y"]: -sourceOffset / plotHeight
+            });
+        };
+        Plotly.relayout(gd, { ...mobileBase, "title.text": mTitle.html, [srcKey + "text"]: srcLines.join("<br>") })
+            .then(fitMobileLayout)
+            .then(fitMobileLayout);
+    };
+    window.addEventListener("resize", applyLayout);
+    applyLayout();
+})(document.getElementById("{plot_id}"));"""
 
 
-def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, height_p=500, top_m=135, tozero=True):
+def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, height_p=500, top_m=135, tozero=True, use_comma=True, y_ticks=None):
     fig_p.update_layout(
         title=dict(
             text=f"<b>{title_p}</b><br><span style='font-size:11.5px;color:#334155;font-weight:normal'>{sub_p}</span>",
@@ -573,8 +708,9 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
             bgcolor="rgba(255,255,255,0)",
             font=dict(size=10.0, color="#1E293B"),
         ),
-        margin=dict(l=48, r=20, t=top_m, b=88),
+        margin=dict(l=48, r=20, t=top_m, b=105),
         height=height_p,
+        separators=",." if use_comma else ".,",
         annotations=[
             dict(
                 text=f"{src_text}{now_str}",
@@ -585,6 +721,7 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
                 showarrow=False,
                 font=dict(size=9.8, color="#64748B"),
                 xanchor="left",
+                align="left",
             ),
             dict(
                 text="T.H.",
@@ -595,11 +732,22 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
                 showarrow=False,
                 font=dict(size=10.2, color="#94A3B8"),
                 xanchor="right",
+                align="right",
             ),
         ],
     )
     all_x = list(fig_p.data[0].x) if fig_p.data and fig_p.data[0].x is not None else []
-    t_vals = [x for i, x in enumerate(all_x) if i % 3 == 0]
+    m_short = TEXTS["de" if use_comma else "en"]["m_short"]
+    t_vals = [x for i, x in enumerate(all_x) if int(x[5:7]) in (1, 5, 9)]
+    m_vals = [x for i, x in enumerate(all_x) if i % 8 == 0]
+    mobile_axis = {
+        "xaxis.tickvals": m_vals,
+        "xaxis.ticktext": compact_month_labels(m_vals, m_short),
+        "xaxis.tickangle": 0,
+        "xaxis.ticks": "outside",
+        "xaxis.ticklen": 9,
+        "xaxis.tickwidth": 0,
+    }
     fig_p.update_xaxes(
         type="category",
         fixedrange=True,
@@ -608,7 +756,7 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
         linecolor="#94A3B8",
         tickmode="array",
         tickvals=t_vals,
-        ticktext=t_vals,
+        ticktext=compact_month_labels(t_vals, m_short),
         tickfont=dict(size=10.0, color="#475569"),
     )
     yaxis_kwargs = dict(
@@ -619,11 +767,21 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
         zerolinewidth=1.1,
         tickfont=dict(size=10.0, color="#475569"),
     )
+    if y_ticks is not None:
+        ticks = np.asarray(y_ticks, dtype=float)
+        yaxis_kwargs["tickmode"] = "array"
+        yaxis_kwargs["tickvals"] = ticks
+        yaxis_kwargs["ticktext"] = [fmt_axis(v, use_comma) for v in ticks]
     if tozero:
         yaxis_kwargs["rangemode"] = "tozero"
     fig_p.update_yaxes(**yaxis_kwargs)
     out_path = f"{OUT_DIR}/{fname_p}{sfx}.html"
-    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True})
+    fig_p.write_html(
+        out_path,
+        include_plotlyjs="cdn",
+        config={"displayModeBar": False, "responsive": True},
+        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False)),
+    )
     with open(out_path, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(out_path, "w", encoding="utf-8") as fh:
@@ -664,14 +822,14 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=0.24)
-    style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, t["x_m"], zero_line=False)
+    style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, t["x_m"], zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
     p1 = ax.plot(x, y_tot, color="#1B3A6B", lw=2.3, label=l_tot, zorder=4)
     p2 = ax.plot(x, y_dom, color="#059669", lw=2.0, label=l_dom, zorder=3)
     p3 = ax.plot(x, y_for, color="#D97706", lw=2.0, label=l_for, zorder=3)
 
-    draw_year_groups(ax, months, t["m"])
+    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + shade_patches
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=3, frameon=False, fontsize=7.4)
     fig.text(0.08, 0.015, f"{t['src']}{now_str}", fontsize=6.9, color="#64748B")
@@ -684,7 +842,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 2) for v in y_tot],
+            y=[round(v, 1) for v in y_tot],
             customdata=fmt_arr(y_tot),
             name=l_tot,
             mode="lines",
@@ -695,7 +853,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 2) for v in y_dom],
+            y=[round(v, 1) for v in y_dom],
             customdata=fmt_arr(y_dom),
             name=l_dom,
             mode="lines",
@@ -706,7 +864,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 2) for v in y_for],
+            y=[round(v, 1) for v in y_for],
             customdata=fmt_arr(y_for),
             name=l_for,
             mode="lines",
@@ -715,7 +873,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
         )
     )
     add_recession_shading_plotly(fp, months, bip_intervals, t)
-    save_plotly_chart(fp, t[title_key], subtitle, t["src"], now_str, fname, t["sfx"], height_p=490, top_m=130, tozero=True)
+    save_plotly_chart(fp, t[title_key], subtitle, t["src"], now_str, fname, t["sfx"], height_p=490, top_m=130, tozero=True, use_comma=use_c, y_ticks=np.arange(0, ymax + ystep * 0.5, ystep))
 
 
 def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, data_dict, bip_intervals, step=10):
@@ -735,14 +893,14 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=0.24)
-    style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, t["x_m"], zero_line=True)
+    style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, t["x_m"], zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
     p1 = ax.plot(x, y_tot, color="#1B3A6B", lw=2.3, label=l_tot, zorder=4)
     p2 = ax.plot(x, y_dom, color="#059669", lw=2.0, label=l_dom, zorder=3)
     p3 = ax.plot(x, y_for, color="#D97706", lw=2.0, label=l_for, zorder=3)
 
-    draw_year_groups(ax, months, t["m"])
+    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + shade_patches
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=3, frameon=False, fontsize=7.4)
     fig.text(0.08, 0.015, f"{t['src']}{now_str}", fontsize=6.9, color="#64748B")
@@ -755,7 +913,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 2) if not np.isnan(v) else None for v in y_tot],
+            y=[round(v, 1) if not np.isnan(v) else None for v in y_tot],
             customdata=fmt_arr(y_tot),
             name=l_tot,
             mode="lines",
@@ -766,7 +924,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 2) if not np.isnan(v) else None for v in y_dom],
+            y=[round(v, 1) if not np.isnan(v) else None for v in y_dom],
             customdata=fmt_arr(y_dom),
             name=l_dom,
             mode="lines",
@@ -777,7 +935,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     fp.add_trace(
         go.Scatter(
             x=months,
-            y=[round(v, 2) if not np.isnan(v) else None for v in y_for],
+            y=[round(v, 1) if not np.isnan(v) else None for v in y_for],
             customdata=fmt_arr(y_for),
             name=l_for,
             mode="lines",
@@ -786,7 +944,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
         )
     )
     add_recession_shading_plotly(fp, months, bip_intervals, t)
-    save_plotly_chart(fp, t[title_key], subtitle, t["src"], now_str, fname, t["sfx"], height_p=490, top_m=130, tozero=False)
+    save_plotly_chart(fp, t[title_key], subtitle, t["src"], now_str, fname, t["sfx"], height_p=490, top_m=130, tozero=False, use_comma=use_c, y_ticks=np.arange(ymin, ymax + ystep * 0.5, ystep))
 
 
 def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narrow, d_broad, bip_intervals, ymax, ystep):
@@ -816,7 +974,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=0.23)
-    style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, t["x_m"], zero_line=False)
+    style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, t["x_m"], zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
     p1 = ax.plot(x, y1_tot, color="#1B3A6B", lw=2.1, ls="--", label=l1_tot, zorder=4)
@@ -827,7 +985,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
     p5 = ax.plot(x, y2_dom, color="#059669", lw=2.0, ls="-", label=l2_dom, zorder=4)
     p6 = ax.plot(x, y2_for, color="#D97706", lw=2.0, ls="-", label=l2_for, zorder=4)
 
-    draw_year_groups(ax, months, t["m"])
+    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=3, frameon=False, fontsize=6.9)
     fig.text(0.08, 0.015, f"{t['src']}{now_str}", fontsize=6.9, color="#64748B")
@@ -849,7 +1007,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
         fp.add_trace(
             go.Scatter(
                 x=months,
-                y=[round(v, 2) for v in y_seq],
+                y=[round(v, 1) for v in y_seq],
                 customdata=fmt_arr(y_seq),
                 name=lbl,
                 mode="lines",
@@ -858,7 +1016,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
             )
         )
     add_recession_shading_plotly(fp, months, bip_intervals, t)
-    save_plotly_chart(fp, t[title_key], subtitle, t["src"], now_str, fname, t["sfx"], height_p=525, top_m=155, tozero=True)
+    save_plotly_chart(fp, t[title_key], subtitle, t["src"], now_str, fname, t["sfx"], height_p=525, top_m=155, tozero=True, use_comma=use_c, y_ticks=np.arange(0, ymax + ystep * 0.5, ystep))
 
 
 def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_narrow, d_broad, bip_intervals, step=10):
@@ -883,7 +1041,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=0.23)
-    style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, t["x_m"], zero_line=True)
+    style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, t["x_m"], zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
     p1 = ax.plot(x, y1_tot, color="#1B3A6B", lw=2.1, ls="--", label=l1_tot, zorder=4)
@@ -894,7 +1052,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
     p5 = ax.plot(x, y2_dom, color="#059669", lw=2.0, ls="-", label=l2_dom, zorder=4)
     p6 = ax.plot(x, y2_for, color="#D97706", lw=2.0, ls="-", label=l2_for, zorder=4)
 
-    draw_year_groups(ax, months, t["m"])
+    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
     ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=3, frameon=False, fontsize=6.9)
     fig.text(0.08, 0.015, f"{t['src']}{now_str}", fontsize=6.9, color="#64748B")
@@ -916,7 +1074,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
         fp.add_trace(
             go.Scatter(
                 x=months,
-                y=[round(v, 2) if not np.isnan(v) else None for v in y_seq],
+                y=[round(v, 1) if not np.isnan(v) else None for v in y_seq],
                 customdata=fmt_arr(y_seq),
                 name=lbl,
                 mode="lines",
@@ -925,7 +1083,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
             )
         )
     add_recession_shading_plotly(fp, months, bip_intervals, t)
-    save_plotly_chart(fp, t[title_key], subtitle, t["src"], now_str, fname, t["sfx"], height_p=525, top_m=155, tozero=False)
+    save_plotly_chart(fp, t[title_key], subtitle, t["src"], now_str, fname, t["sfx"], height_p=525, top_m=155, tozero=False, use_comma=use_c, y_ticks=np.arange(ymin, ymax + ystep * 0.5, ystep))
 
 
 def main():

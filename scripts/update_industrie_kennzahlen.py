@@ -408,8 +408,8 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         legend=dict(orientation="h", x=0.0, y=1.03, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10, color="#1E293B")),
         margin=dict(l=58, r=58, t=155, b=95), height=530,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.27, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left"),
-            dict(text="T.H.", x=1.0, y=-0.27, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.27, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=-0.27, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
         ]
     )
     fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=t_vals, ticktext=t_text, tickfont=dict(size=10.5, color="#475569"))
@@ -451,17 +451,19 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             [srcKey + "text"]: gd.layout.annotations[0].text,
             [srcKey + "y"]: gd._fullLayout.annotations[0].y,
             [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+            [srcKey + "align"]: gd.layout.annotations[0].align,
             [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
             [thKey + "y"]: gd._fullLayout.annotations[1].y,
             [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+            [thKey + "align"]: gd.layout.annotations[1].align,
             [thKey + "font.size"]: gd.layout.annotations[1].font.size
         };
         const mobileBase = {
             "margin.t": 74, "margin.b": 60, "margin.l": 34, "margin.r": 20,
             "margin.autoexpand": false, "height": 430, "title.font.size": 12, "title.y": 0.986,
             "xaxis.tickfont.size": 9, "legend.font.size": 9, "legend.tracegroupgap": 2,
-            [srcKey + "yanchor"]: "top", [srcKey + "font.size"]: 8.5,
-            [thKey + "yanchor"]: "top", [thKey + "font.size"]: 9
+            [srcKey + "yanchor"]: "top", [srcKey + "align"]: "left", [srcKey + "font.size"]: 8.5,
+            [thKey + "yanchor"]: "top", [thKey + "align"]: "right", [thKey + "font.size"]: 9
         };
         Object.assign(mobileBase, """ + json.dumps(mobile_axis, ensure_ascii=False) + """);
         const wrapLines = (text, maxChars) => {
@@ -524,7 +526,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
                 const legendH = legendEl ? legendEl.getBoundingClientRect().height : 80;
                 const marginT = Math.max(74, Math.ceil(titleH + legendH + 24));
                 const sourceOffset = ticksGap + 12;
-                const marginB = Math.ceil(sourceOffset + Math.max(24, srcLines.length * 11 + 21));
+                const marginB = Math.ceil(sourceOffset + Math.max(48, srcLines.length * 12 + 28));
                 const plotHeight = Math.max(220, size.h);
                 const height = Math.ceil(marginT + plotHeight + marginB);
                 gd.style.height = height + "px";

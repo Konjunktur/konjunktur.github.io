@@ -1,85 +1,105 @@
 ---
 title: "Umsatz insgesamt, Umsatz Inland, Umsatz Ausland und nach ausgewählten Warengruppen des Verarbeitenden Gewerbes"
+description: "Monatlicher Gesamt-, Inlands- und Auslandsumsatz des Verarbeitenden Gewerbes und ausgewählter Wirtschaftszweige in Mrd. Euro, jeweils mit Vorjahresveränderung."
 ---
 
-Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des Inlands- und Auslandsumsatzes im Verarbeitenden Gewerbe ab Januar 2019 in Milliarden Euro (jeweils direkt gefolgt von der dazugehörigen Veränderungsrate gegenüber dem Vorjahresmonat in %). Die ausgewählten Wirtschaftszweige entsprechen dabei den Warengruppen der Außenhandels-Unterrubrik, sodass beide Bereiche unmittelbar miteinander verglichen werden können.
+Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des Inlands- und Auslandsumsatzes im Verarbeitenden Gewerbe ab Januar 2019 in Milliarden Euro (jeweils direkt gefolgt von der dazugehörigen Veränderungsrate gegenüber dem Vorjahresmonat in %). Die ausgewählten Wirtschaftszweige (WZ 2008, Betriebe mit 50 und mehr Beschäftigten) korrespondieren thematisch mit den Warengruppen (WAM2) der Außenhandels-Unterrubrik und ermöglichen so eine vergleichende Einordnung von Binnen- und Auslandsgeschäft.
 
-## Inhaltsverzeichnis
+### Inhaltsverzeichnis
 
-- [1. Verarbeitendes Gewerbe insgesamt (WZ 2008: Abschnitt C)](#umsatz-gesamt)
-  - [Verarbeitendes Gewerbe insgesamt – Veränderung gegenüber Vorjahr (%)](#umsatz-gesamt-yoy)
-- [2. Kraftwagen und Kraftwagenteile (WZ 29)](#umsatz-autos)
-  - [Kraftwagen und Kraftwagenteile (WZ 29) – Veränderung gegenüber Vorjahr (%)](#umsatz-autos-yoy)
-- [3. Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25)](#umsatz-stahl)
-  - [Metallerzeugung/-bearbeitung vs. inkl. Metallerzeugnisse – Veränderung gegenüber Vorjahr (%)](#umsatz-stahl-yoy)
-- [4. Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21)](#umsatz-chemie)
-  - [Chemische Erzeugnisse vs. Chemie inkl. Pharmazeutika – Veränderung gegenüber Vorjahr (%)](#umsatz-chemie-yoy)
+1. [**Verarbeitendes Gewerbe insgesamt (WZ 2008, Abschnitt C)**](#umsatz-gesamt)
+   * [Umsatz, Inlandsumsatz, Auslandsumsatz](#umsatz-gesamt-level)
+   * [Veränderung gegenüber Vorjahresmonat](#umsatz-gesamt-yoy)
+2. [**Kraftwagen und Kraftwagenteile (WZ 29)**](#umsatz-autos)
+   * [Umsatz, Inlandsumsatz, Auslandsumsatz](#umsatz-autos-level)
+   * [Veränderung gegenüber Vorjahresmonat](#umsatz-autos-yoy)
+3. [**Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25)**](#umsatz-stahl)
+   * [Umsatz, Inlandsumsatz, Auslandsumsatz](#umsatz-stahl-level)
+   * [Veränderung gegenüber Vorjahresmonat](#umsatz-stahl-yoy)
+4. [**Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21)**](#umsatz-chemie)
+   * [Umsatz, Inlandsumsatz, Auslandsumsatz](#umsatz-chemie-level)
+   * [Veränderung gegenüber Vorjahresmonat](#umsatz-chemie-yoy)
 
 ---
 
 ## 1. Verarbeitendes Gewerbe insgesamt (WZ 2008: Abschnitt C) {#umsatz-gesamt}
 
-<iframe src="/umsatz-industrie/umsatz_gesamt.html" width="100%" height="510" frameborder="0" style="border:none;"></iframe>
+<a id="umsatz-gesamt-level"></a>
 
-[Grafik als Vollbild-PNG öffnen](/umsatz-industrie/umsatz_gesamt.png)
+<iframe src="/umsatz-industrie/umsatz_gesamt.html" style="width:100%; height:490px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-### Verarbeitendes Gewerbe insgesamt – Veränderung gegenüber Vorjahr (%) {#umsatz-gesamt-yoy}
+* [In Vollbild anzeigen](/umsatz-industrie/umsatz_gesamt.png)
+* *Erläuterung* – Monatlicher Gesamtumsatz, Inlandsumsatz und Auslandsumsatz der Betriebe des Verarbeitenden Gewerbes (WZ 2008, Abteilungen 10 bis 33) in Mrd. €; in der Unterzeile werden für den aktuellsten Berichtsmonat die prozentualen Anteile des Auslands- und Inlandsumsatzes am Gesamtumsatz ausgewiesen. Graue Flächen markieren Rezessions- und Schwächephasen nach Sachverständigenrat / Deutscher Bundesbank, hellblaue Flächen Quartale mit negativem realem BIP-Wachstum gegenüber dem Vorjahr.
 
-<iframe src="/umsatz-industrie/umsatz_gesamt_yoy.html" width="100%" height="510" frameborder="0" style="border:none;"></iframe>
+---
 
-[Grafik als Vollbild-PNG öffnen](/umsatz-industrie/umsatz_gesamt_yoy.png)
+<a id="umsatz-gesamt-yoy"></a>
 
-**Erläuterung:** Dargestellt sind der monatliche Gesamtumsatz, Inlandsumsatz und Auslandsumsatz der Betriebe des Verarbeitenden Gewerbes (WZ 2008, Abteilungen 10 bis 33) in Milliarden Euro sowie unmittelbar darunter die jeweilige Veränderung gegenüber dem Vorjahresmonat in Prozent. In der Unterzeile der Niveau-Grafik werden für den aktuellsten Berichtsmonat die prozentualen Anteile des Auslands- und Inlandsumsatzes am Gesamtumsatz ausgewiesen. Graue Flächen markieren Rezessions- und Schwächephasen nach Sachverständigenrat / Deutscher Bundesbank, hellblaue Flächen Quartale mit negativem realem BIP-Wachstum gegenüber dem Vorjahr.
+<iframe src="/umsatz-industrie/umsatz_gesamt_yoy.html" style="width:100%; height:490px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
+* [In Vollbild anzeigen](/umsatz-industrie/umsatz_gesamt_yoy.png)
+* *Erläuterung* – Veränderung des Gesamt-, Inlands- und Auslandsumsatzes im Verarbeitenden Gewerbe gegenüber dem Vorjahresmonat in %; graue und hellblaue Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
 
 ---
 
 ## 2. Kraftwagen und Kraftwagenteile (WZ 29) {#umsatz-autos}
 
-<iframe src="/umsatz-industrie/umsatz_autos.html" width="100%" height="510" frameborder="0" style="border:none;"></iframe>
+<a id="umsatz-autos-level"></a>
 
-[Grafik als Vollbild-PNG öffnen](/umsatz-industrie/umsatz_autos.png)
+<iframe src="/umsatz-industrie/umsatz_autos.html" style="width:100%; height:490px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-### Kraftwagen und Kraftwagenteile (WZ 29) – Veränderung gegenüber Vorjahr (%) {#umsatz-autos-yoy}
+* [In Vollbild anzeigen](/umsatz-industrie/umsatz_autos.png)
+* *Erläuterung* – Gesamt-, Inlands- und Auslandsumsatz der Herstellung von Kraftwagen und Kraftwagenteilen (WZ 29) in Mrd. €; in der Unterzeile werden die Anteile des Auslands- und Inlandsumsatzes am Gesamtumsatz im aktuellsten Berichtsmonat ausgewiesen. Vergleichbar mit WAM2 Kapitel 87 der Außenhandels-Unterrubrik.
 
-<iframe src="/umsatz-industrie/umsatz_autos_yoy.html" width="100%" height="510" frameborder="0" style="border:none;"></iframe>
+---
 
-[Grafik als Vollbild-PNG öffnen](/umsatz-industrie/umsatz_autos_yoy.png)
+<a id="umsatz-autos-yoy"></a>
 
-**Erläuterung:** Dargestellt sind Gesamt-, Inlands- und Auslandsumsatz der Herstellung von Kraftwagen und Kraftwagenteilen (WZ 29) in Milliarden Euro sowie direkt darunter die Veränderung gegenüber dem Vorjahresmonat in Prozent (vergleichbar mit Kapitel 87 der Außenhandelsstatistik).
+<iframe src="/umsatz-industrie/umsatz_autos_yoy.html" style="width:100%; height:490px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
+* [In Vollbild anzeigen](/umsatz-industrie/umsatz_autos_yoy.png)
+* *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes in der Herstellung von Kraftwagen und Kraftwagenteilen (WZ 29) in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
 
 ---
 
 ## 3. Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25) {#umsatz-stahl}
 
-<iframe src="/umsatz-industrie/umsatz_stahl.html" width="100%" height="545" frameborder="0" style="border:none;"></iframe>
+<a id="umsatz-stahl-level"></a>
 
-[Grafik als Vollbild-PNG öffnen](/umsatz-industrie/umsatz_stahl.png)
+<iframe src="/umsatz-industrie/umsatz_stahl.html" style="width:100%; height:525px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-### Metallerzeugung/-bearbeitung vs. inkl. Metallerzeugnisse – Veränderung gegenüber Vorjahr (%) {#umsatz-stahl-yoy}
+* [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl.png)
+* *Erläuterung* – Metallerzeugung und -bearbeitung (WZ 24, gestrichelte Linien; vergleichbar mit WAM2 Kapitel 72) im Vergleich zur erweiterten Abgrenzung inklusive Herstellung von Metallerzeugnissen (WZ 24+25, durchgezogene Linien; vergleichbar mit WAM2 Kapitel 72+73), jeweils als Gesamt-, Inlands- und Auslandsumsatz in Mrd. €.
 
-<iframe src="/umsatz-industrie/umsatz_stahl_yoy.html" width="100%" height="545" frameborder="0" style="border:none;"></iframe>
+---
 
-[Grafik als Vollbild-PNG öffnen](/umsatz-industrie/umsatz_stahl_yoy.png)
+<a id="umsatz-stahl-yoy"></a>
 
-**Erläuterung:** Verglichen werden die Metallerzeugung und -bearbeitung (WZ 24, gestrichelte Linien; vergleichbar mit WAM2 Kapitel 72) sowie die erweiterte Abgrenzung inklusive Herstellung von Metallerzeugnissen (WZ 24+25, durchgezogene Linien; vergleichbar mit WAM2 Kapitel 72+73) – jeweils als Niveau in Milliarden Euro und unmittelbar darunter als Vorjahresveränderungsrate in Prozent.
+<iframe src="/umsatz-industrie/umsatz_stahl_yoy.html" style="width:100%; height:525px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
+* [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl_yoy.png)
+* *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes für WZ 24 (gestrichelt) und WZ 24+25 (durchgezogen) in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
 
 ---
 
 ## 4. Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21) {#umsatz-chemie}
 
-<iframe src="/umsatz-industrie/umsatz_chemie.html" width="100%" height="545" frameborder="0" style="border:none;"></iframe>
+<a id="umsatz-chemie-level"></a>
 
-[Grafik als Vollbild-PNG öffnen](/umsatz-industrie/umsatz_chemie.png)
+<iframe src="/umsatz-industrie/umsatz_chemie.html" style="width:100%; height:525px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
-### Chemische Erzeugnisse vs. Chemie inkl. Pharmazeutika – Veränderung gegenüber Vorjahr (%) {#umsatz-chemie-yoy}
-
-<iframe src="/umsatz-industrie/umsatz_chemie_yoy.html" width="100%" height="545" frameborder="0" style="border:none;"></iframe>
-
-[Grafik als Vollbild-PNG öffnen](/umsatz-industrie/umsatz_chemie_yoy.png)
-
-**Erläuterung:** Verglichen werden die Herstellung von chemischen Erzeugnissen ohne Pharmazeutika (WZ 20, gestrichelte Linien; vergleichbar mit WAM2 Kapitel 28–38 ohne Kapitel 30) sowie Chemie inklusive pharmazeutischer Erzeugnisse (WZ 20+21, durchgezogene Linien; vergleichbar mit WAM2 Kapitel 28–38 inkl. Kapitel 30) – jeweils in Milliarden Euro und direkt darunter als Veränderung gegenüber dem Vorjahresmonat in Prozent.
+* [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie.png)
+* *Erläuterung* – Herstellung von chemischen Erzeugnissen ohne Pharmazeutika (WZ 20, gestrichelte Linien; vergleichbar mit WAM2 Kapitel 28–38 ohne Kapitel 30) im Vergleich zu Chemie inklusive pharmazeutischer Erzeugnisse (WZ 20+21, durchgezogene Linien; vergleichbar mit WAM2 Kapitel 28–38 inkl. Kapitel 30), jeweils als Gesamt-, Inlands- und Auslandsumsatz in Mrd. €.
 
 ---
 
-**Datenquellen:** Statistisches Bundesamt (Destatis GENESIS-Online, Tabelle 42111-0004: Monatsbericht im Verarbeitenden Gewerbe; Tabelle 81000-0002: Volkswirtschaftliche Gesamtrechnungen – Reales Bruttoinlandsprodukt); Sachverständigenrat zur Begutachtung der gesamtwirtschaftlichen Entwicklung / Deutsche Bundesbank.
+<a id="umsatz-chemie-yoy"></a>
 
+<iframe src="/umsatz-industrie/umsatz_chemie_yoy.html" style="width:100%; height:525px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
+* [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie_yoy.png)
+* *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes für WZ 20 (gestrichelt) und WZ 20+21 (durchgezogen) in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
+
+---
+
+[← Zurück zur Übersicht](/)
