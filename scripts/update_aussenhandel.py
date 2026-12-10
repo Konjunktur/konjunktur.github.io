@@ -4,6 +4,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_labels, fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
+)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "static", "aussenhandel-industrie")
@@ -132,10 +136,7 @@ TEXTS = {
 
 
 def fmt_num(val, use_comma, dec=1):
-    if val is None or (isinstance(val, float) and np.isnan(val)):
-        return ""
-    s = f"{float(val):.{dec}f}"
-    return s.replace(".", ",") if use_comma else s
+    return fmt_num_1(val, use_comma)
 
 
 def fmt_axis_tick(val, use_comma):
@@ -147,8 +148,7 @@ def fmt_axis_tick(val, use_comma):
 
 
 def compact_month_labels(months, lang):
-    names = TEXTS[lang]["m_short"]
-    return [f"{names[int(ym[5:7]) - 1]} {ym[2:4]}" for ym in months]
+    return compact_period_labels(months, lang)
 
 
 def _unpack(resp):
@@ -450,7 +450,7 @@ def _write_clean_html(fp, out_html):
         out_html,
         include_plotlyjs="cdn",
         config={"displayModeBar": False, "responsive": True},
-        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(MOBILE_AXIS, ensure_ascii=False)),
+        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(MOBILE_AXIS, ensure_ascii=False)) + "\n" + RESPONSIVE_XAXIS_JS,
     )
     with open(out_html, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
@@ -490,7 +490,7 @@ def render_single(key, lang, exp, imp, bal):
     tick_labels = compact_month_labels([months[i] for i in tick_pos], lang)
 
     fig, ax = plt.subplots(figsize=(8.6, 5.2), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=0.79, bottom=0.23)
+    plt.subplots_adjust(left=0.09, right=0.92, top=0.79, bottom=PNG_BOTTOM)
     fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
     fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.8, color="#64748B")
 
@@ -525,9 +525,9 @@ def render_single(key, lang, exp, imp, bal):
 
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
-    ax.legend(loc="lower left", bbox_to_anchor=(-0.01, 1.01), ncol=3, frameon=False, fontsize=7.8, columnspacing=1.4)
-    fig.text(0.09, 0.015, f"{t['src']}{now_str}", fontsize=7.1, color="#64748B")
-    fig.text(0.94, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    ax.legend(**legend_kwargs(ncol=3, fontsize=7.8, columnspacing=1.4))
+    add_png_xlabel(fig, t["xlabel"])
+    add_png_footer(fig, t["src"], now_str, right=0.92)
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
     plt.close()
@@ -576,7 +576,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     name_a, name_b = ct["lbl_a"], ct["lbl_b"]
 
     fig, ax = plt.subplots(figsize=(8.6, 5.7), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=0.72, bottom=0.21)
+    plt.subplots_adjust(left=0.09, right=0.92, top=0.72, bottom=PNG_BOTTOM)
     fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
     fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.6, color="#64748B")
 
@@ -616,9 +616,9 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
 
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
-    ax.legend(loc="lower left", bbox_to_anchor=(-0.01, 1.01), ncol=2, frameon=False, fontsize=7.1, columnspacing=1.2)
-    fig.text(0.09, 0.015, f"{t['src']}{now_str}", fontsize=7.1, color="#64748B")
-    fig.text(0.94, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    ax.legend(**legend_kwargs(ncol=2, fontsize=7.1, columnspacing=1.2))
+    add_png_xlabel(fig, t["xlabel"])
+    add_png_footer(fig, t["src"], now_str, right=0.92)
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
     plt.close()

@@ -26,6 +26,11 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_label, compact_period_labels,
+    add_png_footer, add_png_xlabel, legend_kwargs,
+)
 
 
 G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
@@ -49,6 +54,7 @@ TXT = {
         "comma": True,
         "date_fmt": "%d.%m.%Y",
         "m": ["Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+        "xlabel": "Jahres- und Quartalswerte",
         "src": "Quelle: Statistisches Bundesamt | Stand: ",
         "leg_svr": "Rezession/Schwäche (SVR/BBK)",
         "leg_bip": "Reales BIP < 0 % gg. Vj.",
@@ -84,6 +90,7 @@ TXT = {
         "comma": False,
         "date_fmt": "%Y-%m-%d",
         "m": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        "xlabel": "Annual and quarterly values",
         "src": "Source: Federal Statistical Office | As of: ",
         "leg_svr": "Recession/Weakness (GCEE/BBK)",
         "leg_bip": "Real GDP < 0% YoY",
@@ -1577,26 +1584,7 @@ def _wrap_html(text, width=104):
 
 
 def _axis_labels(labels, lang):
-    mapping = {
-        "I": "1",
-        "II": "2",
-        "III": "3",
-        "IV": "4",
-    }
-    result = []
-    for label in labels:
-        match = re.fullmatch(r"(\d{4}) (I{1,3}|IV)", str(label))
-        if not match:
-            result.append(label)
-            continue
-        year, roman = match.group(1), mapping[match.group(2)]
-        short_year = year[2:]
-        result.append(
-            f"Q{roman} {short_year}"
-            if lang == "en"
-            else f"{roman}. Q {short_year}"
-        )
-    return result
+    return compact_period_labels(labels, lang)
 
 
 def _add_separator_plotly(fp, labels):
@@ -1789,7 +1777,7 @@ def _write_clean_html(fp, out_html):
             "displayModeBar": False,
             "responsive": True,
         },
-        post_script=_MOBILE_POST_SCRIPT,
+        post_script=_MOBILE_POST_SCRIPT + "\n" + RESPONSIVE_XAXIS_JS,
     )
     with open(out_html, "r", encoding="utf-8") as file:
         html = file.read().replace(
@@ -1948,7 +1936,7 @@ def save_dual_chart(
         dpi=300,
         facecolor="white",
     )
-    plt.subplots_adjust(left=0.09, right=0.90, top=0.77, bottom=0.24)
+    plt.subplots_adjust(left=0.09, right=0.90, top=0.77, bottom=PNG_BOTTOM)
     ax2 = ax1.twinx()
 
 
@@ -2040,29 +2028,9 @@ def save_dual_chart(
             axis.spines[spine].set_visible(False)
     ax1.spines["bottom"].set_color("#94A3B8")
 
-    ax1.legend(
-        handles=[lines[0], bars] + shade_patches,
-        loc="lower left",
-        bbox_to_anchor=(-0.01, 0.985),
-        ncol=2,
-        frameon=False,
-        fontsize=7.4,
-    )
-    fig.text(
-        0.09,
-        0.015,
-        f"{t['src']}{now_s}",
-        fontsize=7.0,
-        color="#64748B",
-    )
-    fig.text(
-        0.90,
-        0.015,
-        "T.H.",
-        fontsize=7.8,
-        color="#94A3B8",
-        ha="right",
-    )
+    ax1.legend(handles=[lines[0], bars] + shade_patches, **legend_kwargs(ncol=2, fontsize=7.4))
+    add_png_xlabel(fig, t["xlabel"])
+    add_png_footer(fig, t["src"], now_s, right=0.90)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -2219,7 +2187,7 @@ def save_single_series_chart(
         dpi=300,
         facecolor="white",
     )
-    plt.subplots_adjust(left=0.09, right=0.96, top=0.77, bottom=0.24)
+    plt.subplots_adjust(left=0.09, right=0.96, top=0.77, bottom=PNG_BOTTOM)
     fig.suptitle(
         title,
         x=0.09,
@@ -2325,29 +2293,9 @@ def save_single_series_chart(
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
 
-    ax.legend(
-        handles=chart_handles + shade_patches,
-        loc="lower left",
-        bbox_to_anchor=(-0.01, 0.985),
-        ncol=2,
-        frameon=False,
-        fontsize=7.4,
-    )
-    fig.text(
-        0.09,
-        0.015,
-        f"{t['src']}{now_s}",
-        fontsize=7.0,
-        color="#64748B",
-    )
-    fig.text(
-        0.96,
-        0.015,
-        "T.H.",
-        fontsize=7.8,
-        color="#94A3B8",
-        ha="right",
-    )
+    ax.legend(handles=chart_handles + shade_patches, **legend_kwargs(ncol=2, fontsize=7.4))
+    add_png_xlabel(fig, t["xlabel"])
+    add_png_footer(fig, t["src"], now_s)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -2520,14 +2468,9 @@ def save_necessary_chart(
     now_s = datetime.now().strftime(t["date_fmt"])
     if is_quarter:
         quarter = (int(start_ym[5:7]) - 1) // 3 + 1
-        start_label = (
-            f"Q{quarter} {start_ym[2:4]}"
-            if lang == "en"
-            else f"{quarter}. Q {start_ym[2:4]}"
-        )
+        start_label = compact_period_label(f"{start_ym[:4]}-Q{quarter}", lang)
     else:
-        month_index = int(start_ym[5:7]) - 1
-        start_label = f"{t['m'][month_index]} {start_ym[2:4]}"
+        start_label = compact_period_label(start_ym, lang)
     labels = [start_label] + [str(row["yr"]) for row in rows[1:]]
 
     alq_values = [row["alq"] for row in rows]
@@ -2548,7 +2491,7 @@ def save_necessary_chart(
         dpi=300,
         facecolor="white",
     )
-    plt.subplots_adjust(left=0.09, right=0.96, top=0.77, bottom=0.24)
+    plt.subplots_adjust(left=0.09, right=0.96, top=0.77, bottom=PNG_BOTTOM)
     fig.suptitle(
         title,
         x=0.09,
@@ -2628,29 +2571,9 @@ def save_necessary_chart(
     for spine in ("top", "left", "right"):
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
-    ax.legend(
-        handles=[bars, line[0]],
-        loc="lower left",
-        bbox_to_anchor=(-0.01, 0.985),
-        ncol=2,
-        frameon=False,
-        fontsize=7.8,
-    )
-    fig.text(
-        0.09,
-        0.015,
-        f"{t['src']}{now_s}",
-        fontsize=7.0,
-        color="#64748B",
-    )
-    fig.text(
-        0.96,
-        0.015,
-        "T.H.",
-        fontsize=7.8,
-        color="#94A3B8",
-        ha="right",
-    )
+    ax.legend(handles=[bars, line[0]], **legend_kwargs(ncol=2, fontsize=7.8))
+    add_png_xlabel(fig, t["xlabel"])
+    add_png_footer(fig, t["src"], now_s)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -2901,13 +2824,8 @@ def main():
         def _start_label(start_ym, quarter=False):
             if quarter:
                 quarter_no = (int(start_ym[5:7]) - 1) // 3 + 1
-                return (
-                    f"Q{quarter_no} {start_ym[2:4]}"
-                    if lang == "en"
-                    else f"{quarter_no}. Q {start_ym[2:4]}"
-                )
-            month_index = int(start_ym[5:7]) - 1
-            return f"{t['m'][month_index]} {start_ym[2:4]}"
+                return compact_period_label(f"{start_ym[:4]}-Q{quarter_no}", lang)
+            return compact_period_label(start_ym, lang)
 
         long_sep = next(
             (

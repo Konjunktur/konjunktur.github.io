@@ -5,6 +5,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_labels, month_tick_positions, add_png_footer, add_png_xlabel,
+)
 
 os.makedirs("static/beschaeftigte", exist_ok=True)
 D_USER = os.environ.get("DESTATIS_USER", "")
@@ -52,6 +56,7 @@ TEXTS = {
         "total_name": "Verarbeitendes Gewerbe insgesamt",
         "title_prefix": "Beschäftigte",
         "sub": "Tätige Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte)",
+        "xlabel": "Monatswerte",
         "diff_title": "Differenz",
         "diff_unit": "Beschäftigte",
         "src": "Quelle: Statistisches Bundesamt | Stand: ",
@@ -66,6 +71,7 @@ TEXTS = {
         "total_name": "Manufacturing total",
         "title_prefix": "Employees",
         "sub": "Persons employed in local units with 20 or more persons employed (unadjusted data)",
+        "xlabel": "Monthly values",
         "diff_title": "Change",
         "diff_unit": "employees",
         "src": "Source: Federal Statistical Office | As of: ",
@@ -190,12 +196,12 @@ def detect_peaks_and_lows(y_vals):
     return filtered
 
 def compact_month_labels(months, m_short):
-    return [f"{m_short[int(ym[5:7]) - 1]} {ym[2:4]}" for ym in months]
+    return compact_period_labels(months, "de" if m_short == MONATE_KURZ_DE else "en")
 
 
 def draw_compact_month_ticks(ax, months, m_short, step=4):
-    ticks = [i for i, ym in enumerate(months) if step == 1 or int(ym[5:7]) in (1, 5, 9)]
-    labels = compact_month_labels([months[i] for i in ticks], m_short)
+    ticks = month_tick_positions(months) if step != 1 else list(range(len(months)))
+    labels = compact_period_labels([months[i] for i in ticks], "de" if m_short == MONATE_KURZ_DE else "en")
     ax.set_xticks(ticks)
     ax.set_xticklabels(labels, rotation=45, ha="right")
 
@@ -262,7 +268,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     title_rows = max(1, len(title_lines))
     sub_y = 0.905 if title_rows == 1 else 0.905 - (title_rows - 1) * 0.045
     fig, ax = plt.subplots(figsize=(8.2, 5.2), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.95, top=0.86 - (title_rows - 1) * 0.055, bottom=0.35)
+    plt.subplots_adjust(left=0.09, right=0.95, top=0.86 - (title_rows - 1) * 0.055, bottom=PNG_BOTTOM)
     fig.suptitle("\n".join(title_lines), x=0.09, y=0.96, ha="left", va="top", linespacing=1.0, fontsize=12.5, fontweight="bold", color="#0F172A")
     fig.text(0.09, sub_y, t["sub"], ha="left", fontsize=8.0, color="#64748B")
 
@@ -307,8 +313,8 @@ def render_series_charts(lang, slug, code, title_name, ser):
     )
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
-    fig.text(0.09, 0.040, f"{t['src']}{now_str}", fontsize=7.0, color="#64748B")
-    fig.text(0.95, 0.012, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    add_png_xlabel(fig, t["xlabel"])
+    add_png_footer(fig, t["src"], now_str)
     plt.savefig(f"static/beschaeftigte/{slug}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -588,7 +594,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         applyLayout();
     })(document.getElementById("{plot_id}"));"""
     out_html = f"static/beschaeftigte/{slug}{t['sfx']}.html"
-    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
+    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script + "\n" + RESPONSIVE_XAXIS_JS)
     with open(out_html, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(out_html, "w", encoding="utf-8") as fh:

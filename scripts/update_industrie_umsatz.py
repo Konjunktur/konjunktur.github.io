@@ -26,6 +26,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import plotly.graph_objects as go
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_label, compact_period_labels, month_tick_positions, mobile_tick_positions,
+    fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
+)
 
 
 G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
@@ -138,10 +143,7 @@ TEXTS = {
 
 
 def fmt_num(val, use_comma=True, dec=1):
-    if val is None or (isinstance(val, float) and np.isnan(val)):
-        return ""
-    s = f"{float(val):.{dec}f}"
-    return s.replace(".", ",") if use_comma else s
+    return fmt_num_1(val, use_comma)
 
 
 def fmt_signed(val, use_comma=True, dec=1):
@@ -163,18 +165,17 @@ def fmt_axis(val, use_comma):
 
 
 def compact_month_labels(months, m_short):
-    return [f"{m_short[int(ym[5:7]) - 1]} {ym[2:4]}" for ym in months]
+    return compact_period_labels(months, "de" if m_short[2] == "Mrz" else "en")
 
 
 def draw_compact_month_ticks(ax, months, m_short, step=4):
-    ticks = [i for i, ym in enumerate(months) if step == 1 or int(ym[5:7]) in (1, 5, 9)]
+    ticks = month_tick_positions(months) if step != 1 else list(range(len(months)))
     ax.set_xticks(ticks)
-    ax.set_xticklabels(compact_month_labels([months[i] for i in ticks], m_short), rotation=45, ha="right")
+    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=45, ha="right")
 
 
 def ym_label(ym, lang="de"):
-    y, m = int(ym[:4]), int(ym[5:7])
-    return f"{TEXTS[lang]['m'][m - 1]} {y}"
+    return compact_period_label(ym, lang)
 
 
 def normalize_wz(code_str):
@@ -366,7 +367,7 @@ def get_destatis_bip_q():
             prev_z = f"{int(z[:4]) - 1}{z[4:]}"
             vp = idx_map.get(prev_z, np.nan)
             if not np.isnan(vp) and vp != 0:
-                out[z] = round((vc / vp - 1.0) * 100.0, 1)
+                out[z] = (vc / vp - 1.0) * 100.0
         return pd.Series(out).sort_index()
     except Exception as exc:
         print(f"[WARN] BIP-Abruf 81000-0002 fehlgeschlagen: {exc}")
@@ -407,8 +408,8 @@ def extract_turnover_series(ums_map, wz_list):
     d_last = float(out["dom"].loc[last_ym])
     f_last = float(out["for"].loc[last_ym])
     if t_last > 0:
-        out["dom_share"] = round(d_last / t_last * 100.0, 1)
-        out["for_share"] = round(f_last / t_last * 100.0, 1)
+        out["dom_share"] = d_last / t_last * 100.0
+        out["for_share"] = f_last / t_last * 100.0
     else:
         out["dom_share"] = 0.0
         out["for_share"] = 0.0
@@ -553,7 +554,7 @@ def style_mpl_ax(fig, ax, title, subtitle, ymin, ymax, ystep, xlabel_text, zero_
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
-    ax.text(0.5, -0.29, xlabel_text, transform=ax.transAxes, ha="center", va="top", fontsize=8.2, color="#475569")
+    add_png_xlabel(fig, xlabel_text)
 
 
 _MOBILE_POST_SCRIPT = """(function(gd) {
@@ -775,8 +776,9 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
     )
     all_x = list(fig_p.data[0].x) if fig_p.data and fig_p.data[0].x is not None else []
     m_short = TEXTS["de" if use_comma else "en"]["m_short"]
-    t_vals = [x for i, x in enumerate(all_x) if int(x[5:7]) in (1, 5, 9)]
-    m_vals = [x for i, x in enumerate(all_x) if i % 8 == 0]
+    t_pos = [i for i, x in enumerate(all_x) if int(x[5:7]) in (1, 5, 9)]
+    t_vals = [all_x[i] for i in t_pos]
+    m_vals = [all_x[i] for i in mobile_tick_positions(t_pos)]
     mobile_axis = {
         "xaxis.tickvals": m_vals,
         "xaxis.ticktext": compact_month_labels(m_vals, m_short),
@@ -817,7 +819,7 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
         out_path,
         include_plotlyjs="cdn",
         config={"displayModeBar": False, "responsive": True},
-        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False)),
+        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False)) + "\n" + RESPONSIVE_XAXIS_JS,
     )
     with open(out_path, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
@@ -858,7 +860,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     l_tot, l_dom, l_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=0.24)
+    plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, t["x_m"], zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -868,9 +870,8 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + shade_patches
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=3, frameon=False, fontsize=7.4)
-    fig.text(0.08, 0.015, f"{t['src']}{now_str}", fontsize=6.9, color="#64748B")
-    fig.text(0.96, 0.015, "T.H.", fontsize=7.8, color="#94A3B8", ha="right")
+    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=7.4))
+    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -930,7 +931,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     l_tot, l_dom, l_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=0.24)
+    plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, t["x_m"], zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -940,9 +941,8 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + shade_patches
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=3, frameon=False, fontsize=7.4)
-    fig.text(0.08, 0.015, f"{t['src']}{now_str}", fontsize=6.9, color="#64748B")
-    fig.text(0.96, 0.015, "T.H.", fontsize=7.8, color="#94A3B8", ha="right")
+    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=7.4))
+    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -1011,7 +1011,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
     l1_tot, l1_dom, l1_for, l2_tot, l2_dom, l2_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=0.23)
+    plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, t["x_m"], zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -1025,9 +1025,8 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=3, frameon=False, fontsize=6.9)
-    fig.text(0.08, 0.015, f"{t['src']}{now_str}", fontsize=6.9, color="#64748B")
-    fig.text(0.96, 0.015, "T.H.", fontsize=7.8, color="#94A3B8", ha="right")
+    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=6.9))
+    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -1079,7 +1078,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
     l1_tot, l1_dom, l1_for, l2_tot, l2_dom, l2_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=0.23)
+    plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, t["x_m"], zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -1093,9 +1092,8 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=3, frameon=False, fontsize=6.9)
-    fig.text(0.08, 0.015, f"{t['src']}{now_str}", fontsize=6.9, color="#64748B")
-    fig.text(0.96, 0.015, "T.H.", fontsize=7.8, color="#94A3B8", ha="right")
+    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=6.9))
+    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 

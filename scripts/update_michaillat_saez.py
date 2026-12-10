@@ -5,6 +5,15 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 from datetime import datetime
 import plotly.graph_objects as go
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_labels, fmt_num_1, fmt_r2,
+    add_png_footer, add_png_xlabel, legend_kwargs,
+)
+
+
+def compact_year_labels(periods):
+    return compact_period_labels([str(period)[:4] for period in periods], "de")
 
 os.makedirs("static/konjunktur-arbeitsmarkt", exist_ok=True)
 D_USER = os.environ.get("DESTATIS_USER", "")
@@ -111,19 +120,8 @@ TEXTS = {
     }
 }
 
-def fmt_num(val, use_comma, dec=2):
-    if val is None or (isinstance(val, float) and np.isnan(val)):
-        return ""
-    s = f"{float(val):.{dec}f}"
-    return s.replace(".", ",") if use_comma else s
-
-def fmt_r2(val, use_comma):
-    if val is None or (isinstance(val, float) and np.isnan(val)):
-        return ""
-    v = float(val)
-    dec = 4 if abs(v) < 0.1 else 2
-    s = f"{v:.{dec}f}".rstrip("0").rstrip(".")
-    return s.replace(".", ",") if use_comma else s
+def fmt_num(val, use_comma, dec=1):
+    return fmt_num_1(val, use_comma)
 
 def fmt_clean(val, use_comma, dec=2):
     if val is None or (isinstance(val, float) and np.isnan(val)):
@@ -329,7 +327,7 @@ def _mobile_post_script(src_index=0, th_index=1, year_ticks=False, mobile_vals=N
             ', "xaxis.tickvals": '
             + json.dumps(list(mobile_vals), ensure_ascii=False)
             + ', "xaxis.ticktext": '
-            + json.dumps([str(x)[:4] for x in mobile_vals], ensure_ascii=False)
+            + json.dumps(compact_year_labels(mobile_vals), ensure_ascii=False)
         )
     mobile_tick_angle = 0 if year_ticks else tickangle
     return """(function(gd) {
@@ -514,7 +512,7 @@ def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tic
         xaxis_kw["title"] = dict(text=xlabel, font=dict(size=10.5, color="#475569"), standoff=2)
     if year_tick_indices is not None and months:
         t_vals = [months[i] for i in year_tick_indices if 0 <= i < len(months)]
-        xaxis_kw.update(tickmode="array", tickvals=t_vals, ticktext=[str(x)[:4] for x in t_vals], tickangle=0)
+        xaxis_kw.update(tickmode="array", tickvals=t_vals, ticktext=compact_year_labels(t_vals), tickangle=0)
     elif tick_step > 1 and months:
         t_vals = [x for i, x in enumerate(months) if i % tick_step == 0]
         xaxis_kw.update(tickmode="array", tickvals=t_vals, ticktext=t_vals)
@@ -527,7 +525,7 @@ def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tic
         [months[i] for i in mobile_tick_indices if 0 <= i < len(months)]
         if mobile_tick_indices is not None and months else []
     )
-    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=_mobile_post_script(src_index, th_index, year_tick_indices is not None, mobile_vals, tickangle))
+    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=_mobile_post_script(src_index, th_index, year_tick_indices is not None, mobile_vals, tickangle) + "\n" + RESPONSIVE_XAXIS_JS)
     with open(out_path, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(out_path, "w", encoding="utf-8") as fh:
@@ -545,7 +543,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     mobile_tick_pos = _year_tick_positions(months, step=4)
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=0.77, bottom=0.24)
+    plt.subplots_adjust(left=0.09, right=0.92, top=0.77, bottom=PNG_BOTTOM)
     fig.suptitle(title_t, x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
     fig.text(0.09, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
     ax.set_facecolor("#F8FAFC")
@@ -567,7 +565,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
     ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=0, length=3, color="#CBD5E1")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_clean(v, use_c, 1)))
-    ax.text(0.5, -0.30, t["x_m"], transform=ax.transAxes, ha="center", va="top", fontsize=8.3, color="#475569")
+    add_png_xlabel(fig, t["x_m"])
 
     handles = []
     for vals, lbl, col, ls in series_list:
@@ -584,10 +582,9 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
 
     ax.set_xlim(-2, len(months) + 18)
     ax.set_xticks(tick_pos)
-    ax.set_xticklabels([months[i][:4] for i in tick_pos], ha="center")
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 0.985), ncol=3 if len(handles) <= 3 else 2, frameon=False, fontsize=7.3, borderaxespad=0.0, labelspacing=0.25, handlelength=1.4, columnspacing=0.9)
-    fig.text(0.09, 0.015, f"{t['src']}{now_str}", fontsize=7.0, color="#64748B")
-    fig.text(0.95, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    ax.set_xticklabels(compact_year_labels([months[i] for i in tick_pos]), ha="center")
+    ax.legend(handles=handles, **legend_kwargs(ncol=3 if len(handles) <= 3 else 2, fontsize=7.3, columnspacing=0.9))
+    add_png_footer(fig, t["src"], now_str, right=0.92)
     plt.savefig(f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -677,7 +674,7 @@ def render_beveridge(lang, df):
         prev_points.append((year, ym, u_p, v_p, color, 20 + 2 * (len(prev_raw) - rank), rank))
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.10, right=0.93, top=0.77, bottom=0.24)
+    plt.subplots_adjust(left=0.10, right=0.93, top=0.77, bottom=PNG_BOTTOM)
     fig.suptitle(title_t, x=0.10, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
     fig.text(0.10, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
     ax.set_facecolor("#F8FAFC")
@@ -711,7 +708,7 @@ def render_beveridge(lang, df):
             arrowprops=dict(arrowstyle="-", color=color, lw=0.6, shrinkA=0, shrinkB=3),
         )
 
-    ax.text(0.97, 0.08, f"{r2_txt_all}\n{r2_txt_rec}", transform=ax.transAxes, ha="right", va="bottom", fontsize=7.5, color="#334155", bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#CBD5E1", alpha=0.9))
+    ax.text(0.97, 0.14, f"{r2_txt_all}\n{r2_txt_rec}", transform=ax.transAxes, ha="right", va="bottom", fontsize=7.5, color="#334155", bbox=dict(boxstyle="round,pad=0.42", facecolor="white", edgecolor="#CBD5E1", alpha=0.9))
     ax.set_xlim(0, u_max)
     ax.set_ylim(0, v_max)
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_clean(v, use_c, 1)))
@@ -729,9 +726,8 @@ def render_beveridge(lang, df):
     ]
     for handle, label in zip(handles, (lbl_45, lbl_h, lbl_r, lbl_prev, lbl_last)):
         handle.set_label(label)
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 0.985), ncol=2, frameon=False, fontsize=7.4, borderaxespad=0.0, labelspacing=0.25, handlelength=1.4, columnspacing=0.9)
-    fig.text(0.10, 0.015, f"{t['src']}{now_str}", fontsize=7.0, color="#64748B")
-    fig.text(0.95, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    ax.legend(handles=handles, **legend_kwargs(ncol=2, fontsize=7.4, columnspacing=0.9))
+    add_png_footer(fig, t["src"], now_str, right=0.93)
     plt.savefig(f"static/konjunktur-arbeitsmarkt/bev{t['sfx']}.png", dpi=300)
     plt.close()
 

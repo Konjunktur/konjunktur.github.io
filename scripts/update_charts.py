@@ -4,6 +4,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
+from chart_layout import (
+    MONTHS_SHORT, PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
+)
 
 os.makedirs("static/dashboard", exist_ok=True)
 D_USER, D_PASS = os.environ.get("DESTATIS_USER", ""), os.environ.get("DESTATIS_PASS", "")
@@ -62,20 +66,13 @@ TEXTS = {
 }
 
 MONTH_LABELS = {
-    "de": {"01": "Jan", "02": "Feb", "03": "Mär", "04": "Apr", "05": "Mai", "06": "Jun", "07": "Jul", "08": "Aug", "09": "Sep", "10": "Okt", "11": "Nov", "12": "Dez"},
-    "en": {"01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr", "05": "May", "06": "Jun", "07": "Jul", "08": "Aug", "09": "Sep", "10": "Oct", "11": "Nov", "12": "Dec"},
+    lang: {f"{index:02d}": name for index, name in enumerate(names, 1)}
+    for lang, names in MONTHS_SHORT.items()
 }
 
 
 def compact_month_labels(periods, lang):
-    labels = []
-    for period in periods:
-        text = str(period)
-        if re.fullmatch(r"\d{4}-\d{2}", text):
-            labels.append(f"{MONTH_LABELS[lang][text[5:7]]} {text[2:4]}")
-        else:
-            labels.append(text)
-    return tuple(labels)
+    return tuple(compact_period_labels(periods, lang))
 
 
 def _dimension_code_cols(df):
@@ -273,9 +270,7 @@ def extract_series_reliable(df, code_variants, target_times, is_rate=False):
 
 
 def fmt_num(val, use_comma):
-    if val is None or (isinstance(val, float) and np.isnan(val)): return ""
-    s = f"{float(val):.1f}"
-    return s.replace(".", ",") if use_comma else s
+    return fmt_num_1(val, use_comma)
 
 
 def add_bar_value_annotations(fig, xi, bars, line_series, collision_threshold, use_comma):
@@ -366,7 +361,7 @@ def set_legend(ax, ncol=2, extra_handles=None):
         labels.extend(handle.get_label() for handle in extra_handles)
     elif len(handles) > 1 and not hasattr(handles[-1], "get_xydata"):
         handles, labels = handles[-1:] + handles[:-1], labels[-1:] + labels[:-1]
-    ax.legend(handles, labels, loc="lower left", bbox_to_anchor=(-0.01, 1.02), ncol=ncol, frameon=False, fontsize=6.9, borderaxespad=0.0, labelspacing=0.25, handlelength=1.4, columnspacing=0.9)
+    ax.legend(handles, labels, **legend_kwargs(ncol=ncol, fontsize=6.9, columnspacing=0.9))
 
 def mark_ends(ax, series_items, use_comma, y_span):
     pts = []
@@ -645,7 +640,7 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, pl
 
 def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None, table_period_labels=None, plain_table=False):
     fig_width = 9.0 if plain_table else 7.4
-    fig, ax = plt.subplots(figsize=(fig_width, 4.9), dpi=300, facecolor="white"); plt.subplots_adjust(left=0.09, right=0.93, top=top_adj, bottom=0.24); draw_fn(ax, t, data)
+    fig, ax = plt.subplots(figsize=(fig_width, 4.9), dpi=300, facecolor="white"); plt.subplots_adjust(left=0.09, right=0.93, top=top_adj, bottom=PNG_BOTTOM); draw_fn(ax, t, data)
     for txt in list(ax.texts):
         if txt.get_text() == "T.H.": txt.remove()
     if table_rows is not None:
@@ -658,9 +653,7 @@ def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None,
             plain=plain_table,
             separator_after=7 if fname in ("01_bip_entstehung", "02_bip_verwendung") else None,
         )
-    footer_y = 0.015
-    fig.text(0.09, footer_y, f"{t[src_key]}{datetime.now().strftime(t['date_fmt'])}", fontsize=7.0, color="#64748B")
-    fig.text(0.95, footer_y, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    add_png_footer(fig, t[src_key], datetime.now().strftime(t["date_fmt"]), right=0.93)
     plt.savefig(f"static/dashboard/{fname}{t['sfx']}.png", dpi=300); plt.close()
 
 def build_for_lang(lang, data, bip_only=False, cache=False):
@@ -693,7 +686,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         fig, axes = plt.subplots(3, 2, figsize=(12.6, 18.4), dpi=300, facecolor="white"); plt.subplots_adjust(left=0.06, right=0.95, top=0.88, bottom=0.06, hspace=0.68, wspace=0.20)
         ax1, ax2, ax3, ax4, ax5, ax6 = axes.flatten()
         draw_p1(ax1, t, data); draw_p2(ax2, t, data); draw_p3(ax3, t, data); draw_p4(ax4, t, data); draw_p5(ax5, t, data); draw_p6(ax6, t, data)
-        fig.text(0.06, 0.015, f"{t['src_all']}{datetime.now().strftime(t['date_fmt'])}", fontsize=8, color="#64748B")
+        add_png_footer(fig, t["src_all"], datetime.now().strftime(t["date_fmt"]), left=0.06, right=0.95)
         plt.savefig(f"static/dashboard/dashboard{t['sfx']}.png", dpi=300); plt.close()
     singles = ((draw_p1, "01_bip_entstehung", "src_destatis", 0.68), (draw_p2, "02_bip_verwendung", "src_destatis", 0.60))
     if not bip_only:
@@ -945,7 +938,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             applyLayout();
         })(document.getElementById("{plot_id}"));"""
         post_script = post_script.replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index)).replace("{mobile_tick_angle}", str(-45 if mobile_tick_mode == "bip" else 0))
-        fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
+        fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script + "\n" + RESPONSIVE_XAXIS_JS)
         with open(out_path, "r", encoding="utf-8") as fh: html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
         with open(out_path, "w", encoding="utf-8") as fh: fh.write(html_s)
 

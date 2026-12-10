@@ -5,6 +5,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_labels, month_tick_positions, add_png_footer, add_png_xlabel, legend_kwargs,
+)
 from plotly.subplots import make_subplots
 
 os.makedirs("static/industrie", exist_ok=True)
@@ -103,13 +107,13 @@ def fmt_axis(val, use_comma):
 
 
 def compact_month_labels(months, m_short):
-    return [f"{m_short[int(ym[5:7]) - 1]} {ym[2:4]}" for ym in months]
+    return compact_period_labels(months, "de" if m_short[0] == "Jan" and m_short[2] == "Mrz" else "en")
 
 
 def draw_compact_month_ticks(ax, months, m_short, step=4):
-    ticks = [i for i, ym in enumerate(months) if step == 1 or int(ym[5:7]) in (1, 5, 9)]
+    ticks = month_tick_positions(months) if step != 1 else list(range(len(months)))
     ax.set_xticks(ticks)
-    ax.set_xticklabels(compact_month_labels([months[i] for i in ticks], m_short), rotation=45, ha="right")
+    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=45, ha="right")
 
 
 def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, max_cols=13):
@@ -128,7 +132,7 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, ma
         for label in ax.get_xticklabels()
         if str(label.get_text()).strip()
     ]
-    label_bottom = min(label_bottoms) if label_bottoms else 0.27 * original_height
+    label_bottom = min(label_bottoms) if label_bottoms else PNG_BOTTOM * original_height
     table_height = chunk_height + (len(chunks) - 1) * (chunk_height + chunk_gap)
     extra = max(0.0, bottom_margin + label_gap + table_height - label_bottom)
     new_height = original_height + extra
@@ -302,7 +306,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
 
     # 1. PNG-Grafik (ohne Y-Achsenbeschriftung über den vertikalen Achsen)
     fig, ax1 = plt.subplots(figsize=(8.2, 5.8), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.11, right=0.88, top=0.74, bottom=0.27)
+    plt.subplots_adjust(left=0.11, right=0.88, top=0.74, bottom=PNG_BOTTOM)
     title_lines = textwrap.wrap(full_title, width=70, break_long_words=False, break_on_hyphens=False) or [full_title]
     fig.suptitle("\n".join(title_lines), x=0.11, y=0.96, ha="left", va="top", fontsize=11.5, fontweight="bold", color="#0F172A")
     fig.text(0.11, 0.915 if len(title_lines) == 1 else 0.865, t["title_sub"], ha="left", fontsize=8.3, color="#475569")
@@ -355,10 +359,10 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         )
 
     draw_compact_month_ticks(ax1, months, t["m_short"], step=4)
-    ax1.legend(handles=[l1, l2, l3, l4], loc="lower left", bbox_to_anchor=(-0.01, 1.03), ncol=2, frameon=False, fontsize=7.4, columnspacing=1.2, handlelength=1.8)
-    fig.text(0.11, 0.015, f"{t['src']}{now_str}", fontsize=7.2, color="#64748B")
-    fig.text(0.88, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
-    tbl_months = months[-13:]
+    ax1.legend(handles=[l1, l2, l3, l4], **legend_kwargs(ncol=2, fontsize=7.4, columnspacing=1.2, handlelength=1.8))
+    add_png_xlabel(fig, t["xlabel"])
+    add_png_footer(fig, t["src"], now_str, left=0.11, right=0.88)
+    tbl_months = list(s_emp.dropna().index.tail(13))
     tbl_labels = compact_month_labels(tbl_months, t["m_short"])
     if lang == "de":
         tbl_rows = [
@@ -663,7 +667,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         applyLayout();
     })(document.getElementById("{plot_id}"));"""
     out_html = f"static/industrie/{slug}{t['sfx']}.html"
-    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script)
+    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script + "\n" + RESPONSIVE_XAXIS_JS)
     with open(out_html, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(out_html, "w", encoding="utf-8") as fh:

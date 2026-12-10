@@ -4,6 +4,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_label, fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
+)
 
 os.makedirs("static/kapazitaetsauslastung", exist_ok=True)
 
@@ -38,10 +42,7 @@ TEXTS = {
 
 
 def fmt_val(val, use_comma):
-    if val is None or (isinstance(val, float) and np.isnan(val)):
-        return ""
-    s = f"{float(val):.1f}"
-    return s.replace(".", ",") if use_comma else s
+    return fmt_num_1(val, use_comma)
 
 
 def fmt_axis_tick(val):
@@ -52,11 +53,7 @@ def fmt_axis_tick(val):
 
 
 def quarter_label(period, lang):
-    match = re.fullmatch(r"(\d{4})-Q([1-4])", str(period))
-    if not match:
-        return str(period)
-    year, quarter = match.group(1)[2:], match.group(2)
-    return f"Q{quarter} {year}" if lang == "en" else f"{quarter}. Q {year}"
+    return compact_period_label(period, lang)
 
 
 def fetch_bundesbank_caputil():
@@ -276,7 +273,7 @@ def _write_clean_html(fp, out_html):
         out_html,
         include_plotlyjs="cdn",
         config={"displayModeBar": False, "responsive": True},
-        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(MOBILE_AXIS, ensure_ascii=False)),
+        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(MOBILE_AXIS, ensure_ascii=False)) + "\n" + RESPONSIVE_XAXIS_JS,
     )
     with open(out_html, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
@@ -319,7 +316,7 @@ def render_caputil_charts(lang, ser):
 
     # 1. Statisches PNG
     fig, ax = plt.subplots(figsize=(8.2, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.10, right=0.94, top=0.82, bottom=0.25)
+    plt.subplots_adjust(left=0.10, right=0.94, top=0.82, bottom=PNG_BOTTOM)
     fig.suptitle(t["title"], x=0.10, y=0.96, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
     fig.text(0.10, 0.915, t["sub"], ha="left", fontsize=8.0, color="#64748B")
 
@@ -358,9 +355,9 @@ def render_caputil_charts(lang, ser):
     ax.set_xticklabels([quarter_label(quarters[i], lang) for i in tick_pos], ha="right")
 
     ax.text(-0.01, 1.02, t["ylabel"], transform=ax.transAxes, ha="right", va="bottom", fontsize=7.8, color="#475569")
-    ax.legend(loc="lower left", bbox_to_anchor=(-0.01, 1.01), ncol=2, frameon=False, fontsize=7.8, columnspacing=1.5)
-    fig.text(0.10, 0.015, f"{t['src']}{now_str}", fontsize=7.2, color="#64748B")
-    fig.text(0.94, 0.015, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+    ax.legend(**legend_kwargs(ncol=2, fontsize=7.8, columnspacing=1.5))
+    add_png_xlabel(fig, t["xlabel"])
+    add_png_footer(fig, t["src"], now_str, right=0.94)
     plt.savefig(f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.png", dpi=300)
     plt.close()
 
