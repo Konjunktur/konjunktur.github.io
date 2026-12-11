@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/update-industrie.yml
+      - scripts/update_industrie_kennzahlen.py
   schedule:
     - cron: '15 7 18 * *'
 
