@@ -12,4 +12,6 @@ Based on data from the European Commission – Directorate-General for Economic 
 
 ---
 
+📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_capacity_utilization_en.xlsx)
+
 [← Back to overview](/)

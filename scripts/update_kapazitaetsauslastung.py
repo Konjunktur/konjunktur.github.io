@@ -8,6 +8,10 @@ from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_label, fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
 )
+from excel_doc_utils import (
+    Workbook, pp_excel_number, pp_excel_quarter_label, pp_excel_title,
+    pp_excel_section, pp_recession_sources, pp_excel_stand,
+)
 
 os.makedirs("static/kapazitaetsauslastung", exist_ok=True)
 
@@ -410,11 +414,195 @@ def render_caputil_charts(lang, ser):
     _write_clean_html(fp, f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.html")
 
 
+def write_kapazitaetsauslastung_documentation(ser):
+    os.makedirs("static/downloads", exist_ok=True)
+    stand = pp_excel_stand()
+    mean_val = float(ser[(ser.index >= "1991-Q1") & (ser.index <= "2019-Q4")].dropna().mean())
+    plot_ser = ser[ser.index >= "2019-Q1"].dropna()
+
+    for lang in ("de", "en"):
+        is_de = lang == "de"
+        wb = Workbook()
+        wb.properties.language = "de-DE" if is_de else "en-US"
+        wb.properties.title = (
+            "Methodik und Daten – Kapazitätsauslastung im Verarbeitenden Gewerbe"
+            if is_de else "Methodology and data – Capacity utilisation in manufacturing"
+        )
+
+        ws = wb.active
+        ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        ws.sheet_properties.tabColor = "1E3A8A"
+        pp_excel_title(
+            ws,
+            "Methodik & Daten-Dokumentation: Kapazitätsauslastung im Verarbeitenden Gewerbe"
+            if is_de else "Methodology and data documentation: Capacity utilisation in manufacturing",
+            ("Automatisch erzeugt aus scripts/update_kapazitaetsauslastung.py | Erstellt am: " + stand
+             + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3 %; alle Werte sind numerisch und direkt nachrechenbar.")
+            if is_de else
+            ("Generated automatically from scripts/update_kapazitaetsauslastung.py | Created: " + stand
+             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3%; all values are numeric and can be recalculated directly."),
+            6, lang,
+        )
+        if is_de:
+            overview_headers = ["Kennzahl", "Beschreibung", "Einheit", "Bereinigungsstand", "Aktualisierungsrhythmus", "Darstellung ab"]
+            overview = [
+                ["Kapazitätsauslastung im Verarbeitenden Gewerbe",
+                 "In % der betriebsüblichen Vollauslastung; Datenerhebung am Anfang des Quartals",
+                 "%", "Ursprungswerte (BBK_STD_ADJUSTMENT = N bevorzugt), keine Saison-/Kalenderbereinigung im Skript",
+                 "Quartalsweise", "1. Q. 2019"],
+                ["Langfristiger Mittelwert",
+                 "Arithmetisches Mittel aller verfügbaren Quartalswerte 1991–2019 als Referenzlinie",
+                 "%", "Ursprungswerte, unbereinigt", "Quartalsweise (konstante Referenz)", "1. Q. 1991 – 4. Q. 2019"],
+            ]
+        else:
+            overview_headers = ["Indicator", "Description", "Unit", "Adjustment status", "Update frequency", "Shown from"]
+            overview = [
+                ["Capacity utilisation in manufacturing",
+                 "In % of full operating capacity; survey conducted at the beginning of the quarter",
+                 "%", "Unadjusted values (BBK_STD_ADJUSTMENT = N preferred), no seasonal or calendar adjustment in the script",
+                 "Quarterly", "Q1 2019"],
+                ["Long-term average",
+                 "Arithmetic mean of all available quarterly values 1991-2019 used as a reference line",
+                 "%", "Unadjusted, raw values", "Quarterly (constant reference)", "Q1 1991 - Q4 2019"],
+            ]
+        pp_excel_section(ws, 4, "Übersicht zur Kapazitätsauslastung" if is_de else "Overview of capacity utilisation",
+                         overview_headers, overview, lang, decimals=None)
+        for column, width in enumerate((38, 72, 10, 62, 28, 28), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+        ws.sheet_properties.tabColor = "059669"
+        pp_excel_title(
+            ws,
+            "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
+            ("Alle Codes und Quellen entsprechen scripts/update_kapazitaetsauslastung.py. Abrufstand: " + stand)
+            if is_de else
+            ("All codes and sources correspond to scripts/update_kapazitaetsauslastung.py. Retrieved: " + stand),
+            6, lang,
+        )
+        if is_de:
+            source_headers = ["Grafik", "Quelle", "Tabellennummer / Kennzahl", "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
+            source_rows = [[
+                "1", "Deutsche Bundesbank (SDMX-REST) / Europäische Kommission – DG ECFIN",
+                "Kapazitätsauslastung im Verarbeitenden Gewerbe, Quartalswerte in %",
+                "BBXS1/Q.DE.Y.EUBUCS.MANU.MAN013.TT.PCT.I00; Fallback: BBXS1/Q.DE..EUBUCS.MANU.MAN013.TT.PCT.I00; BBDE1/Q.DE.Y.BAA1.A2P000000.G.C.I00.A; BBDE1/Q.DE..BAA1.A2P000000.G.C.I00.A",
+                "Abruf über api.statistiken.bundesbank.de/rest/data/...?format=sdmx_csv; OBS_VALUE; BBK_STD_ADJUSTMENT = N (unbereinigt) bevorzugt. Keine ifo-Konjunkturumfrage als Datenquelle verwendet.",
+                stand,
+            ]]
+            source_note = (
+                "Stand: " + stand + " – Alle Zeitreihencodes entsprechen scripts/update_kapazitaetsauslastung.py; Abruf über die Bundesbank-SDMX-REST-Schnittstelle. "
+                "Die Grafik zeigt keine Rezessionsschattierung; die SVR-/Bundesbank-Quellen dienen der Einordnung der Schwächephase 2023/2024."
+            )
+        else:
+            source_headers = ["Chart", "Source", "Table number / indicator", "Row codes / series code", "Data collection note", "Retrieved"]
+            source_rows = [[
+                "1", "Deutsche Bundesbank (SDMX REST) / European Commission - DG ECFIN",
+                "Capacity utilisation in manufacturing, quarterly values in %",
+                "BBXS1/Q.DE.Y.EUBUCS.MANU.MAN013.TT.PCT.I00; fallback: BBXS1/Q.DE..EUBUCS.MANU.MAN013.TT.PCT.I00; BBDE1/Q.DE.Y.BAA1.A2P000000.G.C.I00.A; BBDE1/Q.DE..BAA1.A2P000000.G.C.I00.A",
+                "Retrieved from api.statistiken.bundesbank.de/rest/data/...?format=sdmx_csv; OBS_VALUE; BBK_STD_ADJUSTMENT = N (unadjusted) preferred. No ifo business survey used as data source.",
+                stand,
+            ]]
+            source_note = (
+                "As of: " + stand + " – All series codes correspond to scripts/update_kapazitaetsauslastung.py; retrieved via the Bundesbank SDMX REST interface. "
+                "The chart shows no recession shading; the SVR/Bundesbank sources serve to classify the 2023/2024 slowdown."
+            )
+        source_rows += pp_recession_sources("1", is_de, stand)
+        pp_excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
+                         source_headers, source_rows, lang, note=source_note)
+        for column, width in enumerate((12, 52, 44, 96, 80, 18), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+        ws.sheet_properties.tabColor = "0284C7"
+        ws.sheet_view.showGridLines = False
+        pp_excel_title(
+            ws,
+            "Zeitreihen (Daten) – Quartalswerte der Kapazitätsauslastung" if is_de
+            else "Time series (data) – quarterly capacity utilisation",
+            ("Amtliche Quartalswerte und daraus abgeleitete Ergebnisse. Stand: " + stand
+             + ". Format: 0,0 (Dezimalkomma); leere Zellen = kein amtlicher Wert.")
+            if is_de else
+            ("Official quarterly values and derived results. As of: " + stand
+             + ". Format: 0.0 (decimal point); empty cells = no official value."),
+            3, lang,
+        )
+        if is_de:
+            full_headers = ["Zeitraum", "Kapazitätsauslastung (%)"]
+            result_headers = ["Zeitraum", "Kapazitätsauslastung (%)", "Mittelwert 1. Q. 1991 – 4. Q. 2019 (%)"]
+            detail_headers = ["Begriff", "Definition / Formel"]
+            detail_rows = [
+                ["Quartalswerte",
+                 "Die Quartalswerte werden unverändert aus der Bundesbank-SDMX-Reihe übernommen (OBS_VALUE, Dezimalkomma zu Dezimalpunkt, anschließend float). Im Skript erfolgt keine Skalierung und keine Glättung."],
+                ["Auswahl der Beobachtung",
+                 "Bei mehreren Beobachtungen für dasselbe Quartal wird BBK_STD_ADJUSTMENT = N (unbereinigt) vor Y (bereinigt) bevorzugt; nach Sortierung wird der erste Wert je Quartal behalten."],
+                ["Langfristiger Mittelwert",
+                 "Mittelwert = arithmetisches Mittel aller verfügbaren Quartalswerte von 1991-Q1 bis 2019-Q4; wird als konstante Referenzlinie in der Grafik ausgegeben."],
+                ["Darstellungszeitraum und Markierungen",
+                 "Die Grafik zeigt die Quartalswerte ab 2019-Q1. Beschriftet sind Startpunkt, Haupttief, Zwischenhoch, jüngstes lokales Minimum danach und aktueller Wert."],
+                ["Bereinigungsstand",
+                 "Ursprungswerte ohne Saison- und Kalenderbereinigung im Skript. Die Grafik enthält keine Rezessionsschattierung; die SVR-/Bundesbank-Quellen dienen der Einordnung der Schwächephase 2023/2024."],
+            ]
+        else:
+            full_headers = ["Period", "Capacity utilisation (%)"]
+            result_headers = ["Period", "Capacity utilisation (%)", "Mean Q1 1991 - Q4 2019 (%)"]
+            detail_headers = ["Term", "Definition / formula"]
+            detail_rows = [
+                ["Quarterly values",
+                 "The quarterly values are taken unchanged from the Bundesbank SDMX series (OBS_VALUE, decimal comma to point, then float). The script applies no scaling and no smoothing."],
+                ["Selection of observation",
+                 "If several observations exist for the same quarter, BBK_STD_ADJUSTMENT = N (unadjusted) is preferred over Y (adjusted); after sorting, the first value per quarter is kept."],
+                ["Long-term average",
+                 "Mean = arithmetic mean of all available quarterly values from 1991-Q1 to 2019-Q4; shown as a constant reference line in the chart."],
+                ["Display period and markers",
+                 "The chart shows quarterly values from 2019-Q1 onwards. Labelled are the starting point, the main low, the intermediate high, the most recent local low thereafter and the current value."],
+                ["Adjustment status",
+                 "Unadjusted, without seasonal or calendar adjustment in the script. The chart contains no recession shading; the SVR/Bundesbank sources serve to classify the 2023/2024 slowdown."],
+            ]
+
+        row = 4
+        full_rows = [
+            [pp_excel_quarter_label(period, lang), pp_excel_number(ser.loc[period])]
+            for period in ser.index if "-Q" in str(period)
+        ]
+        row = pp_excel_section(
+            ws, row, "Amtliche Quartalswerte (Vollreihe ab 1991)" if is_de
+            else "Official quarterly values (full series from 1991)",
+            full_headers, full_rows, lang, decimals=2,
+        )
+        result_rows = [
+            [pp_excel_quarter_label(period, lang), pp_excel_number(plot_ser.loc[period]), pp_excel_number(mean_val)]
+            for period in plot_ser.index
+        ]
+        row = pp_excel_section(
+            ws, row, "Darstellung ab 2019-Q1 mit langfristigem Mittelwert" if is_de
+            else "Display from 2019-Q1 with long-term average",
+            result_headers, result_rows, lang, decimals=2,
+        )
+        pp_excel_section(
+            ws, row,
+            "Berechnungsweise/Methodik im Detail" if is_de else "Calculation and methodology in detail",
+            detail_headers, detail_rows, lang,
+        )
+
+        ws.column_dimensions["A"].width = 22
+        ws.column_dimensions["B"].width = 46
+        ws.column_dimensions["C"].width = 46
+        ws.freeze_panes = "B5"
+
+        out_path = ("static/downloads/dokumentation_kapazitaetsauslastung_de.xlsx" if is_de
+                    else "static/downloads/documentation_capacity_utilization_en.xlsx")
+        wb.save(out_path)
+        print(f"Excel-Dokumentation erstellt: {out_path}")
+
+
 def main():
     ser = fetch_bundesbank_caputil()
     render_caputil_charts("de", ser)
     render_caputil_charts("en", ser)
     print(f"[OK] Kapazitätsauslastung (DE & EN) bis {ser.index[-1]} erzeugt.")
+    write_kapazitaetsauslastung_documentation(ser)
 
 
 if __name__ == "__main__":

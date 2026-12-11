@@ -1,4 +1,4 @@
-import os, io, re, csv, json, time, zipfile, textwrap, requests
+import os, io, re, csv, json, sys, time, zipfile, textwrap, requests
 from operator import itemgetter
 import pandas as pd
 import numpy as np
@@ -10,12 +10,17 @@ from chart_layout import (
     compact_period_labels, month_tick_positions, add_png_footer, add_png_xlabel, legend_kwargs,
 )
 from plotly.subplots import make_subplots
+from excel_doc_utils import (
+    Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
+    pp_excel_section, pp_recession_sources, pp_excel_stand,
+)
 
 os.makedirs("static/industrie", exist_ok=True)
 
 D_USER = os.environ.get("DESTATIS_USER", "")
 D_PASS = os.environ.get("DESTATIS_PASS", "")
 G_BASE = "https://www-genesis." + "destatis.de/genesisWS/rest/2020/data"
+CACHE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "cache", "industrie_kennzahlen_42111-0004.csv")
 
 MONATE_DE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
 MONATE_EN = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -214,6 +219,48 @@ def _extract_payload(resp):
     return resp.text
 
 
+def derive_industrie_kennzahlen(df):
+    target_vars = ("UMS002", "ARBST1", "ERW012", "VST003")
+    wz_codes = [c for c, _, _ in WZ_META]
+    raw_piv = {}
+    for var_code in target_vars:
+        sub = df[df["VAR"] == var_code]
+        piv = sub.pivot_table(index="ZEIT", columns="WZ", values="V", aggfunc="first").sort_index()
+        avail = [c for c in wz_codes if c in piv.columns]
+        piv = piv[avail].dropna(how="all")
+        piv["WZ08-C"] = piv[avail].sum(axis=1, min_count=len(avail))
+        raw_piv[var_code] = piv
+    common_idx = raw_piv["ERW012"].index.intersection(raw_piv["UMS002"].index).intersection(raw_piv["ARBST1"].index).intersection(raw_piv["VST003"].index).sort_values()
+    for var_code in target_vars:
+        raw_piv[var_code] = raw_piv[var_code].reindex(common_idx)
+    wage_per_emp = raw_piv["VST003"] / raw_piv["ERW012"]
+    wage_check = verify_wage_calculation(df, wage_per_emp)
+    yoy = {}
+    for key, mat in (("ums", raw_piv["UMS002"]), ("hrs", raw_piv["ARBST1"]), ("emp", raw_piv["ERW012"]), ("wag", wage_per_emp)):
+        yoy_mat = (mat / mat.shift(12) - 1.0) * 100.0
+        yoy[key] = yoy_mat[yoy_mat.index >= "2019-01"]
+    yoy["emp_lvl"] = raw_piv["ERW012"][raw_piv["ERW012"].index >= "2019-01"]
+    return yoy, wage_check, raw_piv, wage_per_emp
+
+
+def save_kennzahlen_cache(df):
+    os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
+    label_col = next((c for c in df.columns if str(c).endswith("value_variable_label")), None)
+    out = df[["ZEIT", "WZ", "VAR", "V"]].copy()
+    out["value_variable_label"] = df[label_col].astype(str) if label_col is not None else df["VAR"].astype(str)
+    out.to_csv(CACHE_PATH, sep=";", index=False)
+    print(f"[OK] Rohdaten-Cache gespeichert: {CACHE_PATH}")
+
+
+def load_cached_kennzahlen():
+    if not os.path.isfile(CACHE_PATH):
+        raise FileNotFoundError(f"Destatis-Cache fehlt: {CACHE_PATH}")
+    df = pd.read_csv(CACHE_PATH, sep=";", dtype=str, keep_default_na=False)
+    df["V"] = pd.to_numeric(df["V"], errors="coerce")
+    df = df.dropna(subset=["V"]).copy()
+    return derive_industrie_kennzahlen(df)
+
+
 def fetch_42111_0004_multi():
     if not D_USER or not D_PASS:
         raise RuntimeError("DESTATIS_USER oder DESTATIS_PASS fehlt.")
@@ -253,26 +300,8 @@ def fetch_42111_0004_multi():
     df["V"] = pd.to_numeric(df["value"].astype(str).str.replace(",", "."), errors="coerce")
     df = df.dropna(subset=["V"])
     df = df[df["ZEIT"] >= "2018-01"].copy()
-    wz_codes = [c for c, _, _ in WZ_META]
-    raw_piv = {}
-    for var_code in target_vars:
-        sub = df[df["VAR"] == var_code]
-        piv = sub.pivot_table(index="ZEIT", columns="WZ", values="V", aggfunc="first").sort_index()
-        avail = [c for c in wz_codes if c in piv.columns]
-        piv = piv[avail].dropna(how="all")
-        piv["WZ08-C"] = piv[avail].sum(axis=1, min_count=len(avail))
-        raw_piv[var_code] = piv
-    common_idx = raw_piv["ERW012"].index.intersection(raw_piv["UMS002"].index).intersection(raw_piv["ARBST1"].index).intersection(raw_piv["VST003"].index).sort_values()
-    for var_code in target_vars:
-        raw_piv[var_code] = raw_piv[var_code].reindex(common_idx)
-    wage_per_emp = raw_piv["VST003"] / raw_piv["ERW012"]
-    wage_check = verify_wage_calculation(df, wage_per_emp)
-    yoy = {}
-    for key, mat in (("ums", raw_piv["UMS002"]), ("hrs", raw_piv["ARBST1"]), ("emp", raw_piv["ERW012"]), ("wag", wage_per_emp)):
-        yoy_mat = (mat / mat.shift(12) - 1.0) * 100.0
-        yoy[key] = yoy_mat[yoy_mat.index >= "2019-01"]
-    yoy["emp_lvl"] = raw_piv["ERW012"][raw_piv["ERW012"].index >= "2019-01"]
-    return yoy, wage_check
+    save_kennzahlen_cache(df)
+    return derive_industrie_kennzahlen(df)
 
 
 def nice_sym_range(vals):
@@ -674,8 +703,225 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         fh.write(html_s)
 
 
-def main():
-    yoy_data, wage_check = fetch_42111_0004_multi()
+def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, ordered_items):
+    os.makedirs("static/downloads", exist_ok=True)
+    stand = pp_excel_stand()
+
+    for lang in ("de", "en"):
+        is_de = lang == "de"
+        wb = Workbook()
+        wb.properties.language = "de-DE" if is_de else "en-US"
+        wb.properties.title = (
+            "Methodik und Daten – Umsatz, Arbeitsstunden, Beschäftigte, Löhne im Verarbeitenden Gewerbe"
+            if is_de else
+            "Methodology and data – Turnover, hours worked, employees and wages in manufacturing"
+        )
+
+        ws = wb.active
+        ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        ws.sheet_properties.tabColor = "1E3A8A"
+        pp_excel_title(
+            ws,
+            "Methodik & Daten-Dokumentation: Umsatz, Arbeitsstunden, Beschäftigte, Löhne im Verarbeitenden Gewerbe nach Wirtschaftszweigen"
+            if is_de else
+            "Methodology and data documentation: Turnover, hours worked, employees and wages in manufacturing by economic sector",
+            ("Automatisch erzeugt aus scripts/update_industrie_kennzahlen.py | Erstellt am: " + stand
+             + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3 %; alle Werte sind numerisch und direkt nachrechenbar.")
+            if is_de else
+            ("Generated automatically from scripts/update_industrie_kennzahlen.py | Created: " + stand
+             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3%; all values are numeric and can be recalculated directly."),
+            10, lang,
+        )
+        if is_de:
+            overview_headers = [
+                "Nr.", "WZ-Code", "Wirtschaftszweig", "1. Umsatz", "2. Geleistete Arbeitsstunden",
+                "3. Beschäftigte", "4. Bruttolöhne/-gehälter je Beschäftigten",
+                "Einheit", "Bereinigungsstand", "Aktualisierungsrhythmus",
+            ]
+            overview = [
+                [slug[:2], code, de_lbl,
+                 "Veränderung ggü. Vorjahresmonat in % (UMS002)",
+                 "Veränderung ggü. Vorjahresmonat in % (ARBST1)",
+                 "Veränderung ggü. Vorjahresmonat in % (ERW012)",
+                 "VST003 / ERW012; Veränderung ggü. Vorjahresmonat in %",
+                 "%", "Ursprungswerte, unbereinigt", "Monatlich"]
+                for slug, code, de_lbl, _ in ordered_items
+            ]
+        else:
+            overview_headers = [
+                "No.", "WZ code", "Industry", "1. Turnover", "2. Hours worked",
+                "3. Employees", "4. Gross wages and salaries per employee",
+                "Unit", "Adjustment status", "Update frequency",
+            ]
+            overview = [
+                [slug[:2], code, en_lbl,
+                 "Year-on-year change in % (UMS002)",
+                 "Year-on-year change in % (ARBST1)",
+                 "Year-on-year change in % (ERW012)",
+                 "VST003 / ERW012; year-on-year change in %",
+                 "%", "Unadjusted, raw values", "Monthly"]
+                for slug, _, _, en_lbl in ordered_items
+            ]
+        pp_excel_section(
+            ws, 4, "Übersicht der 25 Wirtschaftszweige und der 4 Kennzahlen" if is_de
+            else "Overview of the 25 industries and the 4 indicators",
+            overview_headers, overview, lang, decimals=None,
+        )
+        for column, width in enumerate((7, 14, 52, 34, 36, 34, 44, 10, 30, 20), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+        ws.sheet_properties.tabColor = "059669"
+        pp_excel_title(
+            ws,
+            "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
+            ("Alle Tabellennummern und Codes entsprechen scripts/update_industrie_kennzahlen.py. Abrufstand: " + stand)
+            if is_de else
+            ("All table numbers and codes correspond to scripts/update_industrie_kennzahlen.py. Retrieved: " + stand),
+            6, lang,
+        )
+        if is_de:
+            source_headers = ["Grafik", "Quelle", "Tabellennummer", "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
+            source_rows = [[
+                "1–25", "Statistisches Bundesamt (Destatis)", "42111-0004",
+                "UMS002 (Umsatz); ARBST1 (geleistete Arbeitsstunden); ERW012 (Beschäftigte); VST003 (Bruttolöhne und -gehälter insgesamt); 2_variable_attribute_code = DG; 3_variable_attribute_code = BETRIEBE; 4_variable_attribute_code = WZ-Code; 1_variable_attribute_code = Monat",
+                "Monatliche Ursprungswerte für Betriebe des Verarbeitenden Gewerbes; WZ08-C = Summe der 24 Branchen; Bruttolöhne/-gehälter je Beschäftigten = VST003 / ERW012 (vom Skript geprüft)",
+                stand,
+            ]]
+            source_note = (
+                "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_industrie_kennzahlen.py; Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile). "
+                "Die Grafiken zeigen keine Rezessionsschattierung; die SVR-/Bundesbank-Quellen dienen der Einordnung der Schwächephase 2023/2024."
+            )
+        else:
+            source_headers = ["Chart", "Source", "Table number", "Row codes / series code", "Data collection note", "Retrieved"]
+            source_rows = [[
+                "1-25", "Federal Statistical Office (Destatis)", "42111-0004",
+                "UMS002 (turnover); ARBST1 (hours worked); ERW012 (employees); VST003 (gross wages and salaries, total); 2_variable_attribute_code = DG; 3_variable_attribute_code = BETRIEBE; 4_variable_attribute_code = WZ code; 1_variable_attribute_code = month",
+                "Monthly unadjusted data for manufacturing local units; WZ08-C = sum of the 24 sectors; gross wages and salaries per employee = VST003 / ERW012 (verified by the script)",
+                stand,
+            ]]
+            source_note = (
+                "As of: " + stand + " – All table numbers and codes correspond to scripts/update_industrie_kennzahlen.py; retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile). "
+                "The charts show no recession shading; the SVR/Bundesbank sources serve to classify the 2023/2024 slowdown."
+            )
+        source_rows += pp_recession_sources("1–25" if is_de else "1-25", is_de, stand)
+        pp_excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
+                         source_headers, source_rows, lang, note=source_note)
+        for column, width in enumerate((12, 46, 20, 90, 76, 18), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+        ws.sheet_properties.tabColor = "0284C7"
+        ws.sheet_view.showGridLines = False
+        pp_excel_title(
+            ws,
+            "Zeitreihen (Daten) – alle 25 Wirtschaftszweige" if is_de else "Time series (data) – all 25 industries",
+            ("Amtliche Ausgangswerte und daraus berechnete Ergebnisse. Stand: " + stand
+             + ". Format: 0,0 (Dezimalkomma); leere Zellen = kein amtlicher Wert.")
+            if is_de else
+            ("Official source values and calculated results. As of: " + stand
+             + ". Format: 0.0 (decimal point); empty cells = no official value."),
+            6, lang,
+        )
+        if is_de:
+            raw_headers = ["Zeitraum", "WZ-Code", "Umsatz (1.000 €)", "Geleistete Arbeitsstunden (1.000 Std.)",
+                           "Beschäftigte (Personen)", "Bruttolöhne und -gehälter insgesamt (1.000 €)"]
+            result_headers = ["Zeitraum", "Bruttolöhne/-gehälter je Beschäftigten (1.000 € je Person)",
+                              "Umsatz ggü. Vj. (%)", "Arbeitsstunden ggü. Vj. (%)",
+                              "Beschäftigte ggü. Vj. (%)", "Löhne je Beschäftigten ggü. Vj. (%)"]
+            detail_headers = ["Begriff", "Definition / Formel"]
+            detail_rows = [
+                ["Amtliche Ausgangswerte",
+                 "Monatliche Ursprungswerte aus Tabelle 42111-0004: UMS002 (Umsatz, 1.000 €), ARBST1 (geleistete Arbeitsstunden, 1.000 Std.), ERW012 (Beschäftigte, Personen), VST003 (Bruttolöhne und -gehälter insgesamt, 1.000 €)."],
+                ["Bruttolöhne/-gehälter je Beschäftigten",
+                 "wage_t = VST003_t / ERW012_t (1.000 € je Beschäftigten). Das Skript prüft diesen Quotienten anhand der Ausgangsdaten (verify_wage_calculation), bevor die Veränderungsrate gebildet wird."],
+                ["Veränderungsrate ggü. Vorjahr",
+                 "g_t = (Wert_t / Wert_(t-12) - 1) x 100 in %; t-12 ist der Vorjahresmonat. Berechnet für Umsatz, Arbeitsstunden, Beschäftigte und Bruttolöhne/-gehälter je Beschäftigten."],
+                ["Gesamtreihe WZ08-C",
+                 "WZ08-C_t = Summe der 24 WZ08-Branchenwerte je Kennzahl (nur wenn alle 24 Branchen einen Wert haben); keine amtliche Einzelreihe, sondern eine Berechnung des Skripts."],
+                ["Bereinigungsstand und Markierungen",
+                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Die Grafiken enthalten keine Rezessionsschattierung."],
+            ]
+        else:
+            raw_headers = ["Period", "WZ code", "Turnover (EUR 1,000)", "Hours worked (1,000 hours)",
+                           "Employees (persons)", "Gross wages and salaries, total (EUR 1,000)"]
+            result_headers = ["Period", "Gross wages and salaries per employee (EUR 1,000 per person)",
+                              "Turnover YoY (%)", "Hours worked YoY (%)",
+                              "Employees YoY (%)", "Wages per employee YoY (%)"]
+            detail_headers = ["Term", "Definition / formula"]
+            detail_rows = [
+                ["Official source values",
+                 "Monthly unadjusted values from table 42111-0004: UMS002 (turnover, EUR 1,000), ARBST1 (hours worked, 1,000 hours), ERW012 (employees, persons), VST003 (gross wages and salaries, total, EUR 1,000)."],
+                ["Gross wages and salaries per employee",
+                 "wage_t = VST003_t / ERW012_t (EUR 1,000 per employee). The script verifies this quotient against the source values (verify_wage_calculation) before calculating the year-on-year rate."],
+                ["Year-on-year change",
+                 "g_t = (value_t / value_(t-12) - 1) x 100 in %; t-12 is the same month of the previous year. Calculated for turnover, hours worked, employees and gross wages and salaries per employee."],
+                ["Total series WZ08-C",
+                 "WZ08-C_t = sum of the 24 WZ08 industry values for each indicator (computed only if all 24 sectors have a value); not an official individual series but a calculation of the script."],
+                ["Adjustment status and markers",
+                 "All source values are unadjusted, without seasonal or calendar adjustment. The charts contain no recession shading."],
+            ]
+
+        row = 4
+        for slug, code, de_lbl, en_lbl in ordered_items:
+            name = de_lbl if is_de else en_lbl
+            rank = slug[:2]
+            raw_rows = []
+            for period in raw_piv["UMS002"].index:
+                raw_rows.append([
+                    pp_excel_month_label(period, lang), code, name,
+                    pp_excel_number(raw_piv["UMS002"].loc[period, code]),
+                    pp_excel_number(raw_piv["ARBST1"].loc[period, code]),
+                    pp_excel_number(raw_piv["ERW012"].loc[period, code]),
+                    pp_excel_number(raw_piv["VST003"].loc[period, code]),
+                ])
+            row = pp_excel_section(
+                ws, row, (f"Grafik {rank}: {name} – amtliche Ausgangswerte aus der Statistik" if is_de
+                          else f"Chart {rank}: {name} – official source values from the statistics"),
+                raw_headers, raw_rows, lang, decimals=None,
+            )
+            result_rows = []
+            for period in yoy_data["ums"].index:
+                result_rows.append([
+                    pp_excel_month_label(period, lang),
+                    pp_excel_number(wage_per_emp.loc[period, code]) if period in wage_per_emp.index else None,
+                    pp_excel_number(yoy_data["ums"].loc[period, code]),
+                    pp_excel_number(yoy_data["hrs"].loc[period, code]),
+                    pp_excel_number(yoy_data["emp"].loc[period, code]),
+                    pp_excel_number(yoy_data["wag"].loc[period, code]),
+                ])
+            row = pp_excel_section(
+                ws, row, f"{rank}. " + ("daraus berechnete Ergebnisse" if is_de else "calculated results derived from them"),
+                result_headers, result_rows, lang, decimals=2,
+            )
+        row = pp_excel_section(
+            ws, row,
+            "Berechnungsweise im Detail (Formeln und Herleitung)" if is_de
+            else "Calculation in detail (formulas and derivation)",
+            detail_headers, detail_rows, lang,
+        )
+
+        ws.column_dimensions["A"].width = 22
+        for column in range(2, 7):
+            ws.column_dimensions[chr(64 + column)].width = 46
+        ws.freeze_panes = "B5"
+
+        out_path = ("static/downloads/dokumentation_industrie_kennzahlen_de.xlsx" if is_de
+                    else "static/downloads/documentation_manufacturing_indicators_en.xlsx")
+        wb.save(out_path)
+        print(f"Excel-Dokumentation erstellt: {out_path}")
+
+
+def main(cache=False):
+    if cache:
+        yoy_data, wage_check, raw_piv, wage_per_emp = load_cached_kennzahlen()
+    else:
+        try:
+            yoy_data, wage_check, raw_piv, wage_per_emp = fetch_42111_0004_multi()
+        except RuntimeError:
+            yoy_data, wage_check, raw_piv, wage_per_emp = load_cached_kennzahlen()
     emp_lvl = yoy_data["emp_lvl"]
     latest_row = emp_lvl.iloc[-1]
     ranked_wz = sorted(
@@ -702,7 +948,8 @@ def main():
         json.dump(meta_out, fh, ensure_ascii=False, indent=2)
     print(f"[OK] Bruttolöhne/-gehälter je Beschäftigten geprüft ({wage_check}) vor der Veränderungsrate.")
     print(f"[OK] {len(ordered_items)} Industrie-Kennzahlen-Grafiken (DE & EN) bis {emp_lvl.index[-1]} erzeugt.")
+    write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, ordered_items)
 
 
 if __name__ == "__main__":
-    main()
+    main(cache="--cache" in sys.argv)

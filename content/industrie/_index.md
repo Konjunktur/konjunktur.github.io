@@ -260,4 +260,6 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 ---
 
+📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_industrie_kennzahlen_de.xlsx)
+
 [← Zurück zur Übersicht](/)

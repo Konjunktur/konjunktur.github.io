@@ -12,4 +12,6 @@ Basierend auf Daten der Europäischen Kommission – Generaldirektion für Wirts
 
 ---
 
+📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_kapazitaetsauslastung_de.xlsx)
+
 [← Zurück zur Übersicht](/)

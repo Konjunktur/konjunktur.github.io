@@ -260,4 +260,6 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 
 ---
 
+📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_manufacturing_employment_en.xlsx)
+
 [← Back to overview](/)

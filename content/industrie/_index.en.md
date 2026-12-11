@@ -260,4 +260,6 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
+📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_manufacturing_indicators_en.xlsx)
+
 [← Back to overview](/)

@@ -9,6 +9,10 @@ from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, month_tick_positions, add_png_footer, add_png_xlabel,
 )
+from excel_doc_utils import (
+    Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
+    pp_excel_section, pp_recession_sources, pp_excel_stand,
+)
 
 os.makedirs("static/beschaeftigte", exist_ok=True)
 D_USER = os.environ.get("DESTATIS_USER", "")
@@ -600,6 +604,194 @@ def render_series_charts(lang, slug, code, title_name, ser):
     with open(out_html, "w", encoding="utf-8") as fh:
         fh.write(html_s)
 
+def write_beschaeftigte_documentation(piv, ordered_items):
+    os.makedirs("static/downloads", exist_ok=True)
+    stand = pp_excel_stand()
+
+    for lang in ("de", "en"):
+        is_de = lang == "de"
+        wb = Workbook()
+        wb.properties.language = "de-DE" if is_de else "en-US"
+        wb.properties.title = (
+            "Methodik und Daten – Beschäftigte im Verarbeitenden Gewerbe nach Wirtschaftszweigen"
+            if is_de else
+            "Methodology and data – Manufacturing employment by economic sector"
+        )
+
+        ws = wb.active
+        ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        ws.sheet_properties.tabColor = "1E3A8A"
+        pp_excel_title(
+            ws,
+            "Methodik & Daten-Dokumentation: Beschäftigte im Verarbeitenden Gewerbe nach Wirtschaftszweigen"
+            if is_de else
+            "Methodology and data documentation: Manufacturing employment by economic sector",
+            ("Automatisch erzeugt aus scripts/update_beschaeftigte.py | Erstellt am: " + stand
+             + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3 %; alle Werte sind numerisch und direkt nachrechenbar.")
+            if is_de else
+            ("Generated automatically from scripts/update_beschaeftigte.py | Created: " + stand
+             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3%; all values are numeric and can be recalculated directly."),
+            6, lang,
+        )
+        if is_de:
+            overview_headers = ["Nr.", "WZ-Code", "Bezeichnung", "Einheit", "Bereinigungsstand", "Aktualisierungsrhythmus"]
+        else:
+            overview_headers = ["No.", "WZ code", "Designation", "Unit", "Adjustment status", "Update frequency"]
+        overview = [
+            [slug[:2], code, de_lbl if is_de else en_lbl,
+             "Personen" if is_de else "Persons",
+             "Ursprungswerte, unbereinigt" if is_de else "Unadjusted, raw values",
+             "Monatlich" if is_de else "Monthly"]
+            for slug, code, de_lbl, en_lbl in ordered_items
+        ]
+        pp_excel_section(
+            ws, 4, "Übersicht der 25 Wirtschaftszweige/Grafiken" if is_de else "Overview of the 25 industries/charts",
+            overview_headers, overview, lang, decimals=None,
+        )
+        for column, width in enumerate((7, 14, 66, 16, 34, 24), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+        ws.sheet_properties.tabColor = "059669"
+        pp_excel_title(
+            ws,
+            "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
+            ("Alle Tabellennummern und Codes entsprechen scripts/update_beschaeftigte.py. Abrufstand: " + stand)
+            if is_de else
+            ("All table numbers and codes correspond to scripts/update_beschaeftigte.py. Retrieved: " + stand),
+            6, lang,
+        )
+        if is_de:
+            source_headers = ["Grafik", "Quelle", "Tabellennummer", "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
+            source_rows = [[
+                "1–25", "Statistisches Bundesamt (Destatis)", "42111-0004",
+                "ERW012; 2_variable_attribute_code = DG; 3_variable_attribute_code = BETRIEBE; 4_variable_attribute_code = WZ-Code; 1_variable_attribute_code = Monat",
+                "Tätige Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte); WZ08-C = Summe der 24 Branchen",
+                stand,
+            ]]
+            source_note = (
+                "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_beschaeftigte.py; Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile). "
+                "Die Grafiken zeigen keine Rezessionsschattierung; die SVR-/Bundesbank-Quellen dienen der Einordnung der Schwächephase 2023/2024."
+            )
+        else:
+            source_headers = ["Chart", "Source", "Table number", "Row codes / series code", "Data collection note", "Retrieved"]
+            source_rows = [[
+                "1-25", "Federal Statistical Office (Destatis)", "42111-0004",
+                "ERW012; 2_variable_attribute_code = DG; 3_variable_attribute_code = BETRIEBE; 4_variable_attribute_code = WZ code; 1_variable_attribute_code = month",
+                "Persons employed in local units with 20 or more persons employed (unadjusted data); WZ08-C = sum of the 24 sectors",
+                stand,
+            ]]
+            source_note = (
+                "As of: " + stand + " – All table numbers and codes correspond to scripts/update_beschaeftigte.py; retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile). "
+                "The charts show no recession shading; the SVR/Bundesbank sources serve to classify the 2023/2024 slowdown."
+            )
+        source_rows += pp_recession_sources("1–25" if is_de else "1-25", is_de, stand)
+        pp_excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
+                         source_headers, source_rows, lang, note=source_note)
+        for column, width in enumerate((12, 46, 20, 76, 72, 18), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+        ws.sheet_properties.tabColor = "0284C7"
+        ws.sheet_view.showGridLines = False
+        pp_excel_title(
+            ws,
+            "Zeitreihen (Daten) – alle 25 Wirtschaftszweige" if is_de else "Time series (data) – all 25 industries",
+            ("Amtliche Beschäftigtenzahlen aller 25 Wirtschaftszweige und daraus berechnete Ergebnisse. Stand: " + stand
+             + ". Format: 0,0 (Dezimalkomma); leere Zellen = kein amtlicher Wert.")
+            if is_de else
+            ("Official employment figures for all 25 industries and calculated results. As of: " + stand
+             + ". Format: 0.0 (decimal point); empty cells = no official value."),
+            5, lang,
+        )
+        if is_de:
+            raw_headers = ["Zeitraum", "WZ-Code", "Bezeichnung", "Beschäftigte (Personen)"]
+            result_headers = ["Zeitraum", "Veränderung ggü. Vorjahresmonat (%)", "Veränderung ggü. gleichem Monat 2019 (%)"]
+            detail_headers = ["Begriff", "Definition / Formel"]
+            detail_rows = [
+                ["Monatlicher amtlicher Wert",
+                 "Wert_t = ERW012-Wert des WZ-Codes für Monat t (tätige Personen in Betrieben mit 20 und mehr tätigen Personen, Ursprungswerte, keine Saison- oder Kalenderbereinigung)."],
+                ["Gesamtreihe WZ08-C",
+                 "WZ08-C_t = Summe der 24 WZ08-Branchenwerte im Monat t (nur berechnet, wenn alle 24 Branchen einen Wert haben)."],
+                ["Veränderung ggü. Vorjahresmonat",
+                 "g_t = (Wert_t / Wert_(t-12) - 1) x 100 in %; t-12 ist derselbe Monat des Vorjahres."],
+                ["Veränderung ggü. 2019",
+                 "d_t = (Wert_t / Wert_(t-12 im Jahr 2019) - 1) x 100 in %; entspricht der in der Grafik ausgewiesenen Differenz zum gleichen Monat 2019."],
+                ["Bereinigungsstand und Markierungen",
+                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Die Grafiken enthalten keine Rezessionsschattierung."],
+            ]
+        else:
+            raw_headers = ["Period", "WZ code", "Designation", "Employees (persons)"]
+            result_headers = ["Period", "Year-on-year change (%)", "Change vs. the same month of 2019 (%)"]
+            detail_headers = ["Term", "Definition / formula"]
+            detail_rows = [
+                ["Monthly official value",
+                 "value_t = ERW012 value of the WZ code for month t (persons employed in local units with 20 or more persons employed, unadjusted data, no seasonal or calendar adjustment)."],
+                ["Total series WZ08-C",
+                 "WZ08-C_t = sum of the 24 WZ08 industry values in month t (computed only if all 24 sectors have a value)."],
+                ["Year-on-year change",
+                 "g_t = (value_t / value_(t-12) - 1) x 100 in %; t-12 is the same month of the previous year."],
+                ["Change vs. 2019",
+                 "d_t = (value_t / value_(same month in 2019) - 1) x 100 in %; corresponds to the change vs. the same month of 2019 shown in the chart."],
+                ["Adjustment status and markers",
+                 "All source values are unadjusted, without seasonal or calendar adjustment. The charts contain no recession shading."],
+            ]
+
+        row = 4
+        months = list(piv.index)
+        for slug, code, de_lbl, en_lbl in ordered_items:
+            name = de_lbl if is_de else en_lbl
+            rank = slug[:2]
+            raw_rows = [
+                [pp_excel_month_label(month, lang), code, name, pp_excel_number(piv.loc[month, code])]
+                for month in months
+            ]
+            row = pp_excel_section(
+                ws, row, (f"Grafik {rank}: {name} – amtliche Ausgangswerte (Ursprungswerte)" if is_de
+                          else f"Chart {rank}: {name} – official source values (unadjusted)"),
+                raw_headers, raw_rows, lang, decimals=None,
+            )
+            result_rows = []
+            for month in months:
+                current = pp_excel_number(piv.loc[month, code])
+                prior = f"{int(month[:4]) - 1:04d}-{month[5:7]}"
+                ref_2019 = f"2019-{month[5:7]}"
+                yoy = None
+                if current is not None and prior in piv.index:
+                    base = pp_excel_number(piv.loc[prior, code])
+                    yoy = (current / base - 1.0) * 100.0 if base else None
+                change_2019 = None
+                if current is not None and ref_2019 in piv.index:
+                    base = pp_excel_number(piv.loc[ref_2019, code])
+                    change_2019 = (current / base - 1.0) * 100.0 if base else None
+                result_rows.append([
+                    pp_excel_month_label(month, lang),
+                    pp_excel_number(yoy), pp_excel_number(change_2019),
+                ])
+            row = pp_excel_section(
+                ws, row, f"{rank}. " + ("berechnete Ergebnisse" if is_de else "calculated results"),
+                result_headers, result_rows, lang, decimals=2,
+            )
+        row = pp_excel_section(
+            ws, row,
+            "Berechnungsweise im Detail (Formeln und Herleitung)" if is_de
+            else "Calculation in detail (formulas and derivation)",
+            detail_headers, detail_rows, lang,
+        )
+
+        ws.column_dimensions["A"].width = 22
+        for column in range(2, 6):
+            ws.column_dimensions[chr(64 + column)].width = 42
+        ws.freeze_panes = "B5"
+
+        out_path = ("static/downloads/dokumentation_beschaeftigte_industrie_de.xlsx" if is_de
+                    else "static/downloads/documentation_manufacturing_employment_en.xlsx")
+        wb.save(out_path)
+        print(f"Excel-Dokumentation erstellt: {out_path}")
+
+
 def main(cache=False):
     if cache:
         piv = load_cached_pivot()
@@ -630,6 +822,7 @@ def main(cache=False):
     with open("static/beschaeftigte/order.json", "w", encoding="utf-8") as fh:
         json.dump(meta_out, fh, ensure_ascii=False, indent=2)
     print(f"[OK] {len(ordered_items)} Grafiken (DE & EN) bis {piv.index[-1]} erzeugt.")
+    write_beschaeftigte_documentation(piv, ordered_items)
 
 if __name__ == "__main__":
     main(cache="--cache" in sys.argv)

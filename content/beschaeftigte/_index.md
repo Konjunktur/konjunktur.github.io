@@ -260,4 +260,6 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 ---
 
+📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_beschaeftigte_industrie_de.xlsx)
+
 [← Zurück zur Übersicht](/)
