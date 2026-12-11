@@ -120,4 +120,6 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ---
 
+📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_produktionspotenzial_de.xlsx)
+
 [← Zurück zur Übersicht](/)

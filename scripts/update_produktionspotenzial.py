@@ -13,6 +13,7 @@ import io
 import csv
 import json
 import time
+import sys
 import textwrap
 import zipfile
 from datetime import datetime
@@ -31,9 +32,13 @@ from chart_layout import (
     compact_period_label, compact_period_labels,
     add_png_footer, add_png_xlabel, legend_kwargs,
 )
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 
 G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
+CACHE_SNAPSHOT = os.path.join("data", "cache", "produktionspotenzial_snapshot.json")
+USE_CACHE = "--cache" in sys.argv
 D_USER = os.environ.get("DESTATIS_USER", "").strip()
 D_PASS = os.environ.get("DESTATIS_PASS", "").strip()
 
@@ -2685,12 +2690,576 @@ def save_necessary_chart(
     )
 
 
+def pp_excel_number(value):
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if np.isfinite(number) else None
+
+
+def pp_excel_text(value, lang):
+    if lang == "en" and isinstance(value, str):
+        return re.sub(r"(?<=\d),(?=\d)", ".", value)
+    return value
+
+
+def pp_excel_number_format(lang, decimals=1):
+    separator = "," if lang == "de" else "."
+    return "0\"" + separator + "\"" + "0" * decimals
+
+
+def pp_excel_period(label, lang):
+    text = str(label).strip()
+    if lang == "en":
+        match = re.fullmatch(r"([1-4])\. Q (\d{2})", text)
+        if match:
+            return f"Q{match.group(1)} {match.group(2)}"
+    return text
+
+
+def pp_excel_title(ws, title, subtitle, columns, lang):
+    ws.sheet_view.showGridLines = False
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=columns)
+    cell = ws.cell(1, 1, pp_excel_text(title, lang))
+    cell.font = Font(bold=True, size=15, color="0F172A")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[1].height = 30
+    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=columns)
+    cell = ws.cell(2, 1, pp_excel_text(subtitle, lang))
+    cell.font = Font(italic=True, size=9, color="64748B")
+    cell.alignment = Alignment(wrap_text=True, vertical="top")
+    ws.row_dimensions[2].height = 34
+
+
+def pp_excel_header(ws, row, labels, lang):
+    for column, label in enumerate(labels, 1):
+        cell = ws.cell(row, column, pp_excel_text(label, lang))
+        cell.font = Font(bold=True, color="FFFFFF", size=10)
+        cell.fill = PatternFill("solid", fgColor="1E3A8A")
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = Border(bottom=Side(style="thin", color="94A3B8"))
+    ws.row_dimensions[row].height = 30
+
+
+def pp_excel_row(ws, row, values, lang, decimals=1):
+    for column, value in enumerate(values, 1):
+        cell = ws.cell(row, column, pp_excel_text(value, lang))
+        cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
+        if column > 1 and isinstance(value, (int, float)) and not isinstance(value, bool):
+            cell.number_format = pp_excel_number_format(lang, decimals)
+        if row % 2 == 0:
+            cell.fill = PatternFill("solid", fgColor="F8FAFC")
+    return row + 1
+
+
+def pp_excel_section(ws, row, title, headers, rows, lang, decimals=1, note=None):
+    columns = len(headers)
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+    cell = ws.cell(row, 1, pp_excel_text(title, lang))
+    cell.font = Font(bold=True, size=11, color="1E3A8A")
+    cell.fill = PatternFill("solid", fgColor="DBEAFE")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[row].height = 23
+    row += 1
+    if note:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+        cell = ws.cell(row, 1, pp_excel_text(note, lang))
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        row += 1
+    pp_excel_header(ws, row, headers, lang)
+    row += 1
+    for values in rows:
+        row = pp_excel_row(ws, row, values, lang, decimals)
+    return row + 2
+
+
+PP_FORMULAS = {
+    "de": {
+        "prod": ["Produktivität je Erwerbstätigen",
+                 "prod_t = reales BIP_t × 1.000.000 / Erwerbstätige_t. Reales BIP: preisbereinigte, verkettete Volumenangaben (VGRPVK, WERTORG) in Mrd. €; Erwerbstätige im Inland (ERW060, WERTORG), normiert in Personen."],
+        "pot": ["Produktionspotenzial (Claus Köhler)",
+                "pot_t = (Erwerbstätige_t + registrierte Arbeitslose_t) × prod_t / 1.000.000. Arbeitskräftepotenzial = Erwerbstätige im Inland plus registrierte Arbeitslose (ERW006, 'Insgesamt'); ausschließlich Ursprungswerte ohne Glättung oder Trendbereinigung."],
+        "ausl": ["Auslastungsgrad des Produktionspotenzials",
+                 "ausl_t = reales BIP_t / pot_t × 100 (%). Jahreswerte ab 1991; für die aktuellen Quartale pot als gleitende 4-Quartals-Summe der Ursprungsquartale, BIP als Ursprungsquartal."],
+        "g_bip": ["Wachstum des realen BIP",
+                  "g_bip_t = (BIP_real_t / BIP_real_(t−1) − 1) × 100. Bei Jahreswerten ist t−1 das Vorjahr, bei Quartalswerten das Vorjahresquartal (shift(4))."],
+        "g_pot": ["Potenzialwachstum",
+                  "g_pot_t = (pot_t / pot_(t−1) − 1) × 100 (Vorjahr bzw. Vorjahresquartal); ausschließlich Ursprungswerte."],
+        "diff": ["Angemessenes / nicht angemessenes Wachstum",
+                 "diff_t = g_bip_t − g_pot_t (Ppkt.). Positiv = angemessenes, negativ = nicht angemessenes Wachstum."],
+        "g_alo": ["Veränderungsrate der Arbeitslosen",
+                  "g_alo_t = (Arbeitslose_t / Arbeitslose_(t−1) − 1) × 100 (%); registrierte Arbeitslose, Vorjahr bzw. Vorjahresquartal."],
+        "fin": ["Finanzierungssaldo in % des nominalen BIP",
+                "fin_pct_t = Finanzierungssaldo_t / nominales BIP_t × 100. Bevorzugt VGR114 (81000-0031/0032), sonst Staatseinnahmen INM003 − Staatsausgaben ASG009, beide auf Mrd. € skaliert (_to_mrd)."],
+        "wy": ["Zielwachstumswert wY*",
+               "wY* = arithmetisches Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten g_pot aus der Köhler-Jahrestabelle."],
+        "additional": ["Zusätzlicher Wachstumsbeitrag",
+                       "z_t = ((1 + ALQ_(t+1)/100) / (1 + ALQ_t/100) − 1) × 100 (Ppkt.). Bei sinkender Arbeitslosenquote ist z_t negativ; der Betrag wird dem Potenzialwachstum zugeschlagen."],
+        "necessary": ["Notwendiges Wirtschaftswachstum",
+                      "w_t = wY* − z_t. Ausgehend von der Arbeitslosenquote im Januar (Jahresbasis) bzw. am Ende des letzten Quartals wird die Quote jährlich um 1 Ppkt. bis höchstens 3,0 % abgebaut; wY* bleibt auf dem gesamten Pfad konstant."],
+        "invest": ["Zusätzlicher Wachstumsbeitrag der Investitionen",
+                   "Im Köhler-Ansatz gehen die Investitionen über das reale BIP (verkettete Volumenangaben, VGRPKM/VGRPVK) in das Potenzialwachstum wY* ein; hinzu tritt der zusätzliche Wachstumsbeitrag der sinkenden Arbeitslosigkeit."],
+        "unadjusted": ["Bereinigungsstand und Markierungen",
+                       "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Grau: Rezessions-/Schwächephasen (Sachverständigenrat/Bundesbank); hellblau: reales BIP < 0 % gegenüber Vorjahr."],
+    },
+    "en": {
+        "prod": ["Real GDP per person in employment",
+                 "prod_t = real GDP_t × 1 000 000 / persons in employment_t. Real GDP: price-adjusted, chained volume measures (VGRPVK, WERTORG), EUR bn; persons in employment (ERW060, WERTORG), normalised to persons."],
+        "pot": ["Potential output (Claus Koehler)",
+                "pot_t = (persons in employment_t + registered unemployed_t) × prod_t / 1 000 000. The potential labour force equals persons in employment in Germany plus registered unemployed persons (ERW006, 'total'); unadjusted data only, no smoothing or trend adjustment."],
+        "ausl": ["Capacity utilization of potential output",
+                 "util_t = real GDP_t / pot_t × 100 (%). Annual values from 1991; for the latest quarters pot is the rolling 4-quarter sum of the unadjusted quarters and GDP is the unadjusted quarter."],
+        "g_bip": ["Growth of real GDP",
+                  "g_bip_t = (real GDP_t / real GDP_(t−1) − 1) × 100. For annual values t−1 is the previous year, for quarterly values the same quarter of the previous year (shift(4))."],
+        "g_pot": ["Potential growth",
+                  "g_pot_t = (pot_t / pot_(t−1) − 1) × 100 (previous year / same quarter of previous year); unadjusted data only."],
+        "diff": ["Suitable / unsuitable economic growth",
+                 "diff_t = g_bip_t − g_pot_t (pp). Positive = suitable, negative = unsuitable growth."],
+        "g_alo": ["Growth rate of unemployed persons",
+                  "g_alo_t = (unemployed_t / unemployed_(t−1) − 1) × 100 (%); registered unemployed, previous year / same quarter of previous year."],
+        "fin": ["Government net lending/borrowing as % of nominal GDP",
+                "fin_pct_t = government balance_t / nominal GDP_t × 100. Preferred code VGR114 (81000-0031/0032), otherwise government revenue INM003 minus expenditure ASG009, both scaled to EUR bn (_to_mrd)."],
+        "wy": ["Target growth rate wY*",
+               "wY* = arithmetic mean of the last five completed annual potential growth rates g_pot from the Koehler annual table."],
+        "additional": ["Additional growth contribution",
+                       "z_t = ((1 + UR_(t+1)/100) / (1 + UR_t/100) − 1) × 100 (pp). With falling unemployment z_t is negative; its absolute amount is added to potential growth."],
+        "necessary": ["Necessary economic growth",
+                      "w_t = wY* − z_t. Starting from the unemployment rate in January (annual basis) or at the end of the latest quarter, the rate is reduced by 1 pp per year to at most 3.0%; wY* is constant along the path."],
+        "invest": ["Additional growth contribution of investment",
+                   "In the Koehler approach investment enters potential growth wY* via real GDP (chained volume measures, VGRPKM/VGRPVK); in addition, the growth contribution of falling unemployment is added."],
+        "unadjusted": ["Adjustment status and markers",
+                       "All source values are unadjusted, without seasonal or calendar adjustment. Grey: recession and slowdown phases (German Council of Economic Experts / Bundesbank); light blue: real GDP below zero YoY."],
+    },
+}
+
+
+PP_DETAIL_KEYS = {
+    1: ["pot", "prod", "unadjusted", "invest"],
+    2: ["ausl", "pot", "unadjusted"],
+    3: ["diff", "g_bip", "g_pot", "g_alo", "unadjusted"],
+    4: ["diff", "fin", "unadjusted"],
+    5: ["ausl", "pot", "unadjusted"],
+    6: ["diff", "g_bip", "g_pot", "g_alo", "unadjusted"],
+    7: ["diff", "fin", "unadjusted"],
+    8: ["wy", "additional", "necessary", "invest", "g_pot"],
+    9: ["wy", "additional", "necessary", "invest", "g_pot"],
+}
+
+
+def load_cached_snapshot():
+    with open(CACHE_SNAPSHOT, encoding="utf-8") as fh:
+        snap = json.load(fh)
+
+    def _series(data):
+        return pd.Series(
+            {str(key): (np.nan if value is None else float(value)) for key, value in data.items()},
+            dtype=float,
+        )
+
+    def _frame(data):
+        return pd.DataFrame({column: _series(values) for column, values in data.items()})
+
+    d = {key: _series(values) for key, values in snap["d"].items()}
+    d["fin_y_is_pct"] = False
+    d["fin_q_is_pct"] = False
+    d["fin_columns"] = []
+    return d, _frame(snap["df_y"]), _frame(snap["df_q"]), snap
+
+
+def pp_lookup_value(kind, key, column, df_y, df_q, d):
+    frame = df_y if kind == "Y" else df_q
+    if column in frame.columns and key in frame.index:
+        return pp_excel_number(frame.loc[key, column])
+    if column == "bip_nom":
+        series = d.get("bip_nom_y" if kind == "Y" else "bip_nom_q")
+        if series is not None and key in series.index:
+            return pp_excel_number(series.loc[key])
+    return None
+
+
+def pp_hybrid_rows(keys, df_y, df_q, d, columns, lang):
+    rows = []
+    for kind, key in keys:
+        if kind == "GAP":
+            rows.append([""] * (len(columns) + 1))
+            continue
+        row = [pp_excel_period(key, lang)]
+        for column in columns:
+            if column == "bip_nom":
+                row.append(pp_lookup_value(kind, key, "bip_nom", df_y, df_q, d))
+            elif column == "fin":
+                nominal = pp_lookup_value(kind, key, "bip_nom", df_y, df_q, d)
+                frame = df_y if kind == "Y" else df_q
+                if nominal is not None and key in frame.index:
+                    value = frame.loc[key, "fin_pct"]
+                    row.append(pp_excel_number(nominal * value / 100.0) if pp_excel_number(value) is not None else None)
+                else:
+                    row.append(None)
+            elif column == "alq":
+                frame = df_y if kind == "Y" else df_q
+                value = frame.loc[key, "ausl"] if key in frame.index else np.nan
+                row.append(pp_excel_number(100.0 - value))
+            else:
+                row.append(pp_lookup_value(kind, key, column, df_y, df_q, d))
+        rows.append(row)
+    return rows
+
+
+def pp_overview(t, lang):
+    if lang == "de":
+        headers = ["Nr.", "Grafik", "Indikatoren", "Definition & Berechnungsformel",
+                   "Bereinigungsstand", "Einheit", "Aktualisierungsrhythmus"]
+        rows = [
+            ["01", t["c1_t"], "Produktionspotenzial",
+             "pot = (Erwerbstätige + registrierte Arbeitslose) × reales BIP je Erwerbstätigen",
+             "Ursprungswerte ohne Saison-/Kalenderbereinigung", "Mrd. €", "Monatlich (5./15./25.)"],
+            ["02", t["c2_t"], "Auslastung des Produktionspotenzials",
+             "ausl = reales BIP / Produktionspotenzial × 100",
+             "Ursprungswerte ohne Saison-/Kalenderbereinigung", "%", "Monatlich (5./15./25.)"],
+            ["03", t["c3_t"], "Angemessenes Wachstum, Arbeitslose",
+             "diff = Wachstum reales BIP − Potenzialwachstum; Arbeitslose ggü. Vorjahr",
+             "Ursprungswerte ohne Saison-/Kalenderbereinigung", "Ppkt.; %", "Monatlich (5./15./25.)"],
+            ["04", t["c4_t"], "Angemessenes Wachstum, öffentliche Haushalte",
+             "diff = Wachstum reales BIP − Potenzialwachstum; Finanzierungssaldo / nom. BIP × 100",
+             "Ursprungswerte ohne Saison-/Kalenderbereinigung", "Ppkt.; % nom. BIP", "Monatlich (5./15./25.)"],
+            ["05", t["c5_t"], "Auslastung des Produktionspotenzials (ab 2019)",
+             "ausl = reales BIP / Produktionspotenzial × 100",
+             "Ursprungswerte ohne Saison-/Kalenderbereinigung", "%", "Monatlich (5./15./25.)"],
+            ["06", t["c6_t"], "Angemessenes Wachstum, Arbeitslose (ab 2019)",
+             "diff = Wachstum reales BIP − Potenzialwachstum; Arbeitslose ggü. Vorjahr",
+             "Ursprungswerte ohne Saison-/Kalenderbereinigung", "Ppkt.; %", "Monatlich (5./15./25.)"],
+            ["07", t["c7_t"], "Angemessenes Wachstum, öffentliche Haushalte (ab 2019)",
+             "diff = Wachstum reales BIP − Potenzialwachstum; Finanzierungssaldo / nom. BIP × 100",
+             "Ursprungswerte ohne Saison-/Kalenderbereinigung", "Ppkt.; % nom. BIP", "Monatlich (5./15./25.)"],
+            ["08", t["c8_t"], "Notwendiges Wirtschaftswachstum, ALQ",
+             "w = wY* − ((1 + ALQ_(t+1)/100) / (1 + ALQ_t/100) − 1) × 100",
+             "Ursprungswerte der Arbeitslosenquote", "%", "Jährlich"],
+            ["09", t["c9_t"], "Notwendiges Wirtschaftswachstum, ALQ",
+             "w = wY* − ((1 + ALQ_(t+1)/100) / (1 + ALQ_t/100) − 1) × 100",
+             "Ursprungswerte der Arbeitslosenquote", "%", "Quartalsweise"],
+        ]
+    else:
+        headers = ["No.", "Chart", "Indicators", "Definition & calculation formula",
+                   "Adjustment status", "Unit", "Update frequency"]
+        rows = [
+            ["01", t["c1_t"], "Potential output",
+             "pot = (persons in employment + registered unemployed) × real GDP per person in employment",
+             "Unadjusted, no seasonal or calendar adjustment", "EUR bn", "Monthly (5th/15th/25th)"],
+            ["02", t["c2_t"], "Capacity utilization of potential output",
+             "util = real GDP / potential output × 100",
+             "Unadjusted, no seasonal or calendar adjustment", "%", "Monthly (5th/15th/25th)"],
+            ["03", t["c3_t"], "Suitable growth, unemployment",
+             "diff = real GDP growth − potential growth; unemployed YoY",
+             "Unadjusted, no seasonal or calendar adjustment", "pp; %", "Monthly (5th/15th/25th)"],
+            ["04", t["c4_t"], "Suitable growth, public finances",
+             "diff = real GDP growth − potential growth; net lending/borrowing / nom. GDP × 100",
+             "Unadjusted, no seasonal or calendar adjustment", "pp; % of nom. GDP", "Monthly (5th/15th/25th)"],
+            ["05", t["c5_t"], "Capacity utilization (from 2019)",
+             "util = real GDP / potential output × 100",
+             "Unadjusted, no seasonal or calendar adjustment", "%", "Monthly (5th/15th/25th)"],
+            ["06", t["c6_t"], "Suitable growth, unemployment (from 2019)",
+             "diff = real GDP growth − potential growth; unemployed YoY",
+             "Unadjusted, no seasonal or calendar adjustment", "pp; %", "Monthly (5th/15th/25th)"],
+            ["07", t["c7_t"], "Suitable growth, public finances (from 2019)",
+             "diff = real GDP growth − potential growth; net lending/borrowing / nom. GDP × 100",
+             "Unadjusted, no seasonal or calendar adjustment", "pp; % of nom. GDP", "Monthly (5th/15th/25th)"],
+            ["08", t["c8_t"], "Necessary growth, unemployment rate",
+             "w = wY* − ((1 + UR_(t+1)/100) / (1 + UR_t/100) − 1) × 100",
+             "Unadjusted unemployment rate", "%", "Annually"],
+            ["09", t["c9_t"], "Necessary growth, unemployment rate",
+             "w = wY* − ((1 + UR_(t+1)/100) / (1 + UR_t/100) − 1) × 100",
+             "Unadjusted unemployment rate", "%", "Quarterly"],
+        ]
+    return headers, rows
+
+
+def pp_source_rows(lang, stand):
+    if lang == "de":
+        headers = ["Grafik", "Quelle", "Tabellennummer / Kennzahl",
+                   "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
+        rows = [
+            ["1–9", "Statistisches Bundesamt (Destatis)", "81000-0001",
+             "VGR014, VGRPVK, VGRJPM, VGRPKM; WERTORG", "Bruttoinlandsprodukt, Jahreswerte; preisbereinigt und nominal, Ursprungswerte", stand],
+            ["1–9", "Statistisches Bundesamt (Destatis)", "81000-0002",
+             "WERTORG, VGR014, VGRPVK, VGRJPM, VGRPKM", "Bruttoinlandsprodukt, Quartalswerte; Kettenindex für BIP-Schattierung", stand],
+            ["1–7", "Statistisches Bundesamt (Destatis)", "81000-0011",
+             "WERTORG, ERW060", "Erwerbstätige im Inland, Jahreswerte (Originalwerte)", stand],
+            ["1–7", "Statistisches Bundesamt (Destatis)", "81000-0012",
+             "WERTORG, ERW060", "Erwerbstätige im Inland, Quartalswerte (Originalwerte)", stand],
+            ["1–9", "Bundesagentur für Arbeit (via Destatis)", "13211-0001",
+             "ERW006; 2_variable_attribute_label = Insgesamt", "Registrierte Arbeitslose, Jahreswerte 1991–2004", stand],
+            ["1–9", "Bundesagentur für Arbeit (via Destatis)", "13211-0002",
+             "ERW006, ALQ001; ERW001 (Fallback)", "Registrierte Arbeitslose und Arbeitslosenquote, Monatswerte ab 2005", stand],
+            ["4, 7", "Statistisches Bundesamt (Destatis)", "81000-0031",
+             "VGR114; INM003, ASG009 (Fallback)", "Finanzierungssaldo bzw. Staatseinnahmen − Staatsausgaben, Jahreswerte", stand],
+            ["4, 7", "Statistisches Bundesamt (Destatis)", "81000-0032",
+             "VGR114; INM003, ASG009 (Fallback)", "Finanzierungssaldo bzw. Staatseinnahmen − Staatsausgaben, Quartalswerte", stand],
+        ]
+        note = "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_produktionspotenzial.py; Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile)."
+    else:
+        headers = ["Chart", "Source", "Table number / indicator",
+                   "Row codes / series code", "Data collection note", "Retrieved"]
+        rows = [
+            ["1–9", "Federal Statistical Office (Destatis)", "81000-0001",
+             "VGR014, VGRPVK, VGRJPM, VGRPKM; WERTORG", "Gross domestic product, annual; price-adjusted and nominal, unadjusted values", stand],
+            ["1–9", "Federal Statistical Office (Destatis)", "81000-0002",
+             "WERTORG, VGR014, VGRPVK, VGRJPM, VGRPKM", "Gross domestic product, quarterly; chain index for GDP shading", stand],
+            ["1–7", "Federal Statistical Office (Destatis)", "81000-0011",
+             "WERTORG, ERW060", "Persons in employment in Germany, annual (original values)", stand],
+            ["1–7", "Federal Statistical Office (Destatis)", "81000-0012",
+             "WERTORG, ERW060", "Persons in employment in Germany, quarterly (original values)", stand],
+            ["1–9", "Federal Employment Agency (via Destatis)", "13211-0001",
+             "ERW006; 2_variable_attribute_label = total", "Registered unemployed, annual 1991–2004", stand],
+            ["1–9", "Federal Employment Agency (via Destatis)", "13211-0002",
+             "ERW006, ALQ001; ERW001 (fallback)", "Registered unemployed and unemployment rate, monthly from 2005", stand],
+            ["4, 7", "Federal Statistical Office (Destatis)", "81000-0031",
+             "VGR114; INM003, ASG009 (fallback)", "Net lending/borrowing or government revenue minus expenditure, annual", stand],
+            ["4, 7", "Federal Statistical Office (Destatis)", "81000-0032",
+             "VGR114; INM003, ASG009 (fallback)", "Net lending/borrowing or government revenue minus expenditure, quarterly", stand],
+        ]
+        note = "As of: " + stand + " – All table numbers and codes correspond to scripts/update_produktionspotenzial.py; retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile)."
+    return headers, rows, note
+
+
+def write_produktionspotenzial_documentation(
+    d, df_y, df_q, keys_long, keys_short,
+    rows_y, rows_q, start_y, start_q, alq0_y, alq0_q, wy_y, wy_q, mean_ausl_91_19,
+):
+    os.makedirs("static/downloads", exist_ok=True)
+    stand = datetime.now().strftime("%d.%m.%Y")
+
+    for lang in ("de", "en"):
+        is_de = lang == "de"
+        t = TXT[lang]
+        wb = Workbook()
+        wb.properties.language = "de-DE" if is_de else "en-US"
+        wb.properties.title = (
+            "Methodik und Daten – Produktionspotenzial, Auslastung und notwendiges Wachstum"
+            if is_de else
+            "Methodology and data – Potential output, capacity utilization and necessary growth"
+        )
+
+        ws = wb.active
+        ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        ws.sheet_properties.tabColor = "1E3A8A"
+        pp_excel_title(
+            ws,
+            "Methodik & Daten-Dokumentation: Produktionspotenzial, Auslastung, angemessenes und notwendiges Wachstum"
+            if is_de else
+            "Methodology and data documentation: Potential output, capacity utilization, suitable and necessary growth",
+            ("Automatisch erzeugt aus scripts/update_produktionspotenzial.py | Erstellt am: " + stand
+             + " | Stand der Daten: " + stand + " | Methode: Claus Köhler | Dezimaltrennzeichen: Komma (DE), z. B. 2,3 %; alle Werte sind numerisch und direkt nachrechenbar.")
+            if is_de else
+            ("Generated automatically from scripts/update_produktionspotenzial.py | Created: " + stand
+             + " | Data as of: " + stand + " | Method: Claus Koehler | Decimal separator: point (EN), e.g. 2.3%; all values are numeric and can be recalculated directly."),
+            7, lang,
+        )
+        overview_headers, overview = pp_overview(t, lang)
+        row = pp_excel_section(ws, 4, "Übersicht der 9 Grafiken" if is_de else "Overview of the 9 charts",
+                               overview_headers, overview, lang)
+        for column, width in enumerate((7, 40, 40, 82, 40, 18, 22), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+        ws.sheet_properties.tabColor = "059669"
+        pp_excel_title(
+            ws,
+            "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
+            ("Alle Codes und Tabellennummern entsprechen scripts/update_produktionspotenzial.py. Abrufstand: " + stand)
+            if is_de else
+            ("All codes and table numbers correspond to scripts/update_produktionspotenzial.py. Retrieved: " + stand),
+            6, lang,
+        )
+        source_headers, source_rows, source_note = pp_source_rows(lang, stand)
+        row = pp_excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
+                               source_headers, source_rows, lang, note=source_note)
+        for column, width in enumerate((12, 42, 22, 72, 66, 18), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+        ws.sheet_properties.tabColor = "0284C7"
+        ws.sheet_view.showGridLines = False
+        pp_excel_title(
+            ws,
+            "Zeitreihen (Daten) – alle 9 Grafiken" if is_de else "Time series (data) – all 9 charts",
+            ("Amtliche Ausgangswerte und daraus berechnete Ergebnisse nach Claus Köhler. Stand: " + stand
+             + ". Format: 0,0 (Dezimalkomma); leere Zellen = kein amtlicher Wert.")
+            if is_de else
+            ("Official source values and calculated results following Claus Koehler. As of: " + stand
+             + ". Format: 0.0 (decimal point); empty cells = no official value."),
+            8, lang,
+        )
+
+        period_h = "Zeitraum" if is_de else "Period"
+        detail_headers = ["Begriff", "Definition / Formel"] if is_de else ["Term", "Definition / formula"]
+        formulas = PP_FORMULAS[lang]
+        chart_name = "Grafik {n}: {name}" if is_de else "Chart {n}: {name}"
+        raw_name = "amtliche Ausgangswerte (Ursprungswerte)" if is_de else "official source values (unadjusted)"
+        result_name = "berechnete Ergebnisse" if is_de else "calculated results"
+        detail_name = "Berechnungsweise im Detail (Formeln nach Claus Köhler)" if is_de else "Calculation in detail (formulas following Claus Koehler)"
+
+        raw_specs = {
+            1: (keys_long, ["bip_real", "et", "alo"],
+                ["Zeitraum", "Reales BIP (Mrd. €)", "Erwerbstätige (Personen)", "Registrierte Arbeitslose (Personen)"]
+                if is_de else
+                ["Period", "Real GDP (EUR bn)", "Persons in employment", "Registered unemployed"]),
+            2: (keys_long, ["bip_real", "et", "alo", "pot"],
+                ["Zeitraum", "Reales BIP (Mrd. €)", "Erwerbstätige (Personen)", "Registrierte Arbeitslose (Personen)", "Produktionspotenzial (Mrd. €)"]
+                if is_de else
+                ["Period", "Real GDP (EUR bn)", "Persons in employment", "Registered unemployed", "Potential output (EUR bn)"]),
+            3: (keys_long, ["bip_real", "pot", "alo"],
+                ["Zeitraum", "Reales BIP (Mrd. €)", "Produktionspotenzial (Mrd. €)", "Registrierte Arbeitslose (Personen)"]
+                if is_de else
+                ["Period", "Real GDP (EUR bn)", "Potential output (EUR bn)", "Registered unemployed"]),
+            4: (keys_long, ["bip_nom", "fin"],
+                ["Zeitraum", "Nominales BIP (Mrd. €)", "Finanzierungssaldo (Mrd. €)"]
+                if is_de else
+                ["Period", "Nominal GDP (EUR bn)", "Government net lending/borrowing (EUR bn)"]),
+            5: (keys_short, ["bip_real", "et", "alo", "pot"],
+                ["Zeitraum", "Reales BIP (Mrd. €)", "Erwerbstätige (Personen)", "Registrierte Arbeitslose (Personen)", "Produktionspotenzial (Mrd. €)"]
+                if is_de else
+                ["Period", "Real GDP (EUR bn)", "Persons in employment", "Registered unemployed", "Potential output (EUR bn)"]),
+            6: (keys_short, ["bip_real", "pot", "alo"],
+                ["Zeitraum", "Reales BIP (Mrd. €)", "Produktionspotenzial (Mrd. €)", "Registrierte Arbeitslose (Personen)"]
+                if is_de else
+                ["Period", "Real GDP (EUR bn)", "Potential output (EUR bn)", "Registered unemployed"]),
+            7: (keys_short, ["bip_nom", "fin"],
+                ["Zeitraum", "Nominales BIP (Mrd. €)", "Finanzierungssaldo (Mrd. €)"]
+                if is_de else
+                ["Period", "Nominal GDP (EUR bn)", "Government net lending/borrowing (EUR bn)"]),
+        }
+
+        result_headers = {
+            1: ["Zeitraum", "Produktivität je Erwerbstätigen (€)", "Produktionspotenzial (Mrd. €)"]
+               if is_de else ["Period", "Real GDP per person in employment (EUR)", "Potential output (EUR bn)"],
+            2: ["Zeitraum", "Auslastung des Produktionspotenzials (%)", "Mittelwert 1991–2019 (%)"]
+               if is_de else ["Period", "Capacity utilization (%)", "Average 1991–2019 (%)"],
+            3: ["Zeitraum", "Wachstum reales BIP (%)", "Potenzialwachstum (%)", "Angemessenes Wachstum (Ppkt.)", "Arbeitslose ggü. Vorjahr (%)"]
+               if is_de else ["Period", "Real GDP growth (%)", "Potential growth (%)", "Suitable growth (pp)", "Unemployed YoY (%)"],
+            4: ["Zeitraum", "Angemessenes Wachstum (Ppkt.)", "Finanzierungssaldo (% nom. BIP)"]
+               if is_de else ["Period", "Suitable growth (pp)", "Government balance (% of nom. GDP)"],
+            5: ["Zeitraum", "Auslastung des Produktionspotenzials (%)"]
+               if is_de else ["Period", "Capacity utilization (%)"],
+            6: ["Zeitraum", "Wachstum reales BIP (%)", "Potenzialwachstum (%)", "Angemessenes Wachstum (Ppkt.)", "Arbeitslose ggü. Vorjahr (%)"]
+               if is_de else ["Period", "Real GDP growth (%)", "Potential growth (%)", "Suitable growth (pp)", "Unemployed YoY (%)"],
+            7: ["Zeitraum", "Angemessenes Wachstum (Ppkt.)", "Finanzierungssaldo (% nom. BIP)"]
+               if is_de else ["Period", "Suitable growth (pp)", "Government balance (% of nom. GDP)"],
+        }
+
+        def _hybrid_results(keys, columns):
+            rows = []
+            for kind, key in keys:
+                if kind == "GAP":
+                    rows.append([""] * (len(columns) + 1))
+                    continue
+                frame = df_y if kind == "Y" else df_q
+                row = [pp_excel_period(key, lang)]
+                if key not in frame.index:
+                    rows.append(row + [None] * len(columns))
+                    continue
+                for column in columns:
+                    if column == "mean":
+                        value = mean_ausl_91_19
+                    else:
+                        value = frame.loc[key, column]
+                    row.append(pp_excel_number(value))
+                rows.append(row)
+            return rows
+
+        result_specs = {
+            1: (keys_long, ["prod", "pot"]),
+            2: (keys_long, ["ausl", "mean"]),
+            3: (keys_long, ["g_bip", "g_pot", "diff", "g_alo"]),
+            4: (keys_long, ["diff", "fin_pct"]),
+            5: (keys_short, ["ausl"]),
+            6: (keys_short, ["g_bip", "g_pot", "diff", "g_alo"]),
+            7: (keys_short, ["diff", "fin_pct"]),
+        }
+
+        row = 4
+        for number in range(1, 8):
+            keys, raw_columns, raw_headers = raw_specs[number]
+            raw_rows = pp_hybrid_rows(keys, df_y, df_q, d, raw_columns, lang)
+            row = pp_excel_section(
+                ws, row, chart_name.format(n=number, name=t[f"c{number}_t"]) + " – " + raw_name,
+                raw_headers, raw_rows, lang, decimals=2,
+            )
+            _, result_columns = result_specs[number]
+            result_rows = _hybrid_results(keys, result_columns)
+            row = pp_excel_section(
+                ws, row, f"{number}. {result_name}", result_headers[number], result_rows, lang, decimals=2,
+            )
+            detail_rows = [formulas[key] for key in PP_DETAIL_KEYS[number]]
+            row = pp_excel_section(
+                ws, row, f"{number}. {detail_name}", detail_headers, detail_rows, lang,
+            )
+
+        for number, rows, start, alq0, wy in (
+            (8, rows_y, start_y, alq0_y, wy_y),
+            (9, rows_q, start_q, alq0_q, wy_q),
+        ):
+            if is_de:
+                raw_headers = ["Zeitraum", "Arbeitslosenquote (%)", "wY* (%)", "Ausgangs-ALQ (%)"]
+                result_headers_n = ["Zeitraum", "Arbeitslosenquote (%)", "Zusätzlicher Wachstumsbeitrag (Ppkt.)", "Notwendiges Wirtschaftswachstum (%)"]
+            else:
+                raw_headers = ["Period", "Unemployment rate (%)", "wY* (%)", "Initial UR (%)"]
+                result_headers_n = ["Period", "Unemployment rate (%)", "Additional growth contribution (pp)", "Necessary economic growth (%)"]
+            raw_rows = []
+            result_rows = []
+            for index, entry in enumerate(rows):
+                label = compact_period_label(start, lang) if index == 0 else str(entry["yr"])
+                raw_rows.append([label, pp_excel_number(entry["alq"]), pp_excel_number(wy), pp_excel_number(alq0)])
+                previous = rows[index - 1]["alq"] if index > 0 else entry["alq"]
+                contribution = (
+                    ((1.0 + entry["alq"] / 100.0) / (1.0 + previous / 100.0) - 1.0) * 100.0
+                    if index > 0 else None
+                )
+                result_rows.append([
+                    label, pp_excel_number(entry["alq"]), pp_excel_number(contribution),
+                    pp_excel_number(entry["w_growth"]),
+                ])
+            row = pp_excel_section(
+                ws, row, chart_name.format(n=number, name=t[f"c{number}_t"]) + " – " + raw_name,
+                raw_headers, raw_rows, lang, decimals=2,
+            )
+            row = pp_excel_section(
+                ws, row, f"{number}. {result_name}", result_headers_n, result_rows, lang, decimals=2,
+            )
+            detail_rows = [formulas[key] for key in PP_DETAIL_KEYS[number]]
+            row = pp_excel_section(
+                ws, row, f"{number}. {detail_name}", detail_headers, detail_rows, lang,
+            )
+
+        ws.column_dimensions["A"].width = 20
+        for column in range(2, 9):
+            ws.column_dimensions[chr(64 + column)].width = 34
+        for column in range(9, 17):
+            ws.column_dimensions[chr(64 + column)].width = 26
+        ws.freeze_panes = "B5"
+
+        out_path = ("static/downloads/dokumentation_produktionspotenzial_de.xlsx" if is_de
+                    else "static/downloads/documentation_potential_output_en.xlsx")
+        wb.save(out_path)
+        print(f"Excel-Dokumentation erstellt: {out_path}")
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
 
-    d = load_all_macro_data()
-    df_y, df_q = compute_koehler_tables(d)
+    if USE_CACHE:
+        d, df_y, df_q, snapshot = load_cached_snapshot()
+    else:
+        d = load_all_macro_data()
+        df_y, df_q = compute_koehler_tables(d)
+        snapshot = None
     df_y_1991_2025 = df_y.loc[
         (df_y.index >= "1991") & (df_y.index <= "2025"),
         ["bip_real", "et", "alo", "prod", "pot", "g_pot"],
@@ -2753,18 +3322,28 @@ def main():
         else np.nan
     )
 
-    start_y, alq0_y, wy_y, rows_y = compute_necessary_growth(
-        d,
-        df_y,
-        completed_years,
-        mode="year",
-    )
-    start_q, alq0_q, wy_q, rows_q = compute_necessary_growth(
-        d,
-        df_y,
-        completed_years,
-        mode="quarter",
-    )
+    if USE_CACHE:
+        start_y = snapshot["start_y"]
+        alq0_y = snapshot["alq0_y"]
+        wy_y = snapshot["wy_y"]
+        rows_y = snapshot["rows_y"]
+        start_q = snapshot["start_q"]
+        alq0_q = snapshot["alq0_q"]
+        wy_q = snapshot["wy_q"]
+        rows_q = snapshot["rows_q"]
+    else:
+        start_y, alq0_y, wy_y, rows_y = compute_necessary_growth(
+            d,
+            df_y,
+            completed_years,
+            mode="year",
+        )
+        start_q, alq0_q, wy_q, rows_q = compute_necessary_growth(
+            d,
+            df_y,
+            completed_years,
+            mode="quarter",
+        )
     if wy_y != wy_q:
         raise RuntimeError(
             "wY* weicht zwischen Grafik 8 und Grafik 9 ab: "
@@ -3085,6 +3664,12 @@ def main():
             table_rows=table_specs["09"][1],
             table_header=table_specs["09"][2],
         )
+
+    write_produktionspotenzial_documentation(
+        d, df_y, df_q, keys_long, keys_short,
+        rows_y, rows_q, start_y, start_q, alq0_y, alq0_q, wy_y, wy_q,
+        mean_ausl_91_19,
+    )
 
     print("\n=== KLARTEXT-DIAGNOSE PRODUKTIONSPOTENZIAL ===")
     print(

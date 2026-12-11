@@ -120,5 +120,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ---
 
+📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_potential_output_en.xlsx)
+
 [← Back to overview](/)
 
