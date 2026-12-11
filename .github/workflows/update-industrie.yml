@@ -1,4 +1,5 @@
 name: Update Industrie Kennzahlen
+# temporary push trigger for cache generation
 
 on:
   workflow_dispatch:
