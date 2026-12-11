@@ -391,7 +391,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     ax1.legend(handles=[l1, l2, l3, l4], **legend_kwargs(ncol=2, fontsize=7.4, columnspacing=1.2, handlelength=1.8))
     add_png_xlabel(fig, t["xlabel"])
     add_png_footer(fig, t["src"], now_str, left=0.11, right=0.88)
-    tbl_months = list(s_emp.dropna().index.tail(13))
+    tbl_months = list(s_emp.dropna().index[-13:])
     tbl_labels = compact_month_labels(tbl_months, t["m_short"])
     if lang == "de":
         tbl_rows = [
