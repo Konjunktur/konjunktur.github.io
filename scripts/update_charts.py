@@ -374,10 +374,63 @@ def mark_ends(ax, series_items, use_comma, y_span):
             pts.append([lx, ly, ly, col])
     if not pts:
         return
-    ax.set_xlim(ax.get_xlim()[0], max(lx for lx, _, _, _ in pts) + 1.0)
+    pts.sort(key=lambda point: point[1])
+    min_gap = max(y_span * 0.06, 0.35)
+    for _ in range(6):
+        for index in range(1, len(pts)):
+            diff = pts[index][2] - pts[index - 1][2]
+            if diff < min_gap:
+                shift = (min_gap - diff) / 2.0
+                pts[index - 1][2] -= shift
+                pts[index][2] += shift
+    middle = float(np.mean([point[2] for point in pts]))
+    for lx, orig_y, text_y, col in pts:
+        upper = text_y >= middle
+        ax.annotate(
+            fmt_num(orig_y, use_comma),
+            xy=(lx, text_y),
+            xytext=(5, 3 if upper else -3),
+            textcoords="offset points",
+            fontsize=8.2,
+            fontweight="bold",
+            color=col,
+            ha="left",
+            va="bottom" if upper else "top",
+            bbox={"facecolor": "white", "alpha": 0.92, "edgecolor": "none", "pad": 1.2},
+            zorder=8,
+        )
+    ax.set_xlim(ax.get_xlim()[0], max(lx for lx, _, _, _ in pts) + 1.3)
+
+
+def label_bar_values(ax, xi, vals, line_series, use_comma, offset, fontsize=7.6):
+    strip = offset * 1.5
+    for index, value in enumerate(vals):
+        value = float(value)
+        if not np.isfinite(value):
+            continue
+        line_values = [
+            float(series[index]) for series in line_series
+            if np.isfinite(series[index])
+        ]
+        top, bottom = max(value, 0.0), min(value, 0.0)
+        clearance_above = min((v - top for v in line_values if v > top), default=np.inf)
+        clearance_below = min((bottom - v for v in line_values if v < bottom), default=np.inf)
+        above_blocked = any(top <= v <= top + strip for v in line_values)
+        below_blocked = any(bottom - strip <= v <= bottom for v in line_values)
+        place_above = clearance_above > clearance_below if above_blocked or below_blocked else True
+        y = top + offset if place_above else bottom - offset
+        ax.text(
+            float(xi[index]), y, fmt_num(value, use_comma),
+            ha="center", va="bottom" if place_above else "top",
+            fontsize=fontsize, color="#1E3A8A", fontweight="bold", zorder=6,
+            bbox={"facecolor": "white", "alpha": 0.92, "edgecolor": "none", "pad": 1.0},
+        )
+
 
 def draw_bars_with_labels(ax, xi, vals, label, use_comma, y_span=18.0):
     ax.bar(xi, vals, width=0.52, facecolor="#DBEAFE", edgecolor="#1E3A8A", lw=1.1, label=label, zorder=2)
+    if ax.figure.get_figheight() > 10:
+        label_bar_values(ax, xi, vals, [], use_comma, y_span * 0.02)
 
 
 def format_table_value(value, use_comma):
@@ -440,6 +493,8 @@ def update_dashboard_content(lang, data):
 
 def draw_bars_with_auto_labels(ax, xi, vals, line_series, label, use_comma, collision_threshold):
     ax.bar(xi, vals, width=0.52, facecolor="#DBEAFE", edgecolor="#1E3A8A", lw=1.1, label=label, zorder=2)
+    if ax.figure.get_figheight() > 10:
+        label_bar_values(ax, xi, vals, line_series, use_comma, collision_threshold * 0.25)
 
 
 def draw_p1(ax, t, d):
@@ -690,7 +745,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     update_dashboard_content(lang, data)
     now_str_p, fmt_arr = datetime.now().strftime(t["date_fmt"]), lambda seq: [fmt_num(v, use_c) for v in seq]
 
-    def save_dash_plotly(fig_p, title_p, sub_p, src_key, fname_p, top_m=132, height_p=470, x_tick_labels=None, show_y_grid=True, title_y=0.955, legend_orientation="h", legend_y=1.02, legend_font_size=10.5, mobile_tick_mode=None):
+    def save_dash_plotly(fig_p, title_p, sub_p, src_key, fname_p, top_m=132, height_p=470, x_tick_labels=None, show_y_grid=True, title_y=0.955, legend_orientation="h", legend_y=1.02, legend_font_size=10.5, mobile_tick_mode=None, hide_x_zeroline=False):
         existing_annotations = list(fig_p.layout.annotations or [])
         src_index, th_index = len(existing_annotations), len(existing_annotations) + 1
         annotations = existing_annotations + [
@@ -708,9 +763,9 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         if use_c:
             fig_p.update_layout(separators=",.")
         if x_tick_labels is None:
-            fig_p.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10.5, color="#475569"))
+            fig_p.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", zeroline=not hide_x_zeroline, tickfont=dict(size=10.5, color="#475569"))
         else:
-            fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10.5, color="#475569"))
+            fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", zeroline=not hide_x_zeroline, tickfont=dict(size=10.5, color="#475569"))
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
         mobile_tick_indices, mobile_tick_labels = [], []
         if x_tick_labels:
@@ -928,16 +983,14 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else float(value) for value in series_p.values]
         fp3.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.0), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 140, 525, data["month_labels_ae"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months")
+    save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 140, 525, data["month_labels_ae"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months", hide_x_zeroline=True)
 
     fp4 = go.Figure()
     for key_s, color_s, symbol_s, label_s in (("s_pi", "#1B3A6B", "circle", t["p4_l"][0]), ("s_pb", "#D97706", "square", t["p4_l"][1]), ("s_eh", "#059669", "triangle-up", t["p4_l"][2])):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else float(value) for value in series_p.values]
         fp4.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.2), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
-    save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 140, 525, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months")
-    if cache:
-        return
+    save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 140, 525, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months", hide_x_zeroline=True)
 
     fp5 = go.Figure(); s_lb = data["s_lb"]; y5 = [None if np.isnan(v) else float(v) for v in s_lb.values]; x5 = list(range(len(s_lb)))
     fp5.add_trace(go.Bar(x=x5, y=y5, customdata=fmt_arr(y5), name=t["p5_l"], marker_color="#1B3A6B", hovertemplate=f"<b>%{{customdata}} {t['unit_lb']}</b><extra></extra>"))
@@ -948,7 +1001,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     fp6.add_trace(go.Scatter(x=x6, y=[3.0]*len(x6), name=l6_1, mode="lines", line=dict(color="#1B3A6B", width=1.4, dash="dot"), hoverinfo="skip"))
     fp6.add_trace(go.Scatter(x=x6, y=y6_2, customdata=fmt_arr(y6_2), name=l6_2, mode="lines+markers", marker=dict(size=5), line=dict(color="#D97706", width=2.3), hovertemplate=f"{l6_2}: <b>%{{customdata}} %</b><extra></extra>"))
     fp6.add_trace(go.Scatter(x=x6, y=[2.0]*len(x6), name=l6_3, mode="lines", line=dict(color="#D97706", width=1.4, dash="dot"), hoverinfo="skip"))
-    save_dash_plotly(fp6, t["p6_t"], t["p6_s"], "src_ba_destatis", "06_arbeitslosigkeit_inflation", 132, 517, data["month_labels_al"], mobile_tick_mode="months")
+    save_dash_plotly(fp6, t["p6_t"], t["p6_s"], "src_ba_destatis", "06_arbeitslosigkeit_inflation", 132, 517, data["month_labels_al"], mobile_tick_mode="months", hide_x_zeroline=True)
 
 def align_series(series_list):
     all_idx = sorted(set().union(*(s.index for s in series_list if not s.empty)))[-13:]
@@ -1046,6 +1099,37 @@ def excel_section(ws, row, title, headers, rows, note=None, number_format="0.0")
     for values in rows:
         row = excel_data_row(ws, row, values, number_format)
     return row + 2
+
+
+def excel_raw_section(ws, row, number, chart_name, periods, series, lang, note, number_format="0.00"):
+    headers = ["Zeitraum" if lang == "de" else "Period"]
+    for label, _, reference in series:
+        headers.append(label)
+        if reference is not None:
+            headers.append(label + (" (Vorjahr)" if lang == "de" else " (previous-period value)"))
+    rows = []
+    for index, period in enumerate(periods):
+        values = [excel_period(period, lang)]
+        for _, current, reference in series:
+            values.append(excel_number(current[index]))
+            if reference is not None:
+                values.append(excel_number(reference[index]))
+        rows.append(values)
+    title = (
+        f"Grafik {number}: {chart_name} – amtliche Ausgangswerte (Rohwerte/Indexstände)"
+        if lang == "de" else
+        f"Chart {number}: {chart_name} – official source values (raw data/index levels)"
+    )
+    return excel_section(ws, row, title, headers, rows, note=note, number_format=number_format)
+
+
+def excel_detail_section(ws, row, number, formula_row, shared_rows, lang):
+    headers = ["Begriff", "Definition / Formel"] if lang == "de" else ["Term", "Definition / formula"]
+    title = (
+        f"Grafik {number}: Berechnungsweise im Detail"
+        if lang == "de" else f"Chart {number}: Calculation in detail"
+    )
+    return excel_section(ws, row, title, headers, [formula_row] + shared_rows)
 
 
 def write_excel_documentation(data):
@@ -1156,8 +1240,6 @@ def write_excel_documentation(data):
 
         row = 4
         row = excel_section(ws, row, "Übersicht der 6 Grafiken" if is_de else "Overview of the 6 charts", overview_headers, overview)
-        row = excel_section(ws, row, "Berechnungshinweise im Detail" if is_de else "Detailed calculation notes", detail_headers, detail)
-        row = excel_section(ws, row, "Bereinigungsstand" if is_de else "Adjustment status", adj_headers, adj)
         ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=7)
         cell = ws.cell(row, 1, footer)
         cell.font = Font(italic=True, size=9, color="64748B")
@@ -1226,71 +1308,117 @@ def write_excel_documentation(data):
             8,
         )
         row = 4
+        raw_data = data.get("excel_raw", {})
+        bip_rows = [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
+            data["bip_table_labels"], data["bip_r_table"], data["pg_table"], data["bau_table"], data["hvg_table"])]
+        bip_exp_rows = [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
+            data["bip_table_labels"], data["bip_n_table"], data["kp_table"], data["kph_table"], data["aus_table"], data["binv_table"], data["exp_table"], data["imp_table"])]
+        ae_rows = [[period] + [excel_number(value) for value in values] for period, *values in zip(
+            compact_month_labels(data["ae_periods"], lang), data["s_ai"].values, data["s_ai_inland"].values, data["s_ai_foreign"].values, data["s_ab"].values)]
+        pe_rows = [[period] + [excel_number(value) for value in values] for period, *values in zip(
+            compact_month_labels(data["month_periods"], lang), data["s_pi"].values, data["s_pb"].values, data["s_eh"].values)]
+        lb_rows = [[period, excel_number(value)] for period, value in zip(
+            compact_month_labels(data["lb_periods"], lang), data["s_lb"].values)]
+        al_rows = [[period, excel_number(al), 3.0, excel_number(hv), 2.0] for period, al, hv in zip(
+            compact_month_labels(data["al_periods"], lang), data["s_al"].values, data["s_hv"].values)]
+        formula_label = "Berechnungsformel der Grafik" if is_de else "Chart calculation formula"
         if is_de:
-            row = excel_section(ws, row, "Grafik 1: BIP: Entstehung – Veränderung zum Vorjahr in %",
-                ["Zeitraum", "Reales BIP", "Prod. Gewerbe o. Bau", "Baugewerbe", "Handel, Verkehr, Gastgewerbe"],
-                [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
-                    data["bip_table_labels"], data["bip_r_table"], data["pg_table"], data["bau_table"], data["hvg_table"])],
-                note="Jahreswerte und Vorjahresquartale; Berechnung der Veränderungsraten aus Ursprungswerten.")
-            row = excel_section(ws, row, "Grafik 2: BIP: Verwendung – Veränderung zum Vorjahr in %",
-                ["Zeitraum", "Nominales BIP", "Konsum private HH", "Konsum Staat", "Ausrüstungsinvestitionen", "Bauinvestitionen", "Exporte", "Importe"],
-                [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
-                    data["bip_table_labels"], data["bip_n_table"], data["kp_table"], data["kph_table"], data["aus_table"], data["binv_table"], data["exp_table"], data["imp_table"])],
-                note="Nominales BIP in jeweiligen Preisen, Komponenten preisbereinigt.")
-            row = excel_section(ws, row, "Grafik 3: Auftragseingänge – Vorjahresmonat in %",
-                ["Zeitraum", "Verarbeitendes Gewerbe: Insgesamt", "Verarbeitendes Gewerbe: Inland", "Verarbeitendes Gewerbe: Ausland", "Bauhauptgewerbe: Hoch- und Tiefbau"],
-                [[period] + [excel_number(value) for value in values] for period, *values in zip(
-                    compact_month_labels(data["ae_periods"], lang), data["s_ai"].values, data["s_ai_inland"].values, data["s_ai_foreign"].values, data["s_ab"].values)],
-                note="Kalenderbereinigte Volumenindizes, 13 Monate.")
-            row = excel_section(ws, row, "Grafik 4: Produktion & Einzelhandel – Vorjahresmonat in %",
-                ["Zeitraum", "Industrieproduktion", "Bauproduktion", "Einzelhandel ohne Kfz"],
-                [[period] + [excel_number(value) for value in values] for period, *values in zip(
-                    compact_month_labels(data["month_periods"], lang), data["s_pi"].values, data["s_pb"].values, data["s_eh"].values)],
-                note="Real, kalenderbereinigt, 13 Monate.")
-            row = excel_section(ws, row, "Grafik 5: Leistungsbilanzsaldo – Mrd. €",
-                ["Zeitraum", "Leistungsbilanzsaldo (Mrd. €)"],
-                [[period, excel_number(value)] for period, value in zip(
-                    compact_month_labels(data["lb_periods"], lang), data["s_lb"].values)],
-                note="Monatliche Ursprungswerte der Deutschen Bundesbank, 13 Monate.")
-            row = excel_section(ws, row, "Grafik 6: Arbeitslosigkeit und Inflation – %",
-                ["Zeitraum", "Arbeitslosenquote", "Vollbeschäftigung (3 %)", "Inflation (HVPI)", "EZB-Inflationsziel (2 %)"],
-                [[period, excel_number(al), 3.0, excel_number(hv), 2.0] for period, al, hv in zip(
-                    compact_month_labels(data["al_periods"], lang), data["s_al"].values, data["s_hv"].values)],
-                note="Ursprungswerte, 13 Monate; Referenzlinien 3 % und 2 %.")
+            chart_settings = [
+                (1, "BIP: Entstehung", "bip_entstehung",
+                 (("Reales BIP", "bip_r"), ("Prod. Gewerbe o. Bau", "pg"), ("Baugewerbe", "bau"), ("Handel, Verkehr, Gastgewerbe", "hvg")),
+                 "Amtliche Ursprungswerte der VGR für den Zeitpunkt t und das Vergleichsjahr (Jahreswerte t-1, Quartalswerte t-4).",
+                 "Grafik 1: BIP: Entstehung – Veränderung zum Vorjahr in %",
+                 ["Zeitraum", "Reales BIP", "Prod. Gewerbe o. Bau", "Baugewerbe", "Handel, Verkehr, Gastgewerbe"], bip_rows,
+                 "Jahreswerte und Vorjahresquartale; Berechnung der Veränderungsraten aus den Ursprungswerten oben.", [0, 1, 5]),
+                (2, "BIP: Verwendung", "bip_verwendung",
+                 (("Nominales BIP", "bip_n"), ("Konsum private HH", "kp"), ("Konsum Staat", "kph"), ("Ausrüstungsinvestitionen", "aus"), ("Bauinvestitionen", "binv"), ("Exporte", "exp"), ("Importe", "imp")),
+                 "Amtliche Ursprungswerte der VGR: nominales BIP in jeweiligen Preisen, Komponenten preisbereinigt.",
+                 "Grafik 2: BIP: Verwendung – Veränderung zum Vorjahr in %",
+                 ["Zeitraum", "Nominales BIP", "Konsum private HH", "Konsum Staat", "Ausrüstungsinvestitionen", "Bauinvestitionen", "Exporte", "Importe"], bip_exp_rows,
+                 "Nominales BIP in jeweiligen Preisen, Komponenten preisbereinigt; Raten aus den Ursprungswerten oben.", [1, 5]),
+                (3, "Auftragseingänge", "auftragseingaenge",
+                 (("Verarbeitendes Gewerbe: Insgesamt", "s_ai"), ("Verarbeitendes Gewerbe: Inland", "s_ai_inland"), ("Verarbeitendes Gewerbe: Ausland", "s_ai_foreign"), ("Bauhauptgewerbe: Hoch- und Tiefbau", "s_ab")),
+                 "Amtliche kalenderbereinigte Volumenindizes für Monat t und den Vorjahresmonat.",
+                 "Grafik 3: Auftragseingänge – Vorjahresmonat in %",
+                 ["Zeitraum", "Verarbeitendes Gewerbe: Insgesamt", "Verarbeitendes Gewerbe: Inland", "Verarbeitendes Gewerbe: Ausland", "Bauhauptgewerbe: Hoch- und Tiefbau"], ae_rows,
+                 "Kalenderbereinigte Volumenindizes, 13 Monate.", [5]),
+                (4, "Produktion & Einzelhandel", "produktion_einzelhandel",
+                 (("Industrieproduktion", "s_pi"), ("Bauproduktion", "s_pb"), ("Einzelhandel ohne Kfz", "s_eh")),
+                 "Amtliche reale, kalenderbereinigte Indizes für Monat t und den Vorjahresmonat.",
+                 "Grafik 4: Produktion & Einzelhandel – Vorjahresmonat in %",
+                 ["Zeitraum", "Industrieproduktion", "Bauproduktion", "Einzelhandel ohne Kfz"], pe_rows,
+                 "Real, kalenderbereinigt, 13 Monate.", [5]),
+                (5, "Leistungsbilanzsaldo", "leistungsbilanz",
+                 (("Saldo laut Bundesbank (Mio. €)", "s_lb_mio"), ("Saldo in der Grafik (Mrd. €)", "s_lb")),
+                 "Amtlicher Ursprungswert der Deutschen Bundesbank (Mio. €) und Umrechnung mit dem Faktor 0,001 in Mrd. €.",
+                 "Grafik 5: Leistungsbilanzsaldo – Mrd. €",
+                 ["Zeitraum", "Leistungsbilanzsaldo (Mrd. €)"], lb_rows,
+                 "Monatliche Ursprungswerte der Deutschen Bundesbank, 13 Monate.", [2, 5]),
+                (6, "Arbeitslosigkeit und Inflation", "arbeitslosigkeit_inflation",
+                 (("Arbeitslosenquote (amtlich, %)", "s_al"), ("Inflation HVPI (amtlich, %)", "s_hv")),
+                 "Amtlich veröffentlichte Monatswerte: Arbeitslosenquote und HVPI-Veränderung zum Vorjahresmonat.",
+                 "Grafik 6: Arbeitslosigkeit und Inflation – %",
+                 ["Zeitraum", "Arbeitslosenquote", "Vollbeschäftigung (3 %)", "Inflation (HVPI)", "EZB-Inflationsziel (2 %)"], al_rows,
+                 "Ursprungswerte, 13 Monate; Referenzlinien 3 % und 2 %.", [3, 4, 5]),
+            ]
         else:
-            row = excel_section(ws, row, "Chart 1: GDP: Production – year-on-year change in %",
-                ["Period", "Real GDP", "Manufacturing excl. construction", "Construction", "Trade, transport, hospitality"],
-                [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
-                    data["bip_table_labels"], data["bip_r_table"], data["pg_table"], data["bau_table"], data["hvg_table"])],
-                note="Annual data and year-on-year quarters; rates calculated from unadjusted values.")
-            row = excel_section(ws, row, "Chart 2: GDP: Expenditure – year-on-year change in %",
-                ["Period", "Nominal GDP", "Household consumption", "Government consumption", "Machinery and equipment", "Construction investment", "Exports", "Imports"],
-                [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
-                    data["bip_table_labels"], data["bip_n_table"], data["kp_table"], data["kph_table"], data["aus_table"], data["binv_table"], data["exp_table"], data["imp_table"])],
-                note="Nominal GDP at current prices, components price-adjusted.")
-            row = excel_section(ws, row, "Chart 3: New orders – year-on-year change in %",
-                ["Period", "Manufacturing: Total", "Manufacturing: Domestic", "Manufacturing: Foreign", "Main construction industry: Total"],
-                [[period] + [excel_number(value) for value in values] for period, *values in zip(
-                    compact_month_labels(data["ae_periods"], lang), data["s_ai"].values, data["s_ai_inland"].values, data["s_ai_foreign"].values, data["s_ab"].values)],
-                note="Calendar-adjusted volume indices, 13 months.")
-            row = excel_section(ws, row, "Chart 4: Production & retail sales – year-on-year change in %",
-                ["Period", "Industrial production", "Construction output", "Retail sales excl. motor vehicles"],
-                [[period] + [excel_number(value) for value in values] for period, *values in zip(
-                    compact_month_labels(data["month_periods"], lang), data["s_pi"].values, data["s_pb"].values, data["s_eh"].values)],
-                note="Real, calendar-adjusted, 13 months.")
-            row = excel_section(ws, row, "Chart 5: Current account balance – bn €",
-                ["Period", "Current account balance (bn €)"],
-                [[period, excel_number(value)] for period, value in zip(
-                    compact_month_labels(data["lb_periods"], lang), data["s_lb"].values)],
-                note="Monthly unadjusted data from the Deutsche Bundesbank, 13 months.")
-            row = excel_section(ws, row, "Chart 6: Unemployment and inflation – %",
-                ["Period", "Unemployment rate", "Full employment (3%)", "Inflation (HICP)", "ECB inflation target (2%)"],
-                [[period, excel_number(al), 3.0, excel_number(hv), 2.0] for period, al, hv in zip(
-                    compact_month_labels(data["al_periods"], lang), data["s_al"].values, data["s_hv"].values)],
-                note="Unadjusted data, 13 months; reference lines 3% and 2%.")
+            chart_settings = [
+                (1, "GDP: Production", "bip_entstehung",
+                 (("Real GDP", "bip_r"), ("Manufacturing excl. construction", "pg"), ("Construction", "bau"), ("Trade, transport, hospitality", "hvg")),
+                 "Official unadjusted national accounts values for period t and the comparison year (annual t-1, quarterly t-4).",
+                 "Chart 1: GDP: Production – year-on-year change in %",
+                 ["Period", "Real GDP", "Manufacturing excl. construction", "Construction", "Trade, transport, hospitality"], bip_rows,
+                 "Annual data and year-on-year quarters; rates calculated from the official values above.", [0, 1, 5]),
+                (2, "GDP: Expenditure", "bip_verwendung",
+                 (("Nominal GDP", "bip_n"), ("Household consumption", "kp"), ("Government consumption", "kph"), ("Machinery and equipment", "aus"), ("Construction investment", "binv"), ("Exports", "exp"), ("Imports", "imp")),
+                 "Official unadjusted national accounts values: nominal GDP at current prices, components price-adjusted.",
+                 "Chart 2: GDP: Expenditure – year-on-year change in %",
+                 ["Period", "Nominal GDP", "Household consumption", "Government consumption", "Machinery and equipment", "Construction investment", "Exports", "Imports"], bip_exp_rows,
+                 "Nominal GDP at current prices, components price-adjusted; rates calculated from the official values above.", [1, 5]),
+                (3, "New orders", "auftragseingaenge",
+                 (("Manufacturing: Total", "s_ai"), ("Manufacturing: Domestic", "s_ai_inland"), ("Manufacturing: Foreign", "s_ai_foreign"), ("Main construction industry: Total", "s_ab")),
+                 "Official calendar-adjusted volume indices for month t and the same month a year earlier.",
+                 "Chart 3: New orders – year-on-year change in %",
+                 ["Period", "Manufacturing: Total", "Manufacturing: Domestic", "Manufacturing: Foreign", "Main construction industry: Total"], ae_rows,
+                 "Calendar-adjusted volume indices, 13 months.", [5]),
+                (4, "Production & retail sales", "produktion_einzelhandel",
+                 (("Industrial production", "s_pi"), ("Construction output", "s_pb"), ("Retail sales excl. motor vehicles", "s_eh")),
+                 "Official real, calendar-adjusted indices for month t and the same month a year earlier.",
+                 "Chart 4: Production & retail sales – year-on-year change in %",
+                 ["Period", "Industrial production", "Construction output", "Retail sales excl. motor vehicles"], pe_rows,
+                 "Real, calendar-adjusted, 13 months.", [5]),
+                (5, "Current account balance", "leistungsbilanz",
+                 (("Balance as reported (EUR mn)", "s_lb_mio"), ("Balance in chart (EUR bn)", "s_lb")),
+                 "Official unadjusted Bundesbank value (EUR million) and conversion by a factor of 0.001 into EUR billion.",
+                 "Chart 5: Current account balance – bn €",
+                 ["Period", "Current account balance (bn €)"], lb_rows,
+                 "Monthly unadjusted data from the Deutsche Bundesbank, 13 months.", [2, 5]),
+                (6, "Unemployment and inflation", "arbeitslosigkeit_inflation",
+                 (("Unemployment rate (official, %)", "s_al"), ("HICP inflation (official, %)", "s_hv")),
+                 "Official monthly values published by Destatis: unemployment rate and HICP change on the same month a year earlier.",
+                 "Chart 6: Unemployment and inflation – %",
+                 ["Period", "Unemployment rate", "Full employment (3%)", "Inflation (HICP)", "ECB inflation target (2%)"], al_rows,
+                 "Unadjusted data, 13 months; reference lines 3% and 2%.", [3, 4, 5]),
+            ]
+        for number, name, raw_key, raw_series_specs, raw_note, result_title, result_headers, result_rows, result_note, detail_indices in chart_settings:
+            raw_entry = raw_data[raw_key]
+            raw_series = [
+                (label, raw_entry["values"][key][0], raw_entry["values"][key][1])
+                for label, key in raw_series_specs
+            ]
+            row = excel_raw_section(ws, row, number, name, raw_entry["periods"], raw_series, lang, raw_note)
+            row = excel_section(ws, row, result_title, result_headers, result_rows, note=result_note)
+            row = excel_detail_section(
+                ws, row, number,
+                [formula_label, overview[number - 1][3]],
+                [detail[index] for index in detail_indices], lang,
+            )
+        row = excel_section(ws, row, "Bereinigungsstand" if is_de else "Adjustment status", adj_headers, adj)
         ws.column_dimensions["A"].width = 18
         for column in range(2, 9):
             ws.column_dimensions[chr(64 + column)].width = 32
+        for column in range(9, 17):
+            ws.column_dimensions[chr(64 + column)].width = 26
         ws.freeze_panes = "B5"
 
         out_path = ("static/downloads/dokumentation_6_grafiken_de.xlsx" if is_de
@@ -1348,12 +1476,55 @@ def main(bip_only=False, cache=False):
             ("binv", binv), ("exp", exp), ("imp", imp),
         )
     }
+
+    def get_bip_raw(df_y, df_q, codes_y, codes_q):
+        previous_years = [str(int(year) - 1) for year in yrs]
+        previous_quarters = [f"{int(quarter[:4]) - 1}{quarter[4:]}" for quarter in qtrs]
+        current = (
+            extract_by_codes(df_y, codes_y, yrs, is_rate=True)
+            + [np.nan]
+            + extract_by_codes(df_q, codes_q, qtrs, is_rate=True)
+        )
+        previous = (
+            extract_by_codes(df_y, codes_y, previous_years, is_rate=True)
+            + [np.nan]
+            + extract_by_codes(df_q, codes_q, previous_quarters, is_rate=True)
+        )
+        return (
+            [current[index] for index in table_indices],
+            [previous[index] for index in table_indices],
+        )
+
+    bip_raw = {
+        "bip_entstehung": {
+            "periods": table_periods,
+            "values": {
+                "bip_r": get_bip_raw(df_y1, df_q1, ["DG", "VGR014", "VGRPKM"], ["DG", "WERTORG", "VGR014", "VGRPKM"]),
+                "pg": get_bip_raw(df_y1_br, df_q1_br, ["DG", "BWS001", "VGRPKM", "WZ08-B-18"], ["DG", "WERTORG", "BWS001", "VGRPKM", "WZ08-B-18"]),
+                "bau": get_bip_raw(df_y1_br, df_q1_br, ["DG", "BWS001", "VGRPKM", "WZ08-F"], ["DG", "WERTORG", "BWS001", "VGRPKM", "WZ08-F"]),
+                "hvg": get_bip_raw(df_y1_br, df_q1_br, ["DG", "BWS001", "VGRPKM", "WZ08-G-01"], ["DG", "WERTORG", "BWS001", "VGRPKM", "WZ08-G-01"]),
+            },
+        },
+        "bip_verwendung": {
+            "periods": table_periods,
+            "values": {
+                "bip_n": get_bip_raw(df_y2, df_q2, ["DG", "VGR014", "VGRJPM"], ["DG", "WERTORG", "VGR014", "VGRJPM"]),
+                "kp": get_bip_raw(df_y2, df_q2, ["DG", "VGR026", "VGRPKM"], ["DG", "WERTORG", "VGR026", "VGRPKM"]),
+                "kph": get_bip_raw(df_y2, df_q2, ["DG", "VGR015", "VGRPKM"], ["DG", "WERTORG", "VGR015", "VGRPKM"]),
+                "aus": get_bip_raw(df_y2, df_q2, ["DG", "VGR008", "VGRPKM"], ["DG", "WERTORG", "VGR008", "VGRPKM"]),
+                "binv": get_bip_raw(df_y2, df_q2, ["DG", "VGR009", "VGRPKM"], ["DG", "WERTORG", "VGR009", "VGRPKM"]),
+                "exp": get_bip_raw(df_y2, df_q2, ["DG", "EXP001", "VGRPKM"], ["DG", "WERTORG", "EXP001", "VGRPKM"]),
+                "imp": get_bip_raw(df_y2, df_q2, ["DG", "IMP001", "VGRPKM"], ["DG", "WERTORG", "IMP001", "VGRPKM"]),
+            },
+        },
+    }
     data = {
         "xi": xi, "xl_bip": xl_bip,
         "bip_r": bip_r, "pg": pg, "bau": bau, "hvg": hvg,
         "bip_n": bip_n, "kp": kp, "kph": kph, "aus": aus,
         "binv": binv, "exp": exp, "imp": imp,
         "bip_table_labels": table_labels,
+        "excel_raw": bip_raw,
         **table_data,
     }
     if bip_only:
@@ -1458,6 +1629,44 @@ def main(bip_only=False, cache=False):
         lb_periods = list(s_lb.index)
         al_periods = list(s_al.index)
 
+    ae_previous = [month_add(period, -12) for period in m_ae]
+    pe_previous = [month_add(period, -12) for period in m_pe]
+    ae_raw = {
+        key: (
+            extract_by_codes(ae_sources[key], ae_codes[key], m_ae, is_rate=True),
+            extract_by_codes(ae_sources[key], ae_codes[key], ae_previous, is_rate=True),
+        )
+        for key in ("s_ai", "s_ai_inland", "s_ai_foreign", "s_ab")
+    }
+    pe_raw = {
+        key: (
+            extract_series_reliable(df, variants, m_pe, is_rate=True),
+            extract_series_reliable(df, variants, pe_previous, is_rate=True),
+        )
+        for key, df, variants in (
+            ("s_pi", df_prod, ind_prod_variants),
+            ("s_pb", df_prod, bau_prod_variants),
+            ("s_eh", df_eh, retail_variants),
+        )
+    }
+    data["excel_raw"].update({
+        "auftragseingaenge": {"periods": m_ae, "values": ae_raw},
+        "produktion_einzelhandel": {"periods": m_pe, "values": pe_raw},
+        "leistungsbilanz": {
+            "periods": lb_periods,
+            "values": {
+                "s_lb_mio": ([float(value) * 1000.0 for value in s_lb.values], None),
+                "s_lb": ([float(value) for value in s_lb.values], None),
+            },
+        },
+        "arbeitslosigkeit_inflation": {
+            "periods": al_periods,
+            "values": {
+                "s_al": ([float(value) for value in s_al.values], None),
+                "s_hv": ([float(value) for value in s_hv.values], None),
+            },
+        },
+    })
     data.update({
         **monthly_series, "s_pi": s_pi, "s_pb": s_pb, "s_eh": s_eh,
         "s_lb": s_lb, "s_al": s_al, "s_hv": s_hv,
