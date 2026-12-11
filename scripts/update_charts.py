@@ -771,6 +771,8 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         if x_tick_labels:
             if mobile_tick_mode == "months":
                 mobile_tick_indices = sorted(set(range(0, len(x_tick_labels), 3)) | {len(x_tick_labels) - 1})
+            elif mobile_tick_mode == "four":
+                mobile_tick_indices = [i for i in (0, 4, 8, 12) if i < len(x_tick_labels)]
             elif mobile_tick_mode == "bip":
                 label_indices = [i for i, label in enumerate(x_tick_labels) if str(label).strip()]
                 mobile_tick_indices = [
@@ -994,7 +996,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
 
     fp5 = go.Figure(); s_lb = data["s_lb"]; y5 = [None if np.isnan(v) else float(v) for v in s_lb.values]; x5 = list(range(len(s_lb)))
     fp5.add_trace(go.Bar(x=x5, y=y5, customdata=fmt_arr(y5), name=t["p5_l"], marker_color="#1B3A6B", hovertemplate=f"<b>%{{customdata}} {t['unit_lb']}</b><extra></extra>"))
-    save_dash_plotly(fp5, t["p5_t"], t["p5_s"], "src_bbk", "05_leistungsbilanz", 90, 475, data["month_labels_lb"])
+    save_dash_plotly(fp5, t["p5_t"], t["p5_s"], "src_bbk", "05_leistungsbilanz", 90, 475, data["month_labels_lb"], mobile_tick_mode="four")
 
     fp6 = go.Figure(); l6_0, l6_1, l6_2, l6_3 = t["p6_l"]; s_al, s_hv = data["s_al"], data["s_hv"]; x6 = list(range(len(s_al))); y6_0, y6_2 = [None if np.isnan(v) else float(v) for v in s_al.values], [None if np.isnan(v) else float(v) for v in s_hv.values]
     fp6.add_trace(go.Scatter(x=x6, y=y6_0, customdata=fmt_arr(y6_0), name=l6_0, mode="lines+markers", marker=dict(size=5), line=dict(color="#1B3A6B", width=2.3), hovertemplate=f"{l6_0}: <b>%{{customdata}} %</b><extra></extra>"))
@@ -1043,23 +1045,34 @@ def excel_number(value):
     return number if np.isfinite(number) else None
 
 
-def excel_title(ws, title, subtitle, columns):
+def excel_number_format(lang, decimals=1):
+    separator = "," if lang == "de" else "."
+    return "0\"" + separator + "\"" + "0" * decimals
+
+
+def excel_text(value, lang):
+    if lang == "en" and isinstance(value, str):
+        return re.sub(r"(?<=\d),(?=\d)", ".", value)
+    return value
+
+
+def excel_title(ws, title, subtitle, columns, lang="de"):
     ws.sheet_view.showGridLines = False
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=columns)
-    cell = ws.cell(1, 1, title)
+    cell = ws.cell(1, 1, excel_text(title, lang))
     cell.font = Font(bold=True, size=15, color="0F172A")
     cell.alignment = Alignment(vertical="center")
     ws.row_dimensions[1].height = 30
     ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=columns)
-    cell = ws.cell(2, 1, subtitle)
+    cell = ws.cell(2, 1, excel_text(subtitle, lang))
     cell.font = Font(italic=True, size=9, color="64748B")
     cell.alignment = Alignment(wrap_text=True, vertical="top")
     ws.row_dimensions[2].height = 34
 
 
-def excel_header(ws, row, labels):
+def excel_header(ws, row, labels, lang="de"):
     for column, label in enumerate(labels, 1):
-        cell = ws.cell(row, column, label)
+        cell = ws.cell(row, column, excel_text(label, lang))
         cell.font = Font(bold=True, color="FFFFFF", size=10)
         cell.fill = PatternFill("solid", fgColor="1E3A8A")
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
@@ -1067,21 +1080,22 @@ def excel_header(ws, row, labels):
     ws.row_dimensions[row].height = 30
 
 
-def excel_data_row(ws, row, values, number_format="0.0"):
+def excel_data_row(ws, row, values, number_format="0.0", lang="de"):
+    decimals = 2 if number_format.endswith("00") else 1
     for column, value in enumerate(values, 1):
-        cell = ws.cell(row, column, value)
+        cell = ws.cell(row, column, excel_text(value, lang))
         cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
         if column > 1 and isinstance(value, (int, float)) and not isinstance(value, bool):
-            cell.number_format = number_format
+            cell.number_format = excel_number_format(lang, decimals)
         if row % 2 == 0:
             cell.fill = PatternFill("solid", fgColor="F8FAFC")
     return row + 1
 
 
-def excel_section(ws, row, title, headers, rows, note=None, number_format="0.0"):
+def excel_section(ws, row, title, headers, rows, note=None, number_format="0.0", lang="de"):
     columns = len(headers)
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
-    cell = ws.cell(row, 1, title)
+    cell = ws.cell(row, 1, excel_text(title, lang))
     cell.font = Font(bold=True, size=11, color="1E3A8A")
     cell.fill = PatternFill("solid", fgColor="DBEAFE")
     cell.alignment = Alignment(vertical="center")
@@ -1089,15 +1103,15 @@ def excel_section(ws, row, title, headers, rows, note=None, number_format="0.0")
     row += 1
     if note:
         ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
-        cell = ws.cell(row, 1, note)
+        cell = ws.cell(row, 1, excel_text(note, lang))
         cell.font = Font(italic=True, size=9, color="64748B")
         cell.alignment = Alignment(wrap_text=True, vertical="top")
         ws.row_dimensions[row].height = 30
         row += 1
-    excel_header(ws, row, headers)
+    excel_header(ws, row, headers, lang)
     row += 1
     for values in rows:
-        row = excel_data_row(ws, row, values, number_format)
+        row = excel_data_row(ws, row, values, number_format, lang)
     return row + 2
 
 
@@ -1120,7 +1134,7 @@ def excel_raw_section(ws, row, number, chart_name, periods, series, lang, note, 
         if lang == "de" else
         f"Chart {number}: {chart_name} – official source values (raw data/index levels)"
     )
-    return excel_section(ws, row, title, headers, rows, note=note, number_format=number_format)
+    return excel_section(ws, row, title, headers, rows, note=note, number_format=number_format, lang=lang)
 
 
 def excel_detail_section(ws, row, number, formula_row, shared_rows, lang):
@@ -1129,7 +1143,7 @@ def excel_detail_section(ws, row, number, formula_row, shared_rows, lang):
         f"Grafik {number}: Berechnungsweise im Detail"
         if lang == "de" else f"Chart {number}: Calculation in detail"
     )
-    return excel_section(ws, row, title, headers, [formula_row] + shared_rows)
+    return excel_section(ws, row, title, headers, [formula_row] + shared_rows, lang=lang)
 
 
 def write_excel_documentation(data):
@@ -1155,10 +1169,10 @@ def write_excel_documentation(data):
             ("Automatisch erzeugt aus scripts/update_charts.py | Erstellt am: " + stand
              + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3 %; alle Werte sind numerisch und direkt nachrechenbar.")
             if is_de else
-            ("Generated automatically from scripts/update_charts.py | Created: " + stand
-             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3%; all values are numeric and can be recalculated directly."),
-            7,
-        )
+             ("Generated automatically from scripts/update_charts.py | Created: " + stand
+              + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3%; all values are numeric and can be recalculated directly."),
+             7, lang,
+         )
         if is_de:
             overview_headers = ["Nr.", "Grafik", "Indikatoren", "Definition & Berechnungsformel", "Bereinigungsstand", "Einheit", "Aktualisierungsrhythmus"]
             overview = [
@@ -1239,9 +1253,9 @@ def write_excel_documentation(data):
             footer = "Note: The complete series used are available in the 'Time Series (Data)' sheet. Official data are subject to revision."
 
         row = 4
-        row = excel_section(ws, row, "Übersicht der 6 Grafiken" if is_de else "Overview of the 6 charts", overview_headers, overview)
+        row = excel_section(ws, row, "Übersicht der 6 Grafiken" if is_de else "Overview of the 6 charts", overview_headers, overview, lang=lang)
         ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=7)
-        cell = ws.cell(row, 1, footer)
+        cell = ws.cell(row, 1, excel_text(footer, lang))
         cell.font = Font(italic=True, size=9, color="64748B")
         cell.alignment = Alignment(wrap_text=True, vertical="top")
         ws.row_dimensions[row].height = 30
@@ -1256,7 +1270,7 @@ def write_excel_documentation(data):
             "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
             ("Alle Codes und Tabellennummern entsprechen scripts/update_charts.py. Abrufstand: " + stand) if is_de
             else ("All codes and table numbers correspond to scripts/update_charts.py. Retrieved: " + stand),
-            6,
+            6, lang,
         )
         if is_de:
             source_headers = ["Grafik", "Quelle", "Tabellennummer / Kennzahl", "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
@@ -1286,10 +1300,10 @@ def write_excel_documentation(data):
                 ["6", "Federal Statistical Office (FEA data / GENESIS)", "13211-0002 (unemployment rate); 61121-0002 (consumer price index)",
                  "ERW112; DG, VRM002", "Monthly statistics of the Federal Employment Agency and price statistics, unadjusted data", stand],
             ]
-        row = excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes", source_headers, source_rows)
+        row = excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes", source_headers, source_rows, lang=lang)
         ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=6)
-        cell = ws.cell(row, 1, ("Stand: " + stand + " – Die Codes werden beim Skriptlauf aus den amtlichen Tabellen gelesen und können bei Revisionen angepasst werden.") if is_de
-                       else ("As of: " + stand + " – Codes are read from the official tables during the script run and may be adjusted after revisions."))
+        cell = ws.cell(row, 1, excel_text(("Stand: " + stand + " – Die Codes werden beim Skriptlauf aus den amtlichen Tabellen gelesen und können bei Revisionen angepasst werden.") if is_de
+                       else ("As of: " + stand + " – Codes are read from the official tables during the script run and may be adjusted after revisions."), lang))
         cell.font = Font(italic=True, size=9, color="64748B")
         cell.alignment = Alignment(wrap_text=True)
         ws.row_dimensions[row].height = 28
@@ -1305,7 +1319,7 @@ def write_excel_documentation(data):
             "Zeitreihen (Daten) – alle 6 Grafiken" if is_de else "Time series (data) – all 6 charts",
             ("Vollständige Daten der im Dashboard dargestellten Reihen. Stand: " + stand + ". Format: 0,0 (Dezimalkomma); leere Zellen = keine amtlichen Daten.") if is_de
             else ("Complete data of all series shown in the dashboard. As of: " + stand + ". Format: 0.0 (decimal point); empty cells = no official data."),
-            8,
+            8, lang,
         )
         row = 4
         raw_data = data.get("excel_raw", {})
@@ -1407,13 +1421,13 @@ def write_excel_documentation(data):
                 for label, key in raw_series_specs
             ]
             row = excel_raw_section(ws, row, number, name, raw_entry["periods"], raw_series, lang, raw_note)
-            row = excel_section(ws, row, result_title, result_headers, result_rows, note=result_note)
+            row = excel_section(ws, row, result_title, result_headers, result_rows, note=result_note, lang=lang)
             row = excel_detail_section(
                 ws, row, number,
                 [formula_label, overview[number - 1][3]],
                 [detail[index] for index in detail_indices], lang,
             )
-        row = excel_section(ws, row, "Bereinigungsstand" if is_de else "Adjustment status", adj_headers, adj)
+        row = excel_section(ws, row, "Bereinigungsstand" if is_de else "Adjustment status", adj_headers, adj, lang=lang)
         ws.column_dimensions["A"].width = 18
         for column in range(2, 9):
             ws.column_dimensions[chr(64 + column)].width = 32

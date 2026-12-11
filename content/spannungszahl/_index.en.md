@@ -62,4 +62,6 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 ---
 
+📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_tension_index_en.xlsx)
+
 [← Back to overview](/)

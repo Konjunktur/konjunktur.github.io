@@ -1,9 +1,12 @@
-import os, io, re, csv, json, time, zipfile, requests
+import os, io, re, csv, json, time, sys, argparse, zipfile, requests
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
+import openpyxl
 from datetime import datetime
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from chart_layout import (
@@ -11,7 +14,11 @@ from chart_layout import (
     compact_period_labels, fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
 )
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BA_DIR = os.path.join(ROOT, "data", "ba")
+CACHE_DIR = os.path.join(ROOT, "data", "cache")
 os.makedirs("static/spannungszahl", exist_ok=True)
+os.makedirs("static/downloads", exist_ok=True)
 
 D_USER = os.environ.get("DESTATIS_USER", "")
 D_PASS = os.environ.get("DESTATIS_PASS", "")
@@ -110,6 +117,149 @@ TEXTS = {
 
 def fmt_num(val, use_comma, dec=1):
     return fmt_num_1(val, use_comma)
+
+
+MONTH_NUM_DE = {
+    "januar": 1, "februar": 2, "märz": 3, "april": 4, "mai": 5, "juni": 6,
+    "juli": 7, "august": 8, "september": 9, "oktober": 10, "november": 11, "dezember": 12,
+}
+
+
+def _ba_month(label):
+    match = re.match(r"([A-Za-zÄÖÜäöüß]+)\s+(\d{4})", str(label).strip())
+    if not match:
+        return None
+    month = MONTH_NUM_DE.get(match.group(1).lower())
+    return f"{match.group(2)}-{month:02d}" if month else None
+
+
+def _ba_number(value):
+    if value is None:
+        return None
+    text = str(value).strip().replace("\xa0", "")
+    if not text or text in {"…", ".", ". ", "-", "*", "x"}:
+        return None
+    try:
+        return float(text.replace(".", "").replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _shift_month(period, months):
+    year, month = int(period[:4]), int(period[5:7]) + months
+    year += (month - 1) // 12
+    month = (month - 1) % 12 + 1
+    return f"{year:04d}-{month:02d}"
+
+
+def load_plotly_traces(path):
+    with open(path, "r", encoding="utf-8") as fh:
+        html = fh.read()
+    match = re.search(r"Plotly\.newPlot\(", html)
+    if not match:
+        raise RuntimeError(f"Plotly-Daten in {path} nicht gefunden")
+    decoder, position, arguments = json.JSONDecoder(), match.end(), []
+    for _ in range(3):
+        while position < len(html) and (html[position].isspace() or html[position] == ","):
+            position += 1
+        value, position = decoder.raw_decode(html, position)
+        arguments.append(value)
+    return arguments[1] if len(arguments) > 1 else []
+
+
+def _load_ba_stellen():
+    wb = openpyxl.load_workbook(os.path.join(BA_DIR, "gemeldete-arbeitsstellen-d-0-xlsx.xlsx"), read_only=True, data_only=True)
+    try:
+        ws = wb["1_1"]
+        dates = [cell.value for cell in ws[6]]
+        values = [cell.value for cell in ws[9]]
+        series = {}
+        for date, value in zip(dates[1:], values[1:]):
+            number = _ba_number(value)
+            if hasattr(date, "strftime") and number is not None:
+                series[date.strftime("%Y-%m")] = number / 1000.0
+        return pd.Series(series, dtype=float).sort_index()
+    finally:
+        wb.close()
+
+
+def _load_ba_arbeitslose():
+    wb = openpyxl.load_workbook(os.path.join(BA_DIR, "zr-alo-bl-dwolr-0-xlsx.xlsx"), read_only=True, data_only=True)
+    try:
+        ws = wb["1.1"]
+        series = {}
+        for row in ws.iter_rows(min_row=9, values_only=True):
+            period, number = _ba_month(row[0]), _ba_number(row[1])
+            if period and number is not None:
+                series[period] = number / 1000.0
+        return pd.Series(series, dtype=float).sort_index()
+    finally:
+        wb.close()
+
+
+def _load_ba_kurzarbeiter():
+    wb = openpyxl.load_workbook(os.path.join(BA_DIR, "kurzarbeit-zr2-dwolkraa-0-xlsm.xlsm"), read_only=True, data_only=True)
+    try:
+        ws = wb["Ab1992"]
+        series = {}
+        for row in ws.iter_rows(min_row=3, values_only=True):
+            period, number = _ba_month(row[0]), _ba_number(row[20])
+            if period and number is not None:
+                series[period] = number / 1000.0
+        return pd.Series(series, dtype=float).sort_index()
+    finally:
+        wb.close()
+
+
+def _reconstruct_year_ago_changes(series, known):
+    reconstructed = {period: float(value) for period, value in known.items()}
+    for _ in range(2):
+        for period in sorted(series.index, reverse=True):
+            value = series[period]
+            if period in reconstructed and np.isfinite(value):
+                previous = _shift_month(period, -12)
+                if previous not in reconstructed:
+                    reconstructed[previous] = reconstructed[period] - float(value)
+        for period in sorted(series.index):
+            value = series[period]
+            if np.isfinite(value):
+                previous = _shift_month(period, -12)
+                if previous in reconstructed and period not in reconstructed:
+                    reconstructed[period] = reconstructed[previous] + float(value)
+    return reconstructed
+
+
+def load_cached_plotly_series():
+    base = os.path.join(ROOT, "static", "spannungszahl")
+    simple = load_plotly_traces(os.path.join(base, "01_einfache_spannungszahl.html"))[0]
+    extended = load_plotly_traces(os.path.join(base, "03_erweiterte_spannungszahl.html"))[0]
+    combined = load_plotly_traces(os.path.join(base, "05_spannungszahl_bip.html"))[0]
+    sz_einf = pd.Series([float(v) if v is not None else np.nan for v in simple["y"]], index=list(simple["x"]), dtype=float).dropna()
+    sz_erw = pd.Series([float(v) if v is not None else np.nan for v in extended["y"]], index=list(extended["x"]), dtype=float).dropna()
+    quarter_by_month = {"02": "Q1", "05": "Q2", "08": "Q3", "11": "Q4"}
+    bip_q = {}
+    for period, value in zip(combined["x"], combined["y"]):
+        quarter = quarter_by_month.get(str(period)[5:7])
+        if value is not None and quarter:
+            bip_q[f"{str(period)[:4]}-{quarter}"] = float(value)
+    return sz_einf, sz_erw, pd.Series(bip_q, dtype=float).sort_index()
+
+
+def load_cached_labor_market():
+    sz_einf, sz_erw, bip_q = load_cached_plotly_series()
+    arbeitslose = _load_ba_arbeitslose()
+    kurzarbeiter_known = _load_ba_kurzarbeiter()
+    stellen_recent = _load_ba_stellen()
+    anchors = {period: stellen_recent[period] - arbeitslose[period] for period in stellen_recent.index if period in arbeitslose.index}
+    differences = _reconstruct_year_ago_changes(sz_einf, anchors)
+    months = sorted(period for period in differences if period in arbeitslose.index)
+    s_alo = arbeitslose.reindex(months).dropna()
+    s_stellen = pd.Series({period: differences[period] + s_alo[period] for period in s_alo.index}, dtype=float).sort_index()
+    delta = (sz_einf.subtract(sz_erw, fill_value=np.nan)).dropna()
+    kug_values = _reconstruct_year_ago_changes(delta, kurzarbeiter_known)
+    kug_months = sorted(period for period in kug_values if period in s_stellen.index)
+    s_kug = pd.Series({period: kug_values[period] for period in kug_months}, dtype=float).sort_index()
+    return s_stellen, s_alo, s_kug, bip_q
 
 
 def _destatis_ffcsv(table, startyear="2005"):
@@ -506,6 +656,8 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         "margin.autoexpand": False,
         "height": max(height_p, mobile_top + 300),
         "title.y": 0.95,
+        "title.x": 0.02,
+        "title.xanchor": "left",
         "annotations[0].y": -0.5,
         "annotations[0].yanchor": "top",
         "annotations[0].align": "left",
@@ -546,8 +698,11 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
             "margin.autoexpand": gd._fullLayout.margin.autoexpand,
             "height": desktopHeight,
             "title.text": gd.layout.title.text,
+            "title.x": gd.layout.title.x,
+            "title.xanchor": gd.layout.title.xanchor,
             "title.y": gd._fullLayout.title.y,
             "title.font.size": gd.layout.title.font.size,
+            "annotations[0].text": gd.layout.annotations[0].text,
             "annotations[0].y": gd._fullLayout.annotations[0].y,
             "annotations[0].yanchor": gd._fullLayout.annotations[0].yanchor,
             "annotations[0].font.size": gd.layout.annotations[0].font.size,
@@ -556,10 +711,27 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
             "annotations[1].font.size": gd.layout.annotations[1].font.size""" + desktop_axis_restore + """
         };
         const mobileBase = """ + json.dumps(mobile_base, ensure_ascii=False) + """;
-        const titleParts = gd.layout.title.text.split(" (");
-        const mobileTitle = titleParts.length > 1
-            ? titleParts[0] + "<br>(" + titleParts.slice(1).join(" (")
-            : gd.layout.title.text;
+        const wrapWords = (text, maxChars) => {
+            const lines = [];
+            String(text).replace(/<br\\s*\\/?>/gi, " ").split(/\\s+/).filter(Boolean).forEach(word => {
+                while (word.length > maxChars) {
+                    lines.push(word.slice(0, maxChars));
+                    word = word.slice(maxChars);
+                }
+                if (!lines.length || (lines[lines.length - 1] + " " + word).length > maxChars) lines.push(word);
+                else lines[lines.length - 1] += " " + word;
+            });
+            return lines;
+        };
+        const buildMobileTitle = () => {
+            const raw = gd.layout.title.text.replace(/<[^>]*>/g, "").trim();
+            const maxChars = Math.max(14, Math.floor((window.innerWidth - 44) / 7.2));
+            return "<b>" + wrapWords(raw, maxChars).join("<br>") + "</b>";
+        };
+        const buildMobileSource = () => {
+            const raw = gd.layout.annotations[0].text.replace(/<br\\s*\\/?>/gi, " ");
+            return wrapWords(raw, Math.max(22, Math.floor((window.innerWidth - 40) / 6.2))).join("<br>");
+        };
         let mobileMode = null;
         let layoutToken = 0;
         const applyLayout = () => {
@@ -573,7 +745,11 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
                 Plotly.relayout(gd, desktopLayout);
                 return;
             }
-            Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle }).then(() => {
+            Plotly.relayout(gd, {
+                ...mobileBase,
+                "title.text": buildMobileTitle(),
+                "annotations[0].text": buildMobileSource()
+            }).then(() => {
                 if (token !== layoutToken) return;
                 const svg = gd.querySelector(".main-svg");
                 const size = gd._fullLayout._size;
@@ -920,8 +1096,304 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     save_sz_plotly(fp5, t["p5_t"], t["src_all"], now_str, "05_spannungszahl_bip", t["sfx"], height_p=540, top_m=155, tick_step=24, year_ticks=True, mobile_tick_step=48, axis_top_labels=(t["p5_yl_top"], t["p5_yr_top"]), legend_y=1.12)
 
 
-def main():
-    s_stellen, s_alo, s_kug = load_labor_market()
+def sz_excel_number(value):
+    if value is None:
+        return None
+    number = float(value)
+    return number if np.isfinite(number) else None
+
+
+def sz_excel_text(value, lang):
+    if lang == "en" and isinstance(value, str):
+        return re.sub(r"(?<=\d),(?=\d)", ".", value)
+    return value
+
+
+def sz_excel_number_format(lang, decimals=1):
+    separator = "," if lang == "de" else "."
+    return "0\"" + separator + "\"" + "0" * decimals
+
+
+def sz_excel_title(ws, title, subtitle, columns, lang):
+    ws.sheet_view.showGridLines = False
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=columns)
+    cell = ws.cell(1, 1, sz_excel_text(title, lang))
+    cell.font = Font(bold=True, size=15, color="0F172A")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[1].height = 30
+    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=columns)
+    cell = ws.cell(2, 1, sz_excel_text(subtitle, lang))
+    cell.font = Font(italic=True, size=9, color="64748B")
+    cell.alignment = Alignment(wrap_text=True, vertical="top")
+    ws.row_dimensions[2].height = 34
+
+
+def sz_excel_header(ws, row, labels, lang):
+    for column, label in enumerate(labels, 1):
+        cell = ws.cell(row, column, sz_excel_text(label, lang))
+        cell.font = Font(bold=True, color="FFFFFF", size=10)
+        cell.fill = PatternFill("solid", fgColor="1E3A8A")
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = Border(bottom=Side(style="thin", color="94A3B8"))
+    ws.row_dimensions[row].height = 30
+
+
+def sz_excel_row(ws, row, values, lang, decimals=1):
+    for column, value in enumerate(values, 1):
+        cell = ws.cell(row, column, sz_excel_text(value, lang))
+        cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
+        if column > 1 and isinstance(value, (int, float)) and not isinstance(value, bool):
+            cell.number_format = sz_excel_number_format(lang, decimals)
+        if row % 2 == 0:
+            cell.fill = PatternFill("solid", fgColor="F8FAFC")
+    return row + 1
+
+
+def sz_excel_section(ws, row, title, headers, rows, lang, decimals=1, note=None):
+    columns = len(headers)
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+    cell = ws.cell(row, 1, sz_excel_text(title, lang))
+    cell.font = Font(bold=True, size=11, color="1E3A8A")
+    cell.fill = PatternFill("solid", fgColor="DBEAFE")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[row].height = 23
+    row += 1
+    if note:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+        cell = ws.cell(row, 1, sz_excel_text(note, lang))
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        row += 1
+    sz_excel_header(ws, row, headers, lang)
+    row += 1
+    for values in rows:
+        row = sz_excel_row(ws, row, values, lang, decimals)
+    return row + 2
+
+
+def write_spannungszahl_documentation(d_einf, d_erw, sz_einf, sz_erw, s_stellen, s_alo, s_kug, bip_q):
+    stand = datetime.now().strftime("%d.%m.%Y")
+    months_einf = sorted(sz_einf.index)
+    months_erw = sorted(sz_erw.index)
+    months_zoom_einf, months_zoom_erw = months_einf[-13:], months_erw[-13:]
+
+    def at(series, period):
+        if period in series.index and np.isfinite(series.loc[period]):
+            return sz_excel_number(series.loc[period])
+        return None
+
+    def year_ago(series, period):
+        return at(series, _shift_month(period, -12))
+
+    def simple_raw_rows(months):
+        return [
+            [period, at(s_stellen, period), at(s_alo, period),
+             at(d_einf, period), year_ago(d_einf, period)]
+            for period in months
+        ]
+
+    def extended_raw_rows(months):
+        return [
+            [period, at(s_stellen, period), at(s_alo, period), at(s_kug, period),
+             at(d_erw, period), year_ago(d_erw, period)]
+            for period in months
+        ]
+
+    for lang in ("de", "en"):
+        is_de = lang == "de"
+        wb = Workbook()
+        wb.properties.language = "de-DE" if is_de else "en-US"
+        wb.properties.title = (
+            "Methodik und Daten – Der Frühindikator Spannungszahl"
+            if is_de else "Methodology and data – The Leading Indicator Economic Tension Number"
+        )
+
+        ws = wb.active
+        ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        ws.sheet_properties.tabColor = "1E3A8A"
+        sz_excel_title(
+            ws,
+            "Methodik & Daten-Dokumentation: Der Frühindikator Spannungszahl" if is_de
+            else "Methodology and data documentation: The Leading Indicator Economic Tension Number",
+            ("Automatisch erzeugt aus scripts/update_spannungszahl.py | Erstellt am: " + stand
+             + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3; alle Werte sind numerisch und direkt nachrechenbar.")
+            if is_de else
+            ("Generated automatically from scripts/update_spannungszahl.py | Created: " + stand
+             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3; all values are numeric and can be recalculated directly."),
+            7, lang,
+        )
+        if is_de:
+            overview_headers = ["Nr.", "Grafik", "Indikatoren", "Definition & Berechnungsformel", "Bereinigungsstand", "Einheit", "Aktualisierungsrhythmus"]
+            overview = [
+                [1, "Einfache Spannungszahl (Gesamtzeitraum)", "Gemeldete Stellen; registrierte Arbeitslose",
+                 "d_t = Stellen_t - Arbeitslose_t; SZ_t = d_t - d_(t-12)", "Ursprungswerte (unbereinigt)", "Tsd. Personen", "Monatlich"],
+                [2, "Einfache Spannungszahl (13-Monats-Verlauf)", "Wie Grafik 1, zusätzlich Referenzlinien unveränderter Aktivität",
+                 "SZ_t = d_t - d_(t-12); Referenz = d(Anker) - d(Vorjahresmonat)", "Ursprungswerte (unbereinigt)", "Tsd. Personen", "Monatlich"],
+                [3, "Erweiterte Spannungszahl (Gesamtzeitraum)", "Gemeldete Stellen; registrierte Arbeitslose; Kurzarbeiter",
+                 "d*_t = Stellen_t - (Arbeitslose_t + Kurzarbeiter_t); SZ*_t = d*_t - d*_(t-12)", "Ursprungswerte (unbereinigt)", "Tsd. Personen", "Monatlich"],
+                [4, "Erweiterte Spannungszahl (13-Monats-Verlauf)", "Wie Grafik 3, zusätzlich Vorjahresmonat-Referenzlinie",
+                 "SZ*_t = d*_t - d*_(t-12); Referenz = d*(Anker) - d*(Vorjahresmonat)", "Ursprungswerte (unbereinigt)", "Tsd. Personen", "Monatlich"],
+                [5, "Spannungszahl und reales BIP", "Einfache und erweiterte Spannungszahl; reales BIP",
+                 "BIP-Veränderung ggü. Vorjahr: (Wert_Q_t / Wert_Q_(t-4) - 1) x 100", "Ursprungswerte; BIP preisbereinigt", "Tsd. Personen / %", "Monatlich / quartalsweise"],
+            ]
+        else:
+            overview_headers = ["No.", "Chart", "Indicators", "Definition & calculation formula", "Adjustment status", "Unit", "Update frequency"]
+            overview = [
+                [1, "Simple Economic Tension Number (full history)", "Reported job vacancies; registered unemployed persons",
+                 "d_t = vacancies_t - unemployed_t; Tension_t = d_t - d_(t-12)", "Unadjusted data (raw)", "Thousands of persons", "Monthly"],
+                [2, "Simple Economic Tension Number (13-month view)", "As chart 1, plus unchanged-activity reference lines",
+                 "Tension_t = d_t - d_(t-12); reference = d(anchor) - d(prior-year month)", "Unadjusted data (raw)", "Thousands of persons", "Monthly"],
+                [3, "Extended Economic Tension Number (full history)", "Reported job vacancies; registered unemployed persons; short-time workers",
+                 "d*_t = vacancies_t - (unemployed_t + short-time workers_t); Tension*_t = d*_t - d*_(t-12)", "Unadjusted data (raw)", "Thousands of persons", "Monthly"],
+                [4, "Extended Economic Tension Number (13-month view)", "As chart 3, plus prior-year-month reference line",
+                 "Tension*_t = d*_t - d*_(t-12); reference = d*(anchor) - d*(prior-year month)", "Unadjusted data (raw)", "Thousands of persons", "Monthly"],
+                [5, "Economic Tension Number and real GDP", "Simple and extended Economic Tension Number; real GDP",
+                 "GDP year-on-year: (value_Q_t / value_Q_(t-4) - 1) x 100", "Unadjusted data; GDP price-adjusted", "Thousands of persons / %", "Monthly / quarterly"],
+            ]
+        sz_excel_section(ws, 4, "Übersicht der Grafiken" if is_de else "Overview of the charts", overview_headers, overview, lang)
+        for column, width in enumerate((7, 40, 46, 76, 28, 20, 22), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+        ws.sheet_properties.tabColor = "059669"
+        sz_excel_title(
+            ws,
+            "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
+            ("Alle Tabellennummern und Codes entsprechen scripts/update_spannungszahl.py. Abrufstand: " + stand) if is_de
+            else ("All table numbers and codes correspond to scripts/update_spannungszahl.py. Retrieved: " + stand),
+            6, lang,
+        )
+        if is_de:
+            source_headers = ["Grafik", "Quelle", "Tabellennummer", "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
+            source_rows = [
+                ["1 + 2", "Statistisches Bundesamt (BA-Statistik / GENESIS)", "13211-0002",
+                 "ERW007 (gemeldete Arbeitsstellen), ERW006 (registrierte Arbeitslose), Merkmal 'Insgesamt'",
+                 "Monatliche Statistik der Bundesagentur für Arbeit, Ursprungswerte; Revisionen üblich", stand],
+                ["3 + 4", "Statistisches Bundesamt (BA-Statistik / GENESIS)", "13211-0002",
+                 "ERW064 (Kurzarbeiter) zusätzlich zu ERW007 und ERW006, Merkmal 'Insgesamt'",
+                 "Monatliche Statistik der Bundesagentur für Arbeit, Ursprungswerte; Kurzarbeiterzahlen revisionsanfällig", stand],
+                ["5", "Statistisches Bundesamt (VGR / GENESIS)", "81000-0002",
+                 "WERTORG (Originalwerte), VGR014 (Bruttoinlandsprodukt), VGRPKM (preisbereinigt, Kettenindex)",
+                 "Quartalswerte der Volkswirtschaftlichen Gesamtrechnung, Ursprungswerte, preisbereinigt", stand],
+            ]
+            source_note = "Stand: " + stand + " – Abruf über GENESIS-REST (genesisWS/rest/2020/data); die Codes werden bei Revisionen angepasst."
+        else:
+            source_headers = ["Chart", "Source", "Table number", "Row codes / series code", "Data collection note", "Retrieved"]
+            source_rows = [
+                ["1 + 2", "Federal Statistical Office (FEA statistics / GENESIS)", "13211-0002",
+                 "ERW007 (reported job vacancies), ERW006 (registered unemployed persons), attribute 'total'",
+                 "Monthly Federal Employment Agency statistics, unadjusted data; subject to revision", stand],
+                ["3 + 4", "Federal Statistical Office (FEA statistics / GENESIS)", "13211-0002",
+                 "ERW064 (short-time workers) in addition to ERW007 and ERW006, attribute 'total'",
+                 "Monthly Federal Employment Agency statistics, unadjusted data; short-time worker figures subject to revision", stand],
+                ["5", "Federal Statistical Office (National Accounts / GENESIS)", "81000-0002",
+                 "WERTORG (original values), VGR014 (Gross Domestic Product), VGRPKM (price-adjusted, chained index)",
+                 "Quarterly national accounts, unadjusted data, price-adjusted", stand],
+            ]
+            source_note = "As of: " + stand + " – retrieved via GENESIS REST (genesisWS/rest/2020/data); codes may be adjusted after revisions."
+        row = sz_excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes", source_headers, source_rows, lang, note=source_note)
+        for column, width in enumerate((12, 42, 20, 78, 66, 18), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+        ws.sheet_properties.tabColor = "0284C7"
+        sz_excel_title(
+            ws,
+            "Zeitreihen (Daten) – alle Grafiken der Spannungszahl" if is_de else "Time series (data) – all Economic Tension Number charts",
+            ("Amtliche Ausgangswerte und daraus berechnete Ergebnisse. Stand: " + stand + ". Format: 0,0 (Dezimalkomma); leere Zellen = kein amtlicher Wert.")
+            if is_de else
+            ("Official source values and calculated results. As of: " + stand + ". Format: 0.0 (decimal point); empty cells = no official value."),
+            6, lang,
+        )
+        if is_de:
+            simple_headers = ["Zeitraum", "Gemeldete Stellen (Tsd.)", "Registrierte Arbeitslose (Tsd.)", "d_t = Stellen - Arbeitslose (Tsd.)", "d_(t-12) (Tsd.)"]
+            extended_headers = ["Zeitraum", "Gemeldete Stellen (Tsd.)", "Registrierte Arbeitslose (Tsd.)", "Kurzarbeiter (Tsd.)", "d*_t (Tsd.)", "d*_(t-12) (Tsd.)"]
+            result_simple_headers = ["Zeitraum", "Einfache Spannungszahl (Tsd.)"]
+            result_extended_headers = ["Zeitraum", "Erweiterte Spannungszahl (Tsd.)"]
+            bip_raw_headers = ["Zeitraum (Quartal)", "Reales BIP ggü. Vorjahr (%) (amtlich berechnet aus Ursprungswerten)"]
+            result_bip_headers = ["Zeitraum", "Reales BIP ggü. Vorjahr (%)", "Einfache Spannungszahl (Tsd.)", "Erweiterte Spannungszahl (Tsd.)"]
+            detail_rows = [
+                ["Schritt 1", "Monatliche Ursprungswerte aus 13211-0002 (ERW007, ERW006, ERW064, 'Insgesamt') durch 1000 teilen; Ergebnis in Tausend Personen."],
+                ["Schritt 2", "d_t = gemeldete Stellen_t - registrierte Arbeitslose_t (siehe Spalte d_t)."],
+                ["Schritt 3", "Vorjahresdifferenz d_(t-12) aus demselben Monat des Vorjahres (siehe Spalte d_(t-12))."],
+                ["Schritt 4", "Einfache Spannungszahl: SZ_t = d_t - d_(t-12)."],
+                ["Schritt 5", "Erweitert: d*_t = Stellen_t - (Arbeitslose_t + Kurzarbeiter_t); SZ*_t = d*_t - d*_(t-12)."],
+                ["Schritt 6", "Reales BIP: (Wert_Q_t / Wert_Q_(t-4) - 1) x 100 aus 81000-0002 (WERTORG, VGR014, VGRPKM)."],
+                ["Bereinigungsstand", "Ursprungswerte = unbereinigt; BIP zusätzlich preisbereinigt (Kettenindex). Keine Saison- oder Kalenderbereinigung."],
+            ]
+        else:
+            simple_headers = ["Period", "Reported job vacancies (thousands)", "Registered unemployed (thousands)", "d_t = vacancies - unemployed (thousands)", "d_(t-12) (thousands)"]
+            extended_headers = ["Period", "Reported job vacancies (thousands)", "Registered unemployed (thousands)", "Short-time workers (thousands)", "d*_t (thousands)", "d*_(t-12) (thousands)"]
+            result_simple_headers = ["Period", "Simple Economic Tension Number (thousands)"]
+            result_extended_headers = ["Period", "Extended Economic Tension Number (thousands)"]
+            bip_raw_headers = ["Period (quarter)", "Real GDP year-on-year (%) (officially calculated from unadjusted values)"]
+            result_bip_headers = ["Period", "Real GDP year-on-year (%)", "Simple Economic Tension Number (thousands)", "Extended Economic Tension Number (thousands)"]
+            detail_rows = [
+                ["Step 1", "Divide monthly unadjusted values from 13211-0002 (ERW007, ERW006, ERW064, 'total') by 1000; result in thousands of persons."],
+                ["Step 2", "d_t = reported vacancies_t - registered unemployed_t (see column d_t)."],
+                ["Step 3", "Prior-year difference d_(t-12) from the same month of the previous year (see column d_(t-12))."],
+                ["Step 4", "Simple Economic Tension Number: Tension_t = d_t - d_(t-12)."],
+                ["Step 5", "Extended: d*_t = vacancies_t - (unemployed_t + short-time workers_t); Tension*_t = d*_t - d*_(t-12)."],
+                ["Step 6", "Real GDP: (value_Q_t / value_Q_(t-4) - 1) x 100 from 81000-0002 (WERTORG, VGR014, VGRPKM)."],
+                ["Adjustment status", "Unadjusted = raw data; GDP is additionally price-adjusted (chained index). No seasonal or calendar adjustment."],
+            ]
+        detail_headers = ["Begriff", "Definition / Formel"] if is_de else ["Term", "Definition / formula"]
+        chart_title = "Grafik {n}: {name}" if is_de else "Chart {n}: {name}"
+        simple_name = "Einfache Spannungszahl – amtliche Ausgangswerte" if is_de else "Simple Economic Tension Number – official source values"
+        simple_zoom_name = "Einfache Spannungszahl (13 Monate) – amtliche Ausgangswerte" if is_de else "Simple Economic Tension Number (13 months) – official source values"
+        extended_name = "Erweiterte Spannungszahl – amtliche Ausgangswerte" if is_de else "Extended Economic Tension Number – official source values"
+        extended_zoom_name = "Erweiterte Spannungszahl (13 Monate) – amtliche Ausgangswerte" if is_de else "Extended Economic Tension Number (13 months) – official source values"
+        bip_name = "Spannungszahl und reales BIP – amtliche Ausgangswerte" if is_de else "Economic Tension Number and real GDP – official source values"
+        result_name = "Berechnete Ergebnisse" if is_de else "Calculated results"
+        detail_name = "Berechnungsweise im Detail (Formel & Schritt-für-Schritt-Herleitung)" if is_de else "Calculation in detail (formula and step-by-step derivation)"
+
+        row = 4
+        for number, name, months, raw_headers, raw_rows, result_headers, result_rows in (
+            (1, simple_name, months_einf, simple_headers, simple_raw_rows(months_einf), result_simple_headers,
+             [[period, sz_excel_number(sz_einf[period])] for period in months_einf]),
+            (2, simple_zoom_name, months_zoom_einf, simple_headers, simple_raw_rows(months_zoom_einf), result_simple_headers,
+             [[period, sz_excel_number(sz_einf[period])] for period in months_zoom_einf]),
+            (3, extended_name, months_erw, extended_headers, extended_raw_rows(months_erw), result_extended_headers,
+             [[period, sz_excel_number(sz_erw[period])] for period in months_erw]),
+            (4, extended_zoom_name, months_zoom_erw, extended_headers, extended_raw_rows(months_zoom_erw), result_extended_headers,
+             [[period, sz_excel_number(sz_erw[period])] for period in months_zoom_erw]),
+        ):
+            row = sz_excel_section(ws, row, chart_title.format(n=number, name=name), raw_headers, raw_rows, lang, decimals=2)
+            row = sz_excel_section(ws, row, f"{number}. {result_name}", result_headers, result_rows, lang, decimals=2)
+            row = sz_excel_section(ws, row, f"{number}. {detail_name}", detail_headers, detail_rows, lang)
+
+        quarter_month = {"Q1": "02", "Q2": "05", "Q3": "08", "Q4": "11"}
+        bip_rows = []
+        for period in sorted(bip_q.index):
+            quarter, month = period[-2:], quarter_month[period[-2:]]
+            bip_rows.append([
+                f"{period[:4]}-{quarter}", sz_excel_number(bip_q[period]),
+                at(sz_einf, f"{period[:4]}-{month}"), at(sz_erw, f"{period[:4]}-{month}"),
+            ])
+        row = sz_excel_section(ws, row, chart_title.format(n=5, name=bip_name), bip_raw_headers,
+                               [[values[0], values[1]] for values in bip_rows], lang, decimals=2)
+        row = sz_excel_section(ws, row, f"5. {result_name}", result_bip_headers, bip_rows, lang, decimals=2)
+        row = sz_excel_section(ws, row, f"5. {detail_name}", detail_headers, detail_rows, lang)
+        ws.column_dimensions["A"].width = 20
+        for column in range(2, 9):
+            ws.column_dimensions[chr(64 + column)].width = 34
+        ws.freeze_panes = "B5"
+
+        out_path = ("static/downloads/dokumentation_spannungszahl_de.xlsx" if is_de
+                    else "static/downloads/documentation_tension_index_en.xlsx")
+        wb.save(out_path)
+        print(f"Excel-Dokumentation erstellt: {out_path}")
+
+
+def main(cache=False):
+    if cache:
+        s_stellen, s_alo, s_kug, bip_q = load_cached_labor_market()
+    else:
+        s_stellen, s_alo, s_kug = load_labor_market()
+        bip_q = get_destatis_bip_q()
     common = s_stellen.index.intersection(s_alo.index)
     print(f"[DESTATIS/BA MERGE] Gemeinsame Monate: {len(common)}")
 
@@ -936,10 +1408,13 @@ def main():
         f"Erweiterte SZ bis {sz_erw.index[-1]} ({sz_erw.values[-1]:.1f})"
     )
 
-    bip_q = get_destatis_bip_q()
+    write_spannungszahl_documentation(d_einf, d_erw, sz_einf, sz_erw, s_stellen, s_alo, s_kug, bip_q)
     build_charts_for_lang("de", d_einf, d_erw, sz_einf, sz_erw, bip_q)
     build_charts_for_lang("en", d_einf, d_erw, sz_einf, sz_erw, bip_q)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cache", action="store_true", help="Use local BA/Destatis caches and existing Plotly data")
+    args = parser.parse_args()
+    main(cache=args.cache)

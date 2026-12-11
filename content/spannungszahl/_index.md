@@ -62,4 +62,6 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 
 ---
 
+📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_spannungszahl_de.xlsx)
+
 [← Zurück zur Übersicht](/)

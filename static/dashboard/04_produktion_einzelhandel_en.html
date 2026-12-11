@@ -203,12 +203,64 @@
       }
     });
   }
+  function wrapWords(text, maxChars) {
+    var lines = [];
+    String(text).replace(/<br\s*\/?>/gi, " ").split(/\s+/).filter(Boolean).forEach(function(word) {
+      while (word.length > maxChars) {
+        lines.push(word.slice(0, maxChars));
+        word = word.slice(maxChars);
+      }
+      if (!lines.length || (lines[lines.length - 1] + " " + word).length > maxChars) lines.push(word);
+      else lines[lines.length - 1] += " " + word;
+    });
+    return lines;
+  }
+  function splitTitle(text) {
+    var match = String(text).match(/^(?:<b>([\s\S]*?)<\/b>)(?:<br\s*\/?>([\s\S]*))?$/i);
+    if (!match) return { title: String(text).replace(/<[^>]*>/g, "").trim(), sub: "" };
+    return {
+      title: match[1].replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").trim(),
+      sub: (match[2] || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").trim()
+    };
+  }
+  function mobileTitleHtml(text, width) {
+    var parts = splitTitle(text);
+    var titleChars = Math.max(14, Math.floor((width - 44) / 7.2));
+    var titleLines = wrapWords(parts.title, titleChars);
+    var subLines = parts.sub ? wrapWords(parts.sub, Math.max(22, titleChars + 8)) : [];
+    var html = "<b>" + titleLines.join("<br>") + "</b>";
+    if (subLines.length) html += "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>";
+    return html;
+  }
+  function wrapTitle(gd) {
+    if (!gd || !gd._fullLayout || !gd.layout || !gd.layout.title) return;
+    if (!gd._titleWrapState) gd._titleWrapState = { original: gd.layout.title.text, applied: null, x: gd.layout.title.x, xanchor: gd.layout.title.xanchor };
+    var state = gd._titleWrapState;
+    var current = gd.layout.title.text;
+    if (window.innerWidth >= MOBILE_BREAKPOINT) {
+      if (state.applied !== null && current === state.applied) {
+        Plotly.relayout(gd, { "title.text": state.original, "title.x": state.x, "title.xanchor": state.xanchor });
+        state.applied = null;
+      }
+      return;
+    }
+    var html = mobileTitleHtml(current, window.innerWidth);
+    if (current === html && gd.layout.title.x === 0.02) return;
+    if (state.applied === null) {
+      state.original = current;
+      state.x = gd.layout.title.x;
+      state.xanchor = gd.layout.title.xanchor;
+    }
+    state.applied = html;
+    Plotly.relayout(gd, { "title.text": html, "title.x": 0.02, "title.xanchor": "left" });
+  }
   function install(gd) {
     if (!gd || gd._xAxisSpacingGuard) return;
     gd._xAxisSpacingGuard = true;
-    gd.on('plotly_afterplot', function() { window.setTimeout(function() { thin(gd); }, 0); });
-    window.addEventListener('resize', function() { thin(gd); });
+    gd.on('plotly_afterplot', function() { window.setTimeout(function() { thin(gd); wrapTitle(gd); }, 0); });
+    window.addEventListener('resize', function() { thin(gd); wrapTitle(gd); });
     thin(gd);
+    wrapTitle(gd);
   }
   function bootstrap() {
     Array.prototype.forEach.call(document.querySelectorAll('.js-plotly-plot'), install);
