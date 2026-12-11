@@ -54,4 +54,6 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 
 ---
 
+📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_6_grafiken_de.xlsx)
+
 [← Zurück zur Übersicht](/)

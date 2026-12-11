@@ -54,4 +54,6 @@ This dashboard displays current business cycle indicators for Germany. All chart
 
 ---
 
+📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_6_charts_en.xlsx)
+
 [← Back to overview](/)

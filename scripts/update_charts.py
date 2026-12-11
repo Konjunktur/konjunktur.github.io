@@ -4,6 +4,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from chart_layout import (
     MONTHS_SHORT, PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
@@ -372,37 +374,10 @@ def mark_ends(ax, series_items, use_comma, y_span):
             pts.append([lx, ly, ly, col])
     if not pts:
         return
-    pts.sort(key=lambda z: z[1])
-    min_gap = y_span * 0.05
-    for _ in range(4):
-        for i in range(1, len(pts)):
-            diff = pts[i][2] - pts[i - 1][2]
-            if diff < min_gap:
-                shift = (min_gap - diff) / 2.0
-                pts[i - 1][2] -= shift
-                pts[i][2] += shift
-    for lx, orig_y, text_y, col in pts:
-        ax.annotate(
-            fmt_num(orig_y, use_comma),
-            xy=(lx, text_y),
-            xytext=(4, 0),
-            textcoords="offset points",
-            fontsize=8,
-            fontweight="bold",
-            color=col,
-            ha="left",
-            va="center",
-            zorder=6,
-        )
     ax.set_xlim(ax.get_xlim()[0], max(lx for lx, _, _, _ in pts) + 1.0)
 
 def draw_bars_with_labels(ax, xi, vals, label, use_comma, y_span=18.0):
-    bars = ax.bar(xi, vals, width=0.52, facecolor="#DBEAFE", edgecolor="#1E3A8A", lw=1.1, label=label, zorder=2)
-    off_b = y_span * 0.018
-    for b in bars:
-        h = b.get_height()
-        if not np.isnan(h):
-            ax.text(b.get_x() + b.get_width() / 2, h + (off_b if h >= 0 else -off_b), fmt_num(h, use_comma), ha="center", va=("bottom" if h >= 0 else "top"), fontsize=6.2, color="#1E3A8A", fontweight="bold", zorder=4)
+    ax.bar(xi, vals, width=0.52, facecolor="#DBEAFE", edgecolor="#1E3A8A", lw=1.1, label=label, zorder=2)
 
 
 def format_table_value(value, use_comma):
@@ -464,29 +439,7 @@ def update_dashboard_content(lang, data):
 
 
 def draw_bars_with_auto_labels(ax, xi, vals, line_series, label, use_comma, collision_threshold):
-    bars = ax.bar(xi, vals, width=0.52, facecolor="#DBEAFE", edgecolor="#1E3A8A", lw=1.1, label=label, zorder=2)
-    for index, bar in enumerate(bars):
-        value = float(vals[index])
-        if not np.isfinite(value):
-            continue
-        line_values = [float(series[index]) for series in line_series if np.isfinite(series[index])]
-        top, bottom = max(value, 0.0), min(value, 0.0)
-        line_in_text_strip = any(
-            top <= line_value <= top + collision_threshold
-            for line_value in line_values
-        )
-        above = min((line_value - top for line_value in line_values if line_value > top), default=0.0)
-        below = min((bottom - line_value for line_value in line_values if line_value < bottom), default=0.0)
-        place_above = not line_in_text_strip or below <= above
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            top if place_above else bottom,
-            fmt_num(value, use_comma),
-            ha="center", va="bottom" if place_above else "top",
-            fontsize=6.2, color="#1E3A8A", fontweight="bold",
-            bbox={"facecolor": "white", "alpha": 0.85, "edgecolor": "none", "pad": 1.2},
-            zorder=5,
-        )
+    ax.bar(xi, vals, width=0.52, facecolor="#DBEAFE", edgecolor="#1E3A8A", lw=1.1, label=label, zorder=2)
 
 
 def draw_p1(ax, t, d):
@@ -1018,6 +971,334 @@ def valid_times(df, req_codes, pattern):
     sub = sub.dropna(subset=["V"])
     return sorted([z for z in sub["ZEIT"].astype(str).str.strip().unique() if re.match(pattern, z)])
 
+def excel_period(label, lang):
+    text = str(label).strip()
+    if lang == "en":
+        match = re.fullmatch(r"([1-4])\. Q (\d{2})", text)
+        if match:
+            return f"Q{match.group(1)} {match.group(2)}"
+    return text
+
+
+def excel_number(value):
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if np.isfinite(number) else None
+
+
+def excel_title(ws, title, subtitle, columns):
+    ws.sheet_view.showGridLines = False
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=columns)
+    cell = ws.cell(1, 1, title)
+    cell.font = Font(bold=True, size=15, color="0F172A")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[1].height = 30
+    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=columns)
+    cell = ws.cell(2, 1, subtitle)
+    cell.font = Font(italic=True, size=9, color="64748B")
+    cell.alignment = Alignment(wrap_text=True, vertical="top")
+    ws.row_dimensions[2].height = 34
+
+
+def excel_header(ws, row, labels):
+    for column, label in enumerate(labels, 1):
+        cell = ws.cell(row, column, label)
+        cell.font = Font(bold=True, color="FFFFFF", size=10)
+        cell.fill = PatternFill("solid", fgColor="1E3A8A")
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = Border(bottom=Side(style="thin", color="94A3B8"))
+    ws.row_dimensions[row].height = 30
+
+
+def excel_data_row(ws, row, values, number_format="0.0"):
+    for column, value in enumerate(values, 1):
+        cell = ws.cell(row, column, value)
+        cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
+        if column > 1 and isinstance(value, (int, float)) and not isinstance(value, bool):
+            cell.number_format = number_format
+        if row % 2 == 0:
+            cell.fill = PatternFill("solid", fgColor="F8FAFC")
+    return row + 1
+
+
+def excel_section(ws, row, title, headers, rows, note=None, number_format="0.0"):
+    columns = len(headers)
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+    cell = ws.cell(row, 1, title)
+    cell.font = Font(bold=True, size=11, color="1E3A8A")
+    cell.fill = PatternFill("solid", fgColor="DBEAFE")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[row].height = 23
+    row += 1
+    if note:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+        cell = ws.cell(row, 1, note)
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        row += 1
+    excel_header(ws, row, headers)
+    row += 1
+    for values in rows:
+        row = excel_data_row(ws, row, values, number_format)
+    return row + 2
+
+
+def write_excel_documentation(data):
+    os.makedirs("static/downloads", exist_ok=True)
+    stand = datetime.now().strftime("%d.%m.%Y")
+
+    for lang in ("de", "en"):
+        is_de = lang == "de"
+        wb = Workbook()
+        wb.properties.language = "de-DE" if is_de else "en-US"
+        wb.properties.title = (
+            "Methodik und Daten – Die deutsche Konjunktur in 6 Grafiken"
+            if is_de else "Methodology and data – The German business cycle in 6 charts"
+        )
+
+        ws = wb.active
+        ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        ws.sheet_properties.tabColor = "1E3A8A"
+        excel_title(
+            ws,
+            "Methodik & Daten-Dokumentation: Die deutsche Konjunktur in 6 Grafiken" if is_de
+            else "Methodology and data documentation: The German business cycle in 6 charts",
+            ("Automatisch erzeugt aus scripts/update_charts.py | Erstellt am: " + stand
+             + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3 %; alle Werte sind numerisch und direkt nachrechenbar.")
+            if is_de else
+            ("Generated automatically from scripts/update_charts.py | Created: " + stand
+             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3%; all values are numeric and can be recalculated directly."),
+            7,
+        )
+        if is_de:
+            overview_headers = ["Nr.", "Grafik", "Indikatoren", "Definition & Berechnungsformel", "Bereinigungsstand", "Einheit", "Aktualisierungsrhythmus"]
+            overview = [
+                [1, "BIP: Entstehung", "Reales BIP; Prod. Gewerbe o. Bau; Baugewerbe; Handel, Verkehr, Gastgewerbe",
+                 "Vorjahresveränderung aus den Ursprungswerten: Jahreswerte (Wert_t / Wert_(t-1) - 1) x 100; Quartalswerte (Wert_Q_t / Wert_Q_(t-4) - 1) x 100. Vorquartalsrate wäre (Wert_Q_t / Wert_Q_(t-1) - 1) x 100, wird aber nicht gezeigt.",
+                 "Preisbereinigt (real, verkettet), Ursprungswerte; keine Saison- oder Kalenderbereinigung", "%", "Jährlich / quartalsweise"],
+                [2, "BIP: Verwendung", "Nominales BIP; private Konsumausgaben; Staatskonsum; Ausrüstungs- und Bauinvestitionen; Exporte; Importe",
+                 "Vorjahresveränderung: (Wert_t / Wert_(t-1) - 1) x 100 bzw. (Wert_Q_t / Wert_Q_(t-4) - 1) x 100. Nominales BIP in jeweiligen Preisen, Komponenten preisbereinigt.",
+                 "Komponenten preisbereinigt (real), nominales BIP in jeweiligen Preisen; Ursprungswerte", "%", "Jährlich / quartalsweise"],
+                [3, "Auftragseingänge", "Verarbeitendes Gewerbe insgesamt / Inland / Ausland; Bauhauptgewerbe",
+                 "Vorjahresmonatsrate des Volumenindex: (Index_t / Index_(t-12) - 1) x 100.",
+                 "Kalenderbereinigt (X13JDKB), nicht saisonbereinigt; Volumenindex (preisbereinigt)", "%", "Monatlich"],
+                [4, "Produktion & Einzelhandel", "Industrieproduktion; Bauproduktion; Einzelhandelsumsätze ohne Kfz",
+                 "Vorjahresmonatsrate des realen Index: (Index_t / Index_(t-12) - 1) x 100.",
+                 "Kalenderbereinigt (X13JDKB), real (preisbereinigt)", "%", "Monatlich"],
+                [5, "Leistungsbilanzsaldo", "MonatlicherSaldo der Leistungsbilanz",
+                 "Saldo der Leistungstransaktionen mit dem Ausland (Waren, Dienstleistungen, Primär- und Sekundäreinkommen); Positive Werte = Überschuss. Bundesbankreihe mit Skalierung 0,001 auf Mrd. Euro.",
+                 "Ursprungswerte (nicht saison- oder kalenderbereinigt)", "Mrd. €", "Monatlich"],
+                [6, "Arbeitslosigkeit & Inflation", "Arbeitslosenquote; HVPI-Inflation; Vollbeschäftigung (3 %); EZB-Ziel (2 %)",
+                 "Arbeitslosenquote = Arbeitslose / zivile Erwerbspersonen x 100. Inflation (HVPI) = (Index_t / Index_(t-12) - 1) x 100. Referenzlinien: 3 % Vollbeschäftigung, 2 % EZB-Inflationsziel.",
+                 "Ursprungswerte (monatliche BA-Statistik bzw. VPI/HVPI)", "%", "Monatlich"],
+            ]
+            detail_headers = ["Begriff", "Definition / Formel"]
+            detail = [
+                ["Vorquartalsrate", "(Wert_Q_t / Wert_Q_(t-1) - 1) x 100 – Veränderung gegenüber dem vorherigen Quartal (in den Grafiken nicht dargestellt)."],
+                ["Vorjahresquartalsrate", "(Wert_Q_t / Wert_Q_(t-4) - 1) x 100 – Veränderung gegenüber demselben Quartal des Vorjahres (dargestellt). Jahreswerte analogen mit t-1."],
+                ["Leistungsbilanzsaldo", "Leistungsbilanz = Waren- + Dienstleistungsbilanz + Primäreinkommen + Sekundäreinkommen; monatlicher Saldo in Mrd. Euro (Ursprungswerte)."],
+                ["Arbeitslosenquote", "Anteil der Arbeitslosen an allen zivilen Erwerbspersonen, in % (Bundesagentur für Arbeit, monatlich, Ursprungswerte)."],
+                ["Verbraucherpreisindex / HVPI", "Veränderungsrate des (harmonisierten) Verbraucherpreisindex gegenüber dem Vorjahresmonat: (Index_t / Index_(t-12) - 1) x 100."],
+                ["Bereinigungsstand", "Ursprungswerte = unbereinigt; kalenderbereinigt = ohne Kalendereffekte (z. B. Arbeitstage); saisonbereinigt = ohne wiederkehrende Saisoneffekte; preisbereinigt = real, ohne Preiseffekte."],
+            ]
+            adj_headers = ["Bereinigungsstand", "Verwendung in den 6 Grafiken"]
+            adj = [
+                ["Ursprungswerte", "BIP (Entstehung und Verwendung), Leistungsbilanz, Arbeitslosenquote, Verbraucherpreisindex/HVPI."],
+                ["Kalenderbereinigt", "Auftragseingänge, Industrieproduktion, Bauproduktion und Einzelhandelsumsätze (X13JDKB)."],
+                ["Saisonbereinigt", "In den 6 Grafiken nicht verwendet; Destatis stellt viele Monatsreihen zusätzlich saisonbereinigt bereit."],
+                ["Preisbereinigt (real)", "Reales BIP, BIP-Komponenten, Volumenindizes der Auftragseingänge und der Produktion sowie des Einzelhandels."],
+            ]
+            footer = "Hinweis: Die kompletten verwendeten Reihen stehen im Reiter 'Zeitreihen (Daten)'. Datenrevisionen der amtlichen Quellen können die Werte ändern."
+        else:
+            overview_headers = ["No.", "Chart", "Indicators", "Definition & calculation formula", "Adjustment status", "Unit", "Update frequency"]
+            overview = [
+                [1, "GDP: Production", "Real GDP; manufacturing excl. construction; construction; trade, transport, accommodation and food services",
+                 "Year-on-year change calculated from unadjusted values: annual data (value_t / value_(t-1) - 1) x 100; quarterly data (value_Q_t / value_Q_(t-4) - 1) x 100. Quarter-on-quarter rate would be (value_Q_t / value_Q_(t-1) - 1) x 100 but is not shown.",
+                 "Price-adjusted (real, chained), unadjusted data; neither seasonally nor calendar-adjusted", "%", "Annual / quarterly"],
+                [2, "GDP: Expenditure", "Nominal GDP; household and government consumption; machinery and construction investment; exports; imports",
+                 "Year-on-year change: (value_t / value_(t-1) - 1) x 100 or (value_Q_t / value_Q_(t-4) - 1) x 100. Nominal GDP at current prices, components price-adjusted.",
+                 "Components price-adjusted (real), nominal GDP at current prices; unadjusted data", "%", "Annual / quarterly"],
+                [3, "New orders", "Manufacturing: total / domestic / foreign; main construction industry",
+                 "Year-on-year change of the volume index: (index_t / index_(t-12) - 1) x 100.",
+                 "Calendar-adjusted (X13JDKB), not seasonally adjusted; volume index (price-adjusted)", "%", "Monthly"],
+                [4, "Production & retail sales", "Industrial production; construction output; retail sales excl. motor vehicles",
+                 "Year-on-year change of the real index: (index_t / index_(t-12) - 1) x 100.",
+                 "Calendar-adjusted (X13JDKB), real (price-adjusted)", "%", "Monthly"],
+                [5, "Current account balance", "Monthly current account balance",
+                 "Balance of transactions with the rest of the world (goods, services, primary and secondary income); positive values = surplus. Bundesbank series scaled by 0.001 to billion euros.",
+                 "Unadjusted data (neither seasonally nor calendar-adjusted)", "bn €", "Monthly"],
+                [6, "Unemployment & inflation", "Unemployment rate; HICP inflation; full employment (3%); ECB target (2%)",
+                 "Unemployment rate = unemployed / civilian labour force x 100. Inflation (HICP) = (index_t / index_(t-12) - 1) x 100. Reference lines: 3% full employment, 2% ECB inflation target.",
+                 "Unadjusted data (monthly FEA statistics and CPI/HICP)", "%", "Monthly"],
+            ]
+            detail_headers = ["Term", "Definition / formula"]
+            detail = [
+                ["Quarter-on-quarter rate", "(value_Q_t / value_Q_(t-1) - 1) x 100 – change on the previous quarter (not shown in the charts)."],
+                ["Year-on-year quarterly rate", "(value_Q_t / value_Q_(t-4) - 1) x 100 – change on the same quarter of the previous year (shown). Annual data analogously with t-1."],
+                ["Current account balance", "Current account = goods + services + primary income + secondary income; monthly balance in billion euros (unadjusted data)."],
+                ["Unemployment rate", "Unemployed as a share of the civilian labour force, in % (Federal Employment Agency, monthly, unadjusted data)."],
+                ["Consumer price index / HICP", "Change in the (harmonised) consumer price index on the same month of the previous year: (index_t / index_(t-12) - 1) x 100."],
+                ["Adjustment status", "Unadjusted = raw data; calendar-adjusted = calendar effects removed (e.g. working days); seasonally adjusted = recurring seasonal effects removed; price-adjusted = real, price effects removed."],
+            ]
+            adj_headers = ["Adjustment status", "Use in the 6 charts"]
+            adj = [
+                ["Unadjusted data", "GDP (production and expenditure), current account balance, unemployment rate, consumer price index/HICP."],
+                ["Calendar-adjusted", "New orders, industrial production, construction output and retail sales (X13JDKB)."],
+                ["Seasonally adjusted", "Not used in the 6 charts; Destatis additionally provides many monthly series in seasonally adjusted form."],
+                ["Price-adjusted (real)", "Real GDP, GDP components, volume indices of new orders, production and retail sales."],
+            ]
+            footer = "Note: The complete series used are available in the 'Time Series (Data)' sheet. Official data are subject to revision."
+
+        row = 4
+        row = excel_section(ws, row, "Übersicht der 6 Grafiken" if is_de else "Overview of the 6 charts", overview_headers, overview)
+        row = excel_section(ws, row, "Berechnungshinweise im Detail" if is_de else "Detailed calculation notes", detail_headers, detail)
+        row = excel_section(ws, row, "Bereinigungsstand" if is_de else "Adjustment status", adj_headers, adj)
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=7)
+        cell = ws.cell(row, 1, footer)
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        for column, width in enumerate((7, 25, 45, 85, 45, 14, 22), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+        ws.sheet_properties.tabColor = "059669"
+        excel_title(
+            ws,
+            "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
+            ("Alle Codes und Tabellennummern entsprechen scripts/update_charts.py. Abrufstand: " + stand) if is_de
+            else ("All codes and table numbers correspond to scripts/update_charts.py. Retrieved: " + stand),
+            6,
+        )
+        if is_de:
+            source_headers = ["Grafik", "Quelle", "Tabellennummer / Kennzahl", "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
+            source_rows = [
+                ["1 + 2", "Statistisches Bundesamt (GENESIS)", "81000-0001, 81000-0002 (Entstehung); 81000-0013, 81000-0014 (Branchen); 81000-0019, 81000-0020 (Verwendung)",
+                 "DG, WERTORG, VGR014, VGRPKM, VGRJPM, VGR026, VGR015, VGR008, VGR009, EXP001, IMP001, BWS001, WZ08-B-18, WZ08-F, WZ08-G-01", "Volkswirtschaftliche Gesamtrechnung, Jahres- und Quartalswerte; Revisionen üblich", stand],
+                ["3", "Statistisches Bundesamt (GENESIS)", "42151-0004 (Auftragseingänge Verarbeitendes Gewerbe); 44111-0009 (Bauhauptgewerbe)",
+                 "DG, X13JDKB, INSGESAMT, INLAND, AUSLAND, WZ08-C, AUF102, BTR-20UMTP, BAUART", "Monatliche Erhebung, kalenderbereinigte Volumenindizes", stand],
+                ["4", "Statistisches Bundesamt (GENESIS)", "42153-0001 (Produzierendes Gewerbe); 45212-0005 (Einzelhandel)",
+                 "DG, X13JDKB, WZ08-B-03, WZ08-F, PRO103, REAL, WZ08-47, UMS103", "Monatliche Erhebung, real bzw. preisbereinigt, kalenderbereinigt; Branchencodes können revisionsbedingt wechseln", stand],
+                ["5", "Deutsche Bundesbank (Schnittstelle / REST)", "BBFBOPV.M.N.DE.W1.S1.S1.T.B.CA._Z._Z._Z.EUR._T._X.N.ALL",
+                 "Zeitreihenschlüssel der Zahlungsbilanzstatistik; Umrechnung mit Faktor 0,001 in Mrd. Euro", "Monatliche Leistungsbilanz, Ursprungswerte; andere Periodenabgrenzung als Destatis möglich", stand],
+                ["6", "Statistisches Bundesamt (BA-Daten / GENESIS)", "13211-0002 (Arbeitslosenquote); 61121-0002 (Verbraucherpreisindex)",
+                 "ERW112; DG, VRM002", "Monatliche Statistik der Bundesagentur für Arbeit bzw. Preisstatistik, Ursprungswerte", stand],
+            ]
+        else:
+            source_headers = ["Chart", "Source", "Table number / indicator", "Row codes / series code", "Data collection note", "Retrieved"]
+            source_rows = [
+                ["1 + 2", "Federal Statistical Office (GENESIS)", "81000-0001, 81000-0002 (production); 81000-0013, 81000-0014 (industries); 81000-0019, 81000-0020 (expenditure)",
+                 "DG, WERTORG, VGR014, VGRPKM, VGRJPM, VGR026, VGR015, VGR008, VGR009, EXP001, IMP001, BWS001, WZ08-B-18, WZ08-F, WZ08-G-01", "National accounts, annual and quarterly data; subject to revision", stand],
+                ["3", "Federal Statistical Office (GENESIS)", "42151-0004 (new orders in manufacturing); 44111-0009 (main construction industry)",
+                 "DG, X13JDKB, INSGESAMT, INLAND, AUSLAND, WZ08-C, AUF102, BTR-20UMTP, BAUART", "Monthly survey, calendar-adjusted volume indices", stand],
+                ["4", "Federal Statistical Office (GENESIS)", "42153-0001 (production); 45212-0005 (retail sales)",
+                 "DG, X13JDKB, WZ08-B-03, WZ08-F, PRO103, REAL, WZ08-47, UMS103", "Monthly survey, real/price-adjusted and calendar-adjusted; sector codes may change with revisions", stand],
+                ["5", "Deutsche Bundesbank (REST API)", "BBFBOPV.M.N.DE.W1.S1.S1.T.B.CA._Z._Z._Z.EUR._T._X.N.ALL",
+                 "Balance of payments series key; converted with factor 0.001 to billion euros", "Monthly current account, unadjusted data; period conventions may differ from Destatis", stand],
+                ["6", "Federal Statistical Office (FEA data / GENESIS)", "13211-0002 (unemployment rate); 61121-0002 (consumer price index)",
+                 "ERW112; DG, VRM002", "Monthly statistics of the Federal Employment Agency and price statistics, unadjusted data", stand],
+            ]
+        row = excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes", source_headers, source_rows)
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=6)
+        cell = ws.cell(row, 1, ("Stand: " + stand + " – Die Codes werden beim Skriptlauf aus den amtlichen Tabellen gelesen und können bei Revisionen angepasst werden.") if is_de
+                       else ("As of: " + stand + " – Codes are read from the official tables during the script run and may be adjusted after revisions."))
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True)
+        ws.row_dimensions[row].height = 28
+        for column, width in enumerate((12, 34, 60, 85, 60, 18), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+        ws.sheet_properties.tabColor = "0284C7"
+        ws.sheet_view.showGridLines = False
+        excel_title(
+            ws,
+            "Zeitreihen (Daten) – alle 6 Grafiken" if is_de else "Time series (data) – all 6 charts",
+            ("Vollständige Daten der im Dashboard dargestellten Reihen. Stand: " + stand + ". Format: 0,0 (Dezimalkomma); leere Zellen = keine amtlichen Daten.") if is_de
+            else ("Complete data of all series shown in the dashboard. As of: " + stand + ". Format: 0.0 (decimal point); empty cells = no official data."),
+            8,
+        )
+        row = 4
+        if is_de:
+            row = excel_section(ws, row, "Grafik 1: BIP: Entstehung – Veränderung zum Vorjahr in %",
+                ["Zeitraum", "Reales BIP", "Prod. Gewerbe o. Bau", "Baugewerbe", "Handel, Verkehr, Gastgewerbe"],
+                [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
+                    data["bip_table_labels"], data["bip_r_table"], data["pg_table"], data["bau_table"], data["hvg_table"])],
+                note="Jahreswerte und Vorjahresquartale; Berechnung der Veränderungsraten aus Ursprungswerten.")
+            row = excel_section(ws, row, "Grafik 2: BIP: Verwendung – Veränderung zum Vorjahr in %",
+                ["Zeitraum", "Nominales BIP", "Konsum private HH", "Konsum Staat", "Ausrüstungsinvestitionen", "Bauinvestitionen", "Exporte", "Importe"],
+                [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
+                    data["bip_table_labels"], data["bip_n_table"], data["kp_table"], data["kph_table"], data["aus_table"], data["binv_table"], data["exp_table"], data["imp_table"])],
+                note="Nominales BIP in jeweiligen Preisen, Komponenten preisbereinigt.")
+            row = excel_section(ws, row, "Grafik 3: Auftragseingänge – Vorjahresmonat in %",
+                ["Zeitraum", "Verarbeitendes Gewerbe: Insgesamt", "Verarbeitendes Gewerbe: Inland", "Verarbeitendes Gewerbe: Ausland", "Bauhauptgewerbe: Hoch- und Tiefbau"],
+                [[period] + [excel_number(value) for value in values] for period, *values in zip(
+                    compact_month_labels(data["ae_periods"], lang), data["s_ai"].values, data["s_ai_inland"].values, data["s_ai_foreign"].values, data["s_ab"].values)],
+                note="Kalenderbereinigte Volumenindizes, 13 Monate.")
+            row = excel_section(ws, row, "Grafik 4: Produktion & Einzelhandel – Vorjahresmonat in %",
+                ["Zeitraum", "Industrieproduktion", "Bauproduktion", "Einzelhandel ohne Kfz"],
+                [[period] + [excel_number(value) for value in values] for period, *values in zip(
+                    compact_month_labels(data["month_periods"], lang), data["s_pi"].values, data["s_pb"].values, data["s_eh"].values)],
+                note="Real, kalenderbereinigt, 13 Monate.")
+            row = excel_section(ws, row, "Grafik 5: Leistungsbilanzsaldo – Mrd. €",
+                ["Zeitraum", "Leistungsbilanzsaldo (Mrd. €)"],
+                [[period, excel_number(value)] for period, value in zip(
+                    compact_month_labels(data["lb_periods"], lang), data["s_lb"].values)],
+                note="Monatliche Ursprungswerte der Deutschen Bundesbank, 13 Monate.")
+            row = excel_section(ws, row, "Grafik 6: Arbeitslosigkeit und Inflation – %",
+                ["Zeitraum", "Arbeitslosenquote", "Vollbeschäftigung (3 %)", "Inflation (HVPI)", "EZB-Inflationsziel (2 %)"],
+                [[period, excel_number(al), 3.0, excel_number(hv), 2.0] for period, al, hv in zip(
+                    compact_month_labels(data["al_periods"], lang), data["s_al"].values, data["s_hv"].values)],
+                note="Ursprungswerte, 13 Monate; Referenzlinien 3 % und 2 %.")
+        else:
+            row = excel_section(ws, row, "Chart 1: GDP: Production – year-on-year change in %",
+                ["Period", "Real GDP", "Manufacturing excl. construction", "Construction", "Trade, transport, hospitality"],
+                [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
+                    data["bip_table_labels"], data["bip_r_table"], data["pg_table"], data["bau_table"], data["hvg_table"])],
+                note="Annual data and year-on-year quarters; rates calculated from unadjusted values.")
+            row = excel_section(ws, row, "Chart 2: GDP: Expenditure – year-on-year change in %",
+                ["Period", "Nominal GDP", "Household consumption", "Government consumption", "Machinery and equipment", "Construction investment", "Exports", "Imports"],
+                [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *values in zip(
+                    data["bip_table_labels"], data["bip_n_table"], data["kp_table"], data["kph_table"], data["aus_table"], data["binv_table"], data["exp_table"], data["imp_table"])],
+                note="Nominal GDP at current prices, components price-adjusted.")
+            row = excel_section(ws, row, "Chart 3: New orders – year-on-year change in %",
+                ["Period", "Manufacturing: Total", "Manufacturing: Domestic", "Manufacturing: Foreign", "Main construction industry: Total"],
+                [[period] + [excel_number(value) for value in values] for period, *values in zip(
+                    compact_month_labels(data["ae_periods"], lang), data["s_ai"].values, data["s_ai_inland"].values, data["s_ai_foreign"].values, data["s_ab"].values)],
+                note="Calendar-adjusted volume indices, 13 months.")
+            row = excel_section(ws, row, "Chart 4: Production & retail sales – year-on-year change in %",
+                ["Period", "Industrial production", "Construction output", "Retail sales excl. motor vehicles"],
+                [[period] + [excel_number(value) for value in values] for period, *values in zip(
+                    compact_month_labels(data["month_periods"], lang), data["s_pi"].values, data["s_pb"].values, data["s_eh"].values)],
+                note="Real, calendar-adjusted, 13 months.")
+            row = excel_section(ws, row, "Chart 5: Current account balance – bn €",
+                ["Period", "Current account balance (bn €)"],
+                [[period, excel_number(value)] for period, value in zip(
+                    compact_month_labels(data["lb_periods"], lang), data["s_lb"].values)],
+                note="Monthly unadjusted data from the Deutsche Bundesbank, 13 months.")
+            row = excel_section(ws, row, "Chart 6: Unemployment and inflation – %",
+                ["Period", "Unemployment rate", "Full employment (3%)", "Inflation (HICP)", "ECB inflation target (2%)"],
+                [[period, excel_number(al), 3.0, excel_number(hv), 2.0] for period, al, hv in zip(
+                    compact_month_labels(data["al_periods"], lang), data["s_al"].values, data["s_hv"].values)],
+                note="Unadjusted data, 13 months; reference lines 3% and 2%.")
+        ws.column_dimensions["A"].width = 18
+        for column in range(2, 9):
+            ws.column_dimensions[chr(64 + column)].width = 32
+        ws.freeze_panes = "B5"
+
+        out_path = ("static/downloads/dokumentation_6_grafiken_de.xlsx" if is_de
+                    else "static/downloads/documentation_6_charts_en.xlsx")
+        wb.save(out_path)
+        print(f"Excel-Dokumentation erstellt: {out_path}")
+
+
 def main(bip_only=False, cache=False):
     def fetch_destatis_table(table, startyear):
         if cache or bip_only:
@@ -1183,6 +1464,7 @@ def main(bip_only=False, cache=False):
         "month_periods": m_pe, "ae_periods": m_ae,
         "lb_periods": lb_periods, "al_periods": al_periods,
     })
+    write_excel_documentation(data)
     build_for_lang("de", data, cache=cache); build_for_lang("en", data, cache=cache)
 
 if __name__ == "__main__":

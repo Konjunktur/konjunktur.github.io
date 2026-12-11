@@ -103,23 +103,45 @@ def legend_kwargs(ncol=2, fontsize=7.4, **extra):
 RESPONSIVE_XAXIS_JS = r"""
 (function() {
   var MIN_GAP = 10;
+  var MAX_TICKS = 8;
+  var MOBILE_BREAKPOINT = 680;
+  var JAN_RE = /^Jan/;
+
+  function isNumericX(gd) {
+    var axis = gd && gd._fullLayout && gd._fullLayout.xaxis;
+    return !!(axis && axis.type === "linear" && (!axis.ticktext || !axis.ticktext.length));
+  }
+
   function thin(gd) {
     if (!gd || !gd._fullLayout) return;
     var layer = gd.querySelector('.xaxislayer-above');
     if (!layer) return;
     var ticks = Array.prototype.slice.call(layer.querySelectorAll('text.xtick'));
+    if (!ticks.length) return;
     ticks.forEach(function(t) { t.style.visibility = 'visible'; });
-    if (ticks.length < 2) return;
+    if (window.innerWidth >= MOBILE_BREAKPOINT) return;
+    if (isNumericX(gd)) return;
     var rects = ticks.map(function(t) { return t.getBoundingClientRect(); });
-    var widths = rects.map(function(r) { return r.width || 0; });
-    var avg = widths.reduce(function(a, b) { return a + b; }, 0) / widths.length;
-    var mobile = window.innerWidth < 680;
-    var step = mobile ? (avg > 46 ? 3 : 2) : 1;
+    var labels = ticks.map(function(t) { return (t.textContent || '').trim(); });
+    var keep = {};
+    var januaries = [];
+    labels.forEach(function(label, index) { if (JAN_RE.test(label)) januaries.push(index); });
+    if (januaries.length >= 2) {
+      var yearStep = Math.ceil(januaries.length / MAX_TICKS);
+      for (var y = 0; y < januaries.length; y += yearStep) keep[januaries[y]] = true;
+      if (januaries.length % yearStep !== 0) keep[januaries[januaries.length - 1]] = true;
+    } else {
+      var step = Math.max(1, Math.ceil(ticks.length / MAX_TICKS));
+      for (var i = 0; i < ticks.length; i += step) keep[i] = true;
+      keep[ticks.length - 1] = true;
+    }
     var lastRight = -Infinity;
     ticks.forEach(function(t, index) {
-      var rect = rects[index];
-      var keep = (!mobile || index % step === 0) && rect.left >= lastRight + MIN_GAP;
-      if (keep) { lastRight = rect.right; } else { t.style.visibility = 'hidden'; }
+      if (!keep[index] || rects[index].left < lastRight + MIN_GAP) {
+        t.style.visibility = 'hidden';
+      } else {
+        lastRight = rects[index].right;
+      }
     });
   }
   function install(gd) {
