@@ -85,4 +85,6 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 
 ---
 
+📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_business_cycle_labor_market_en.xlsx)
+
 [← Back to overview](/)

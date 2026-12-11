@@ -2999,6 +2999,13 @@ def pp_source_rows(lang, stand):
              "VGR114; INM003, ASG009 (Fallback)", "Finanzierungssaldo bzw. Staatseinnahmen − Staatsausgaben, Jahreswerte", stand],
             ["4, 7", "Statistisches Bundesamt (Destatis)", "81000-0032",
              "VGR114; INM003, ASG009 (Fallback)", "Finanzierungssaldo bzw. Staatseinnahmen − Staatsausgaben, Quartalswerte", stand],
+            ["1–7", "Sachverständigenrat zur Begutachtung der gesamtwirtschaftlichen Entwicklung (SVR)",
+             "Konjunkturzyklus-Datierung; SVR-Arbeitspapier 13/2018 (Datierung der deutschen Konjunkturzyklen – die Methode des Sachverständigenrates)",
+             "sachverstaendigenrat-wirtschaft.de/themen/konjunktur-und-wachstum/konjunkturzyklus-datierung.html",
+             "Historische Rezessionsphasen 1992/93, 2001–2003, 2008/09 und 2020 (schattiert); mehrdimensionaler Wendepunktansatz in Anlehnung an NBER/CEPR", stand],
+            ["1–7", "Deutsche Bundesbank", "Monatsbericht August 2025 – Konjunktur in Deutschland",
+             "publikationen.bundesbank.de/content/962162",
+             "Rezessions-/Schwächephase 2023/2024 (hellblau schattiert): Einordnung der Jahre 2023 und 2024 nach den BIP-Revisionen als Rezession bei unterausgelasteten gesamtwirtschaftlichen Kapazitäten", stand],
         ]
         note = "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_produktionspotenzial.py; Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile)."
     else:
@@ -3021,6 +3028,13 @@ def pp_source_rows(lang, stand):
              "VGR114; INM003, ASG009 (fallback)", "Net lending/borrowing or government revenue minus expenditure, annual", stand],
             ["4, 7", "Federal Statistical Office (Destatis)", "81000-0032",
              "VGR114; INM003, ASG009 (fallback)", "Net lending/borrowing or government revenue minus expenditure, quarterly", stand],
+            ["1–7", "German Council of Economic Experts (SVR)",
+             "Business cycle dating; SVR Working Paper 13/2018 (Dating German business cycles – the method of the German Council of Economic Experts)",
+             "sachverstaendigenrat-wirtschaft.de/themen/konjunktur-und-wachstum/konjunkturzyklus-datierung.html",
+             "Historical recession phases 1992/93, 2001–2003, 2008/09 and 2020 (shaded); multidimensional turning point approach following NBER/CEPR", stand],
+            ["1–7", "Deutsche Bundesbank", "Monthly Report August 2025 – Economic activity in Germany",
+             "publikationen.bundesbank.de/content/962162",
+             "Recession/slowdown phase 2023/2024 (light blue shading): classification of 2023 and 2024 after the GDP revisions as a recession with underutilised economy-wide capacities", stand],
         ]
         note = "As of: " + stand + " – All table numbers and codes correspond to scripts/update_produktionspotenzial.py; retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile)."
     return headers, rows, note

@@ -85,4 +85,6 @@ Echtzeit-Indikatoren zur Arbeitsmarktanspannung, Vollbeschäftigungsquote (FERU)
 
 ---
 
+📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_konjunktur_arbeitsmarkt_de.xlsx)
+
 [← Zurück zur Übersicht](/)

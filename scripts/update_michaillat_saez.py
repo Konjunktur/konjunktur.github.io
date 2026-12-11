@@ -1,9 +1,11 @@
-import os, io, re, csv, json, time, zipfile, requests
+import os, io, re, csv, json, time, sys, zipfile, requests
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 from datetime import datetime
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
@@ -285,6 +287,138 @@ def load_all_labor_data():
         thr_high = round(thr_low + 0.10, 2)
     comb["prob"] = ((comb["michaillat"] - thr_low) / (thr_high - thr_low) * 100.0).clip(0.0, 100.0)
     return comb, thr_low, thr_high
+
+
+def _cached_plotly_payload(path):
+    with open(path, encoding="utf-8") as fh:
+        html = fh.read()
+    match = re.search(r"Plotly\.newPlot\(", html)
+    if not match:
+        raise RuntimeError(f"Plotly-Daten in {path} nicht gefunden")
+    decoder, position, arguments = json.JSONDecoder(), match.end(), []
+    for _ in range(3):
+        while position < len(html) and (html[position].isspace() or html[position] == ","):
+            position += 1
+        value, position = decoder.raw_decode(html, position)
+        arguments.append(value)
+    return arguments[1], arguments[2]
+
+
+def _cached_plotly_trace(path):
+    return _cached_plotly_payload(path)[0]
+
+
+def load_cached_gdp_bands():
+    try:
+        _, layout = _cached_plotly_payload("static/konjunktur-arbeitsmarkt/u.html")
+        bands = [
+            (str(shape["x0"]), str(shape["x1"]))
+            for shape in layout.get("shapes", [])
+            if str(shape.get("fillcolor", "")).lower() == "#93c5fd" and shape.get("x0") and shape.get("x1")
+        ]
+        if bands:
+            return sorted(bands)
+    except Exception:
+        pass
+    return FALLBACK_GDP_YOY_NEG
+
+
+def load_cached_labor_data():
+    import openpyxl
+
+    month_num = {
+        "januar": 1, "februar": 2, "märz": 3, "april": 4, "mai": 5, "juni": 6,
+        "juli": 7, "august": 8, "september": 9, "oktober": 10, "november": 11,
+        "dezember": 12,
+    }
+
+    def ba_number(value):
+        text = str(value).strip().replace("\xa0", "")
+        if not text or text in {"…", "...", ".", ". ", "-", "*", "x"}:
+            return None
+        try:
+            return float(text.replace(".", "").replace(",", "."))
+        except ValueError:
+            return None
+
+    alo_map, alq_map = {}, {}
+    wb = openpyxl.load_workbook("data/ba/zr-alo-bl-dwolr-0-xlsx.xlsx", read_only=True, data_only=True)
+    try:
+        ws = wb["1.1"]
+        for row in ws.iter_rows(min_row=9, values_only=True):
+            match = re.match(r"([A-Za-zÄÖÜäöüß]+)\s+(\d{4})", str(row[0]).strip())
+            if not match:
+                continue
+            month = month_num.get(match.group(1).lower())
+            if not month:
+                continue
+            period = f"{match.group(2)}-{month:02d}"
+            unemployed = ba_number(row[1])
+            rate = ba_number(row[2])
+            if unemployed is not None and unemployed > 0:
+                alo_map[period] = unemployed / 1000.0
+            if rate is not None and rate > 0:
+                alq_map[period] = rate
+    finally:
+        wb.close()
+
+    u_trace = _cached_plotly_trace("static/konjunktur-arbeitsmarkt/u.html")[0]
+    v_trace = _cached_plotly_trace("static/konjunktur-arbeitsmarkt/v.html")[0]
+    u_series = pd.Series(
+        {str(period): float(value) for period, value in zip(u_trace["x"], u_trace["y"]) if value is not None},
+        dtype=float,
+    )
+    v_series = pd.Series(
+        {str(period): float(value) for period, value in zip(v_trace["x"], v_trace["y"]) if value is not None},
+        dtype=float,
+    )
+    months = sorted(period for period in set(u_series.index) & set(v_series.index) if period >= "2005-01")
+    if not months:
+        raise RuntimeError("Keine gecachten Arbeitsmarktmonate gefunden.")
+
+    ep_map, last_ep = {}, None
+    for period in months:
+        if period in alo_map and period in alq_map and alq_map[period] > 0:
+            last_ep = alo_map[period] / (alq_map[period] / 100.0)
+        elif last_ep is not None:
+            ep_map[period] = last_ep
+            alo_map[period] = u_series[period] / 100.0 * last_ep
+        if period not in ep_map:
+            ep_map[period] = alo_map[period] / (u_series[period] / 100.0)
+
+    frame = pd.DataFrame({
+        "ste": pd.Series({period: v_series[period] / 100.0 * ep_map[period] for period in months}, dtype=float),
+        "alo": pd.Series({period: alo_map[period] for period in months}, dtype=float),
+        "alq": pd.Series({period: u_series[period] for period in months}, dtype=float),
+    }).dropna()
+    frame = frame[(frame["alo"] > 0) & (frame["ste"] > 0) & (frame["alq"] > 0)]
+    frame["ep"] = frame["alo"] / (frame["alq"] / 100.0)
+    frame["u"] = frame["alo"] / frame["ep"] * 100.0
+    frame["v"] = frame["ste"] / frame["ep"] * 100.0
+    frame["theta"] = frame["v"] / frame["u"]
+    frame["feru"] = np.sqrt(frame["u"] * frame["v"])
+    frame["gap"] = frame["u"] - frame["feru"]
+
+    u3 = frame["u"].rolling(3).mean()
+    v3 = frame["v"].rolling(3).mean()
+    du = u3 - u3.rolling(12).min()
+    dv = v3.rolling(12).max() - v3
+    frame["michaillat"] = np.minimum(du, dv)
+    rec_peaks = []
+    for r_s, r_e in DE_RECESSIONS:
+        sub_r = frame.loc[r_s:r_e, "michaillat"].dropna()
+        if not sub_r.empty and float(sub_r.max()) > 0:
+            rec_peaks.append(float(sub_r.max()))
+    if len(rec_peaks) >= 2:
+        thr_low = round(min(rec_peaks) * 0.75, 2)
+        thr_high = round(float(np.percentile(rec_peaks, 75)), 2)
+    else:
+        thr_low, thr_high = 0.08, 0.25
+    if thr_high <= thr_low:
+        thr_high = round(thr_low + 0.10, 2)
+    frame["prob"] = ((frame["michaillat"] - thr_low) / (thr_high - thr_low) * 100.0).clip(0.0, 100.0)
+    return frame, thr_low, thr_high
+
 
 def _add_rec_bands_ax(ax, months, gdp_bands):
     m_map = {ym: i for i, ym in enumerate(months)}
@@ -781,9 +915,431 @@ def render_beveridge(lang, df):
     fp.update_yaxes(title="v (%)", range=[0, v_max], fixedrange=True, gridcolor="#E2E8F0", linecolor="#94A3B8", tickfont=dict(size=10))
     _save_plotly(fp, months=list(df.index), title_p=title_t, sub_p=sub_t, src_text=t["src"], now_str=now_str, out_path=f"static/konjunktur-arbeitsmarkt/bev{t['sfx']}.html", tick_step=0, use_c=use_c, src_index=1, th_index=2, hovermode="closest", xaxis_type="linear", tickangle=0)
 
-def main():
-    df, thr_low, thr_high = load_all_labor_data()
-    gdp_bands = load_gdp_recession_bands()
+def ms_excel_text(value, lang):
+    if lang == "en" and isinstance(value, str):
+        return re.sub(r"(?<=\d),(?=\d)", ".", value)
+    return value
+
+
+def ms_excel_number(value):
+    if value is None or (isinstance(value, float) and not np.isfinite(value)):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def ms_number_format(lang, decimals=2, integer=False):
+    if integer:
+        return "#,##0" if lang == "en" else "#.##0"
+    return "0\"" + ("," if lang == "de" else ".") + "\"" + "0" * decimals
+
+
+def ms_excel_period(period, lang):
+    return str(period)
+
+
+def ms_excel_title(ws, title, subtitle, columns, lang):
+    ws.sheet_view.showGridLines = False
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=columns)
+    cell = ws.cell(1, 1, ms_excel_text(title, lang))
+    cell.font = Font(bold=True, size=15, color="0F172A")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[1].height = 30
+    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=columns)
+    cell = ws.cell(2, 1, ms_excel_text(subtitle, lang))
+    cell.font = Font(italic=True, size=9, color="64748B")
+    cell.alignment = Alignment(wrap_text=True, vertical="top")
+    ws.row_dimensions[2].height = 34
+
+
+def ms_excel_row(ws, row, values, lang, decimals=2, integer_columns=()):
+    for column, value in enumerate(values, 1):
+        cell = ws.cell(row, column, ms_excel_text(value, lang))
+        cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
+        if column > 1 and isinstance(value, (int, float)) and not isinstance(value, bool):
+            cell.number_format = ms_number_format(lang, decimals, column in integer_columns)
+        if row % 2 == 0:
+            cell.fill = PatternFill("solid", fgColor="F8FAFC")
+    return row + 1
+
+
+def ms_excel_section(ws, row, title, headers, rows, lang, decimals=2, integer_columns=(), note=None):
+    columns = len(headers)
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+    cell = ws.cell(row, 1, ms_excel_text(title, lang))
+    cell.font = Font(bold=True, size=11, color="1E3A8A")
+    cell.fill = PatternFill("solid", fgColor="DBEAFE")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[row].height = 23
+    row += 1
+    if note:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+        cell = ws.cell(row, 1, ms_excel_text(note, lang))
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        row += 1
+    for column, label in enumerate(headers, 1):
+        cell = ws.cell(row, column, ms_excel_text(label, lang))
+        cell.font = Font(bold=True, color="FFFFFF", size=10)
+        cell.fill = PatternFill("solid", fgColor="1E3A8A")
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = Border(bottom=Side(style="thin", color="94A3B8"))
+    ws.row_dimensions[row].height = 30
+    row += 1
+    for values in rows:
+        row = ms_excel_row(ws, row, values, lang, decimals, integer_columns)
+    return row + 2
+
+
+MS_CHART_KEYS = ["u", "v", "theta", "bev", "feru", "gap", "rec_ind", "rec_prob"]
+
+
+def ms_overview_rows(lang):
+    if lang == "de":
+        headers = ["Nr.", "Grafik", "Kurzbeschreibung", "Einheit", "Bereinigungsstand", "Aktualisierungsrhythmus"]
+        units = ["%", "%", "Index", "% / %", "%", "Ppkt.", "Ppkt.", "%"]
+        adjustment = "Ursprungswerte der BA-Statistik, ohne Saison-/Kalenderbereinigung"
+        frequency = "Monatlich"
+    else:
+        headers = ["No.", "Chart", "Short description", "Unit", "Adjustment status", "Update frequency"]
+        units = ["%", "%", "index", "% / %", "%", "pp", "pp", "%"]
+        adjustment = "Unadjusted FEA statistics, no seasonal or calendar adjustment"
+        frequency = "Monthly"
+    t = TEXTS[lang]
+    rows = [
+        [f"{index:02d}", t[f"{key}_title"], t[f"{key}_sub"], units[index - 1], adjustment, frequency]
+        for index, key in enumerate(MS_CHART_KEYS, 1)
+    ]
+    return headers, rows
+
+
+def ms_source_rows(lang, stand):
+    if lang == "de":
+        headers = ["Grafik", "Quelle", "Tabellennummer / Kennzahl",
+                   "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
+        rows = [
+            ["1–8", "Bundesagentur für Arbeit (via Destatis / GENESIS)", "13211-0002", "ERW006",
+             "Registrierte Arbeitslose, Monatswerte ab 2005, Merkmal 'Insgesamt'; Personen, im Skript × 0,001 in Tausend Personen", stand],
+            ["1–8", "Bundesagentur für Arbeit (via Destatis / GENESIS)", "13211-0002", "ERW007",
+             "Gemeldete Arbeitsstellen, Monatswerte ab 2005, Merkmal 'Insgesamt'; Personen, im Skript × 0,001 in Tausend Stellen", stand],
+            ["1–8", "Bundesagentur für Arbeit (via Destatis / GENESIS)", "13211-0002", "ERW112",
+             "Arbeitslosenquote bezogen auf alle zivilen Erwerbspersonen, Monatswerte ab 2005, 'Insgesamt'; Ursprungswerte", stand],
+            ["1–8", "Statistisches Bundesamt (Destatis)", "81000-0002", "WERTORG, VGRPKM, VGR014",
+             "Reales BIP, Veränderung gegenüber dem Vorjahresquartal in %, Ursprungswerte; Grundlage der hellblauen Rezessionsbänder; Fallback: FALLBACK_GDP_YOY_NEG", stand],
+            ["1–8", "Lokale BA-Statistik-Dateien (Cache)", "zr-alo-bl-dwolr-0-xlsx.xlsx; gemeldete-arbeitsstellen-d-0-xlsx.xlsx",
+             "Blatt 1.1 (Bestand Arbeitslose / ALQ); Blatt 1_1 (Bestand gemeldete Arbeitsstellen)",
+             "Monatliche Ursprungswerte der BA für den Cache-Betrieb (--cache); Deckblatt nennt Datenstand", stand],
+            ["1–8", "Michaillat, P. & Saez, E. (2022/2024)", "Automated Business Cycle Dashboard",
+             "pascalmichaillat.org/dashboard",
+             "Literatur-/Methodikquelle: u, v, θ = v/u, Beveridge-Anpassung v = a + b/u mit R², FERU u* = √(u × v), Lücke u − u*, Sahm-/Vakanz-Indikator und duale Rezessionsregel", stand],
+            ["1–8", "Sachverständigenrat zur Begutachtung der gesamtwirtschaftlichen Entwicklung (SVR)",
+             "Konjunkturzyklus-Datierung; SVR-Arbeitspapier 13/2018 (Datierung der deutschen Konjunkturzyklen – die Methode des Sachverständigenrates)",
+             "sachverstaendigenrat-wirtschaft.de/themen/konjunktur-und-wachstum/konjunkturzyklus-datierung.html",
+             "Graue Rezessions-/Schwächephasen 2008/09, 2012/13, 2020 und 2022–2025; mehrdimensionaler Wendepunktansatz in Anlehnung an NBER/CEPR", stand],
+            ["1–8", "Deutsche Bundesbank", "Monatsbericht August 2025 – Konjunktur in Deutschland",
+             "publikationen.bundesbank.de/content/962162",
+             "Rezessions-/Schwächephase 2023/2024 (hellblau schattiert): Einordnung der Jahre 2023 und 2024 nach den BIP-Revisionen als Rezession bei unterausgelasteten gesamtwirtschaftlichen Kapazitäten", stand],
+        ]
+        note = ("Stand: " + stand + " – Alle Codes und Tabellennummern entsprechen scripts/update_michaillat_saez.py; "
+                "Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile).")
+    else:
+        headers = ["Chart", "Source", "Table number / indicator",
+                   "Row codes / series code", "Data collection note", "Retrieved"]
+        rows = [
+            ["1–8", "Federal Employment Agency (via Destatis / GENESIS)", "13211-0002", "ERW006",
+             "Registered unemployed, monthly from 2005, category 'total'; persons, scaled by 0.001 to thousands in the script", stand],
+            ["1–8", "Federal Employment Agency (via Destatis / GENESIS)", "13211-0002", "ERW007",
+             "Registered job openings, monthly from 2005, category 'total'; persons, scaled by 0.001 to thousands in the script", stand],
+            ["1–8", "Federal Employment Agency (via Destatis / GENESIS)", "13211-0002", "ERW112",
+             "Unemployment rate relative to all civilian labor force, monthly from 2005, 'total'; unadjusted", stand],
+            ["1–8", "Federal Statistical Office (Destatis)", "81000-0002", "WERTORG, VGRPKM, VGR014",
+             "Real GDP, year-on-year change of previous quarter in %, unadjusted; basis of the light-blue recession bands; fallback: FALLBACK_GDP_YOY_NEG", stand],
+            ["1–8", "Local FEA statistics files (cache)", "zr-alo-bl-dwolr-0-xlsx.xlsx; gemeldete-arbeitsstellen-d-0-xlsx.xlsx",
+             "Sheet 1.1 (unemployed stock / unemployment rate); sheet 1_1 (registered job openings)",
+             "Monthly unadjusted FEA values for cache mode (--cache); cover sheet states the data status", stand],
+            ["1–8", "Michaillat, P. & Saez, E. (2022/2024)", "Automated Business Cycle Dashboard",
+             "pascalmichaillat.org/dashboard",
+             "Literature/methodology source: u, v, θ = v/u, Beveridge fit v = a + b/u with R², FERU u* = √(u × v), gap u − u*, Sahm/vacancy indicator and dual recession rule", stand],
+            ["1–8", "German Council of Economic Experts (SVR)",
+             "Business cycle dating; SVR Working Paper 13/2018 (Dating German business cycles – the method of the German Council of Economic Experts)",
+             "sachverstaendigenrat-wirtschaft.de/themen/konjunktur-und-wachstum/konjunkturzyklus-datierung.html",
+             "Grey recession/slowdown phases 2008/09, 2012/13, 2020 and 2022–2025; multidimensional turning point approach following NBER/CEPR", stand],
+            ["1–8", "Deutsche Bundesbank", "Monthly Report August 2025 – Economic activity in Germany",
+             "publikationen.bundesbank.de/content/962162",
+             "Recession/slowdown phase 2023/2024 (light blue shading): classification of 2023 and 2024 after the GDP revisions as a recession with underutilised economy-wide capacities", stand],
+        ]
+        note = ("As of: " + stand + " – All codes and table numbers correspond to scripts/update_michaillat_saez.py; "
+                "retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile).")
+    return headers, rows, note
+
+
+MS_FORMULAS = {
+    "de": {
+        "raw": ["Amtliche Ausgangswerte (Ursprungswerte)",
+                "BA via Destatis 13211-0002, Merkmal 'Insgesamt': ERW006 = registrierte Arbeitslose (Personen), im Skript × 0,001 → Tausend Personen; ERW007 = gemeldete Arbeitsstellen (Personen), × 0,001 → Tausend Stellen; ERW112 = amtliche Arbeitslosenquote in % aller zivilen Erwerbspersonen. Monatswerte, ursprünglich, ohne Saison- und Kalenderbereinigung."],
+        "ep": ["Zivile Erwerbspersonen und Beschäftigte",
+               "Schritt 1: EP_t = Arbeitslose_t / (ALQ_t / 100), mit ALQ_t = ERW112. Schritt 2: Beschäftigte_t = EP_t − Arbeitslose_t. Beide in Tausend Personen; EP_t ist der gemeinsame Nenner von u und v."],
+        "u": ["Arbeitslosenquote u",
+              "u_t = Arbeitslose_t / EP_t × 100 (in %). Mit EP_t aus Schritt 1 folgt u_t = ALQ_t; die amtliche und die berechnete Quote stimmen exakt überein."],
+        "v": ["Vakanzrate v",
+              "Schritt 1: EP_t wie oben. Schritt 2: v_t = gemeldete Arbeitsstellen_t / EP_t × 100 (in %). Identischer Nenner wie bei u, daher direkt vergleichbar."],
+        "theta": ["Arbeitsmarktanspannung v/u",
+                  "θ_t = v_t / u_t = gemeldete Arbeitsstellen_t / registrierte Arbeitslose_t. Referenzwert 1: Effizienzpunkt (v = u); θ < 1 = Unterauslastung, θ > 1 = Anspannung."],
+        "feru": ["Effiziente Arbeitslosenquote FERU u*",
+                 "Schritt 1: u_t und v_t wie oben. Schritt 2: Produkt u_t × v_t. Schritt 3: u*_t = √(u_t × v_t) (geometrisches Mittel, in %)."],
+        "gap": ["Arbeitslosigkeitslücke u − u*",
+                "Schritt 1: u*_t = √(u_t × v_t). Schritt 2: gap_t = u_t − u*_t (Prozentpunkte). Positiv = Unterauslastung, negativ = Überhitzung."],
+        "sahm": ["Sahm-Komponente (3M-ALQ über 12M-Tief)",
+                 "Schritt 1: u3_t = (u_t + u_(t−1) + u_(t−2)) / 3. Schritt 2: du_t = u3_t − min(u3_(t−11) … u3_t) (Prozentpunkte, Fenster inklusive aktuellem Monat)."],
+        "vac": ["Vakanzkomponente (12M-Hoch minus 3M-v)",
+                "Schritt 1: v3_t = (v_t + v_(t−1) + v_(t−2)) / 3. Schritt 2: dv_t = max(v3_(t−11) … v3_t) − v3_t (Prozentpunkte, Fenster inklusive aktuellem Monat)."],
+        "ind": ["Rezessionsindikator (Michaillat-Regel)",
+                "ind_t = min(du_t, dv_t) (Prozentpunkte). Positive Werte signalisieren gleichzeitig steigende Arbeitslosigkeit und fallende Vakanzrate."],
+        "thresholds": ["Kalibrierte Schwellen",
+                       "Maxima des Indikators in DE_RECESSIONS (2008-04 bis 2009-06, 2012-10 bis 2013-03, 2020-01 bis 2020-06, 2022-10 bis 2025-12); untere Schwelle = 0,75 × kleinstes Maximum, obere Schwelle = 75. Perzentil der Maxima; Fallback 0,08 / 0,25 Ppkt."],
+        "prob": ["Rezessionswahrscheinlichkeit",
+                 "prob_t = clip((ind_t − untere Schwelle) / (obere Schwelle − untere Schwelle) × 100, 0, 100) (in %). Untere Schwelle → 0 %, obere Schwelle → 100 %."],
+        "bev_fit": ["Hyperbolische Beveridge-Anpassung",
+                    "Schritt 1: x_t = 1 / u_t. Schritt 2: OLS v_t = a + b × x_t (a = Achsenabschnitt, b = Steigung), Stichprobe alle Monate bzw. ab 2022-01. Schritt 3: v_hat_t = a + b × x_t. Schritt 4: R² = 1 − Σ(v_t − v_hat_t)² / Σ(v_t − v̄)²."],
+        "unadjusted": ["Bereinigungsstand und Markierungen",
+                       "Alle Ausgangswerte sind monatliche Ursprungswerte ohne Saison- und Kalenderbereinigung. Grau: Rezessions-/Schwächephasen (SVR/Bundesbank); hellblau: reales BIP < 0 % gegenüber Vorjahresquartal (Destatis 81000-0002)."],
+    },
+    "en": {
+        "raw": ["Official source values (unadjusted)",
+                "FEA via Destatis 13211-0002, category 'total': ERW006 = registered unemployed (persons), scaled by 0.001 to thousands in the script; ERW007 = registered job openings (persons), scaled by 0.001 to thousands; ERW112 = official unemployment rate as % of all civilian labor force. Monthly unadjusted data, no seasonal or calendar adjustment."],
+        "ep": ["Civilian labor force and persons in employment",
+               "Step 1: LF_t = unemployed_t / (UR_t / 100), with UR_t = ERW112. Step 2: employed_t = LF_t − unemployed_t. Both in thousands; LF_t is the common denominator of u and v."],
+        "u": ["Unemployment rate u",
+              "u_t = unemployed_t / LF_t × 100 (in %). Substituting LF_t from step 1 gives u_t = UR_t; the official and calculated rates are identical."],
+        "v": ["Vacancy rate v",
+              "Step 1: LF_t as above. Step 2: v_t = registered job openings_t / LF_t × 100 (in %). Same denominator as u, hence directly comparable."],
+        "theta": ["Labor market tightness v/u",
+                  "θ_t = v_t / u_t = registered job openings_t / registered unemployed_t. Benchmark 1: efficiency point (v = u); θ < 1 = slack, θ > 1 = tightness."],
+        "feru": ["Full-employment rate of unemployment u*",
+                 "Step 1: u_t and v_t as above. Step 2: product u_t × v_t. Step 3: u*_t = √(u_t × v_t) (geometric average, in %)."],
+        "gap": ["Unemployment gap u − u*",
+                "Step 1: u*_t = √(u_t × v_t). Step 2: gap_t = u_t − u*_t (percentage points). Positive = slack, negative = overheating."],
+        "sahm": ["Sahm component (3M unemployment above 12M low)",
+                 "Step 1: u3_t = (u_t + u_(t−1) + u_(t−2)) / 3. Step 2: du_t = u3_t − min(u3_(t−11) … u3_t) (percentage points, window including the current month)."],
+        "vac": ["Vacancy component (12M high minus 3M vacancies)",
+                "Step 1: v3_t = (v_t + v_(t−1) + v_(t−2)) / 3. Step 2: dv_t = max(v3_(t−11) … v3_t) − v3_t (percentage points, window including the current month)."],
+        "ind": ["Recession indicator (Michaillat rule)",
+                "ind_t = min(du_t, dv_t) (percentage points). Positive values signal rising unemployment and falling vacancies at the same time."],
+        "thresholds": ["Calibrated thresholds",
+                       "Maxima of the indicator in DE_RECESSIONS (2008-04 to 2009-06, 2012-10 to 2013-03, 2020-01 to 2020-06, 2022-10 to 2025-12); lower threshold = 0.75 × smallest maximum, upper threshold = 75th percentile of the maxima; fallback 0.08 / 0.25 pp."],
+        "prob": ["Recession probability",
+                 "prob_t = clip((ind_t − lower threshold) / (upper threshold − lower threshold) × 100, 0, 100) (in %). Lower threshold → 0%, upper threshold → 100%."],
+        "bev_fit": ["Hyperbolic Beveridge fit",
+                    "Step 1: x_t = 1 / u_t. Step 2: OLS v_t = a + b × x_t (a = intercept, b = slope), sample all months or from 2022-01. Step 3: v_hat_t = a + b × x_t. Step 4: R² = 1 − Σ(v_t − v_hat_t)² / Σ(v_t − v̄)²."],
+        "unadjusted": ["Adjustment status and markers",
+                       "All source values are monthly unadjusted data, without seasonal or calendar adjustment. Grey: recession and slowdown phases (GCEE/Bundesbank); light blue: real GDP below the previous year's quarter (Destatis 81000-0002)."],
+    },
+}
+
+
+MS_DETAIL_KEYS = {
+    1: ["raw", "ep", "u", "unadjusted"],
+    2: ["raw", "ep", "v", "unadjusted"],
+    3: ["u", "v", "theta", "unadjusted"],
+    4: ["raw", "bev_fit", "unadjusted"],
+    5: ["u", "v", "feru", "unadjusted"],
+    6: ["feru", "gap", "unadjusted"],
+    7: ["sahm", "vac", "ind", "thresholds", "unadjusted"],
+    8: ["ind", "thresholds", "prob", "unadjusted"],
+}
+
+
+def ms_hyperbola_fit(u_values, v_values):
+    inv_u = 1.0 / np.asarray(u_values, dtype=float)
+    y = np.asarray(v_values, dtype=float)
+    if len(y) < 3 or np.allclose(inv_u, inv_u.mean()):
+        return 0.0, 0.0, 0.0, np.zeros(len(y))
+    b, a = np.polyfit(inv_u, y, 1)
+    y_hat = a + b * inv_u
+    ss_res = float(np.sum((y - y_hat) ** 2))
+    ss_tot = float(np.sum((y - y.mean()) ** 2))
+    r2 = max(0.0, 1.0 - ss_res / ss_tot) if ss_tot > 0 else 0.0
+    return a, b, r2, y_hat
+
+
+def write_michaillat_documentation(df, thr_low, thr_high, gdp_bands):
+    os.makedirs("static/downloads", exist_ok=True)
+    stand = datetime.now().strftime("%d.%m.%Y")
+    for lang in ("de", "en"):
+        is_de = lang == "de"
+        t = TEXTS[lang]
+        wb = Workbook()
+        wb.properties.language = "de-DE" if is_de else "en-US"
+        wb.properties.title = (
+            "Methodik und Daten – Konjunktur und Arbeitsmarkt (Michaillat-Saez)"
+            if is_de else "Methodology and data – Business cycle and labor market (Michaillat-Saez)"
+        )
+
+        ws = wb.active
+        ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        ws.sheet_properties.tabColor = "1E3A8A"
+        ms_excel_title(
+            ws,
+            "Methodik & Daten-Dokumentation: Konjunktur und Arbeitsmarkt (Michaillat-Saez)"
+            if is_de else
+            "Methodology and data documentation: Business cycle and labor market (Michaillat-Saez)",
+            ("Automatisch erzeugt aus scripts/update_michaillat_saez.py | Erstellt am: " + stand
+             + " | Stand der Daten: " + stand + " | Methode: Michaillat & Saez (2022/2024) | Dezimaltrennzeichen: Komma (DE), z. B. 2,3 %; alle Werte sind numerisch und direkt nachrechenbar.")
+            if is_de else
+            ("Generated automatically from scripts/update_michaillat_saez.py | Created: " + stand
+             + " | Data as of: " + stand + " | Method: Michaillat & Saez (2022/2024) | Decimal separator: point (EN), e.g. 2.3%; all values are numeric and can be recalculated directly."),
+            6, lang,
+        )
+        overview_headers, overview_rows = ms_overview_rows(lang)
+        ms_excel_section(ws, 4, "Übersicht der 8 Grafiken" if is_de else "Overview of the 8 charts",
+                         overview_headers, overview_rows, lang)
+        for column, width in enumerate((7, 48, 80, 14, 52, 22), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+        ws.sheet_properties.tabColor = "059669"
+        ms_excel_title(
+            ws,
+            "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
+            ("Alle Codes und Tabellennummern entsprechen scripts/update_michaillat_saez.py. Abrufstand: " + stand)
+            if is_de else
+            ("All codes and table numbers correspond to scripts/update_michaillat_saez.py. Retrieved: " + stand),
+            6, lang,
+        )
+        source_headers, source_rows, source_note = ms_source_rows(lang, stand)
+        ms_excel_section(ws, 4, "Amtliche Tabellen, Codes und Methodikquellen" if is_de else "Official tables, codes and methodology sources",
+                         source_headers, source_rows, lang, note=source_note)
+        for column, width in enumerate((12, 44, 50, 60, 80, 16), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+        ws.sheet_properties.tabColor = "0284C7"
+        ms_excel_title(
+            ws,
+            "Zeitreihen (Daten) – alle 8 Grafiken" if is_de else "Time series (data) – all 8 charts",
+            ("Amtliche Ausgangswerte und daraus berechnete Ergebnisse nach Michaillat & Saez. Stand: " + stand
+             + ". Format: 0,00 (Dezimalkomma); leere Zellen = kein Wert.")
+            if is_de else
+            ("Official source values and calculated results following Michaillat & Saez. As of: " + stand
+             + ". Format: 0.00 (decimal point); empty cells = no value."),
+            8, lang,
+        )
+
+        calc = {
+            "u": df["u"], "v": df["v"], "theta": df["theta"], "feru": df["feru"], "gap": df["gap"],
+            "ind": df["michaillat"], "prob": df["prob"], "alq": df["alq"],
+            "thr_low": pd.Series(thr_low, index=df.index), "thr_high": pd.Series(thr_high, index=df.index),
+        }
+        u3 = df["u"].rolling(3).mean()
+        v3 = df["v"].rolling(3).mean()
+        calc["u3"] = u3
+        calc["v3"] = v3
+        calc["sahm"] = u3 - u3.rolling(12).min()
+        calc["vac"] = v3.rolling(12).max() - v3
+        calc["inv_u"] = 1.0 / df["u"]
+        a_all, b_all, r2_all, fit_all = ms_hyperbola_fit(df["u"].values, df["v"].values)
+        rec = df[df.index >= "2022-01"]
+        a_rec, b_rec, r2_rec, fit_rec = ms_hyperbola_fit(rec["u"].values, rec["v"].values)
+        calc["fit_all"] = pd.Series(fit_all, index=df.index)
+        calc["fit_rec"] = pd.Series(np.nan, index=df.index)
+        calc["fit_rec"].loc[rec.index] = fit_rec
+
+        raw_headers = (
+            ["Zeitraum", "Registrierte Arbeitslose (Tsd. Personen)", "Gemeldete Arbeitsstellen (Tsd.)",
+             "Zivile Erwerbspersonen (Tsd.)", "Beschäftigte (Tsd.)", "Amtliche Arbeitslosenquote (%)"]
+            if is_de else
+            ["Period", "Registered unemployed (thousands)", "Registered job openings (thousands)",
+             "Civilian labor force (thousands)", "Persons in employment (thousands)", "Official unemployment rate (%)"]
+        )
+        raw_rows = [
+            [ms_excel_period(period, lang), ms_excel_number(row["alo"]), ms_excel_number(row["ste"]),
+             ms_excel_number(row["ep"]), ms_excel_number(row["ep"] - row["alo"]), ms_excel_number(row["alq"])]
+            for period, row in df.iterrows()
+        ]
+
+        if is_de:
+            result_specs = {
+                1: (["Zeitraum", "Arbeitslosenquote u (%)"], ["u"]),
+                2: (["Zeitraum", "Vakanzrate v (%)"], ["v"]),
+                3: (["Zeitraum", "Arbeitslosenquote u (%)", "Vakanzrate v (%)", "Anspannung v / u"], ["u", "v", "theta"]),
+                4: (["Zeitraum", "Arbeitslosenquote u (%)", "Vakanzrate v (%)", "1 / u", "Anpassung alle Monate (v_hat)", "Anpassung ab 2022 (v_hat)"], ["u", "v", "inv_u", "fit_all", "fit_rec"]),
+                5: (["Zeitraum", "Arbeitslosenquote u (%)", "Vakanzrate v (%)", "FERU u* (%)"], ["u", "v", "feru"]),
+                6: (["Zeitraum", "Arbeitslosenquote u (%)", "FERU u* (%)", "Arbeitslosigkeitslücke u − u* (Ppkt.)"], ["u", "feru", "gap"]),
+                7: (["Zeitraum", "3M-Arbeitslosenquote u3 (%)", "Sahm-Komponente (Ppkt.)", "3M-Vakanzrate v3 (%)", "Vakanz-Komponente (Ppkt.)", "Rezessionsindikator (Ppkt.)"], ["u3", "sahm", "v3", "vac", "ind"]),
+                8: (["Zeitraum", "Rezessionsindikator (Ppkt.)", "Untere Schwelle (Ppkt.)", "Obere Schwelle (Ppkt.)", "Rezessionswahrscheinlichkeit (%)"], ["ind", "thr_low", "thr_high", "prob"]),
+            }
+        else:
+            result_specs = {
+                1: (["Period", "Unemployment rate u (%)"], ["u"]),
+                2: (["Period", "Vacancy rate v (%)"], ["v"]),
+                3: (["Period", "Unemployment rate u (%)", "Vacancy rate v (%)", "Tightness v / u"], ["u", "v", "theta"]),
+                4: (["Period", "Unemployment rate u (%)", "Vacancy rate v (%)", "1 / u", "Fit all months (v_hat)", "Fit from 2022 (v_hat)"], ["u", "v", "inv_u", "fit_all", "fit_rec"]),
+                5: (["Period", "Unemployment rate u (%)", "Vacancy rate v (%)", "FERU u* (%)"], ["u", "v", "feru"]),
+                6: (["Period", "Unemployment rate u (%)", "FERU u* (%)", "Unemployment gap u − u* (pp)"], ["u", "feru", "gap"]),
+                7: (["Period", "3M unemployment rate u3 (%)", "Sahm component (pp)", "3M vacancy rate v3 (%)", "Vacancy component (pp)", "Recession indicator (pp)"], ["u3", "sahm", "v3", "vac", "ind"]),
+                8: (["Period", "Recession indicator (pp)", "Lower threshold (pp)", "Upper threshold (pp)", "Recession probability (%)"], ["ind", "thr_low", "thr_high", "prob"]),
+            }
+
+        detail_headers = ["Begriff", "Definition / Formel"] if is_de else ["Term", "Definition / formula"]
+        formulas = MS_FORMULAS[lang]
+        chart_name = "Grafik {n}: {name}" if is_de else "Chart {n}: {name}"
+        raw_name = "amtliche Ausgangswerte (Ursprungswerte)" if is_de else "official source values (unadjusted)"
+        result_name = "berechnete Ergebnisse" if is_de else "calculated results"
+        detail_name = "Berechnungsweise im Detail (exakte Formeln und Schritt-für-Schritt-Herleitung)" if is_de else "Calculation in detail (exact formulas and step-by-step derivation)"
+
+        row = 4
+        for number, key in enumerate(MS_CHART_KEYS, 1):
+            row = ms_excel_section(
+                ws, row, chart_name.format(n=number, name=t[f"{key}_title"]) + " – " + raw_name,
+                raw_headers, raw_rows, lang,
+            )
+            result_headers, result_keys = result_specs[number]
+            result_rows = [
+                [ms_excel_period(period, lang)] + [ms_excel_number(calc[k].loc[period]) for k in result_keys]
+                for period in df.index
+            ]
+            row = ms_excel_section(ws, row, f"{number}. {result_name}", result_headers, result_rows, lang)
+            if number == 4:
+                if is_de:
+                    bev_headers = ["Stichprobe", "Beobachtungen (Monate)", "Achsenabschnitt a", "Steigung b", "R²"]
+                    bev_rows = [
+                        ["Alle Monate", len(df), a_all, b_all, r2_all],
+                        ["Ab 2022-01", len(rec), a_rec, b_rec, r2_rec],
+                    ]
+                else:
+                    bev_headers = ["Sample", "Observations (months)", "Intercept a", "Slope b", "R²"]
+                    bev_rows = [
+                        ["All months", len(df), a_all, b_all, r2_all],
+                        ["From 2022-01", len(rec), a_rec, b_rec, r2_rec],
+                    ]
+                row = ms_excel_section(ws, row, "4. Regression der Beveridge-Kurve (v = a + b / u)" if is_de else "4. Beveridge curve regression (v = a + b / u)",
+                                       bev_headers, bev_rows, lang, decimals=4, integer_columns=(2,))
+            detail_rows = [formulas[k] for k in MS_DETAIL_KEYS[number]]
+            row = ms_excel_section(ws, row, f"{number}. {detail_name}", detail_headers, detail_rows, lang)
+
+        ws.column_dimensions["A"].width = 16
+        for column in range(2, 11):
+            ws.column_dimensions[chr(64 + column)].width = 34
+        ws.freeze_panes = "B5"
+
+        out_path = ("static/downloads/dokumentation_konjunktur_arbeitsmarkt_de.xlsx" if is_de
+                    else "static/downloads/documentation_business_cycle_labor_market_en.xlsx")
+        wb.save(out_path)
+        print(f"Excel-Dokumentation erstellt: {out_path}")
+
+
+def main(cache=False):
+    if cache:
+        df, thr_low, thr_high = load_cached_labor_data()
+        gdp_bands = load_cached_gdp_bands()
+    else:
+        df, thr_low, thr_high = load_all_labor_data()
+        gdp_bands = load_gdp_recession_bands()
     months = list(df.index)
     for lang in ("de", "en"):
         t = TEXTS[lang]
@@ -795,8 +1351,9 @@ def main():
         render_ts_chart("gap", lang, months, gdp_bands, [(df["gap"].values, t["gap_lbl"], "#DC2626", "-")], dec=2, zero_line=True)
         render_ts_chart("rec_ind", lang, months, gdp_bands, [(df["michaillat"].values, t["rec_ind_lbl"], "#1B3A6B", "-")], ref_lines=[(thr_low, t["rec_t1"], "#D97706"), (thr_high, t["rec_t2"], "#DC2626")], dec=2, zero_line=True)
         render_ts_chart("rec_prob", lang, months, gdp_bands, [(df["prob"].values, t["rec_prob_lbl"], "#DC2626", "-")], dec=0, zero_line=True, y_range=[-4, 106])
+    write_michaillat_documentation(df, thr_low, thr_high, gdp_bands)
     print(f"[OK] Michaillat-Saez Deutschland (DE & EN) von {min(months)} bis {max(months)} erstellt (BIP-Rezessionsbänder: {gdp_bands}).")
 
 if __name__ == "__main__":
-    main()
+    main(cache="--cache" in sys.argv)
 
