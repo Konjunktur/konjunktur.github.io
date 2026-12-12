@@ -12,7 +12,7 @@ from chart_layout import (
 from plotly.subplots import make_subplots
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
-    pp_excel_section, pp_recession_sources, pp_excel_stand,
+    pp_excel_section, pp_excel_formula_section, pp_recession_sources, pp_excel_stand,
 )
 
 os.makedirs("static/industrie", exist_ok=True)
@@ -868,8 +868,11 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
         for slug, code, de_lbl, en_lbl in ordered_items:
             name = de_lbl if is_de else en_lbl
             rank = slug[:2]
+            raw_months = list(raw_piv["UMS002"].index)
+            raw_month_rows = {period: index for index, period in enumerate(raw_months)}
+            raw_start = row + 2
             raw_rows = []
-            for period in raw_piv["UMS002"].index:
+            for period in raw_months:
                 raw_rows.append([
                     pp_excel_month_label(period, lang), code, name,
                     pp_excel_number(raw_piv["UMS002"].loc[period, code]),
@@ -882,17 +885,40 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                           else f"Chart {rank}: {name} – official source values from the statistics"),
                 raw_headers, raw_rows, lang, decimals=None,
             )
+            result_start = row + 2
             result_rows = []
-            for period in yoy_data["ums"].index:
+            for i, period in enumerate(yoy_data["ums"].index):
+                r = result_start + i
+                raw_r = raw_start + raw_month_rows[period]
+                prior = f"{int(period[:4]) - 1:04d}-{period[5:7]}"
+                prior_r = (raw_start + raw_month_rows[prior]) if prior in raw_month_rows else None
+
+                def source(column):
+                    return pp_excel_number(raw_piv[column].loc[period, code])
+
+                def prior_source(column):
+                    return pp_excel_number(raw_piv[column].loc[prior, code]) if prior_r is not None else None
+
+                wage = (f"=F{raw_r}/E{raw_r}"
+                        if source("VST003") is not None and source("ERW012") else None)
+                ums_yoy = (f"=(C{raw_r}-C{prior_r})/C{prior_r}*100"
+                           if prior_r is not None and source("UMS002") is not None
+                           and prior_source("UMS002") else None)
+                hrs_yoy = (f"=(D{raw_r}-D{prior_r})/D{prior_r}*100"
+                           if prior_r is not None and source("ARBST1") is not None
+                           and prior_source("ARBST1") else None)
+                emp_yoy = (f"=(E{raw_r}-E{prior_r})/E{prior_r}*100"
+                           if prior_r is not None and source("ERW012") is not None
+                           and prior_source("ERW012") else None)
+                wage_yoy = (f"=(B{r}-B{r-12})/B{r-12}*100"
+                            if i >= 12 and wage is not None and prior in raw_month_rows
+                            and source("VST003") is not None and prior_source("VST003") is not None
+                            and prior_source("ERW012") else None)
                 result_rows.append([
                     pp_excel_month_label(period, lang),
-                    pp_excel_number(wage_per_emp.loc[period, code]) if period in wage_per_emp.index else None,
-                    pp_excel_number(yoy_data["ums"].loc[period, code]),
-                    pp_excel_number(yoy_data["hrs"].loc[period, code]),
-                    pp_excel_number(yoy_data["emp"].loc[period, code]),
-                    pp_excel_number(yoy_data["wag"].loc[period, code]),
+                    wage, ums_yoy, hrs_yoy, emp_yoy, wage_yoy,
                 ])
-            row = pp_excel_section(
+            row = pp_excel_formula_section(
                 ws, row, f"{rank}. " + ("daraus berechnete Ergebnisse" if is_de else "calculated results derived from them"),
                 result_headers, result_rows, lang, decimals=2,
             )

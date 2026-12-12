@@ -10,7 +10,7 @@ from chart_layout import (
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_quarter_label, pp_excel_title,
-    pp_excel_section, pp_recession_sources, pp_excel_stand,
+    pp_excel_section, pp_excel_formula_section, pp_recession_sources, pp_excel_stand,
 )
 
 os.makedirs("static/kapazitaetsauslastung", exist_ok=True)
@@ -562,20 +562,27 @@ def write_kapazitaetsauslastung_documentation(ser):
             ]
 
         row = 4
+        raw_periods = [period for period in ser.index if "-Q" in str(period)]
+        raw_start = row + 2
         full_rows = [
             [pp_excel_quarter_label(period, lang), pp_excel_number(ser.loc[period])]
-            for period in ser.index if "-Q" in str(period)
+            for period in raw_periods
         ]
         row = pp_excel_section(
             ws, row, "Amtliche Quartalswerte (Vollreihe ab 1991)" if is_de
             else "Official quarterly values (full series from 1991)",
             full_headers, full_rows, lang, decimals=2,
         )
+        raw_row_index = {period: index for index, period in enumerate(raw_periods)}
+        mean_first = raw_start + raw_row_index["1991-Q1"] if "1991-Q1" in raw_row_index else None
+        mean_last = raw_start + raw_row_index["2019-Q4"] if "2019-Q4" in raw_row_index else None
+        mean_formula = f"=AVERAGE(B{mean_first}:B{mean_last})" if mean_first is not None and mean_last is not None else None
         result_rows = [
-            [pp_excel_quarter_label(period, lang), pp_excel_number(plot_ser.loc[period]), pp_excel_number(mean_val)]
+            [pp_excel_quarter_label(period, lang), f"=B{raw_start + raw_row_index[period]}", mean_formula]
+            if period in raw_row_index else [pp_excel_quarter_label(period, lang), pp_excel_number(plot_ser.loc[period]), mean_formula]
             for period in plot_ser.index
         ]
-        row = pp_excel_section(
+        row = pp_excel_formula_section(
             ws, row, "Darstellung ab 2019-Q1 mit langfristigem Mittelwert" if is_de
             else "Display from 2019-Q1 with long-term average",
             result_headers, result_rows, lang, decimals=2,

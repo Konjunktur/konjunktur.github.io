@@ -1137,6 +1137,44 @@ def excel_raw_section(ws, row, number, chart_name, periods, series, lang, note, 
     return excel_section(ws, row, title, headers, rows, note=note, number_format=number_format, lang=lang)
 
 
+def excel_formula_data_row(ws, row, values, lang, decimals=1):
+    for column, value in enumerate(values, 1):
+        cell = ws.cell(row, column, value)
+        cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
+        if column > 1 and (
+            (isinstance(value, str) and value.startswith("="))
+            or (isinstance(value, (int, float)) and not isinstance(value, bool))
+        ):
+            cell.number_format = excel_number_format(lang, decimals)
+        if row % 2 == 0:
+            cell.fill = PatternFill("solid", fgColor="F8FAFC")
+    return row + 1
+
+
+def excel_formula_section(ws, row, title, headers, rows, note=None, number_format="0.0", lang="de"):
+    decimals = 2 if number_format.endswith("00") else 1
+    columns = len(headers)
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+    cell = ws.cell(row, 1, excel_text(title, lang))
+    cell.font = Font(bold=True, size=11, color="1E3A8A")
+    cell.fill = PatternFill("solid", fgColor="DBEAFE")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[row].height = 23
+    row += 1
+    if note:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+        cell = ws.cell(row, 1, excel_text(note, lang))
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        row += 1
+    excel_header(ws, row, headers, lang)
+    row += 1
+    for values in rows:
+        row = excel_formula_data_row(ws, row, values, lang, decimals)
+    return row + 2
+
+
 def excel_detail_section(ws, row, number, formula_row, shared_rows, lang):
     headers = ["Begriff", "Definition / Formel"] if lang == "de" else ["Term", "Definition / formula"]
     title = (
@@ -1420,8 +1458,58 @@ def write_excel_documentation(data):
                 (label, raw_entry["values"][key][0], raw_entry["values"][key][1])
                 for label, key in raw_series_specs
             ]
-            row = excel_raw_section(ws, row, number, name, raw_entry["periods"], raw_series, lang, raw_note)
-            row = excel_section(ws, row, result_title, result_headers, result_rows, note=result_note, lang=lang)
+            raw_headers = ["Zeitraum" if lang == "de" else "Period"]
+            for label, _, reference in raw_series:
+                raw_headers.append(label)
+                if reference is not None:
+                    raw_headers.append(label + (" (Vorjahr)" if lang == "de" else " (previous-period value)"))
+            raw_start = row + 3
+            raw_rows = []
+            for index, period in enumerate(raw_entry["periods"]):
+                values = [excel_period(period, lang)]
+                for _, current, reference in raw_series:
+                    values.append(excel_number(current[index]))
+                    if reference is not None:
+                        values.append(excel_number(reference[index]))
+                if number == 5 and values[1] is not None:
+                    values[2] = f"=B{raw_start + index}/1000"
+                raw_rows.append(values)
+            raw_title = (
+                f"Grafik {number}: {name} – amtliche Ausgangswerte (Rohwerte/Indexstände)"
+                if lang == "de" else
+                f"Chart {number}: {name} – official source values (raw data/index levels)"
+            )
+            row = excel_formula_section(
+                ws, row, raw_title, raw_headers, raw_rows,
+                note=raw_note, number_format="0.00", lang=lang,
+            )
+            formula_result_rows = []
+            for index, values in enumerate(result_rows):
+                values = list(values)
+                raw_r = raw_start + index
+                if number in (1, 2, 3, 4):
+                    for j, (_, current, reference) in enumerate(raw_series):
+                        current_value = excel_number(current[index]) if index < len(current) else None
+                        reference_value = (
+                            excel_number(reference[index])
+                            if reference is not None and index < len(reference) else None
+                        )
+                        current_col = chr(ord("B") + 2 * j)
+                        reference_col = chr(ord("C") + 2 * j)
+                        values[j + 1] = (
+                            f"=({current_col}{raw_r}-{reference_col}{raw_r})/{reference_col}{raw_r}*100"
+                            if current_value is not None and reference_value else None
+                        )
+                elif number == 5:
+                    values[1] = f"=C{raw_r}" if excel_number(raw_series[1][1][index]) is not None else None
+                elif number == 6:
+                    values[1] = f"=B{raw_r}" if excel_number(raw_series[0][1][index]) is not None else None
+                    values[3] = f"=C{raw_r}" if excel_number(raw_series[1][1][index]) is not None else None
+                formula_result_rows.append(values)
+            row = excel_formula_section(
+                ws, row, result_title, result_headers, formula_result_rows,
+                note=result_note, lang=lang,
+            )
             row = excel_detail_section(
                 ws, row, number,
                 [formula_label, overview[number - 1][3]],

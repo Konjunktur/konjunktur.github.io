@@ -994,6 +994,49 @@ def ms_excel_section(ws, row, title, headers, rows, lang, decimals=2, integer_co
     return row + 2
 
 
+def ms_excel_formula_row(ws, row, values, lang, decimals=2, integer_columns=()):
+    for column, value in enumerate(values, 1):
+        cell = ws.cell(row, column, value)
+        cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
+        if column > 1 and (
+            (isinstance(value, str) and value.startswith("="))
+            or (isinstance(value, (int, float)) and not isinstance(value, bool))
+        ):
+            cell.number_format = ms_number_format(lang, decimals, column in integer_columns)
+        if row % 2 == 0:
+            cell.fill = PatternFill("solid", fgColor="F8FAFC")
+    return row + 1
+
+
+def ms_excel_formula_section(ws, row, title, headers, rows, lang, decimals=2, integer_columns=(), note=None):
+    columns = len(headers)
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+    cell = ws.cell(row, 1, ms_excel_text(title, lang))
+    cell.font = Font(bold=True, size=11, color="1E3A8A")
+    cell.fill = PatternFill("solid", fgColor="DBEAFE")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[row].height = 23
+    row += 1
+    if note:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+        cell = ws.cell(row, 1, ms_excel_text(note, lang))
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        row += 1
+    for column, label in enumerate(headers, 1):
+        cell = ws.cell(row, column, ms_excel_text(label, lang))
+        cell.font = Font(bold=True, color="FFFFFF", size=10)
+        cell.fill = PatternFill("solid", fgColor="1E3A8A")
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = Border(bottom=Side(style="thin", color="94A3B8"))
+    ws.row_dimensions[row].height = 30
+    row += 1
+    for values in rows:
+        row = ms_excel_formula_row(ws, row, values, lang, decimals, integer_columns)
+    return row + 2
+
+
 MS_CHART_KEYS = ["u", "v", "theta", "bev", "feru", "gap", "rec_ind", "rec_prob"]
 
 
@@ -1293,17 +1336,98 @@ def write_michaillat_documentation(df, thr_low, thr_high, gdp_bands):
         detail_name = "Berechnungsweise im Detail (exakte Formeln und Schritt-für-Schritt-Herleitung)" if is_de else "Calculation in detail (exact formulas and step-by-step derivation)"
 
         row = 4
+        result_starts = {}
         for number, key in enumerate(MS_CHART_KEYS, 1):
-            row = ms_excel_section(
+            raw_start = row + 2
+            for index, period in enumerate(df.index):
+                if (ms_excel_number(df.loc[period, "ep"]) is not None
+                        and ms_excel_number(df.loc[period, "alo"]) is not None):
+                    r = raw_start + index
+                    raw_rows[index][4] = f"=D{r}-B{r}"
+            row = ms_excel_formula_section(
                 ws, row, chart_name.format(n=number, name=t[f"{key}_title"]) + " – " + raw_name,
                 raw_headers, raw_rows, lang,
             )
             result_headers, result_keys = result_specs[number]
+            result_start = row + 2
             result_rows = [
                 [ms_excel_period(period, lang)] + [ms_excel_number(calc[k].loc[period]) for k in result_keys]
                 for period in df.index
             ]
-            row = ms_excel_section(ws, row, f"{number}. {result_name}", result_headers, result_rows, lang)
+            bev_data_start = result_start + len(df) + 4 if number == 4 else None
+            for index, period in enumerate(df.index):
+                r = result_start + index
+                raw_r = raw_start + index
+                alo = ms_excel_number(df.loc[period, "alo"])
+                ste = ms_excel_number(df.loc[period, "ste"])
+                ep = ms_excel_number(df.loc[period, "ep"])
+                available = alo is not None and ste is not None and ep is not None
+                u_formula = f"=B{raw_r}/D{raw_r}*100" if available else None
+                v_formula = f"=C{raw_r}/D{raw_r}*100" if available else None
+
+                def set_formula(name, formula):
+                    if formula is not None and name in result_keys:
+                        result_rows[index][result_keys.index(name) + 1] = formula
+
+                if number == 1:
+                    set_formula("u", u_formula)
+                elif number == 2:
+                    set_formula("v", v_formula)
+                elif number == 3:
+                    set_formula("u", u_formula)
+                    set_formula("v", v_formula)
+                    set_formula("theta", f"=C{r}/B{r}" if u_formula and v_formula else None)
+                elif number == 4:
+                    set_formula("u", u_formula)
+                    set_formula("v", v_formula)
+                    set_formula("inv_u", f"=1/B{r}" if u_formula else None)
+                    set_formula("fit_all", f"=$C{bev_data_start}+$D{bev_data_start}/B{r}" if u_formula else None)
+                    set_formula(
+                        "fit_rec",
+                        f"=$C{bev_data_start + 1}+$D{bev_data_start + 1}/B{r}"
+                        if u_formula and str(period) >= "2022-01" else None,
+                    )
+                elif number == 5:
+                    set_formula("u", u_formula)
+                    set_formula("v", v_formula)
+                    set_formula("feru", f"=SQRT(B{r}*C{r})" if u_formula and v_formula else None)
+                elif number == 6:
+                    set_formula("u", u_formula)
+                    set_formula(
+                        "feru",
+                        f"=SQRT(B{r}*C{raw_r}/D{raw_r}*100)" if u_formula and ste is not None and ep else None,
+                    )
+                    set_formula(
+                        "gap",
+                        f"=B{r}-C{r}"
+                        if u_formula and result_rows[index][result_keys.index("feru") + 1] else None,
+                    )
+                elif number == 7:
+                    u_start = result_starts[1]
+                    v_start = result_starts[2]
+                    u3 = f"=AVERAGE(B{u_start + index - 2}:B{u_start + index})" if index >= 2 and u_formula else None
+                    v3 = f"=AVERAGE(B{v_start + index - 2}:B{v_start + index})" if index >= 2 and v_formula else None
+                    sahm = f"=B{r}-MIN(B{r - 11}:B{r})" if u3 and index >= 11 else None
+                    vac = f"=MAX(D{r - 11}:D{r})-D{r}" if v3 and index >= 11 else None
+                    set_formula("u3", u3)
+                    set_formula("sahm", sahm)
+                    set_formula("v3", v3)
+                    set_formula("vac", vac)
+                    set_formula("ind", f"=MIN(C{r},E{r})" if sahm and vac else None)
+                elif number == 8:
+                    ind_start = result_starts[7]
+                    if result_rows[index][1] is not None:
+                        set_formula("ind", f"=F{ind_start + index}")
+                    low = ms_excel_number(thr_low)
+                    high = ms_excel_number(thr_high)
+                    set_formula(
+                        "prob",
+                        f"=MAX(0,MIN(100,(B{r}-C{r})/(D{r}-C{r})*100))"
+                        if result_rows[index][1] is not None and low is not None
+                        and high is not None and low != high else None,
+                    )
+            row = ms_excel_formula_section(ws, row, f"{number}. {result_name}", result_headers, result_rows, lang)
+            result_starts[number] = result_start
             if number == 4:
                 if is_de:
                     bev_headers = ["Stichprobe", "Beobachtungen (Monate)", "Achsenabschnitt a", "Steigung b", "R²"]

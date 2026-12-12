@@ -2778,6 +2778,43 @@ def pp_excel_section(ws, row, title, headers, rows, lang, decimals=1, note=None)
     return row + 2
 
 
+def pp_excel_formula_row(ws, row, values, lang, decimals=1):
+    for column, value in enumerate(values, 1):
+        cell = ws.cell(row, column, value)
+        cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
+        if column > 1 and (
+            (isinstance(value, str) and value.startswith("="))
+            or (isinstance(value, (int, float)) and not isinstance(value, bool))
+        ):
+            cell.number_format = pp_excel_number_format(lang, decimals)
+        if row % 2 == 0:
+            cell.fill = PatternFill("solid", fgColor="F8FAFC")
+    return row + 1
+
+
+def pp_excel_formula_section(ws, row, title, headers, rows, lang, decimals=1, note=None):
+    columns = len(headers)
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+    cell = ws.cell(row, 1, pp_excel_text(title, lang))
+    cell.font = Font(bold=True, size=11, color="1E3A8A")
+    cell.fill = PatternFill("solid", fgColor="DBEAFE")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[row].height = 23
+    row += 1
+    if note:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+        cell = ws.cell(row, 1, pp_excel_text(note, lang))
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        row += 1
+    pp_excel_header(ws, row, headers, lang)
+    row += 1
+    for values in rows:
+        row = pp_excel_formula_row(ws, row, values, lang, decimals)
+    return row + 2
+
+
 PP_FORMULAS = {
     "de": {
         "prod": ["Produktivität je Erwerbstätigen",
@@ -3198,24 +3235,150 @@ def write_produktionspotenzial_documentation(
         }
 
         row = 4
+        raw_maps = {}
+        result_maps = {}
+        presence_maps = {}
+        diff_maps = {}
+
+        def col_letter(columns, name):
+            return chr(ord("B") + columns.index(name))
+
+        def index_of(keys, kind, key):
+            for index, entry in enumerate(keys):
+                if entry == (kind, key):
+                    return index
+            return None
+
+        def previous_index(keys, index):
+            kind, key = keys[index]
+            if kind == "Y":
+                return index_of(keys, "Y", str(int(key) - 1))
+            if kind == "Q":
+                quarter, year = int(key[-1]), int(key[:4])
+                previous = f"{year - 1}-Q4" if quarter == 1 else f"{year}-Q{quarter - 1}"
+                return index_of(keys, "Q", previous)
+            return None
+
+        def result_value(result_rows, columns, index, name):
+            if name not in columns:
+                return None
+            return result_rows[index][columns.index(name) + 1]
+
         for number in range(1, 8):
             keys, raw_columns, raw_headers = raw_specs[number]
             raw_rows = pp_hybrid_rows(keys, df_y, df_q, d, raw_columns, lang)
-            row = pp_excel_section(
+            presence = [
+                {column: raw_rows[index][position + 1] is not None
+                 for position, column in enumerate(raw_columns)}
+                for index in range(len(keys))
+            ]
+            raw_start = row + 2
+            for index, (kind, key) in enumerate(keys):
+                if kind == "GAP":
+                    continue
+                frame = df_y if kind == "Y" else df_q
+                if key not in frame.index or "pot" not in raw_columns:
+                    continue
+                r = raw_start + index
+                pot_position = raw_columns.index("pot") + 1
+                if number in (2, 5):
+                    if all(presence[index].get(name) for name in ("bip_real", "et", "alo")):
+                        raw_rows[index][pot_position] = (
+                            f"=({col_letter(raw_columns, 'et')}{r}+{col_letter(raw_columns, 'alo')}{r})"
+                            f"*{col_letter(raw_columns, 'bip_real')}{r}/{col_letter(raw_columns, 'et')}{r}"
+                        )
+                        presence[index]["pot"] = True
+                elif number in (3, 6):
+                    source_number = 2 if number == 3 else 5
+                    source_row = raw_maps[source_number].get((kind, key))
+                    if (source_row is not None
+                            and presence_maps[source_number].get((kind, key), {}).get("pot")):
+                        raw_rows[index][pot_position] = f"=E{source_row}"
+                        presence[index]["pot"] = True
+            row = pp_excel_formula_section(
                 ws, row, chart_name.format(n=number, name=t[f"c{number}_t"]) + " – " + raw_name,
                 raw_headers, raw_rows, lang, decimals=2,
             )
-            _, result_columns = result_specs[number]
+            raw_maps[number] = {(kind, key): raw_start + index for index, (kind, key) in enumerate(keys)}
+            presence_maps[number] = {
+                (kind, key): presence[index] for index, (kind, key) in enumerate(keys)
+            }
+            result_columns = result_specs[number][1]
             result_rows = _hybrid_results(keys, result_columns)
-            row = pp_excel_section(
+            result_start = row + 2
+
+            def set_formula(index, name, formula):
+                if formula is not None and name in result_columns:
+                    result_rows[index][result_columns.index(name) + 1] = formula
+
+            for index, (kind, key) in enumerate(keys):
+                if kind == "GAP":
+                    continue
+                r = result_start + index
+                raw_r = raw_start + index
+                prior_index = previous_index(keys, index)
+                prior_raw = raw_start + prior_index if prior_index is not None else None
+                if number == 1:
+                    if presence[index].get("bip_real") and presence[index].get("et"):
+                        set_formula(index, "prod",
+                                    f"={col_letter(raw_columns, 'bip_real')}{raw_r}*1000000"
+                                    f"/{col_letter(raw_columns, 'et')}{raw_r}")
+                        if presence[index].get("alo"):
+                            set_formula(index, "pot",
+                                        f"=({col_letter(raw_columns, 'et')}{raw_r}+"
+                                        f"{col_letter(raw_columns, 'alo')}{raw_r})*B{r}/1000000")
+                elif number in (2, 5):
+                    if presence[index].get("bip_real") and presence[index].get("pot"):
+                        set_formula(
+                            index, "ausl",
+                            f"={col_letter(raw_columns, 'bip_real')}{raw_r}"
+                            f"/{col_letter(raw_columns, 'pot')}{raw_r}*100",
+                        )
+                elif number in (3, 6):
+                    for name, source in (("g_bip", "bip_real"), ("g_pot", "pot"), ("g_alo", "alo")):
+                        if (prior_raw is not None and presence[index].get(source)
+                                and presence[prior_index].get(source)):
+                            letter = col_letter(raw_columns, source)
+                            set_formula(index, name,
+                                        f"=({letter}{raw_r}-{letter}{prior_raw})/{letter}{prior_raw}*100")
+                    if (result_value(result_rows, result_columns, index, "g_bip")
+                            and result_value(result_rows, result_columns, index, "g_pot")):
+                        set_formula(index, "diff", f"=B{r}-C{r}")
+                        diff_maps.setdefault(number, set()).add((kind, key))
+                elif number in (4, 7):
+                    source_number = 3 if number == 4 else 6
+                    source_row = result_maps[source_number].get((kind, key))
+                    if source_row is not None and (kind, key) in diff_maps.get(source_number, set()):
+                        set_formula(index, "diff", f"=D{source_row}")
+                    if presence[index].get("bip_nom") and presence[index].get("fin"):
+                        set_formula(
+                            index, "fin_pct",
+                            f"={col_letter(raw_columns, 'fin')}{raw_r}"
+                            f"/{col_letter(raw_columns, 'bip_nom')}{raw_r}*100",
+                        )
+            if number == 2:
+                mean_indices = [
+                    index for index, (kind, key) in enumerate(keys)
+                    if kind == "Y" and 1991 <= int(key) <= 2019
+                ]
+                if mean_indices:
+                    mean_formula = (
+                        f"=AVERAGE(B{result_start + mean_indices[0]}:B{result_start + mean_indices[-1]})"
+                    )
+                    for index, (kind, key) in enumerate(keys):
+                        if (kind == "Y" and key in df_y.index
+                                and pp_excel_number(df_y.loc[key, "ausl"]) is not None):
+                            set_formula(index, "mean", mean_formula)
+            row = pp_excel_formula_section(
                 ws, row, f"{number}. {result_name}", result_headers[number], result_rows, lang, decimals=2,
             )
+            result_maps[number] = {(kind, key): result_start + index for index, (kind, key) in enumerate(keys)}
             detail_rows = [formulas[key] for key in PP_DETAIL_KEYS[number]]
             row = pp_excel_section(
                 ws, row, f"{number}. {detail_name}", detail_headers, detail_rows, lang,
             )
 
-        for number, rows, start, alq0, wy in (
+        for number, growth_rows, start, alq0, wy in (
             (8, rows_y, start_y, alq0_y, wy_y),
             (9, rows_q, start_q, alq0_q, wy_q),
         ):
@@ -3226,24 +3389,34 @@ def write_produktionspotenzial_documentation(
                 raw_headers = ["Period", "Unemployment rate (%)", "wY* (%)", "Initial UR (%)"]
                 result_headers_n = ["Period", "Unemployment rate (%)", "Additional growth contribution (pp)", "Necessary economic growth (%)"]
             raw_rows = []
-            result_rows = []
-            for index, entry in enumerate(rows):
+            for index, entry in enumerate(growth_rows):
                 label = compact_period_label(start, lang) if index == 0 else str(entry["yr"])
                 raw_rows.append([label, pp_excel_number(entry["alq"]), pp_excel_number(wy), pp_excel_number(alq0)])
-                previous = rows[index - 1]["alq"] if index > 0 else entry["alq"]
-                contribution = (
-                    ((1.0 + entry["alq"] / 100.0) / (1.0 + previous / 100.0) - 1.0) * 100.0
-                    if index > 0 else None
-                )
-                result_rows.append([
-                    label, pp_excel_number(entry["alq"]), pp_excel_number(contribution),
-                    pp_excel_number(entry["w_growth"]),
-                ])
+            raw_start = row + 2
             row = pp_excel_section(
                 ws, row, chart_name.format(n=number, name=t[f"c{number}_t"]) + " – " + raw_name,
                 raw_headers, raw_rows, lang, decimals=2,
             )
-            row = pp_excel_section(
+            result_start = row + 2
+            result_rows = []
+            for index, entry in enumerate(growth_rows):
+                label = compact_period_label(start, lang) if index == 0 else str(entry["yr"])
+                r = result_start + index
+                raw_r = raw_start + index
+                current = pp_excel_number(entry["alq"])
+                previous = pp_excel_number(growth_rows[index - 1]["alq"]) if index > 0 else None
+                contribution = (
+                    f"=((1+B{r}/100)/(1+B{r - 1}/100)-1)*100"
+                    if current is not None and previous else None
+                )
+                necessary = (
+                    f"=C{raw_r}-C{r}"
+                    if contribution is not None and pp_excel_number(wy) is not None else None
+                )
+                result_rows.append([
+                    label, f"=B{raw_r}" if current is not None else None, contribution, necessary,
+                ])
+            row = pp_excel_formula_section(
                 ws, row, f"{number}. {result_name}", result_headers_n, result_rows, lang, decimals=2,
             )
             detail_rows = [formulas[key] for key in PP_DETAIL_KEYS[number]]

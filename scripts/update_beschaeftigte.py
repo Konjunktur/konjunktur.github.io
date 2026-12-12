@@ -11,7 +11,7 @@ from chart_layout import (
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
-    pp_excel_section, pp_recession_sources, pp_excel_stand,
+    pp_excel_section, pp_excel_formula_section, pp_recession_sources, pp_excel_stand,
 )
 
 os.makedirs("static/beschaeftigte", exist_ok=True)
@@ -741,9 +741,11 @@ def write_beschaeftigte_documentation(piv, ordered_items):
 
         row = 4
         months = list(piv.index)
+        month_rows = {month: index for index, month in enumerate(months)}
         for slug, code, de_lbl, en_lbl in ordered_items:
             name = de_lbl if is_de else en_lbl
             rank = slug[:2]
+            raw_start = row + 2
             raw_rows = [
                 [pp_excel_month_label(month, lang), code, name, pp_excel_number(piv.loc[month, code])]
                 for month in months
@@ -755,22 +757,23 @@ def write_beschaeftigte_documentation(piv, ordered_items):
             )
             result_rows = []
             for month in months:
-                current = pp_excel_number(piv.loc[month, code])
+                raw_r = raw_start + month_rows[month]
                 prior = f"{int(month[:4]) - 1:04d}-{month[5:7]}"
                 ref_2019 = f"2019-{month[5:7]}"
-                yoy = None
-                if current is not None and prior in piv.index:
-                    base = pp_excel_number(piv.loc[prior, code])
-                    yoy = (current / base - 1.0) * 100.0 if base else None
-                change_2019 = None
-                if current is not None and ref_2019 in piv.index:
-                    base = pp_excel_number(piv.loc[ref_2019, code])
-                    change_2019 = (current / base - 1.0) * 100.0 if base else None
+                prior_r = (raw_start + month_rows[prior]) if prior in month_rows else None
+                ref_r = (raw_start + month_rows[ref_2019]) if ref_2019 in month_rows else None
+                current = pp_excel_number(piv.loc[month, code])
+                yoy = (f"=(D{raw_r}-D{prior_r})/D{prior_r}*100"
+                       if current is not None and prior_r is not None
+                       and pp_excel_number(piv.loc[prior, code]) else None)
+                change_2019 = (f"=(D{raw_r}-D{ref_r})/D{ref_r}*100"
+                               if current is not None and ref_r is not None
+                               and pp_excel_number(piv.loc[ref_2019, code]) else None)
                 result_rows.append([
                     pp_excel_month_label(month, lang),
-                    pp_excel_number(yoy), pp_excel_number(change_2019),
+                    yoy, change_2019,
                 ])
-            row = pp_excel_section(
+            row = pp_excel_formula_section(
                 ws, row, f"{rank}. " + ("berechnete Ergebnisse" if is_de else "calculated results"),
                 result_headers, result_rows, lang, decimals=2,
             )

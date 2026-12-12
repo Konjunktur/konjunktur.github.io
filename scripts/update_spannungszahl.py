@@ -1172,6 +1172,43 @@ def sz_excel_section(ws, row, title, headers, rows, lang, decimals=1, note=None)
     return row + 2
 
 
+def sz_excel_formula_row(ws, row, values, lang, decimals=1):
+    for column, value in enumerate(values, 1):
+        cell = ws.cell(row, column, value)
+        cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
+        if column > 1 and (
+            (isinstance(value, str) and value.startswith("="))
+            or (isinstance(value, (int, float)) and not isinstance(value, bool))
+        ):
+            cell.number_format = sz_excel_number_format(lang, decimals)
+        if row % 2 == 0:
+            cell.fill = PatternFill("solid", fgColor="F8FAFC")
+    return row + 1
+
+
+def sz_excel_formula_section(ws, row, title, headers, rows, lang, decimals=1, note=None):
+    columns = len(headers)
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+    cell = ws.cell(row, 1, sz_excel_text(title, lang))
+    cell.font = Font(bold=True, size=11, color="1E3A8A")
+    cell.fill = PatternFill("solid", fgColor="DBEAFE")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[row].height = 23
+    row += 1
+    if note:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+        cell = ws.cell(row, 1, sz_excel_text(note, lang))
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        row += 1
+    sz_excel_header(ws, row, headers, lang)
+    row += 1
+    for values in rows:
+        row = sz_excel_formula_row(ws, row, values, lang, decimals)
+    return row + 2
+
+
 def write_spannungszahl_documentation(d_einf, d_erw, sz_einf, sz_erw, s_stellen, s_alo, s_kug, bip_q):
     stand = datetime.now().strftime("%d.%m.%Y")
     months_einf = sorted(sz_einf.index)
@@ -1351,18 +1388,73 @@ def write_spannungszahl_documentation(d_einf, d_erw, sz_einf, sz_erw, s_stellen,
         detail_name = "Berechnungsweise im Detail (Formel & Schritt-für-Schritt-Herleitung)" if is_de else "Calculation in detail (formula and step-by-step derivation)"
 
         row = 4
-        for number, name, months, raw_headers, raw_rows, result_headers, result_rows in (
-            (1, simple_name, months_einf, simple_headers, simple_raw_rows(months_einf), result_simple_headers,
-             [[period, sz_excel_number(sz_einf[period])] for period in months_einf]),
-            (2, simple_zoom_name, months_zoom_einf, simple_headers, simple_raw_rows(months_zoom_einf), result_simple_headers,
-             [[period, sz_excel_number(sz_einf[period])] for period in months_zoom_einf]),
-            (3, extended_name, months_erw, extended_headers, extended_raw_rows(months_erw), result_extended_headers,
-             [[period, sz_excel_number(sz_erw[period])] for period in months_erw]),
-            (4, extended_zoom_name, months_zoom_erw, extended_headers, extended_raw_rows(months_zoom_erw), result_extended_headers,
-             [[period, sz_excel_number(sz_erw[period])] for period in months_zoom_erw]),
+        full_simple_rows = {}
+        full_extended_rows = {}
+        full_simple_data = {}
+        full_extended_data = {}
+        for number, name, months, raw_headers, kind, result_headers in (
+            (1, simple_name, months_einf, simple_headers, "einfach", result_simple_headers),
+            (2, simple_zoom_name, months_zoom_einf, simple_headers, "einfach", result_simple_headers),
+            (3, extended_name, months_erw, extended_headers, "erweitert", result_extended_headers),
+            (4, extended_zoom_name, months_zoom_erw, extended_headers, "erweitert", result_extended_headers),
         ):
-            row = sz_excel_section(ws, row, chart_title.format(n=number, name=name), raw_headers, raw_rows, lang, decimals=2)
-            row = sz_excel_section(ws, row, f"{number}. {result_name}", result_headers, result_rows, lang, decimals=2)
+            is_simple = kind == "einfach"
+            source_rows = full_simple_rows if is_simple else full_extended_rows
+            raw_start = row + 2
+            month_index = {period: index for index, period in enumerate(months)}
+            raw_rows = []
+            for index, period in enumerate(months):
+                r = raw_start + index
+                prior_period = _shift_month(period, -12)
+                prior_r = (
+                    raw_start + month_index[prior_period]
+                    if number in (1, 3) and prior_period in month_index
+                    else source_rows.get(prior_period)
+                )
+                values = [period, at(s_stellen, period), at(s_alo, period)]
+                if is_simple:
+                    difference = (f"=B{r}-C{r}"
+                                  if values[1] is not None and values[2] is not None else None)
+                    prior_difference = (
+                        f"=B{prior_r}-C{prior_r}"
+                        if prior_r is not None and at(s_stellen, prior_period) is not None
+                        and at(s_alo, prior_period) is not None else None
+                    )
+                    values += [difference, prior_difference]
+                else:
+                    values.append(at(s_kug, period))
+                    difference = (
+                        f"=B{r}-C{r}-D{r}"
+                        if values[1] is not None and values[2] is not None
+                        and values[3] is not None else None
+                    )
+                    prior_difference = (
+                        f"=B{prior_r}-C{prior_r}-D{prior_r}"
+                        if prior_r is not None and at(s_stellen, prior_period) is not None
+                        and at(s_alo, prior_period) is not None
+                        and at(s_kug, prior_period) is not None else None
+                    )
+                    values += [difference, prior_difference]
+                raw_rows.append(values)
+            row = sz_excel_formula_section(
+                ws, row, chart_title.format(n=number, name=name), raw_headers, raw_rows, lang, decimals=2,
+            )
+            if number in (1, 3):
+                source_rows.update({period: raw_start + index for index, period in enumerate(months)})
+                data_rows = full_simple_data if is_simple else full_extended_data
+                data_rows.update({period: raw_rows[index] for index, period in enumerate(months)})
+            result_rows = []
+            for index, period in enumerate(months):
+                raw_r = raw_start + index
+                difference_col, prior_col = (3, 4) if is_simple else (4, 5)
+                result = (
+                    f"={chr(64 + difference_col + 1)}{raw_r}-{chr(64 + prior_col + 1)}{raw_r}"
+                    if raw_rows[index][difference_col] and raw_rows[index][prior_col] else None
+                )
+                result_rows.append([period, result])
+            row = sz_excel_formula_section(
+                ws, row, f"{number}. {result_name}", result_headers, result_rows, lang, decimals=2,
+            )
             row = sz_excel_section(ws, row, f"{number}. {detail_name}", detail_headers, detail_rows, lang)
 
         quarter_month = {"Q1": "02", "Q2": "05", "Q3": "08", "Q4": "11"}
@@ -1373,9 +1465,29 @@ def write_spannungszahl_documentation(d_einf, d_erw, sz_einf, sz_erw, s_stellen,
                 f"{period[:4]}-{quarter}", sz_excel_number(bip_q[period]),
                 at(sz_einf, f"{period[:4]}-{month}"), at(sz_erw, f"{period[:4]}-{month}"),
             ])
+        bip_raw_start = row + 2
         row = sz_excel_section(ws, row, chart_title.format(n=5, name=bip_name), bip_raw_headers,
                                [[values[0], values[1]] for values in bip_rows], lang, decimals=2)
-        row = sz_excel_section(ws, row, f"5. {result_name}", result_bip_headers, bip_rows, lang, decimals=2)
+        bip_result_rows = []
+        for index, values in enumerate(bip_rows):
+            raw_r = bip_raw_start + index
+            year_month = f"{values[0][:4]}-{quarter_month[values[0][-2:]]}"
+            simple_r = full_simple_rows.get(year_month)
+            extended_r = full_extended_rows.get(year_month)
+            simple_data = full_simple_data.get(year_month, [])
+            extended_data = full_extended_data.get(year_month, [])
+            simple = (
+                f"=D{simple_r}-E{simple_r}"
+                if values[2] is not None and simple_r is not None
+                and len(simple_data) > 4 and simple_data[3] and simple_data[4] else None
+            )
+            extended = (
+                f"=E{extended_r}-F{extended_r}"
+                if values[3] is not None and extended_r is not None
+                and len(extended_data) > 5 and extended_data[4] and extended_data[5] else None
+            )
+            bip_result_rows.append([values[0], f"=B{raw_r}", simple, extended])
+        row = sz_excel_formula_section(ws, row, f"5. {result_name}", result_bip_headers, bip_result_rows, lang, decimals=2)
         row = sz_excel_section(ws, row, f"5. {detail_name}", detail_headers, detail_rows, lang)
         ws.column_dimensions["A"].width = 20
         for column in range(2, 9):
