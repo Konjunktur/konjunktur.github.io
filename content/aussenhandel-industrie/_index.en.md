@@ -96,4 +96,6 @@ Currently, with reference to China, there is increasing discussion about introdu
 
 ---
 
+📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_manufacturing_foreign_trade_en.xlsx)
+
 [← Back to overview](/)

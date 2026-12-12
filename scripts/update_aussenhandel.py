@@ -8,6 +8,10 @@ from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
 )
+from excel_doc_utils import (
+    Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
+    pp_excel_formula_section, pp_excel_month_label, pp_excel_stand,
+)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "static", "aussenhandel-industrie")
@@ -660,6 +664,247 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     _write_clean_html(fp, os.path.join(OUT_DIR, f"{key}{t['sfx']}.html"))
 
 
+def write_aussenhandel_documentation(singles, duals):
+    os.makedirs(os.path.join(ROOT, "static", "downloads"), exist_ok=True)
+    stand = pp_excel_stand()
+    order = [
+        ("aussenhandel_gesamt", "single"),
+        ("aussenhandel_autos", "single"),
+        ("aussenhandel_stahl", "dual"),
+        ("aussenhandel_chemie", "dual"),
+        ("china_gesamt", "single"),
+        ("china_autos", "single"),
+        ("china_stahl", "dual"),
+        ("china_chemie", "dual"),
+    ]
+
+    for lang in ("de", "en"):
+        is_de = lang == "de"
+        t = TEXTS[lang]
+        wb = Workbook()
+        wb.properties.language = "de-DE" if is_de else "en-US"
+        wb.properties.title = (
+            "Methodik und Daten – Außenhandel insgesamt und nach ausgewählten Warengruppen des Verarbeitenden Gewerbes"
+            if is_de else
+            "Methodology and data – Total foreign trade and selected commodity groups of manufacturing"
+        )
+
+        ws = wb.active
+        ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        ws.sheet_properties.tabColor = "1E3A8A"
+        pp_excel_title(
+            ws,
+            "Methodik & Daten-Dokumentation: Außenhandel insgesamt und nach ausgewählten Warengruppen des Verarbeitenden Gewerbes"
+            if is_de else
+            "Methodology and data documentation: Total foreign trade and selected commodity groups of manufacturing",
+            ("Automatisch erzeugt aus scripts/update_aussenhandel.py | Erstellt am: " + stand
+             + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3 Mrd. €; alle Werte sind numerisch und direkt nachrechenbar.")
+            if is_de else
+            ("Generated automatically from scripts/update_aussenhandel.py | Created: " + stand
+             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3 bn EUR; all values are numeric and can be recalculated directly."),
+            6, lang,
+        )
+        if is_de:
+            overview_headers = ["Nr.", "Grafik", "Indikator", "Einheit", "Bereinigungsstand", "Aktualisierungsrhythmus"]
+        else:
+            overview_headers = ["No.", "Chart", "Indicator", "Unit", "Adjustment status", "Update frequency"]
+        overview = []
+        for number, (key, kind) in enumerate(order, 1):
+            ct = t["charts"][key]
+            if kind == "single":
+                indicator = ("Ausfuhren, Einfuhren und Handelsbilanzsaldo" if is_de
+                             else "Exports, imports and trade balance")
+            else:
+                indicator = (f"Ausfuhren, Einfuhren und Saldo: {ct['lbl_a']} vs. {ct['lbl_b']}; Differenz der Varianten"
+                             if is_de else
+                             f"Exports, imports and balance: {ct['lbl_a']} vs. {ct['lbl_b']}; difference between variants")
+            overview.append([
+                number, ct["title"], indicator, t["unit"],
+                "Ursprungswerte, unbereinigt" if is_de else "Unadjusted, raw values",
+                "Monatlich" if is_de else "Monthly",
+            ])
+        pp_excel_section(
+            ws, 4, "Übersicht der 8 Grafiken/Indikatoren" if is_de else "Overview of the 8 charts/indicators",
+            overview_headers, overview, lang, decimals=None,
+        )
+        for column, width in enumerate((7, 62, 74, 14, 34, 24), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+        ws.sheet_properties.tabColor = "059669"
+        pp_excel_title(
+            ws,
+            "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
+            ("Alle Tabellennummern und Codes entsprechen scripts/update_aussenhandel.py. Abrufstand: " + stand)
+            if is_de else
+            ("All table numbers and codes correspond to scripts/update_aussenhandel.py. Retrieved: " + stand),
+            6, lang,
+        )
+        source = "Statistisches Bundesamt (Destatis)" if is_de else "Federal Statistical Office (Destatis)"
+        if is_de:
+            source_headers = ["Grafik", "Quelle", "Tabellennummer", "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
+            source_rows = [
+                ["1", source, "51000-0002",
+                 "WERTA (Ausfuhren), WERTE (Einfuhren); 1_variable_attribute_code = Monat (MONAT); Gesamtaußenhandel ohne Warengruppierung",
+                 "Monatliche Ursprungswerte des Gesamtaußenhandels; Saldo = Ausfuhren − Einfuhren (berechnet).",
+                 stand],
+                ["2–4", source, "51000-0006",
+                 "WAM2: WA87 (Kraftwagen/Kraftwagenteile), WA72 (Eisen/Stahl), WA73 (Waren daraus), WA28–WA38 (chemische/pharmazeutische Erzeugnisse); 1_variable_attribute_code = Monat",
+                 "Warenverzeichnis für den Außenhandel WAM2; Variante ohne Pharma = Kap. 28–38 ohne Kap. 30, inkl. Pharma = Kap. 28–38 mit Kap. 30.",
+                 stand],
+                ["5", source, "51000-0004",
+                 "STLAH = STLAH720 (China); WERTA (Ausfuhren), WERTE (Einfuhren); 1_variable_attribute_code = Monat",
+                 "Monatliche Ursprungswerte des Handels mit China (STLAH720) insgesamt.",
+                 stand],
+                ["6–8", source, "51000-0008",
+                 "STLAH = STLAH720 (China); WAM2: WA87, WA72, WA73, WA28–WA38; 1_variable_attribute_code = Monat",
+                 "WAM2-Warengruppen des Handels mit China; Kap. 30 = pharmazeutische Erzeugnisse.",
+                 stand],
+            ]
+            source_note = (
+                "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_aussenhandel.py; Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile). "
+                "Hinweis zu Grafik 8 (China, Chemie/Pharma): Der extreme Import- und Defizitausschlag im Frühjahr/Sommer 2022 geht maßgeblich auf einmalig hohe Einfuhren von COVID-19-Diagnostika/Schnelltests und pharmazeutisch-chemischen Vorprodukten aus China zurück. "
+                "Die Grafiken enthalten keine Rezessionsschattierung; SVR-/Bundesbank-Rezessionsquellen werden daher nicht aufgeführt."
+            )
+        else:
+            source_headers = ["Chart", "Source", "Table number", "Row codes / series code", "Data collection note", "Retrieved"]
+            source_rows = [
+                ["1", source, "51000-0002",
+                 "WERTA (exports), WERTE (imports); 1_variable_attribute_code = month (MONAT); total foreign trade without commodity breakdown",
+                 "Monthly unadjusted values of total foreign trade; balance = exports − imports (calculated).",
+                 stand],
+                ["2-4", source, "51000-0006",
+                 "WAM2: WA87 (motor vehicles/parts), WA72 (iron & steel), WA73 (articles thereof), WA28-WA38 (chemical/pharmaceutical products); 1_variable_attribute_code = month",
+                 "Commodity classification for foreign trade WAM2; variant excl. pharma = Ch. 28-38 excl. Ch. 30, incl. pharma = Ch. 28-38 incl. Ch. 30.",
+                 stand],
+                ["5", source, "51000-0004",
+                 "STLAH = STLAH720 (China); WERTA (exports), WERTE (imports); 1_variable_attribute_code = month",
+                 "Monthly unadjusted values of total trade with China (STLAH720).",
+                 stand],
+                ["6-8", source, "51000-0008",
+                 "STLAH = STLAH720 (China); WAM2: WA87, WA72, WA73, WA28-WA38; 1_variable_attribute_code = month",
+                 "WAM2 commodity groups of trade with China; Ch. 30 = pharmaceutical products.",
+                 stand],
+            ]
+            source_note = (
+                "As of: " + stand + " – All table numbers and codes correspond to scripts/update_aussenhandel.py; retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile). "
+                "Note on chart 8 (China, chemicals/pharma): The extreme surge in imports and deficit in spring/summer 2022 is largely due to exceptionally high imports of COVID-19 diagnostics/rapid tests and pharmaceutical-chemical precursor products from China. "
+                "The charts contain no recession shading; SVR/Bundesbank recession sources are therefore not listed."
+            )
+        pp_excel_section(
+            ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
+            source_headers, source_rows, lang, note=source_note,
+        )
+        for column, width in enumerate((12, 46, 20, 92, 86, 18), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+        ws.sheet_properties.tabColor = "0284C7"
+        ws.sheet_view.showGridLines = False
+        pp_excel_title(
+            ws,
+            "Zeitreihen (Daten) – alle 8 Grafiken" if is_de else "Time series (data) – all 8 charts",
+            ("Amtliche Ausgangswerte (Ausfuhren und Einfuhren in Mrd. €) und daraus berechnete Ergebnisse mit dynamischen Excel-Formeln. Stand: " + stand
+             + ". Format: 0,0 (Dezimalkomma); leere Zellen = kein amtlicher Wert.")
+            if is_de else
+            ("Official source values (exports and imports in bn EUR) and calculated results with dynamic Excel formulas. As of: " + stand
+             + ". Format: 0.0 (decimal point); empty cells = no official value."),
+            10, lang,
+        )
+        if is_de:
+            raw_single = ["Zeitraum", "Ausfuhren (Mrd. €)", "Einfuhren (Mrd. €)"]
+            res_single = ["Handelsbilanzsaldo (Mrd. €) = Ausfuhr − Einfuhr"]
+            raw_dual = ["Zeitraum", "Ausfuhren A (Mrd. €)", "Einfuhren A (Mrd. €)", "Ausfuhren B (Mrd. €)", "Einfuhren B (Mrd. €)"]
+            res_dual = ["Saldo A (Mrd. €) = Ausf. A − Einf. A", "Saldo B (Mrd. €) = Ausf. B − Einf. B",
+                        "Differenz Saldo B−A (Mrd. €)", "Differenz Ausfuhren B−A (Mrd. €)", "Differenz Einfuhren B−A (Mrd. €)"]
+            detail_headers = ["Begriff", "Definition / Formel"]
+            detail_rows = [
+                ["Amtliche Ausgangswerte",
+                 "Monatliche Ursprungswerte aus GENESIS 51000-0002/0004/0006/0008: WERTA = Ausfuhren, WERTE = Einfuhren, jeweils in Mrd. € (auf 1.000 € genau umgerechnet); Ländercode STLAH720 = China, Warencodes WAM2 WA28–WA38, WA72, WA73, WA87."],
+                ["Handelsbilanzsaldo",
+                 "D{r} = B{r} − C{r} (Ausfuhren minus Einfuhren desselben Monats, echte Excel-Formel in Zelle D der betreffenden Zeile r)."],
+                ["Differenz der Warengruppen-Varianten",
+                 "Bei Dual-Grafiken: H{r} = (D{r} − E{r}) − (B{r} − C{r}); I{r} = D{r} − B{r}; J{r} = E{r} − C{r}. Die Differenz B−A entspricht z. B. dem Aufkommen an pharmazeutischen Erzeugnissen (Kap. 30) bzw. an Waren daraus (Kap. 73)."],
+                ["Bereinigungsstand und Markierungen",
+                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Die Grafiken enthalten keine Rezessionsschattierung. Hinweis zu China/Chemie 2022: COVID-19-Diagnostika und pharmazeutisch-chemische Vorprodukte."],
+            ]
+        else:
+            raw_single = ["Period", "Exports (bn EUR)", "Imports (bn EUR)"]
+            res_single = ["Trade balance (bn EUR) = exports − imports"]
+            raw_dual = ["Period", "Exports A (bn EUR)", "Imports A (bn EUR)", "Exports B (bn EUR)", "Imports B (bn EUR)"]
+            res_dual = ["Balance A (bn EUR) = exp. A − imp. A", "Balance B (bn EUR) = exp. B − imp. B",
+                        "Difference balance B−A (bn EUR)", "Difference exports B−A (bn EUR)", "Difference imports B−A (bn EUR)"]
+            detail_headers = ["Term", "Definition / formula"]
+            detail_rows = [
+                ["Official source values",
+                 "Monthly unadjusted values from GENESIS 51000-0002/0004/0008/0006: WERTA = exports, WERTE = imports, each in bn EUR (converted from EUR thousands); country code STLAH720 = China, WAM2 commodity codes WA28-WA38, WA72, WA73, WA87."],
+                ["Trade balance",
+                 "D{r} = B{r} - C{r} (exports minus imports of the same month; real Excel formula in cell D of the respective row r)."],
+                ["Difference between commodity variants",
+                 "For dual charts: H{r} = (D{r} - E{r}) - (B{r} - C{r}); I{r} = D{r} - B{r}; J{r} = E{r} - C{r}. Difference B-A corresponds e.g. to pharmaceutical products (Ch. 30) or to articles thereof (Ch. 73)."],
+                ["Adjustment status and markers",
+                 "All source values are unadjusted, without seasonal or calendar adjustment. The charts contain no recession shading. Note on China/chemicals 2022: COVID-19 diagnostics and pharmaceutical-chemical precursor products."],
+            ]
+
+        row = 4
+        for number, (key, kind) in enumerate(order, 1):
+            name = t["charts"][key]["title"]
+            if kind == "single":
+                exp, imp, _ = singles[key]
+                months = list(exp.index)
+                rows = []
+                for ym in months:
+                    r = row + 2 + len(rows)
+                    rows.append([
+                        pp_excel_month_label(ym, lang),
+                        pp_excel_number(exp.loc[ym]), pp_excel_number(imp.loc[ym]),
+                        f"=B{r}-C{r}",
+                    ])
+                row = pp_excel_formula_section(
+                    ws, row,
+                    (f"Grafik {number}: {name} – amtliche Ausgangswerte und berechnete Ergebnisse" if is_de
+                     else f"Chart {number}: {name} – official source values and calculated results"),
+                    raw_single + res_single, rows, lang, decimals=2,
+                )
+            else:
+                exp_a, imp_a, _, exp_b, imp_b, _ = duals[key]
+                months = list(exp_a.index)
+                rows = []
+                for ym in months:
+                    r = row + 2 + len(rows)
+                    rows.append([
+                        pp_excel_month_label(ym, lang),
+                        pp_excel_number(exp_a.loc[ym]), pp_excel_number(imp_a.loc[ym]),
+                        pp_excel_number(exp_b.loc[ym]), pp_excel_number(imp_b.loc[ym]),
+                        f"=B{r}-C{r}", f"=D{r}-E{r}", f"=(D{r}-E{r})-(B{r}-C{r})",
+                        f"=D{r}-B{r}", f"=E{r}-C{r}",
+                    ])
+                row = pp_excel_formula_section(
+                    ws, row,
+                    (f"Grafik {number}: {name} – amtliche Ausgangswerte und berechnete Ergebnisse" if is_de
+                     else f"Chart {number}: {name} – official source values and calculated results"),
+                    raw_dual + res_dual, rows, lang, decimals=2,
+                )
+        row = pp_excel_section(
+            ws, row,
+            "Berechnungsweise im Detail (Formeln und Herleitung)" if is_de
+            else "Calculation in detail (formulas and derivation)",
+            detail_headers, detail_rows, lang, decimals=None,
+        )
+
+        ws.column_dimensions["A"].width = 22
+        for column in range(2, 11):
+            ws.column_dimensions[chr(64 + column)].width = 42
+        ws.freeze_panes = "B5"
+
+        out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_aussenhandel_industrie_de.xlsx") if is_de
+                    else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_foreign_trade_en.xlsx"))
+        wb.save(out_path)
+        print(f"Excel-Dokumentation erstellt: {out_path}")
+
+
 def main(cache=False):
     cached = load_cached_series() if cache else None
 
@@ -699,6 +944,7 @@ def main(cache=False):
         for k, vals in duals.items():
             render_dual(k, lang, *vals)
     print("Außenhandels-Grafiken erfolgreich erstellt.")
+    write_aussenhandel_documentation(singles, duals)
 
 
 if __name__ == "__main__":

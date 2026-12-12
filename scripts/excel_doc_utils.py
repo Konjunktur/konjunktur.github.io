@@ -94,6 +94,43 @@ def pp_excel_section(ws, row, title, headers, rows, lang, decimals=1, note=None)
     return row + 2
 
 
+def pp_excel_formula_row(ws, row, values, lang, decimals=2):
+    for column, value in enumerate(values, 1):
+        cell = ws.cell(row, column, value)
+        cell.alignment = Alignment(vertical="top", wrap_text=column > 1)
+        if decimals is not None and column > 1 and (
+            (isinstance(value, str) and value.startswith("="))
+            or (isinstance(value, (int, float)) and not isinstance(value, bool))
+        ):
+            cell.number_format = pp_excel_number_format(lang, decimals)
+        if row % 2 == 0:
+            cell.fill = PatternFill("solid", fgColor="F8FAFC")
+    return row + 1
+
+
+def pp_excel_formula_section(ws, row, title, headers, rows, lang, decimals=2, note=None):
+    columns = len(headers)
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+    cell = ws.cell(row, 1, pp_excel_text(title, lang))
+    cell.font = Font(bold=True, size=11, color="1E3A8A")
+    cell.fill = PatternFill("solid", fgColor="DBEAFE")
+    cell.alignment = Alignment(vertical="center")
+    ws.row_dimensions[row].height = 23
+    row += 1
+    if note:
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+        cell = ws.cell(row, 1, pp_excel_text(note, lang))
+        cell.font = Font(italic=True, size=9, color="64748B")
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.row_dimensions[row].height = 30
+        row += 1
+    pp_excel_header(ws, row, headers, lang)
+    row += 1
+    for values in rows:
+        row = pp_excel_formula_row(ws, row, values, lang, decimals)
+    return row + 2
+
+
 def pp_excel_month_label(period, lang):
     text = str(period).strip()
     match = re.fullmatch(r"(\d{4})-(\d{2})", text)

@@ -102,4 +102,6 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 ---
 
+📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_manufacturing_turnover_en.xlsx)
+
 [← Back to overview](/)

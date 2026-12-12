@@ -14,6 +14,7 @@ import re
 import io
 import csv
 import json
+import sys
 import time
 import zipfile
 from datetime import datetime
@@ -31,6 +32,10 @@ from chart_layout import (
     compact_period_label, compact_period_labels, month_tick_positions, mobile_tick_positions,
     fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
 )
+from excel_doc_utils import (
+    Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
+    pp_excel_formula_section, pp_excel_month_label, pp_recession_sources, pp_excel_stand,
+)
 
 
 G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
@@ -38,6 +43,8 @@ D_USER = os.environ.get("DESTATIS_USER", "").strip()
 D_PASS = os.environ.get("DESTATIS_PASS", "").strip()
 
 OUT_DIR = "static/umsatz-industrie"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE_PATH = os.path.join(ROOT, "data", "cache", "industrie_umsatz_serien.csv")
 
 # Offizielle WZ-2008-Abteilungen des Abschnitts C (Verarbeitendes Gewerbe: 10 bis 33)
 WZ_C_DIVISIONS = [f"WZ08-{i:02d}" for i in range(10, 34)]
@@ -413,6 +420,67 @@ def extract_turnover_series(ums_map, wz_list):
     else:
         out["dom_share"] = 0.0
         out["for_share"] = 0.0
+    out["last_ym"] = last_ym
+    return out
+
+
+def load_cached_series():
+    if not os.path.isfile(CACHE_PATH):
+        raise FileNotFoundError(f"Umsatz-Cache fehlt: {CACHE_PATH}")
+    df = pd.read_csv(CACHE_PATH, sep=";")
+    out = {}
+    for (key, series), group in df.groupby(["key", "series"], sort=False):
+        out[(key, series)] = pd.Series(
+            group["value"].astype(float).values,
+            index=group["YM"].astype(str).values,
+            dtype=float,
+        ).sort_index()
+    return out
+
+
+def load_cached_bip_q():
+    path = os.path.join(ROOT, "data", "cache", "81000-0002.csv")
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"BIP-Cache fehlt: {path}")
+    df = pd.read_csv(path, sep=";", dtype=str, keep_default_na=False)
+    req = {"WERTORG", "VGR014", "VGRPKM"}
+    code_cols = [c for c in df.columns if c.endswith("_code") and c not in {"statistics_code", "time_code"}]
+    df["_CODES"] = df.loc[:, code_cols].fillna("").astype(str).apply(
+        lambda r: {x.strip() for x in r if x.strip()}, axis=1
+    )
+    sub = df[df["_CODES"].apply(lambda s: req.issubset(s))].copy()
+    sub["V"] = pd.to_numeric(sub["WERT"].astype(str).str.replace(",", "."), errors="coerce")
+    sub = sub.dropna(subset=["V"]).drop_duplicates(subset=["ZEIT"], keep="first").sort_values("ZEIT")
+    idx = dict(zip(sub["ZEIT"].astype(str).str.strip(), sub["V"]))
+    out = {}
+    for z, vc in idx.items():
+        if "-Q" not in z:
+            continue
+        prev_z = f"{int(z[:4]) - 1}{z[4:]}"
+        vp = idx.get(prev_z, np.nan)
+        if not np.isnan(vp) and vp != 0:
+            out[z] = (vc / vp - 1.0) * 100.0
+    return pd.Series(out).sort_index()
+
+
+def build_series_from_cache(cached, key):
+    full = {name: cached[(key, name)] for name in ("tot", "dom", "for")}
+    out = {}
+    for name in ("tot", "dom", "for"):
+        series = full[name]
+        out[f"{name}_full"] = series
+        out[name] = series[series.index >= "2019-01"]
+        out[f"{name}_yoy"] = compute_yoy_series(series)
+    common_idx = out["tot"].index.intersection(out["dom"].index).intersection(out["for"].index).sort_values()
+    for name in ("tot", "dom", "for"):
+        out[name] = out[name].loc[common_idx]
+        out[f"{name}_yoy"] = out[f"{name}_yoy"].reindex(common_idx)
+    last_ym = common_idx[-1]
+    t_last = float(out["tot"].loc[last_ym])
+    d_last = float(out["dom"].loc[last_ym])
+    f_last = float(out["for"].loc[last_ym])
+    out["dom_share"] = d_last / t_last * 100.0 if t_last > 0 else 0.0
+    out["for_share"] = f_last / t_last * 100.0 if t_last > 0 else 0.0
     out["last_ym"] = last_ym
     return out
 
@@ -1123,18 +1191,304 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
     save_plotly_chart(fp, t[title_key], subtitle, t["src"], now_str, fname, t["sfx"], height_p=525, top_m=155, tozero=False, use_comma=use_c, y_ticks=np.arange(ymin, ymax + ystep * 0.5, ystep))
 
 
-def main():
+def write_umsatz_documentation(series_by_key):
+    os.makedirs(os.path.join(ROOT, "static", "downloads"), exist_ok=True)
+    stand = pp_excel_stand()
+    groups = [
+        ("gesamt", None, "Verarbeitendes Gewerbe insgesamt (WZ08-C)", "Manufacturing total (WZ08-C)", False),
+        ("autos", None, "Kraftwagen und Kraftwagenteile (WZ08-29)", "Motor vehicles, trailers and semi-trailers (WZ08-29)", False),
+        ("stahl_24", "stahl_2425", "Metallerzeugung/-bearbeitung (WZ08-24) vs. inkl. Metallerzeugnisse (WZ08-24+25)",
+         "Basic metals (WZ08-24) vs. incl. fabricated metal products (WZ08-24+25)", True),
+        ("chemie_20", "chemie_2021", "Chemische Erzeugnisse (WZ08-20) vs. inkl. Pharmazeutika (WZ08-20+21)",
+         "Chemicals (WZ08-20) vs. incl. pharmaceuticals (WZ08-20+21)", True),
+    ]
+
+    for lang in ("de", "en"):
+        is_de = lang == "de"
+        t = TEXTS[lang]
+        wb = Workbook()
+        wb.properties.language = "de-DE" if is_de else "en-US"
+        wb.properties.title = (
+            "Methodik und Daten – Umsatz insgesamt, Inland, Ausland im Verarbeitenden Gewerbe"
+            if is_de else
+            "Methodology and data – Total, domestic and foreign turnover in manufacturing"
+        )
+
+        ws = wb.active
+        ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        ws.sheet_properties.tabColor = "1E3A8A"
+        pp_excel_title(
+            ws,
+            "Methodik & Daten-Dokumentation: Umsatz insgesamt, Umsatz Inland, Umsatz Ausland im Verarbeitenden Gewerbe"
+            if is_de else
+            "Methodology and data documentation: Total, domestic and foreign turnover in manufacturing",
+            ("Automatisch erzeugt aus scripts/update_industrie_umsatz.py | Erstellt am: " + stand
+             + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3 %; alle Werte sind numerisch und direkt nachrechenbar.")
+            if is_de else
+            ("Generated automatically from scripts/update_industrie_umsatz.py | Created: " + stand
+             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3%; all values are numeric and can be recalculated directly."),
+            6, lang,
+        )
+        if is_de:
+            overview_headers = ["Nr.", "Wirtschaftszweig", "Umsatzreihe", "Einheit", "Bereinigungsstand", "Aktualisierungsrhythmus"]
+            level = "Umsatz insgesamt, Inlandsumsatz, Auslandsumsatz"
+            yoy = "Veränderung gegenüber Vorjahresmonat: insgesamt, Inland, Ausland"
+            level_name = "Niveau (Mrd. €)"
+            yoy_name = "Veränderung ggü. Vj. (%)"
+        else:
+            overview_headers = ["No.", "Economic sector", "Turnover series", "Unit", "Adjustment status", "Update frequency"]
+            level = "Total turnover, domestic turnover, foreign turnover"
+            yoy = "Year-on-year change: total, domestic, foreign"
+            level_name = "Level (bn EUR)"
+            yoy_name = "Year-on-year change (%)"
+        overview = []
+        number = 1
+        for key, _, de_name, en_name, _ in groups:
+            sector = de_name if is_de else en_name
+            overview.append([number, sector, level, level_name,
+                             "Ursprungswerte, unbereinigt" if is_de else "Unadjusted, raw values",
+                             "Monatlich" if is_de else "Monthly"])
+            number += 1
+            overview.append([number, sector, yoy, yoy_name,
+                             "Ursprungswerte, unbereinigt" if is_de else "Unadjusted, raw values",
+                             "Monatlich" if is_de else "Monthly"])
+            number += 1
+        pp_excel_section(
+            ws, 4, "Übersicht der Wirtschaftszweige und Umsatzreihen" if is_de
+            else "Overview of the economic sectors and turnover series",
+            overview_headers, overview, lang, decimals=None,
+        )
+        for column, width in enumerate((7, 76, 64, 22, 34, 24), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+        ws.sheet_properties.tabColor = "059669"
+        pp_excel_title(
+            ws,
+            "Amtliche Quellen und Zeitreihen-Codes" if is_de else "Official sources and time series codes",
+            ("Alle Tabellennummern und Codes entsprechen scripts/update_industrie_umsatz.py. Abrufstand: " + stand)
+            if is_de else
+            ("All table numbers and codes correspond to scripts/update_industrie_umsatz.py. Retrieved: " + stand),
+            6, lang,
+        )
+        source = "Statistisches Bundesamt (Destatis)" if is_de else "Federal Statistical Office (Destatis)"
+        if is_de:
+            source_headers = ["Grafik", "Quelle", "Tabellennummer", "Zeilen-Codes / Zeitreihen-Code", "Hinweis zur Erhebung", "Abrufstand"]
+            source_rows = [
+                ["1–8", source, "42111-0004",
+                 "UMS002 (Umsatz insgesamt), UMSN2 (Inlandsumsatz), UMSN3 (Auslandsumsatz); 4_variable_attribute_code = WZ08-Code (WZ08-10 bis WZ08-33); 1_variable_attribute_code = Monat",
+                 "Monatliche Ursprungswerte in Betrieben mit 50 und mehr Beschäftigten im Verarbeitenden Gewerbe (Betriebsabgrenzung korrespondierend zu WAM2); WZ08-C = Summe der WZ08-10 bis WZ08-33.",
+                 stand],
+                ["3–8", source, "42111-0004",
+                 "WZ08-29 (Kraftwagen und Kraftwagenteile); WZ08-24 und WZ08-25 (Metallerzeugung/-bearbeitung bzw. Metallerzeugnisse); WZ08-20 und WZ08-21 (chemische bzw. pharmazeutische Erzeugnisse)",
+                 "WZ-2008-Codes der ausgewählten Wirtschaftszweige; die Aggregate WZ 24+25 und WZ 20+21 werden aus den amtlichen Einzelcodes summiert.",
+                 stand],
+                ["1–8", "Statistisches Bundesamt (Destatis)", "81000-0002",
+                 "VGR014 / VGRPKM / WERTORG (realisiertes BIP, Eigenpreise, Originalwerte), vierteljährlich",
+                 "Quelle für die blau schattierten Quartale mit negativem realem BIP-Wachstum ggü. Vorjahr.",
+                 stand],
+            ]
+            source_note = (
+                "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_industrie_umsatz.py; Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile). "
+                "Die schattierten Flächen markieren Rezessions- und Schwächephasen nach SVR bzw. Deutsche Bundesbank sowie Quartale mit negativem realem BIP (Destatis 81000-0002)."
+            )
+        else:
+            source_headers = ["Chart", "Source", "Table number", "Row codes / series code", "Data collection note", "Retrieved"]
+            source_rows = [
+                ["1-8", source, "42111-0004",
+                 "UMS002 (total turnover), UMSN2 (domestic turnover), UMSN3 (foreign turnover); 4_variable_attribute_code = WZ08 code (WZ08-10 to WZ08-33); 1_variable_attribute_code = month",
+                 "Monthly unadjusted data for local units in manufacturing with 50 or more persons employed (coverage corresponding to WAM2); WZ08-C = sum of WZ08-10 to WZ08-33.",
+                 stand],
+                ["3-8", source, "42111-0004",
+                 "WZ08-29 (motor vehicles, trailers and semi-trailers); WZ08-24 and WZ08-25 (basic metals / fabricated metal products); WZ08-20 and WZ08-21 (chemicals / pharmaceuticals)",
+                 "WZ 2008 codes of the selected sectors; aggregates WZ 24+25 and WZ 20+21 are summed from the official individual codes.",
+                 stand],
+                ["1-8", "Federal Statistical Office (Destatis)", "81000-0002",
+                 "VGR014 / VGRPKM / WERTORG (realised GDP, own prices, unadjusted), quarterly",
+                 "Source for the light blue shaded quarters with negative real GDP growth year-on-year.",
+                 stand],
+            ]
+            source_note = (
+                "As of: " + stand + " – All table numbers and codes correspond to scripts/update_industrie_umsatz.py; retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile). "
+                "Shaded areas mark recession and weakness phases according to the SVR / Deutsche Bundesbank and quarters with negative real GDP (Destatis 81000-0002)."
+            )
+        source_rows += pp_recession_sources("1–8" if is_de else "1-8", is_de, stand)
+        pp_excel_section(
+            ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
+            source_headers, source_rows, lang, note=source_note,
+        )
+        for column, width in enumerate((12, 46, 20, 96, 86, 18), 1):
+            ws.column_dimensions[chr(64 + column)].width = width
+        ws.freeze_panes = "B5"
+
+        ws = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+        ws.sheet_properties.tabColor = "0284C7"
+        ws.sheet_view.showGridLines = False
+        pp_excel_title(
+            ws,
+            "Zeitreihen (Daten) – alle Wirtschaftszweige und Umsatzreihen" if is_de
+            else "Time series (data) – all economic sectors and turnover series",
+            ("Amtliche Ausgangswerte (Umsatz insgesamt, Inland, Ausland in Mrd. €) und daraus berechnete Ergebnisse mit dynamischen Excel-Formeln. Stand: " + stand
+             + ". Format: 0,0 (Dezimalkomma); leere Zellen = kein amtlicher Wert.")
+            if is_de else
+            ("Official source values (total, domestic and foreign turnover in bn EUR) and calculated results with dynamic Excel formulas. As of: " + stand
+             + ". Format: 0.0 (decimal point); empty cells = no official value."),
+            17, lang,
+        )
+        if is_de:
+            single_headers = [
+                "Zeitraum", "Umsatz insgesamt (Mrd. €)", "Umsatz Inland (Mrd. €)", "Umsatz Ausland (Mrd. €)",
+                "Veränderung insgesamt ggü. Vj. (%)", "Veränderung Inland ggü. Vj. (%)", "Veränderung Ausland ggü. Vj. (%)",
+                "Exportquote (%) = Ausland/Insgesamt*100", "Inlandsquote (%) = Inland/Insgesamt*100",
+                "Probe Inland+Ausland−Insgesamt (Mrd. €)",
+            ]
+            dual_headers = [
+                "Zeitraum", "Umsatz gesamt A (Mrd. €)", "Umsatz Inland A (Mrd. €)", "Umsatz Ausland A (Mrd. €)",
+                "Umsatz gesamt B (Mrd. €)", "Umsatz Inland B (Mrd. €)", "Umsatz Ausland B (Mrd. €)",
+                "Veränderung gesamt A ggü. Vj. (%)", "Veränderung Ausland A ggü. Vj. (%)", "Exportquote A (%)",
+                "Veränderung gesamt B ggü. Vj. (%)", "Veränderung Ausland B ggü. Vj. (%)", "Exportquote B (%)",
+                "Differenz Ausland B−A (Mrd. €)", "Differenz Exportquote B−A (%-Punkte)",
+                "Probe A Inland+Ausland−Gesamt (Mrd. €)", "Probe B Inland+Ausland−Gesamt (Mrd. €)",
+            ]
+            detail_headers = ["Begriff", "Definition / Formel"]
+            detail_rows = [
+                ["Amtliche Ausgangswerte",
+                 "Monatliche Ursprungswerte aus GENESIS 42111-0004: UMS002 = Umsatz insgesamt, UMSN2 = Inlandsumsatz, UMSN3 = Auslandsumsatz, jeweils in Mrd. € (aus 1.000 € umgerechnet); Betriebe mit 50 und mehr Beschäftigten, WZ08-C = Summe der WZ08-10 bis WZ08-33."],
+                ["Veränderung gegenüber Vorjahresmonat",
+                 "Spalte E: =(B{r}-B{r-12})/B{r-12}*100; Spalten F und G entsprechend mit C und D. Zeile r-12 ist derselbe Monat des Vorjahres; ohne amtlichen Vorjahreswert bleibt die Zelle leer."],
+                ["Exportquote und Inlandsquote",
+                 "H{r} = D{r}/B{r}*100 (Ausland/Insgesamt); I{r} = C{r}/B{r}*100 (Inland/Insgesamt). Bei Dual-Grafiken zusätzlich J{r} = D{r}/B{r}*100 und M{r} = G{r}/E{r}*100."],
+                ["Summen- und Differenzproben",
+                 "J{r} = C{r}+D{r}-B{r} (bzw. P{r} = C{r}+D{r}-B{r}, Q{r} = F{r}+G{r}-E{r}) muss annähernd 0 ergeben. N{r} = G{r}-D{r} und O{r} = G{r}/E{r}*100-D{r}/B{r}*100 zeigen den Unterschied zwischen den beiden Warengruppen-Varianten."],
+                ["Bereinigungsstand und Markierungen",
+                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Schattierte Flächen markieren Rezessions-/Schwächephasen (SVR/Bundesbank) und Quartale mit negativem realem BIP (Destatis)."],
+            ]
+        else:
+            single_headers = [
+                "Period", "Total turnover (bn EUR)", "Domestic turnover (bn EUR)", "Foreign turnover (bn EUR)",
+                "Total YoY change (%)", "Domestic YoY change (%)", "Foreign YoY change (%)",
+                "Export share (%) = foreign/total*100", "Domestic share (%) = domestic/total*100",
+                "Check domestic+foreign-total (bn EUR)",
+            ]
+            dual_headers = [
+                "Period", "Total turnover A (bn EUR)", "Domestic turnover A (bn EUR)", "Foreign turnover A (bn EUR)",
+                "Total turnover B (bn EUR)", "Domestic turnover B (bn EUR)", "Foreign turnover B (bn EUR)",
+                "Total YoY change A (%)", "Foreign YoY change A (%)", "Export share A (%)",
+                "Total YoY change B (%)", "Foreign YoY change B (%)", "Export share B (%)",
+                "Difference foreign B-A (bn EUR)", "Difference export share B-A (pp)",
+                "Check A domestic+foreign-total (bn EUR)", "Check B domestic+foreign-total (bn EUR)",
+            ]
+            detail_headers = ["Term", "Definition / formula"]
+            detail_rows = [
+                ["Official source values",
+                 "Monthly unadjusted values from GENESIS 42111-0004: UMS002 = total turnover, UMSN2 = domestic turnover, UMSN3 = foreign turnover, each in bn EUR (converted from EUR thousands); local units with 50 or more persons employed; WZ08-C = sum of WZ08-10 to WZ08-33."],
+                ["Year-on-year change",
+                 "Column E: =(B{r}-B{r-12})/B{r-12}*100; columns F and G accordingly with C and D. Row r-12 is the same month of the previous year; without an official prior-year value the cell is left empty."],
+                ["Export and domestic share",
+                 "H{r} = D{r}/B{r}*100 (foreign/total); I{r} = C{r}/B{r}*100 (domestic/total). For dual charts also J{r} = D{r}/B{r}*100 and M{r} = G{r}/E{r}*100."],
+                ["Sum and difference checks",
+                 "J{r} = C{r}+D{r}-B{r} (or P{r} = C{r}+D{r}-B{r}, Q{r} = F{r}+G{r}-E{r}) should be approximately 0. N{r} = G{r}-D{r} and O{r} = G{r}/E{r}*100-D{r}/B{r}*100 show the difference between the two commodity/sector variants."],
+                ["Adjustment status and markers",
+                 "All source values are unadjusted, without seasonal or calendar adjustment. Shaded areas mark recession/slowdown phases (SVR/Bundesbank) and quarters with negative real GDP (Destatis)."],
+            ]
+
+        row = 4
+        for key, broad_key, de_name, en_name, is_dual in groups:
+            s = series_by_key[key]
+            if not is_dual:
+                full_tot, full_dom, full_for = s["tot_full"], s["dom_full"], s["for_full"]
+                months = list(full_tot.index)
+                data_start = row + 2
+                rows = []
+                for i, ym in enumerate(months):
+                    r = data_start + i
+                    prev = f"{int(ym[:4]) - 1:04d}-{ym[5:7]}"
+                    has_prior = prev in full_tot.index
+                    rows.append([
+                        pp_excel_month_label(ym, lang),
+                        pp_excel_number(full_tot.loc[ym]), pp_excel_number(full_dom.loc[ym]),
+                        pp_excel_number(full_for.loc[ym]),
+                        f"=(B{r}-B{r-12})/B{r-12}*100" if has_prior else None,
+                        f"=(C{r}-C{r-12})/C{r-12}*100" if has_prior else None,
+                        f"=(D{r}-D{r-12})/D{r-12}*100" if has_prior else None,
+                        f"=D{r}/B{r}*100", f"=C{r}/B{r}*100", f"=C{r}+D{r}-B{r}",
+                    ])
+                headers = single_headers
+            else:
+                full_a = (s["tot_full"], s["dom_full"], s["for_full"])
+                s_b = series_by_key[broad_key]
+                full_b = (s_b["tot_full"], s_b["dom_full"], s_b["for_full"])
+                months = list(full_a[0].index.intersection(full_b[0].index).sort_values())
+                data_start = row + 2
+                rows = []
+                for i, ym in enumerate(months):
+                    r = data_start + i
+                    prev = f"{int(ym[:4]) - 1:04d}-{ym[5:7]}"
+                    has_prior = prev in full_a[0].index and prev in full_b[0].index
+                    rows.append([
+                        pp_excel_month_label(ym, lang),
+                        pp_excel_number(full_a[0].loc[ym]), pp_excel_number(full_a[1].loc[ym]),
+                        pp_excel_number(full_a[2].loc[ym]),
+                        pp_excel_number(full_b[0].loc[ym]), pp_excel_number(full_b[1].loc[ym]),
+                        pp_excel_number(full_b[2].loc[ym]),
+                        f"=(B{r}-B{r-12})/B{r-12}*100" if has_prior else None,
+                        f"=(D{r}-D{r-12})/D{r-12}*100" if has_prior else None,
+                        f"=D{r}/B{r}*100",
+                        f"=(E{r}-E{r-12})/E{r-12}*100" if has_prior else None,
+                        f"=(G{r}-G{r-12})/G{r-12}*100" if has_prior else None,
+                        f"=G{r}/E{r}*100",
+                        f"=G{r}-D{r}", f"=G{r}/E{r}*100-D{r}/B{r}*100",
+                        f"=C{r}+D{r}-B{r}", f"=F{r}+G{r}-E{r}",
+                    ])
+                headers = dual_headers
+            row = pp_excel_formula_section(
+                ws, row,
+                (f"{de_name} – amtliche Ausgangswerte und berechnete Ergebnisse" if is_de
+                 else f"{en_name} – official source values and calculated results"),
+                headers, rows, lang, decimals=2,
+            )
+        row = pp_excel_section(
+            ws, row,
+            "Berechnungsweise im Detail (Formeln und Herleitung)" if is_de
+            else "Calculation in detail (formulas and derivation)",
+            detail_headers, detail_rows, lang, decimals=None,
+        )
+
+        ws.column_dimensions["A"].width = 22
+        for column in range(2, 18):
+            ws.column_dimensions[chr(64 + column)].width = 42
+        ws.freeze_panes = "B5"
+
+        out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_industrie_umsatz_de.xlsx") if is_de
+                    else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_turnover_en.xlsx"))
+        wb.save(out_path)
+        print(f"Excel-Dokumentation erstellt: {out_path}")
+
+
+def main(cache=False):
     os.makedirs(OUT_DIR, exist_ok=True)
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
 
-    ums_map = load_destatis_turnover()
-
-    s_gesamt = extract_turnover_series(ums_map, WZ_C_DIVISIONS)
-    s_autos = extract_turnover_series(ums_map, ["WZ08-29"])
-    s_stahl_24 = extract_turnover_series(ums_map, ["WZ08-24"])
-    s_stahl_2425 = extract_turnover_series(ums_map, ["WZ08-24", "WZ08-25"])
-    s_chemie_20 = extract_turnover_series(ums_map, ["WZ08-20"])
-    s_chemie_2021 = extract_turnover_series(ums_map, ["WZ08-20", "WZ08-21"])
+    if cache:
+        cached = load_cached_series()
+        series_by_key = {key: build_series_from_cache(cached, key) for key in
+                         ("gesamt", "autos", "stahl_24", "stahl_2425", "chemie_20", "chemie_2021")}
+        s_gesamt, s_autos = series_by_key["gesamt"], series_by_key["autos"]
+        s_stahl_24, s_stahl_2425 = series_by_key["stahl_24"], series_by_key["stahl_2425"]
+        s_chemie_20, s_chemie_2021 = series_by_key["chemie_20"], series_by_key["chemie_2021"]
+    else:
+        ums_map = load_destatis_turnover()
+        s_gesamt = extract_turnover_series(ums_map, WZ_C_DIVISIONS)
+        s_autos = extract_turnover_series(ums_map, ["WZ08-29"])
+        s_stahl_24 = extract_turnover_series(ums_map, ["WZ08-24"])
+        s_stahl_2425 = extract_turnover_series(ums_map, ["WZ08-24", "WZ08-25"])
+        s_chemie_20 = extract_turnover_series(ums_map, ["WZ08-20"])
+        s_chemie_2021 = extract_turnover_series(ums_map, ["WZ08-20", "WZ08-21"])
+        series_by_key = {
+            "gesamt": s_gesamt, "autos": s_autos, "stahl_24": s_stahl_24,
+            "stahl_2425": s_stahl_2425, "chemie_20": s_chemie_20, "chemie_2021": s_chemie_2021,
+        }
 
     print(
         f"[RESULT] Verarbeitendes Gewerbe bis {s_gesamt['last_ym']}: "
@@ -1142,7 +1496,7 @@ def main():
         f"Inland={s_gesamt['dom_share']:.1f} % | Ausland={s_gesamt['for_share']:.1f} %"
     )
 
-    bip_q = get_destatis_bip_q()
+    bip_q = load_cached_bip_q() if cache else get_destatis_bip_q()
     months_ref = list(s_gesamt["tot"].index)
     bip_intervals = get_bip_neg_intervals(months_ref, bip_q)
 
@@ -1176,7 +1530,8 @@ def main():
         build_dual_sector_yoy_chart(
             lang, "umsatz_chemie_yoy", "g4_yoy_t", "g4_yoy_sub", "g4_l", s_chemie_20, s_chemie_2021, bip_intervals, step=10
         )
+    write_umsatz_documentation(series_by_key)
 
 
 if __name__ == "__main__":
-    main()
+    main(cache="--cache" in sys.argv)

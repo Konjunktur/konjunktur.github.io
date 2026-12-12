@@ -102,4 +102,6 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 ---
 
+📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_industrie_umsatz_de.xlsx)
+
 [← Zurück zur Übersicht](/)

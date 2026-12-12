@@ -96,4 +96,6 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 
 ---
 
+📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_aussenhandel_industrie_de.xlsx)
+
 [← Zurück zur Übersicht](/)
