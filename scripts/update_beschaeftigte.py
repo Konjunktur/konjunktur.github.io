@@ -7,7 +7,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
-    compact_period_labels, month_tick_positions, add_png_footer, add_png_xlabel,
+    compact_period_labels, month_tick_positions, add_png_footer,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
@@ -60,7 +60,6 @@ TEXTS = {
         "total_name": "Verarbeitendes Gewerbe insgesamt",
         "title_prefix": "Beschäftigte",
         "sub": "Tätige Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte)",
-        "xlabel": "Monatswerte",
         "diff_title": "Differenz",
         "diff_unit": "Beschäftigte",
         "src": "Quelle: Statistisches Bundesamt | Stand: ",
@@ -75,7 +74,6 @@ TEXTS = {
         "total_name": "Manufacturing total",
         "title_prefix": "Employees",
         "sub": "Persons employed in local units with 20 or more persons employed (unadjusted data)",
-        "xlabel": "Monthly values",
         "diff_title": "Change",
         "diff_unit": "employees",
         "src": "Source: Federal Statistical Office | As of: ",
@@ -317,7 +315,6 @@ def render_series_charts(lang, slug, code, title_name, ser):
     )
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
-    add_png_xlabel(fig, t["xlabel"])
     add_png_footer(fig, t["src"], now_str)
     plt.savefig(f"static/beschaeftigte/{slug}{t['sfx']}.png", dpi=300)
     plt.close()

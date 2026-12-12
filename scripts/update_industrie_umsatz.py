@@ -30,7 +30,7 @@ import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_label, compact_period_labels, month_tick_positions, mobile_tick_positions,
-    fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
+    fmt_num_1, add_png_footer, legend_kwargs,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
@@ -62,7 +62,6 @@ TEXTS = {
         "date_fmt": "%d.%m.%Y",
         "m": ["Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
         "m_short": ("Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"),
-        "x_m": "Monat / Jahr",
         "src": "Quelle: Statistisches Bundesamt (GENESIS-Online, Tabelle 42111-0004) | Stand: ",
         "leg_svr": "Rezession/Schwäche (SVR/BBK)",
         "leg_bip": "Reales BIP < 0 % gg. Vj.",
@@ -107,7 +106,6 @@ TEXTS = {
         "date_fmt": "%Y-%m-%d",
         "m": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         "m_short": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
-        "x_m": "Month / Year",
         "src": "Source: Federal Statistical Office (GENESIS-Online, Table 42111-0004) | As of: ",
         "leg_svr": "Recession/Weakness (GCEE/BBK)",
         "leg_bip": "Real GDP < 0% YoY",
@@ -606,7 +604,7 @@ def add_recession_shading_plotly(fig_p, months, bip_intervals, t):
         )
 
 
-def style_mpl_ax(fig, ax, title, subtitle, ymin, ymax, ystep, xlabel_text, zero_line=False, use_comma=True):
+def style_mpl_ax(fig, ax, title, subtitle, ymin, ymax, ystep, zero_line=False, use_comma=True):
     fig.suptitle(title, x=0.08, y=0.965, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
     fig.text(0.08, 0.922, subtitle, ha="left", fontsize=8.4, color="#334155")
     ax.set_facecolor("#F8FAFC")
@@ -622,7 +620,6 @@ def style_mpl_ax(fig, ax, title, subtitle, ymin, ymax, ystep, xlabel_text, zero_
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
-    add_png_xlabel(fig, xlabel_text)
 
 
 _MOBILE_POST_SCRIPT = """(function(gd) {
@@ -929,7 +926,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=PNG_BOTTOM)
-    style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, t["x_m"], zero_line=False, use_comma=use_c)
+    style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
     p1 = ax.plot(x, y_tot, color="#1B3A6B", lw=2.3, label=l_tot, zorder=4)
@@ -1000,7 +997,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=PNG_BOTTOM)
-    style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, t["x_m"], zero_line=True, use_comma=use_c)
+    style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
     p1 = ax.plot(x, y_tot, color="#1B3A6B", lw=2.3, label=l_tot, zorder=4)
@@ -1080,7 +1077,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=PNG_BOTTOM)
-    style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, t["x_m"], zero_line=False, use_comma=use_c)
+    style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
     p1 = ax.plot(x, y1_tot, color="#1B3A6B", lw=2.1, ls="--", label=l1_tot, zorder=4)
@@ -1147,7 +1144,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=PNG_BOTTOM)
-    style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, t["x_m"], zero_line=True, use_comma=use_c)
+    style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
     p1 = ax.plot(x, y1_tot, color="#1B3A6B", lw=2.1, ls="--", label=l1_tot, zorder=4)

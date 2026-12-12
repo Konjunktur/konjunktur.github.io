@@ -6,7 +6,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
-    compact_period_label, fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
+    compact_period_label, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_quarter_label, pp_excel_title,
@@ -24,7 +24,6 @@ TEXTS = {
         "leg_q": "Quartalswerte",
         "leg_mean": "Mittelwert 1. Q. 1991 – 4. Q. 2019",
         "ylabel": "in %",
-        "xlabel": "Quartalswerte",
         "src": "Quelle: Deutsche Bundesbank (EU-Kommission / DG ECFIN) | Stand: ",
         "date_fmt": "%d.%m.%Y",
         "comma": True,
@@ -36,7 +35,6 @@ TEXTS = {
         "leg_q": "Quarterly values",
         "leg_mean": "Mean Q1 1991 – Q4 2019",
         "ylabel": "in %",
-        "xlabel": "Quarterly values",
         "src": "Source: Deutsche Bundesbank (European Commission / DG ECFIN) | As of: ",
         "date_fmt": "%Y-%m-%d",
         "comma": False,
@@ -360,7 +358,6 @@ def render_caputil_charts(lang, ser):
 
     ax.text(-0.01, 1.02, t["ylabel"], transform=ax.transAxes, ha="right", va="bottom", fontsize=7.8, color="#475569")
     ax.legend(**legend_kwargs(ncol=2, fontsize=7.8, columnspacing=1.5))
-    add_png_xlabel(fig, t["xlabel"])
     add_png_footer(fig, t["src"], now_str, right=0.94)
     plt.savefig(f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.png", dpi=300)
     plt.close()

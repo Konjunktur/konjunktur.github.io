@@ -7,7 +7,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
-    compact_period_labels, month_tick_positions, add_png_footer, add_png_xlabel, legend_kwargs,
+    compact_period_labels, month_tick_positions, add_png_footer, legend_kwargs,
 )
 from plotly.subplots import make_subplots
 from excel_doc_utils import (
@@ -67,7 +67,6 @@ TEXTS = {
             "Bruttolöhne/-gehälter je Beschäftigten (linke Skala)",
             "Beschäftigte (rechte Skala)"
         ),
-        "xlabel": "Monatswerte",
         "src": "Quelle: Statistisches Bundesamt, eigene Berechnungen | Stand: ",
         "date_fmt": "%d.%m.%Y",
         "comma": True,
@@ -85,7 +84,6 @@ TEXTS = {
             "Gross wages and salaries per employee (left scale)",
             "Employees (right scale)"
         ),
-        "xlabel": "Monthly values",
         "src": "Source: Federal Statistical Office, own calculations | As of: ",
         "date_fmt": "%Y-%m-%d",
         "comma": False,
@@ -127,7 +125,7 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, ma
     chunk_height = 0.62
     chunk_gap = 0.07
     label_gap = 0.06
-    bottom_margin = 0.34
+    bottom_margin = 0.48
     source_y_inches = 0.10
     original_height = fig.get_figheight()
     fig.canvas.draw()
@@ -389,7 +387,6 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
 
     draw_compact_month_ticks(ax1, months, t["m_short"], step=4)
     ax1.legend(handles=[l1, l2, l3, l4], **legend_kwargs(ncol=2, fontsize=7.4, columnspacing=1.2, handlelength=1.8))
-    add_png_xlabel(fig, t["xlabel"])
     add_png_footer(fig, t["src"], now_str, left=0.11, right=0.88)
     tbl_months = list(s_emp.dropna().index[-13:])
     tbl_labels = compact_month_labels(tbl_months, t["m_short"])

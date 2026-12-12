@@ -87,8 +87,6 @@ def check_layout(source, tree):
             problems.append(f"Legendenanker direkt gesetzt (Zeile {node.lineno})")
     if "add_png_footer" not in source:
         problems.append("add_png_footer fehlt")
-    if "add_png_xlabel" not in source and "add_png_data_table" not in source:
-        problems.append("X-Achsen-Bezeichnung/Tabelle fehlt")
     return problems
 
 

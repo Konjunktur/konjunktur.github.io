@@ -6,7 +6,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
-    compact_period_labels, fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
+    compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
@@ -30,7 +30,6 @@ WA_CHEM_BROAD = WA_CHEM_NARROW | {"WA30"}
 TEXTS = {
     "de": {
         "unit": "Mrd. €",
-        "xlabel": "Monatswerte",
         "exp": "Exporte",
         "imp": "Importe",
         "bal": "Saldo (Exp. − Imp.)",
@@ -84,7 +83,6 @@ TEXTS = {
     },
     "en": {
         "unit": "bn €",
-        "xlabel": "Monthly values",
         "exp": "Exports",
         "imp": "Imports",
         "bal": "Balance (Exp. − Imp.)",
@@ -530,7 +528,6 @@ def render_single(key, lang, exp, imp, bal):
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
     ax.legend(**legend_kwargs(ncol=3, fontsize=7.8, columnspacing=1.4))
-    add_png_xlabel(fig, t["xlabel"])
     add_png_footer(fig, t["src"], now_str, right=0.92)
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
@@ -621,7 +618,6 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
     ax.legend(**legend_kwargs(ncol=2, fontsize=7.1, columnspacing=1.2))
-    add_png_xlabel(fig, t["xlabel"])
     add_png_footer(fig, t["src"], now_str, right=0.92)
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
