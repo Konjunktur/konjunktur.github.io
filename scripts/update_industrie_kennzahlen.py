@@ -845,17 +845,17 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                  "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Die Grafiken enthalten keine Rezessionsschattierung."],
             ]
         else:
-            raw_headers = ["Period", "WZ code", "Turnover (EUR 1,000)", "Hours worked (1,000 hours)",
-                           "Employees (persons)", "Gross wages and salaries, total (EUR 1,000)"]
-            result_headers = ["Period", "Gross wages and salaries per employee (EUR 1,000 per person)",
+            raw_headers = ["Period", "WZ code", "Turnover (EUR thousands)", "Hours worked (thousands of hours)",
+                           "Employees (persons)", "Gross wages and salaries, total (EUR thousands)"]
+            result_headers = ["Period", "Gross wages and salaries per employee (EUR thousands per employee)",
                               "Turnover YoY (%)", "Hours worked YoY (%)",
                               "Employees YoY (%)", "Wages per employee YoY (%)"]
             detail_headers = ["Term", "Definition / formula"]
             detail_rows = [
                 ["Official source values",
-                 "Monthly unadjusted values from table 42111-0004: UMS002 (turnover, EUR 1,000), ARBST1 (hours worked, 1,000 hours), ERW012 (employees, persons), VST003 (gross wages and salaries, total, EUR 1,000)."],
+                 "Monthly unadjusted values from table 42111-0004: UMS002 (turnover, EUR thousands), ARBST1 (hours worked, thousands of hours), ERW012 (employees, persons), VST003 (gross wages and salaries, total, EUR thousands)."],
                 ["Gross wages and salaries per employee",
-                 "wage_t = VST003_t / ERW012_t (EUR 1,000 per employee). The script verifies this quotient against the source values (verify_wage_calculation) before calculating the year-on-year rate."],
+                 "wage_t = VST003_t / ERW012_t (EUR thousands per employee). The script verifies this quotient against the source values (verify_wage_calculation) before calculating the year-on-year rate."],
                 ["Year-on-year change",
                  "g_t = (value_t / value_(t-12) - 1) x 100 in %; t-12 is the same month of the previous year. Calculated for turnover, hours worked, employees and gross wages and salaries per employee."],
                 ["Total series WZ08-C",
