@@ -33,6 +33,7 @@
 <link rel="canonical" href="{{ if .Params.canonicalURL -}} {{ trim .Params.canonicalURL " " }} {{- else -}} {{ .Permalink }} {{- end }}">
 
 {{- /* Styles */}}
+<link rel="stylesheet" href="{{ "/css/plotly-charts.css" | relURL }}">
 
 {{- /* includes */}}
 {{- $includes := slice }}

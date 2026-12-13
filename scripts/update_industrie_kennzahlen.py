@@ -693,6 +693,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         applyLayout();
     })(document.getElementById("{plot_id}"));"""
     out_html = f"static/industrie/{slug}{t['sfx']}.html"
+    post_script = post_script.replace("__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False))
     fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script + "\n" + RESPONSIVE_XAXIS_JS)
     with open(out_html, "r", encoding="utf-8") as fh:
         html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')

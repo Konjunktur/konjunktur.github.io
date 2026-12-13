@@ -1,0 +1,6 @@
+{{- $src := .Get "src" -}}
+{{- $height := .Get "height" | default "500" -}}
+{{- $title := .Get "title" | default "Diagramm" -}}
+<div class="plotly-frame">
+  <iframe class="plotly-chart" src="{{ $src }}" title="{{ $title }}" style="height:{{ $height }}px;" scrolling="no" loading="lazy"></iframe>
+</div>
