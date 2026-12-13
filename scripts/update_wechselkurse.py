@@ -45,6 +45,18 @@ from update_industrie_umsatz import _MOBILE_POST_SCRIPT
 OUT_DIR = os.path.join(ROOT, "static", "wechselkurse")
 DOWNLOADS_DIR = os.path.join(ROOT, "static", "downloads")
 CACHE_DIR = os.path.join(ROOT, "data", "cache")
+INDEX_FILES = {
+    "de": os.path.join(ROOT, "content", "wechselkurse", "_index.md"),
+    "en": os.path.join(ROOT, "content", "wechselkurse", "_index.en.md"),
+}
+MONTHS_DE = (
+    "Januar", "Februar", "März", "April", "Mai", "Juni",
+    "Juli", "August", "September", "Oktober", "November", "Dezember",
+)
+MONTHS_EN = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
 
 PRICES_URL = (
     "https://sdmx.oecd.org/public/rest/data/"
@@ -267,7 +279,48 @@ def build_derived(fx, rebased):
     return data
 
 
-def make_hybrid(series, from_year="2019", last_n=15):
+def update_index_texts(data):
+    series = data["EUR/USD"]
+    periods = [period for period in series.index if np.isfinite(series[period])]
+    if not periods:
+        print("[WARN] Kein jüngster EUR/USD-Monatswert für die Lesehilfe vorhanden")
+        return
+    period = periods[-1]
+    value = float(series[period])
+    inverse = 1.0 / value
+    month = int(period[5:7])
+    year = period[:4]
+    replacements = {
+        "de": {
+            "WK_MONAT_DE": f"{MONTHS_DE[month - 1]} {year}",
+            "WK_EURUSD_DE": f"{value:.2f}".replace(".", ","),
+            "WK_EURUSD_INV_DE": f"{inverse:.2f}".replace(".", ","),
+        },
+        "en": {
+            "WK_MONAT_EN": f"{MONTHS_EN[month - 1]} {year}",
+            "WK_EURUSD_EN": f"{value:.2f}",
+            "WK_EURUSD_INV_EN": f"{inverse:.2f}",
+        },
+    }
+    for lang, values in replacements.items():
+        path = INDEX_FILES[lang]
+        with open(path, "r", encoding="utf-8") as handle:
+            text = handle.read()
+        for key, new_value in values.items():
+            pattern = re.compile(
+                r"(<!--" + key + r"-->).*?(<!--/" + key + r"-->)", re.DOTALL
+            )
+            text, count = pattern.subn(
+                lambda match: match.group(1) + new_value + match.group(2), text
+            )
+            if count == 0:
+                print(f"[WARN] {os.path.basename(path)}: Marker {key} nicht gefunden")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        print(f"[OK] {os.path.basename(path)}: Lesehilfe auf {period} aktualisiert")
+
+
+def make_hybrid(series, from_year="2019", last_n=12):
     periods = list(series.index)
     values = [float(v) if np.isfinite(v) else np.nan for v in series.tolist()]
     by_year = {}
@@ -622,9 +675,9 @@ def render_szr(data, lang):
         else "IMF Special Drawing Rights: Major Currencies in a Multilateral Comparison"
     )
     sub1 = (
-        "Wert einer Währungseinheit in SZR, Index 2010 = 100 · Jahresdurchschnitte ab 2019 und jüngste 15 Monate"
+        "Wert einer Währungseinheit in SZR, Index 2010 = 100 · Jahresdurchschnitte ab 2019 und jüngste 12 Monate"
         if lang == "de"
-        else "Value of one currency unit in SDR, index 2010 = 100 · annual averages from 2019 and latest 15 months"
+        else "Value of one currency unit in SDR, index 2010 = 100 · annual averages from 2019 and latest 12 months"
     )
     items = [
         {
@@ -698,8 +751,8 @@ def render_ppp(cpi, rebased, infl, data, lang):
     save_chart(lang, "ppp_cpi", title, sub, items, labels, y_ticks=ticks, x_tick_positions=primary_ticks, y_label="Index (Jan 1999 = 100)")
 
     title = "Inflationsraten im Vergleich" if lang == "de" else "Inflation rates in comparison"
-    sub = ("Veränderung gegenüber Vorjahr in % · 2,0 %-Zielmarke gestrichelt"
-           if lang == "de" else "Year-on-year change in % · dashed 2.0% target")
+    sub = ("Veränderung gegenüber Vorjahr in % · 2 %-Zielmarke gestrichelt"
+           if lang == "de" else "Year-on-year change in % · dashed 2% target")
     items = [
         {"label": "China", "color": COLORS["CHN"], "values": infl["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": infl["USA"].values},
@@ -711,7 +764,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
     ticks = nice_ticks(min(-2.0, lo), max(8.0, hi))
     save_chart(
         lang, "ppp_inflation", title, sub, items, labels, y_ticks=ticks, x_tick_positions=primary_ticks,
-        extra_lines=[(2.0, "2,0 %" if lang == "de" else "2.0%", COLORS["target"], "--")],
+        extra_lines=[(2.0, "2 %" if lang == "de" else "2%", COLORS["target"], "--")],
         y_label="% gegenüber Vorjahr" if lang == "de" else "% year on year",
     )
 
@@ -747,7 +800,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
     for filename, de_title, en_title, subtitle, nominal, ppp in charts:
         items = [
             {"label": "Nominalkurs" if lang == "de" else "Nominal rate", "color": COLORS["nominal"], "values": data[nominal].values},
-            {"label": "Cassel-PPP-Kurs" if lang == "de" else "Cassel PPP rate", "color": COLORS["ppp"], "values": data[ppp].values, "style": "--"},
+            {"label": "PPP-Wechselkurs" if lang == "de" else "PPP exchange rate", "color": COLORS["ppp"], "values": data[ppp].values, "style": "--"},
         ]
         values = [np.asarray(item["values"], dtype=float) for item in items]
         ticks = nice_ticks(*bounds(*values))
@@ -799,7 +852,7 @@ def workbook_szr(lang, data, fx, stand):
     rows = [
         ["SZR-Korb", "1 SZR = 0,57813 USD + 0,37379 EUR + 1,0993 CNY + 13,452 JPY + 0,080870 GBP", "SDR basket", "1 SDR = 0.57813 USD + 0.37379 EUR + 1.0993 CNY + 13.452 JPY + 0.080870 GBP"],
         ["Basis", "Index 2010 = 100 (arithmetisches Mittel 2010)", "Base", "Index 2010 = 100 (arithmetic mean of 2010)"],
-        ["Darstellung", "Links Jahresdurchschnitte ab 2019, rechts jüngste 15 Monatswerte", "Presentation", "Annual averages from 2019 on the left, latest 15 monthly values on the right"],
+        ["Darstellung", "Links Jahresdurchschnitte ab 2019, rechts jüngste 12 Monatswerte", "Presentation", "Annual averages from 2019 on the left, latest 12 monthly values on the right"],
         ["Richtung", "Indexanstieg = Aufwertung gegenüber dem SZR", "Direction", "Rising index = appreciation against the SDR"],
     ]
     section_rows = [[r[0], r[1]] if is_de else [r[2], r[3]] for r in rows]
@@ -975,6 +1028,7 @@ def main():
     fx = load_fx()
     data = build_derived(fx, rebased)
     print(f"[OK] Abgeleitete Reihen: {len(data)} Monate, SZR 2010-Basis geprüft")
+    update_index_texts(data)
     for lang in ("de", "en"):
         render_szr(data, lang)
         render_ppp(cpi, rebased, infl, data, lang)

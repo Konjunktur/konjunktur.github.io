@@ -3,19 +3,17 @@ title: "Exchange Rates"
 description: "Exchange rates, purchasing power parities and IMF Special Drawing Rights – monthly updated data and charts from 1999."
 ---
 
-> “When two currencies have been inflated, the new normal rate of exchange will be equal to the old rate multiplied by the quotient between the degrees of inflation of both countries. This parity may be called the purchasing power parity, as it is determined by the quotient of the purchasing powers of the different currencies.”
->
-> *Gustav Cassel, The World's Monetary Problems: Two Memoranda, 1921.*
+> *“When two currencies have been inflated, the new normal rate of exchange will be equal to the old rate multiplied by the quotient between the degrees of inflation of both countries... the rate calculated in the way indicated must be regarded as the new parity between the currencies. This parity may be called the purchasing power parity, as it is determined by the quotient of the purchasing powers of the different currencies.” — Gustav Cassel, The World's Monetary Problems: Two Memoranda, London 1921, p. 37; quoted in Claus Köhler, Wirtschaftspolitische Ziele in der globalen Welt, Volkswirtschaftliche Schriften, Vol. 564, Berlin 2013, p. 91.*
 
-Exchange rates compare the purchasing power of currencies. This section explains how rates are quoted, derives cross exchange rates and contrasts the actual nominal rate with the purchasing power parity rate according to Gustav Cassel. In addition, the major currencies are evaluated in a multilateral comparison with the IMF Special Drawing Right (SDR). All time series start in January 1999, the beginning of European Monetary Union.
+Claus Köhler on exchange rates: “The world is divided into roughly 190 countries, and the vast majority of them have their own currency. Goods and services bought by these countries in other countries or sold to other countries must be settled financially. This requires the countries involved to buy or sell foreign exchange in the foreign-exchange markets. The price to be paid is the exchange rate... It is not surprising that in the digital age, with its information and transport systems, cross-border trade in goods and services and flows of capital and people are increasing worldwide. What is surprising is that national economic policies and international economic policy are hardly prepared for this...” (Claus Köhler, Wirtschaftspolitisches Umdenken in der globalen Welt, Volkswirtschaftliche Schriften, Vol. 570, Berlin 2019, pp. 83 and 87).
 
-### Reading guide for newcomers and expert readers
+### Reading Guide
 
-#### 1. Quotation logic: the base currency comes first
+#### 1. Quotation logic
 
-In the notation EUR/USD = 1.10, the base currency (one unit) always comes first: one euro costs 1.10 US dollars. The second currency is the quote currency. If the rate rises, the first currency appreciates and the second depreciates; if it falls, the opposite applies. At USD/CNY = 7.20, one US dollar buys 7.20 Chinese yuan.
+The exchange rate measures the amount x in foreign currency that must be paid for one unit of domestic currency. Example: On average in <!--WK_MONAT_EN-->November 2026<!--/WK_MONAT_EN-->, the exchange rate of the US dollar against the euro was <!--WK_EURUSD_EN-->1.11<!--/WK_EURUSD_EN--> USD / 1 EUR = <!--WK_EURUSD_EN-->1.11<!--/WK_EURUSD_EN--> USD. The foreign-exchange rate measures how much domestic currency must be paid in order to buy one unit of foreign currency. Example: Using the same average value again, the foreign-exchange rate is 1 EUR / <!--WK_EURUSD_EN-->1.11<!--/WK_EURUSD_EN--> USD = <!--WK_EURUSD_INV_EN-->0.90<!--/WK_EURUSD_INV_EN--> EUR per 1 USD. The foreign-exchange rate is therefore the reciprocal of the exchange rate and vice versa (see also the very good explanation in Claus Köhler, 2013, pp. 88 ff.). Köhler further notes: “One must also be clear about a further relationship. Currency rates always concern two currencies and thus two countries. If one measures the USD against the EUR in the EMU – $/€ –, one obtains the exchange rate. If one measures this relation $/€ in New York, then the domestic currency is measured against the foreign currency there. That is the foreign-exchange rate in New York. It corresponds to the exchange rate in the EMU.” (ibid., p. 89).
 
-#### 2. Reciprocal values and cross rates
+#### 2. Reciprocal values and cross rates (cross-rates)
 
 The reciprocal turns a quotation around: EUR/USD = 1.10 becomes USD/EUR = 1 / 1.10 = 0.909. Cross rates can be derived through a common anchor currency, the US dollar:
 
@@ -24,17 +22,23 @@ The reciprocal turns a quotation around: EUR/USD = 1.10 becomes USD/EUR = 1 / 1.
 
 If no direct market exists, the rate can therefore be obtained reliably from the two dollar rates. The charts in this section derive cross rates in exactly this way from OECD SDMX exchange rates against the US dollar.
 
+“The exchange rates in a country's foreign-exchange market define the foreign-exchange rates in all foreign-exchange markets... They are calculated from the reciprocal values: the euro in New York 1 €/2 = 0.50 €/1. Other exchange rates are calculated on the basis of the Frankfurt rates via the usance rates, also called cross-rates. The exchange rate of the yuan in Tokyo can be derived from the exchange rates in Frankfurt for the yuan 5 Y/1 € and the yen 10 Y/1 € = 5 Y/10 Y. The usance rate gives an exchange rate of the yuan for one yen of 0.50 Y.” (Köhler, 2019, pp. 96 f.).
+
 #### 3. Trade neutrality, capital-flow neutrality and exchange-rate arbitrage
 
-Purchasing power parity (Cassel 1921) makes the exchange rate trade-neutral: identical goods can cost the same in different countries. Interest parity makes it neutral with respect to capital flows: interest differences are offset by expected exchange-rate changes. Claus Köhler (Wirtschaftspolitisches Umdenken in der globalen Welt, Berlin 2019, chapter on trade neutrality and capital-flow neutrality of exchange rates, pp. 91 ff.) illustrates the mechanism: if prices rise by 8% in the USA but only by 5% in the euro area, the purchasing-power gain is 3%, implying an appreciation of the euro. If a European invests money in the USA because of a 3% interest differential, the PPP-driven appreciation of the euro exactly eliminates the interest advantage when the money is converted back. Foreign-exchange interventions by the seven major economies along purchasing power parities, together with exchange-rate arbitrage, bring stability to all foreign-exchange markets.
+“Exchange rates do not affect the exchange of goods and services and are therefore trade-neutral if they develop in accordance with purchasing power parities. Suppose the exchange rate of the US dollar in the foreign-exchange market in Frankfurt am Main is 2 $/1 €. If prices in the USA now rise by 5% and in Europe by 2%, the purchasing power parity shifts from 2/1 to 2.05/1.02, i.e. to 2.01 $/1 €. If the exchange rate followed purchasing power development, European companies would not have to fear any disadvantages from the appreciation of the euro. They would raise their offer prices by 5%, in line with the price increases in the USA. If the proceeds earned in US dollars (+5%) are exchanged into euros that have appreciated by 5% − 2%, the result is a proceeds in euros of +2%. Adding this proceeds to the original price of the good gives the price that the company would also have achieved in Europe. Exchange-rate changes based on purchasing power parities are trade-neutral. They therefore do not lead to distortions of competition.” (Köhler, 2019, p. 95; see there for a very detailed discussion).
+
+Summarising the relationship between trade neutrality and capital-flow neutrality, Köhler states: “To sum up: exchange rates can be stabilised and competitive distortions avoided if important economies ensure that rates in their foreign-exchange markets are trade-neutral, i.e. based on purchasing power parities. In such a case, the price differential between the countries involved corresponds to a largely equal differential in interest rates. Interest-induced capital transactions are thereby minimised. The trade-neutral exchange rate is therefore also neutral with respect to capital flows.” (ibid., p. 99).
+
+On arbitrage equilibrium, Köhler states, among other things: “If important economies ensure a purchasing-power-dependent development of exchange rates, development in the foreign-exchange markets of other countries will also be somewhat more stable via arbitrage.” (ibid., p. 97; see there also for a detailed account of how an arbitrage equilibrium emerges in foreign-exchange markets).
 
 ### Subsections
 
 - [**Major Currencies in a Multilateral Comparison: IMF Special Drawing Rights (after Claus Köhler)**](/en/wechselkurse/szr/)<br>
   The SDR currency basket and the extended group of seven countries, indexed to 2010 = 100.
 
-- [**China, USA, Euro Area & Germany: Nominal versus Purchasing Power Parity Rates (after Gustav Cassel)**](/en/wechselkurse/ppp/)<br>
-  Consumer prices, inflation rates and six nominal-rate comparisons with the Cassel PPP rate from January 1999 onwards.
+- [**China, USA, EMU & Germany: Nominal vs. Purchasing Power Parity Exchange Rates**](/en/wechselkurse/ppp/)<br>
+  Consumer prices, inflation rates and six nominal-rate comparisons with the PPP exchange rate from January 1999 onwards.
 
 ---
 

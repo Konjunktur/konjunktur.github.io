@@ -3,19 +3,17 @@ title: "Wechselkurse"
 description: "Wechselkurse, Kaufkraftparitäten und IWF-Sonderziehungsrechte – monatlich aktualisierte Daten und Grafiken ab 1999."
 ---
 
-> „Wenn zwei Währungen inflationiert worden sind, wird der neue normale Wechselkurs gleich dem alten Kurs multipliziert mit dem Quotienten zwischen den Graden der Inflation beider Länder sein. Diese Parität kann man als Kaufkraftparität bezeichnen, da sie durch den Quotienten der Kaufkräfte der verschiedenen Währungen bestimmt wird.“
->
-> *Gustav Cassel, The World's Monetary Problems: Two Memoranda, 1921.*
+> *„Wenn zwei Valuten Inflation erlitten haben, ist der normale Wechselkurs gleich dem alten Kurs multipliziert mit dem Quotienten zwischen dem Grade der Inflation in dem einen und dem anderen Lande... der Kurs, der auf die hier angegebene Weise berechnet wurde, muss als die neue Parität zwischen den Valuten angesehen werden. Diese Parität kann Kaufkraftparität genannt werden, da sie durch den Quotienten zwischen der Kaufkraft der verschiedenen Valuten bestimmt wird.“ — Gustav Cassel, Das Geldproblem der Welt, München 1921, S. 5, hier zitiert nach Claus Köhler, Wirtschaftspolitische Ziele in der globalen Welt, Volkswirtschaftliche Schriften, Band 564, Berlin 2013, S. 91.*
 
-Wechselkurse vergleichen die Kaufkraft von Währungen. Diese Rubrik erklärt die Notierungslogik, zeigt Kreuzwechselkurse und stellt den tatsächlichen Nominalkurs dem Kaufkraftparitätenkurs nach Gustav Cassel gegenüber. Ergänzend werden die Leitwährungen im multilateralen Vergleich mit dem IWF-Sonderziehungsrecht (SZR) bewertet. Alle Zeitreihen beginnen im Januar 1999, dem Beginn der Europäischen Währungsunion.
+Claus Köhler zu Wechselkursen: „Die Welt gliedert sich in rd. 190 Länder und die überwiegende Zahl davon besitzt eine eigene Währung. Waren- und Dienstleistungen die von diesen Ländern in anderen Ländern gekauft oder in andere Länder verkauft werden, müssen finanziell abgewickelt werden. Das verlangt, dass die beteiligten Länder an den Devisenmärkten Devisen kaufen oder verkaufen. Der zu zahlende Preis ist der Wechselkurs... Es ist nicht überraschend, dass in der digitalen Epoche mit ihren Informations- und Verkehrssystemen, der grenzüberschreitende Waren-, Dienstleistungs-, Kapital- und Personenverkehr weltumspannend zunimmt. Überraschend ist, dass die nationalen Wirtschaftspolitiken und die internationale Wirtschaftspolitik darauf kaum vorbereitet sind...“ (Claus Köhler, Wirtschaftspolitisches Umdenken in der globalen Welt, Volkswirtschaftliche Schriften, Band 570, Berlin 2019, S. 83 und S. 87).
 
-### Lesenhilfe für Einsteiger und Fachleser
+### Lesehilfe
 
-#### 1. Notierungslogik: Die Basiswährung steht vorn
+#### 1. Notierungslogik
 
-In der Schreibweise EUR/USD = 1,10 steht die Basiswährung (1 Einheit) immer vorn: 1 Euro kostet 1,10 US-Dollar. Die zweite Währung ist die Quote-Währung. Steigt der Kurs, wertet die vordere Währung auf und die hintere ab; fällt er, ist es umgekehrt. Bei USD/CNY = 7,20 erhält man für 1 US-Dollar 7,20 chinesische Yuan.
+Der Wechselkurs misst den Betrag x in fremder Währung, der für eine Einheit heimischer Währung aufgewendet werden muss. Beispiel: Im Durchschnitt des Monats <!--WK_MONAT_DE-->November 2026<!--/WK_MONAT_DE--> betrug der Wechselkurs des US-Dollar gegenüber dem Euro <!--WK_EURUSD_DE-->1,11<!--/WK_EURUSD_DE--> USD / 1 EUR = <!--WK_EURUSD_DE-->1,11<!--/WK_EURUSD_DE--> USD. Der Devisenkurs misst, wie viel heimische Währung aufgewendet werden muss, um eine Einheit fremde Währung zu kaufen. Beispiel: Wiederum diesen Durchschnittswert zugrunde gelegt, beträgt der Devisenkurs 1 EUR / <!--WK_EURUSD_DE-->1,11<!--/WK_EURUSD_DE--> USD = <!--WK_EURUSD_INV_DE-->0,90<!--/WK_EURUSD_INV_DE--> EUR je 1 USD. Der Devisenkurs ist also der reziproke Wert des Wechselkurses und umgekehrt (vgl. auch die sehr gute Darlegung in Claus Köhler, 2013, S. 88 ff.). Weiter hält Köhler fest: „Man muss sich auch noch über einen weiteren Zusammenhang klar sein. Währungskurse betreffen stets zwei Währungen und damit zwei Länder. Misst man in der EWU den USD am EUR – $/€ –, dann erhält man den Wechselkurs. Misst man diese Relation $/€ in New York, dann wird dort die heimische Währung an der fremden Währung gemessen. Das ist in New York der Devisenkurs. Er entspricht dem Wechselkurs in der EWU.“ (ebenda, S. 89).
 
-#### 2. Reziprokwerte und Kreuzwechselkurse
+#### 2. Reziprokwerte und Kreuzwechselkurse (Cross-Rates)
 
 Der Kehrwert eines Kurses dreht die Notierung: Aus EUR/USD = 1,10 wird USD/EUR = 1 / 1,10 = 0,909. Kreuzwechselkurse lassen sich über eine gemeinsame Ankerwährung (den US-Dollar) berechnen:
 
@@ -24,17 +22,23 @@ Der Kehrwert eines Kurses dreht die Notierung: Aus EUR/USD = 1,10 wird USD/EUR =
 
 Fehlt ein direkter Markt, ergibt sich der Kurs somit zuverlässig aus den beiden Dollar-Kursen. In den Grafiken dieser Rubrik werden die Cross-Rates genau so aus den OECD-SDMX-Wechselkursen gegenüber dem US-Dollar abgeleitet.
 
+„Die Wechselkurse am Devisenmarkt eines Landes definieren die Devisenkurse an allen Devisenmärkten... Sie errechnen sich aus den reziproken Werten, der Euro in New York 1 €/2  = 0,50 €/1 . Andere Wechselkurse errechnet man auf der Basis der Frankfurter Kurse über die Usancekurse, auch Cross-rates genannt. Der Wechselkurs des Yuan in Tokio lässt sich über die Wechselkurse in Frankfurt für den Yuan 5 Y/1 € und den Yen 10 Y/1 € = 5 Y/10 Y ermitteln. Der Usancekurs ergibt einen Wechselkurs des Yuan für einen Yen von 0,50 Y.“ (Köhler, 2019, S. 96 f.).
+
 #### 3. Handelsneutralität, Kapitalverkehrsneutralität und Devisenkursarbitrage
 
-Die Kaufkraftparität (Cassel 1921) macht den Wechselkurs handelsneutral: Gleiche Waren können in verschiedenen Ländern gleich viel kosten. Die Zinsparität macht ihn kapitalverkehrsneutral: Zinsunterschiede werden durch erwartete Kursänderungen ausgeglichen. Claus Köhler (Wirtschaftspolitisches Umdenken in der globalen Welt, Berlin 2019, Kapitel „Handelsneutralität und Kapitalverkehrsneutralität der Wechselkurse“, S. 91 ff.) veranschaulicht den Zusammenhang: Steigen die Preise in den USA um 8 Prozent, in der EWU aber nur um 5 Prozent, ergibt sich ein Kaufkraftgewinn von 3 Prozent und damit ein Aufwertungsbedarf des Euro. Legt ein Europäer wegen einer Zinsdifferenz von 3 Prozent Geld in den USA an, zehrt die Kaufkraftparitäten-Aufwertung des Euro den Zinsvorteil beim Rücktausch exakt auf. Devisenmarktinterventionen der sieben großen Volkswirtschaften entlang der Kaufkraftparitäten sorgen über die Devisenkursarbitrage für Stabilität an allen Devisenmärkten.
+„Die Wechselkurse beeinflussen den Waren- und Dienstleistungsaustausch nicht, sind also handelsneutral, wenn sie sich entsprechend der Kaufkraftparitäten entwickeln. Angenommen am Devisenmarkt in Frankfurt a. M. beträgt der Wechselkurs des US-Dollar 2 $/1 €. Wenn nun in den USA die Preise um 5 % steigen und in Europa um 2 %, dann verschiebt sich die Kaufkraftparität von 2/1 auf 2,05/1,02, d. h. auf 2,01 $/1 €. Würde der Wechselkurs der Kaufkraftentwicklung folgen, hätten die europäischen Unternehmen keine Nachteile der Euro-Aufwertung zu befürchten. Sie würden ihre Angebotspreise, entsprechend den Preissteigerungsraten in den USA, um 5 % anheben. Wenn der erzielte Ertrag in US-Dollar (+5 %) in den um 5 % − 2 % aufgewerteten Euro getauscht wird, dann ergibt sich ein Ertrag in Euro von +2 %. Diesen Ertrag zum ursprünglichen Preis der Ware hinzugerechnet, ergibt den Preis, den das Unternehmen auch in Europa erzielt hätte. Die auf Kaufkraftparitäten beruhenden Wechselkursänderungen sind handelsneutral. Sie führen also nicht zu Wettbewerbsverzerrungen.“ (Köhler, 2019, S. 95, vgl. dort auch sehr ausführlich).
+
+Zum Zusammenhang zwischen Handelsneutralität und Kapitalverkehrsneutralität hält Köhler zusammenfassend fest: „So kann man zusammenfassen: Wechselkurse lassen sich stabilisieren und dadurch wettbewerbsverzerrende Schwankungen vermeiden, wenn wichtige Volkswirtschaften dafür sorgen, dass an ihren Devisenmärkten die Kurse handelsneutral, also auf Kaufkraftparitäten basierend, verlaufen. In einem solchen Fall entspricht der Preisdifferenz zwischen den beteiligten Ländern eine weitgehend gleich hohe Differenz der Zinssätze. Zinsinduzierte Kapitaltransaktionen werden dadurch minimiert. Der handelsneutrale Wechselkurs ist somit auch kapitalverkehrsneutral.“ (ebenda, S. 99).
+
+Zum Arbitragegleichgewicht stellt Köhler u. a. fest: „Wenn wichtige Volkswirtschaften für eine kaufkraftabhängige Entwicklung der Wechselkurse sorgen, dann wird auf dem Wege der Arbitrage auch die Entwicklung an den Devisenmärkten anderer Länder etwas stabiler verlaufen.“ (ebenda, S. 97; vgl. dort auch ausführlich zur Entstehung eines Arbitragegleichgewichts an den Devisenmärkten).
 
 ### Unterrubriken
 
 - [**Leitwährungen im multilateralen Vergleich: IWF-Sonderziehungsrechte (nach Claus Köhler)**](/wechselkurse/szr/)<br>
   Der SZR-Währungskorb und der erweiterte Sieben-Länder-Kreis, indexiert auf 2010 = 100.
 
-- [**China, USA, EWU & Deutschland: Nominal- vs. Kaufkraftparitätenkurse (nach Gustav Cassel)**](/wechselkurse/ppp/)<br>
-  Verbraucherpreise, Inflationsraten und sechs Nominalkurs-Gegenüberstellungen mit dem Cassel-PPP-Kurs ab Januar 1999.
+- [**China, USA, EWU & Deutschland: Nominal- vs. Kaufkraftparitätenkurse**](/wechselkurse/ppp/)<br>
+  Verbraucherpreise, Inflationsraten und sechs Nominalkurs-Gegenüberstellungen mit dem PPP-Wechselkurs ab Januar 1999.
 
 ---
 

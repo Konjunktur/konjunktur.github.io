@@ -355,8 +355,8 @@ def render_series_charts(lang, slug, code, title_name, ser):
 
     mobile_axis = {"xaxis.tickvals": m_vals, "xaxis.ticktext": m_text, "xaxis.tickangle": 0}
     post_script = """(function(gd) {
-    const srcKey = "annotations[0].";
-    const thKey = "annotations[1].";
+    const srcKey = "annotations[1].";
+    const thKey = "annotations[2].";
     const desktopHeight = gd.layout.height;
     const desktopDivHeight = gd.style.height;
     const setContainerHeight = h => {
@@ -386,15 +386,15 @@ def render_series_charts(lang, slug, code, title_name, ser):
         "xaxis.ticks": gd._fullLayout.xaxis.ticks,
         "xaxis.ticklen": gd._fullLayout.xaxis.ticklen,
         "xaxis.tickwidth": gd._fullLayout.xaxis.tickwidth,
-        [srcKey + "text"]: gd.layout.annotations[0].text,
-        [srcKey + "y"]: gd._fullLayout.annotations[0].y,
-        [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
-        [srcKey + "align"]: gd.layout.annotations[0].align,
-        [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
-        [thKey + "y"]: gd._fullLayout.annotations[1].y,
-        [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
-        [thKey + "align"]: gd.layout.annotations[1].align,
-        [thKey + "font.size"]: gd.layout.annotations[1].font.size
+        [srcKey + "text"]: gd.layout.annotations[1].text,
+        [srcKey + "y"]: gd._fullLayout.annotations[1].y,
+        [srcKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+        [srcKey + "align"]: gd.layout.annotations[1].align,
+        [srcKey + "font.size"]: gd.layout.annotations[1].font.size,
+        [thKey + "y"]: gd._fullLayout.annotations[2].y,
+        [thKey + "yanchor"]: gd._fullLayout.annotations[2].yanchor,
+        [thKey + "align"]: gd.layout.annotations[2].align,
+        [thKey + "font.size"]: gd.layout.annotations[2].font.size
     };
     const mobileBase = {
         "legend.y": 1.02,
@@ -461,7 +461,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         }
         const mobileTitle = buildMobileTitle();
         const srcMaxChars = Math.max(16, Math.floor((window.innerWidth - 100) / 4.6));
-        const srcLines = wrapLines(gd.layout.annotations[0].text, srcMaxChars);
+        const srcLines = wrapLines(gd.layout.annotations[1].text, srcMaxChars);
         const fitMobileLayout = () => {
             if (token !== layoutToken) return Promise.resolve();
             const svg = gd.querySelector(".main-svg");
@@ -494,10 +494,10 @@ def render_series_charts(lang, slug, code, title_name, ser):
             legendRows = Math.max(1, legendRows);
             const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
             const legendHeight = Math.ceil(legendRows * rowHeight);
-            const legendTop = titleTop + Math.ceil(titleHeight) + 16;
-            const marginT = Math.ceil(legendTop + legendHeight + 10);
+            const legendTop = titleTop + Math.ceil(titleHeight) + 18;
+            const marginT = Math.ceil(legendTop + legendHeight + 14);
             const sourceOffset = ticksGap + 10;
-            const marginB = Math.ceil(sourceOffset + Math.max(16, srcLines.length * 12) + 8);
+            const marginB = Math.ceil(sourceOffset + Math.max(16, srcLines.length * 12) + 12);
             const plotHeight = Math.max(220, size.h);
             const height = Math.ceil(marginT + plotHeight + marginB);
             gd.style.height = height + "px";
