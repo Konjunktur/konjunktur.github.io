@@ -335,7 +335,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         title=dict(text=f"<b>{full_title}</b><br><span style='font-size:11.5px;color:#475569;'>{t['sub']}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=16, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False, showlegend=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
-        margin=dict(l=52, r=24, t=68, b=95), height=430,
+        margin=dict(l=52, r=24, t=68, b=105), height=500,
         annotations=[
             dict(
                 text=f"<b>{diff_line_1}</b><br><b>{diff_line_2}</b>",
@@ -518,88 +518,19 @@ def render_series_charts(lang, slug, code, title_name, ser):
     };
     window.addEventListener("resize", applyLayout);
     applyLayout();
-})(document.getElementById("{plot_id}"));""" + json.dumps(mobile_axis, ensure_ascii=False) + """);
-        const wrapLines = (text, maxChars) => {
-            const lines = [];
-            let line = "";
-            String(text).split(/\\s+/).filter(Boolean).forEach(word => {
-                if (!line) { line = word; return; }
-                if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
-                else { line += " " + word; }
-            });
-            if (line) lines.push(line);
-            return lines;
-        };
-        const buildMobileTitle = () => {
-            const parts = gd.layout.title.text.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
-            const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
-            const subChars = Math.max(28, titleChars + 18);
-            if (!parts) {
-                const lines = wrapLines(gd.layout.title.text.replace(/<[^>]*>/g, ""), subChars);
-                return { html: lines.join("<br>"), rows: lines.length };
-            }
-            const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
-            const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
-            return {
-                html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
-                rows: titleLines.length + subLines.length
-            };
-        };
-        let mobileMode = null;
-        let layoutToken = 0;
-        const applyLayout = () => {
-            const isMobile = window.innerWidth < 680;
-            if (isMobile === mobileMode) return;
-            mobileMode = isMobile;
-            const token = ++layoutToken;
-            if (!isMobile) {
-                gd.style.height = desktopDivHeight;
-                setContainerHeight(desktopHeight);
-                if (textTrace >= 0) Plotly.restyle(gd, {"text": [fullText], "textfont.size": [10]}, textTrace);
-                Plotly.relayout(gd, desktopLayout);
-                return;
-            }
-            if (textTrace >= 0) Plotly.restyle(gd, {"text": [mobileText], "textfont.size": [8]}, textTrace);
-            const mTitle = buildMobileTitle();
-            const fitMobileLayout = () => {
-                if (token !== layoutToken) return Promise.resolve();
-                const svg = gd.querySelector(".main-svg");
-                const size = gd._fullLayout._size;
-                const svgTop = svg.getBoundingClientRect().top;
-                const plotBottom = size.t + size.h;
-                let ticksBottom = plotBottom;
-                gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
-                    const rect = tick.getBoundingClientRect();
-                    if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
-                });
-                const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
-                const marginT = Math.max(56, Math.ceil(mTitle.rows * 17 + 14));
-                const sourceOffset = ticksGap + 12;
-                const marginB = Math.ceil(sourceOffset + 24);
-                const plotHeight = Math.max(220, size.h);
-                const height = Math.ceil(marginT + plotHeight + marginB);
-                gd.style.height = height + "px";
-                setContainerHeight(height);
-                return Plotly.relayout(gd, {
-                    "height": height,
-                    "margin.t": marginT,
-                    "margin.b": marginB,
-                    [srcKey + "y"]: -sourceOffset / plotHeight,
-                    [thKey + "y"]: -(sourceOffset + 14) / plotHeight
-                });
-            };
-            Plotly.relayout(gd, { ...mobileBase, "title.text": mTitle.html })
-                .then(fitMobileLayout)
-                .then(fitMobileLayout);
-        };
-        window.addEventListener("resize", applyLayout);
-        applyLayout();
-    })(document.getElementById("{plot_id}"));"""
+})(document.getElementById("{plot_id}"));"""
     out_html = f"static/beschaeftigte/{slug}{t['sfx']}.html"
     post_script = post_script.replace("__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False))
     fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script + "\n" + RESPONSIVE_XAXIS_JS)
     with open(out_html, "r", encoding="utf-8") as fh:
-        html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
+        html_s = fh.read()
+    html_s = html_s.replace("<html>", "<!doctype html>\n<html>", 1)
+    html_s = html_s.replace(
+        "<head>", "<head>\n    <style>html, body {height:100%;}</style>", 1
+    )
+    html_s = html_s.replace(
+        "<body>", '<body style="margin:0;padding:0;overflow:hidden;">', 1
+    )
     with open(out_html, "w", encoding="utf-8") as fh:
         fh.write(html_s)
 

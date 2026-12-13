@@ -73,16 +73,52 @@ FX_URL = (
 PRICES_CACHE = os.path.join(CACHE_DIR, "oecd_g20_prices.csv")
 FX_CACHE = os.path.join(CACHE_DIR, "oecd_finmark_xdc_usd.csv")
 
-SDR_UNITS = {
-    "USD": 0.57813,
-    "EUR": 0.37379,
-    "CNY": 1.0993,
-    "JPY": 13.452,
-    "GBP": 0.080870,
+SDR_BASKETS = (
+    ("1999-01", "2016-09-30", {"USD": 0.660, "EUR": 0.423, "JPY": 12.1, "GBP": 0.111}),
+    ("2016-10-01", "2022-07-31", {"USD": 0.58252, "EUR": 0.38671, "CNY": 1.0174, "JPY": 11.9, "GBP": 0.085946}),
+    ("2022-08-01", None, {"USD": 0.57813, "EUR": 0.37379, "CNY": 1.0993, "JPY": 13.452, "GBP": 0.080870}),
+)
+
+SDR_BASKET_REVIEW_NOTE = {
+    "de": "Der IWF überprüft die Währungen und Gewichte des SZR-Korbs alle fünf Jahre; die Korbbeträge gelten ab dem jeweils genannten Datum.",
+    "en": "The IMF reviews the currencies and weights of the SDR basket every five years; the amounts apply from the date shown.",
 }
 
+
+def sdr_basket_excel_rows(lang):
+    if lang == "de":
+        return [
+            ["bis 30.09.2016", "0,660 USD + 0,423 EUR + 12,1 JPY + 0,111 GBP", "5-Jahres-Überprüfung"],
+            ["01.10.2016–31.07.2022", "0,58252 USD + 0,38671 EUR + 1,0174 CNY + 11,9 JPY + 0,085946 GBP", "CNY erstmals im Korb"],
+            ["seit 01.08.2022", "0,57813 USD + 0,37379 EUR + 1,0993 CNY + 13,452 JPY + 0,080870 GBP", "5-Jahres-Überprüfung"],
+        ]
+    return [
+        ["until 30 Sep 2016", "0.660 USD + 0.423 EUR + 12.1 JPY + 0.111 GBP", "five-year review"],
+        ["01 Oct 2016–31 Jul 2022", "0.58252 USD + 0.38671 EUR + 1.0174 CNY + 11.9 JPY + 0.085946 GBP", "CNY included for the first time"],
+        ["since 01 Aug 2022", "0.57813 USD + 0.37379 EUR + 1.0993 CNY + 13.452 JPY + 0.080870 GBP", "five-year review"],
+    ]
+
+
+SDR_UNITS = SDR_BASKETS[-1][2]
+
+SDR_BASKET_COLUMNS = {
+    "USD": "USD_per_USD",
+    "EUR": "USD_per_EUR",
+    "CNY": "USD_per_CNY",
+    "JPY": "USD_per_JPY",
+    "GBP": "USD_per_GBP",
+}
+
+
+def sdr_basket(period):
+    month = str(period)[:7]
+    for start, end, weights in SDR_BASKETS:
+        if month >= start[:7] and (end is None or month <= end[:7]):
+            return weights
+    return SDR_BASKETS[-1][2]
+
 FX_COUNTRIES = {
-    "EA20": ("EWU (Euro)", "Euro area (euro)"),
+    "EA20": ("EWU (Euro, 21 Mitgliedstaaten)", "Euro area (euro, 21 member states)"),
     "USA": ("USA (US-Dollar)", "USA (US dollar)"),
     "CHN": ("China (Yuan)", "China (yuan)"),
     "JPN": ("Japan (Yen)", "Japan (yen)"),
@@ -189,8 +225,16 @@ def fetch_csv(url, cache_path):
 def load_prices():
     frame = pd.read_csv(io.StringIO(fetch_csv(PRICES_URL, PRICES_CACHE)))
     frame = frame[frame["FREQ"] == "M"]
-    index = frame[(frame["UNIT_MEASURE"] == "IX") & (frame["TRANSFORMATION"] == "_Z")]
-    yoy = frame[(frame["UNIT_MEASURE"] == "PA") & (frame["TRANSFORMATION"] == "GY")]
+    index = frame[
+        (frame["MEASURE"] == "CPI")
+        & (frame["UNIT_MEASURE"] == "IX")
+        & (frame["TRANSFORMATION"] == "_Z")
+    ]
+    yoy = frame[
+        (frame["MEASURE"] == "CPI")
+        & (frame["UNIT_MEASURE"] == "PA")
+        & (frame["TRANSFORMATION"] == "GY")
+    ]
     cpi = index.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE")
     infl = yoy.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE")
     cpi = cpi.rename(columns={"EA": "EA20"})
@@ -200,9 +244,9 @@ def load_prices():
     infl = infl.reindex(columns=columns).sort_index()
     cpi = cpi[cpi.index >= "1999-01"]
     infl = infl[infl.index >= "1999-01"]
-    base = cpi.iloc[0]
+    base = cpi.loc["1999-01"]
     rebased = cpi.div(base).mul(100.0)
-    print(f"[OK] Verbraucherpreise: {len(cpi)} Monate ab {cpi.index[0]}")
+    print(f"[OK] Verbraucherpreise (IX,INDEX, Jan 1999 = 100): {len(cpi)} Monate ab {cpi.index[0]}")
     return cpi, rebased, infl
 
 
@@ -229,14 +273,17 @@ def build_derived(fx, rebased):
     data["USD_per_BRL"] = 1.0 / fx["BRA"]
     data["USD_per_MXN"] = 1.0 / fx["MEX"]
     data["USD_per_RUB"] = 1.0 / fx["RUS"]
+    data["USD_per_USD"] = 1.0
 
-    data["SDR_USD"] = (
-        SDR_UNITS["USD"]
-        + SDR_UNITS["EUR"] * data["USD_per_EUR"]
-        + SDR_UNITS["CNY"] * data["USD_per_CNY"]
-        + SDR_UNITS["JPY"] * data["USD_per_JPY"]
-        + SDR_UNITS["GBP"] * data["USD_per_GBP"]
-    )
+    sdr_usd = pd.Series(0.0, index=data.index, dtype=float)
+    for code, column in SDR_BASKET_COLUMNS.items():
+        for basket_start, basket_end, weights in SDR_BASKETS:
+            mask = data.index >= basket_start[:7]
+            if basket_end is not None:
+                mask &= data.index <= basket_end[:7]
+            if code in weights:
+                sdr_usd.loc[mask] += weights[code] * data.loc[mask, column]
+    data["SDR_USD"] = sdr_usd
     sdr_columns = {
         "USD": "USD_per_USD",
         "EUR": "USD_per_EUR",
@@ -247,7 +294,6 @@ def build_derived(fx, rebased):
         "MEX": "USD_per_MXN",
         "RUS": "USD_per_RUB",
     }
-    data["USD_per_USD"] = 1.0
     for code, column in sdr_columns.items():
         data[f"SDR_per_{code}"] = data[column] / data["SDR_USD"]
 
@@ -262,10 +308,15 @@ def build_derived(fx, rebased):
     data["EUR/CNY"] = fx["CHN"] * data["USD_per_EUR"]
     data["EUR/USD"] = data["USD_per_EUR"]
 
-    data["PPP_USD/CNY"] = data["USD/CNY"] * rebased["CHN"] / rebased["USA"]
-    data["PPP_EUR/CNY"] = data["EUR/CNY"] * rebased["CHN"] / rebased["EA20"]
-    data["PPP_EUR/USD"] = data["EUR/USD"] * rebased["USA"] / rebased["EA20"]
-    data["PPP_DE_EUR/USD"] = data["EUR/USD"] * rebased["USA"] / rebased["DEU"]
+    anchor = "1999-01"
+    usd_cny_0 = float(data.loc[anchor, "USD/CNY"])
+    eur_cny_0 = float(data.loc[anchor, "EUR/CNY"])
+    eur_usd_0 = float(data.loc[anchor, "EUR/USD"])
+
+    data["PPP_USD/CNY"] = usd_cny_0 * rebased["CHN"] / rebased["USA"]
+    data["PPP_EUR/CNY"] = eur_cny_0 * rebased["CHN"] / rebased["EA20"]
+    data["PPP_EUR/USD"] = eur_usd_0 * rebased["USA"] / rebased["EA20"]
+    data["PPP_DE_EUR/USD"] = eur_usd_0 * rebased["USA"] / rebased["DEU"]
 
     for key, nominal, ppp in (
         ("USD/CNY", "USD/CNY", "PPP_USD/CNY"),
@@ -467,7 +518,7 @@ def save_chart(
         ax2.tick_params(axis="y", labelsize=9, colors="#475569")
         ax2.set_facecolor("none")
     if gap_index is not None:
-        ax.axvline(gap_index, color="#94A3B8", linewidth=0.9, linestyle=":", zorder=1)
+        ax.axvline(gap_index + 0.5, color="#94A3B8", linewidth=0.9, linestyle="--", zorder=1)
     if extra_lines:
         for value, label, color, style in extra_lines:
             ax.axhline(value, color=color, linewidth=1.1, linestyle=style, zorder=2)
@@ -555,15 +606,16 @@ def save_chart(
                 line={"color": color, "width": 1.2, "dash": "dash" if style == "--" else "dot"},
             )
     if gap_index is not None:
+        gap_position = gap_index + 0.5
         figure.add_shape(
             type="line",
-            x0=x_labels[int(gap_index + 0.5)],
-            x1=x_labels[int(gap_index + 0.5)],
+            x0=gap_position,
+            x1=gap_position,
             y0=0,
             y1=1,
             xref="x",
             yref="paper",
-            line={"color": "#94A3B8", "width": 1, "dash": "dot"},
+            line={"color": "#94A3B8", "width": 1, "dash": "dash"},
         )
     figure.update_layout(
         title={
@@ -743,7 +795,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
     items = [
         {"label": "China" if lang == "de" else "China", "color": COLORS["CHN"], "values": rebased["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": rebased["USA"].values},
-        {"label": "EWU (EA20)" if lang == "de" else "Euro area (EA20)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
+        {"label": "EWU (21 Mitgliedstaaten)" if lang == "de" else "Euro area (21 member states)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
         {"label": "Deutschland" if lang == "de" else "Germany", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
     ]
     values = [np.asarray(item["values"], dtype=float) for item in items]
@@ -756,7 +808,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
     items = [
         {"label": "China", "color": COLORS["CHN"], "values": infl["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": infl["USA"].values},
-        {"label": "EWU (EA20)" if lang == "de" else "Euro area (EA20)", "color": COLORS["EA20"], "values": infl["EA20"].values},
+        {"label": "EWU (21 Mitgliedstaaten)" if lang == "de" else "Euro area (21 member states)", "color": COLORS["EA20"], "values": infl["EA20"].values},
         {"label": "Deutschland" if lang == "de" else "Germany", "color": COLORS["DEU"], "values": infl["DEU"].values, "style": "--"},
     ]
     values = [np.asarray(item["values"], dtype=float) for item in items]
@@ -816,7 +868,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
            "German price level vs. euro-area average and real EUR/USD rate based on German prices")
     items = [
         {"label": "Preisniveau DEU (Jan 1999 = 100)" if lang == "de" else "Price level DEU (Jan 1999 = 100)", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
-        {"label": "Preisniveau EA20 (Jan 1999 = 100)" if lang == "de" else "Price level EA20 (Jan 1999 = 100)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
+        {"label": "Preisniveau EWU (Jan 1999 = 100)" if lang == "de" else "Price level euro area (Jan 1999 = 100)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
     ]
     price_values = [np.asarray(item["values"], dtype=float) for item in items]
     price_ticks = nice_ticks(*bounds(*price_values))
@@ -835,6 +887,29 @@ def render_ppp(cpi, rebased, infl, data, lang):
     )
 
 
+def excel_style_sheet(ws, widths=None, row_height=None, first_row=4, number_formats=None, last_data_row=None):
+    if widths:
+        for column, width in widths.items():
+            ws.column_dimensions[column].width = width
+    if row_height is not None:
+        for row in range(first_row, ws.max_row + 1):
+            ws.row_dimensions[row].height = row_height
+    if number_formats:
+        for row in range(first_row, (last_data_row or ws.max_row) + 1):
+            for column, decimals in number_formats.items():
+                cell = ws[f"{column}{row}"]
+                value = cell.value
+                is_formula = isinstance(value, str) and value.startswith("=")
+                if not is_formula and (
+                    not isinstance(value, (int, float)) or isinstance(value, bool)
+                ):
+                    continue
+                cell.number_format = "0" + ("." + "0" * decimals if decimals else "")
+
+
+METHOD_WIDTHS = {"A": 30, "B": 90, "C": 25, "D": 90, "E": 25}
+
+
 def workbook_szr(lang, data, fx, stand):
     is_de = lang == "de"
     wb = Workbook()
@@ -850,17 +925,24 @@ def workbook_szr(lang, data, fx, stand):
         6, lang,
     )
     rows = [
-        ["SZR-Korb", "1 SZR = 0,57813 USD + 0,37379 EUR + 1,0993 CNY + 13,452 JPY + 0,080870 GBP", "SDR basket", "1 SDR = 0.57813 USD + 0.37379 EUR + 1.0993 CNY + 13.452 JPY + 0.080870 GBP"],
+        ["SZR-Korb (seit 01.08.2022)", "1 SZR = 0,57813 USD + 0,37379 EUR + 1,0993 CNY + 13,452 JPY + 0,080870 GBP", "SDR basket (since 01 Aug 2022)", "1 SDR = 0.57813 USD + 0.37379 EUR + 1.0993 CNY + 13.452 JPY + 0.080870 GBP"],
         ["Basis", "Index 2010 = 100 (arithmetisches Mittel 2010)", "Base", "Index 2010 = 100 (arithmetic mean of 2010)"],
         ["Darstellung", "Links Jahresdurchschnitte ab 2019, rechts jüngste 12 Monatswerte", "Presentation", "Annual averages from 2019 on the left, latest 12 monthly values on the right"],
         ["Richtung", "Indexanstieg = Aufwertung gegenüber dem SZR", "Direction", "Rising index = appreciation against the SDR"],
     ]
     section_rows = [[r[0], r[1]] if is_de else [r[2], r[3]] for r in rows]
-    pp_excel_section(ws, 4, "Methodik" if is_de else "Methodology", ["Aspekt" if is_de else "Aspect", "Beschreibung" if is_de else "Description"], section_rows, lang, None, stand)
+    next_row = pp_excel_section(ws, 4, "Methodik" if is_de else "Methodology", ["Aspekt" if is_de else "Aspect", "Beschreibung" if is_de else "Description"], section_rows, lang, None, stand)
+    pp_excel_section(
+        ws, next_row,
+        "Offizielle IWF-SZR-Währungskorb-Beträge" if is_de else "Official IMF SDR currency basket amounts",
+        ["Gültigkeitszeitraum" if is_de else "Period of validity", "SZR-Korbbeträge" if is_de else "SDR basket amounts", "Hinweis" if is_de else "Note"],
+        sdr_basket_excel_rows(lang), lang, None, SDR_BASKET_REVIEW_NOTE[lang],
+    )
+    excel_style_sheet(ws, METHOD_WIDTHS, row_height=32)
 
     src = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
     src.sheet_properties.tabColor = "059669"
-    pp_excel_title(src, "Amtliche Quellen" if is_de else "Official Sources", "OECD SDMX CSV", 5, lang)
+    pp_excel_title(src, "Amtliche Quellen" if is_de else "Official Sources", "OECD SDMX CSV; offizielle IWF-SZR-Korbbeträge" if is_de else "OECD SDMX CSV; official IMF SDR basket amounts", 5, lang)
     source_rows = (
         [["Wechselkurse", "OECD.SDD.STES:DSD_STES@DF_FINMARK", "Monatliche Nominalkurse, XDC_USD", FX_URL, stand],
          ["Preise", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "Verbraucherpreisindizes ab 1999-01", PRICES_URL, stand]]
@@ -868,23 +950,31 @@ def workbook_szr(lang, data, fx, stand):
         [["Exchange rates", "OECD.SDD.STES:DSD_STES@DF_FINMARK", "Monthly nominal rates, XDC_USD", FX_URL, stand],
          ["Prices", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "Consumer price indices from 1999-01", PRICES_URL, stand]]
     )
-    pp_excel_section(src, 4, "Datensätze" if is_de else "Datasets", ["Rubrik" if is_de else "Topic", "Dataflow", "Inhalt" if is_de else "Content", "URL", "Stand" if is_de else "As of"], source_rows, lang, None)
+    next_src_row = pp_excel_section(src, 4, "Datensätze" if is_de else "Datasets", ["Rubrik" if is_de else "Topic", "Dataflow", "Inhalt" if is_de else "Content", "URL", "Stand" if is_de else "As of"], source_rows, lang, None)
+    pp_excel_section(
+        src, next_src_row,
+        "Offizielle IWF-SZR-Währungskorb-Beträge" if is_de else "Official IMF SDR currency basket amounts",
+        ["Gültigkeitszeitraum" if is_de else "Period of validity", "SZR-Korbbeträge" if is_de else "SDR basket amounts", "Hinweis" if is_de else "Note"],
+        sdr_basket_excel_rows(lang), lang, None, SDR_BASKET_REVIEW_NOTE[lang],
+    )
+    excel_style_sheet(src, METHOD_WIDTHS, row_height=32)
 
     sheet = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
     sheet.sheet_properties.tabColor = "0284C7"
     pp_excel_title(
         sheet,
         "Zeitreihen und Formeln" if is_de else "Time series and formulas",
-        "Alle abgeleiteten Größen sind echte Excel-Formeln (SZR-Wert, SZR-Indizes, Cross-Rates).",
+        "Amtliche Ausgangsreihen und berechnete Kennzahlen (mit hinterlegten Zellformeln)"
+        if is_de else "Official source series and calculated indicators (with embedded cell formulas)",
         29, lang,
     )
     headers = [
-        "Periode", "EA20 EUR/USD", "CNY/USD", "JPY/USD", "GBP/USD", "BRL/USD", "MXN/USD", "RUB/USD",
+        "Periode", "EWU EUR/USD", "CNY/USD", "JPY/USD", "GBP/USD", "BRL/USD", "MXN/USD", "RUB/USD",
         "SZR in USD", "SZR je USD", "SZR je EUR", "SZR je CNY", "SZR je JPY", "SZR je GBP", "SZR je BRL", "SZR je MXN", "SZR je RUB",
         "Index USD", "Index EUR", "Index CNY", "Index JPY", "Index GBP", "Index BRL", "Index MXN", "Index RUB",
         "SZR-Basis", "EUR/USD Cross", "EUR/CNY Cross", "USD/CNY Cross", "Abw. SZR/USD (%)",
     ] if is_de else [
-        "Period", "EA20 EUR/USD", "CNY/USD", "JPY/USD", "GBP/USD", "BRL/USD", "MXN/USD", "RUB/USD",
+        "Period", "EMU EUR/USD", "CNY/USD", "JPY/USD", "GBP/USD", "BRL/USD", "MXN/USD", "RUB/USD",
         "SDR in USD", "SDR per USD", "SDR per EUR", "SDR per CNY", "SDR per JPY", "SDR per GBP", "SDR per BRL", "SDR per MXN", "SDR per RUB",
         "Index USD", "Index EUR", "Index CNY", "Index JPY", "Index GBP", "Index BRL", "Index MXN", "Index RUB",
         "SDR baseline", "EUR/USD cross", "EUR/CNY cross", "USD/CNY cross", "Dev. SDR/USD (%)",
@@ -896,7 +986,16 @@ def workbook_szr(lang, data, fx, stand):
     rows = []
     for offset, period in enumerate(periods):
         row = start + offset
-        sdr_usd = f"=0.57813+0.37379/B{row}+1.0993/C{row}+13.452/D{row}+0.08087/E{row}"
+        weights = sdr_basket(period)
+        basket_cells = {"USD": None, "EUR": "B", "CNY": "C", "JPY": "D", "GBP": "E"}
+        parts = []
+        for code, cell in basket_cells.items():
+            if code not in weights:
+                continue
+            parts.append(
+                f"{weights[code]}" if cell is None else f"{weights[code]}/{cell}{row}"
+            )
+        sdr_usd = "=" + "+".join(parts)
         values = [
             period,
             float(fx.loc[period, "EA20"]), float(fx.loc[period, "CHN"]), float(fx.loc[period, "JPN"]),
@@ -928,6 +1027,16 @@ def workbook_szr(lang, data, fx, stand):
         headers, final_rows, lang, 4,
         "Index 2010 = 100; SZR-Korb laut IWF; Cross-Rates über USD.",
     )
+    excel_style_sheet(
+        sheet,
+        number_formats={
+            **{column: 4 for column in "BCDEFGHIJKLMNOPQ"},
+            **{column: 1 for column in "RSTUVWXYZ"},
+            "AA": 4, "AB": 4, "AC": 4, "AD": 1,
+        },
+        first_row=start,
+        last_data_row=start + len(periods) - 1,
+    )
     path = os.path.join(DOWNLOADS_DIR, "dokumentation_wechselkurse_szr_de.xlsx" if is_de else "documentation_exchange_rates_sdr_en.xlsx")
     wb.save(path)
     print(f"[OK] {os.path.basename(path)}")
@@ -945,38 +1054,47 @@ def workbook_ppp(lang, rebased, infl, data, stand):
         "Nach Gustav Cassel, The World's Monetary Problems: Two Memoranda, 1921.", 6, lang,
     )
     method = [
-        ["Basis", "Januar 1999 = 100 (Beginn der EWU)", "Base", "January 1999 = 100 (start of the euro area)"],
-        ["PPP USD/CNY", "Nominal × (VPI CN/VPI CN,1999) ÷ (VPI US/VPI US,1999)", "PPP USD/CNY", "Nominal × (CPI CN/CPI CN,1999) ÷ (CPI US/CPI US,1999)"],
-        ["PPP EUR/CNY", "Nominal × (VPI CN/VPI CN,1999) ÷ (VPI EA/VPI EA,1999)", "PPP EUR/CNY", "Nominal × (CPI CN/CPI CN,1999) ÷ (CPI EA/CPI EA,1999)"],
-        ["PPP EUR/USD", "Nominal × (VPI US/VPI US,1999) ÷ (VPI EA/VPI EA,1999)", "PPP EUR/USD", "Nominal × (CPI US/CPI US,1999) ÷ (CPI EA/CPI EA,1999)"],
+        ["Basis", "Januar 1999 = 100 (Beginn der EWU); Verbraucherpreisindex-Niveau, MEASURE = CPI, UNIT_MEASURE = IX", "Base", "January 1999 = 100 (start of the euro area); consumer price index level, MEASURE = CPI, UNIT_MEASURE = IX"],
+        ["Cassel-Formel", "PPP(t) = Nominalkurs(Jan 1999) × VPI(t)/VPI(Jan 1999) des Auslands ÷ VPI(t)/VPI(Jan 1999) des Inlands", "Cassel formula", "PPP(t) = nominal rate (Jan 1999) × CPI(t)/CPI(Jan 1999) abroad ÷ CPI(t)/CPI(Jan 1999) at home"],
+        ["PPP USD/CNY", "USD/CNY(Jan 1999) × (VPI CN/VPI CN,1999) ÷ (VPI US/VPI US,1999)", "PPP USD/CNY", "USD/CNY (Jan 1999) × (CPI CN/CPI CN,1999) ÷ (CPI US/CPI US,1999)"],
+        ["PPP EUR/CNY", "EUR/CNY(Jan 1999) × (VPI CN/VPI CN,1999) ÷ (VPI EWU/VPI EWU,1999)", "PPP EUR/CNY", "EUR/CNY (Jan 1999) × (CPI CN/CPI CN,1999) ÷ (CPI EMU/CPI EMU,1999)"],
+        ["PPP EUR/USD", "EUR/USD(Jan 1999) × (VPI US/VPI US,1999) ÷ (VPI EWU/VPI EWU,1999)", "PPP EUR/USD", "EUR/USD (Jan 1999) × (CPI US/CPI US,1999) ÷ (CPI EMU/CPI EMU,1999)"],
+        ["PPP DE EUR/USD", "EUR/USD(Jan 1999) × (VPI US/VPI US,1999) ÷ (VPI DEU/VPI DEU,1999)", "PPP DE EUR/USD", "EUR/USD (Jan 1999) × (CPI US/CPI US,1999) ÷ (CPI DEU/CPI DEU,1999)"],
         ["Handelsneutralität", "8 % Inflation USA vs. 5 % EWU → +3 % Kaufkraftgewinn und Aufwertungsbedarf des Euro", "Trade neutrality", "8% inflation US vs. 5% euro area → +3% purchasing power gain and euro appreciation"],
         ["Zinsparität", "Die PPP-Aufwertung des Euro zehrt den Zinsvorteil beim Rücktausch exakt auf (Köhler, S. 91 ff.)", "Interest parity", "PPP appreciation of the euro exactly offsets the interest advantage on reconversion (Köhler, pp. 91 ff.)"],
     ]
     pp_excel_section(ws, 4, "Methodik" if is_de else "Methodology", ["Aspekt" if is_de else "Aspect", "Formel / Erläuterung" if is_de else "Formula / explanation"], [[r[0], r[1]] if is_de else [r[2], r[3]] for r in method], lang, None, stand)
+    excel_style_sheet(ws, METHOD_WIDTHS, row_height=32)
 
     src = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
     src.sheet_properties.tabColor = "059669"
     pp_excel_title(src, "Amtliche Quellen" if is_de else "Official Sources", "OECD SDMX CSV", 5, lang)
     source_rows = (
-        [["Preise", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "VPI und Inflationsraten CHN, USA, EA, DEU ab 1999-01", PRICES_URL, stand],
+        [["Preise", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "Verbraucherpreisindizes (IX, Niveau, Jan 1999 = 100) und Inflationsraten CHN, USA, EWU, DEU ab 1999-01", PRICES_URL, stand],
          ["Wechselkurse", "OECD.SDD.STES:DSD_STES@DF_FINMARK", "Monatliche Nominalkurse XDC_USD", FX_URL, stand]]
         if is_de else
-        [["Prices", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "CPI and inflation CHN, USA, EA, DEU from 1999-01", PRICES_URL, stand],
+        [["Prices", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "Consumer price indices (IX, level, Jan 1999 = 100) and inflation CHN, USA, EMU, DEU from 1999-01", PRICES_URL, stand],
          ["Exchange rates", "OECD.SDD.STES:DSD_STES@DF_FINMARK", "Monthly nominal rates XDC_USD", FX_URL, stand]]
     )
     pp_excel_section(src, 4, "Datensätze" if is_de else "Datasets", ["Rubrik" if is_de else "Topic", "Dataflow", "Inhalt" if is_de else "Content", "URL", "Stand" if is_de else "As of"], source_rows, lang, None)
+    excel_style_sheet(src, METHOD_WIDTHS, row_height=32)
 
     sheet = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
     sheet.sheet_properties.tabColor = "0284C7"
-    pp_excel_title(sheet, "Zeitreihen und Formeln" if is_de else "Time series and formulas", "Alle PPP-Kurse und Abweichungen sind echte Excel-Formeln.", 21, lang)
+    pp_excel_title(
+        sheet, "Zeitreihen und Formeln" if is_de else "Time series and formulas",
+        "Amtliche Ausgangsreihen und berechnete Kennzahlen (mit hinterlegten Zellformeln)"
+        if is_de else "Official source series and calculated indicators (with embedded cell formulas)",
+        21, lang,
+    )
     headers = [
-        "Periode", "VPI CHN", "VPI USA", "VPI EA20", "VPI DEU", "Infl. CHN", "Infl. USA", "Infl. EA20", "Infl. DEU",
+        "Periode", "VPI CHN", "VPI USA", "VPI EWU", "VPI DEU", "Infl. CHN", "Infl. USA", "Infl. EWU", "Infl. DEU",
         "USD/CNY", "EUR/CNY", "EUR/USD", "PPP USD/CNY", "PPP EUR/CNY", "PPP EUR/USD", "PPP DE EUR/USD",
-        "Abw. USD/CNY (%)", "Abw. EUR/CNY (%)", "Abw. EUR/USD (%)", "DE real vs. EA (%)", "DEU/EA20 (%)",
+        "Abw. USD/CNY (%)", "Abw. EUR/CNY (%)", "Abw. EUR/USD (%)", "DE real vs. EWU (%)", "DEU/EWU (%)",
     ] if is_de else [
-        "Period", "CPI CHN", "CPI USA", "CPI EA20", "CPI DEU", "Infl. CHN", "Infl. USA", "Infl. EA20", "Infl. DEU",
+        "Period", "CPI CHN", "CPI USA", "CPI EMU", "CPI DEU", "Infl. CHN", "Infl. USA", "Infl. EMU", "Infl. DEU",
         "USD/CNY", "EUR/CNY", "EUR/USD", "PPP USD/CNY", "PPP EUR/CNY", "PPP EUR/USD", "PPP DE EUR/USD",
-        "Dev. USD/CNY (%)", "Dev. EUR/CNY (%)", "Dev. EUR/USD (%)", "DE real vs. EA (%)", "DEU/EA20 (%)",
+        "Dev. USD/CNY (%)", "Dev. EUR/CNY (%)", "Dev. EUR/USD (%)", "DE real vs. EMU (%)", "DEU/EMU (%)",
     ]
     periods = list(rebased.index)
     start = 7
@@ -992,10 +1110,10 @@ def workbook_ppp(lang, rebased, infl, data, stand):
             float(infl.loc[period, "EA20"]) if np.isfinite(infl.loc[period, "EA20"]) else None,
             float(infl.loc[period, "DEU"]) if np.isfinite(infl.loc[period, "DEU"]) else None,
             float(data.loc[period, "USD/CNY"]), float(data.loc[period, "EUR/CNY"]), float(data.loc[period, "EUR/USD"]),
-            f"=J{row}*B{row}/$B${start}/(C{row}/$C${start})",
-            f"=K{row}*B{row}/$B${start}/(D{row}/$D${start})",
-            f"=L{row}*C{row}/$C${start}/(D{row}/$D${start})",
-            f"=L{row}*C{row}/$C${start}/(E{row}/$E${start})",
+            f"=$J${start}*B{row}/$B${start}/(C{row}/$C${start})",
+            f"=$K${start}*B{row}/$B${start}/(D{row}/$D${start})",
+            f"=$L${start}*C{row}/$C${start}/(D{row}/$D${start})",
+            f"=$L${start}*C{row}/$C${start}/(E{row}/$E${start})",
             f"=(J{row}/M{row}-1)*100",
             f"=(K{row}/N{row}-1)*100",
             f"=(L{row}/O{row}-1)*100",
@@ -1006,8 +1124,18 @@ def workbook_ppp(lang, rebased, infl, data, stand):
     pp_excel_formula_section(
         sheet, 4, "PPP- und Abweichungsformeln" if is_de else "PPP and deviation formulas",
         headers, rows, lang, 3,
-        "Basis Jan 1999 = 100; alle PPP-Kurse und Abweichungen als Excel-Formeln."
-        if is_de else "Base January 1999 = 100; all PPP rates and deviations as Excel formulas.",
+        "Basis Jan 1999 = 100; Cassel-PPP-Kurse mit dem Nominalkurs vom Jan 1999 als Anker; Abweichungen als Excel-Formeln."
+        if is_de else "Base January 1999 = 100; Cassel PPP rates anchored to the January 1999 nominal rate; deviations as Excel formulas.",
+    )
+    excel_style_sheet(
+        sheet,
+        number_formats={
+            **{column: 1 for column in "BCDEFGHI"},
+            **{column: 4 for column in "JKLMNOP"},
+            **{column: 1 for column in "QRSTU"},
+        },
+        first_row=start,
+        last_data_row=start + len(periods) - 1,
     )
     path = os.path.join(DOWNLOADS_DIR, "dokumentation_wechselkurse_ppp_de.xlsx" if is_de else "documentation_exchange_rates_ppp_en.xlsx")
     wb.save(path)

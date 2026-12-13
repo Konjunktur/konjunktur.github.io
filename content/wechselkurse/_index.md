@@ -3,6 +3,17 @@ title: "Wechselkurse"
 description: "Wechselkurse, Kaufkraftparitäten und IWF-Sonderziehungsrechte – monatlich aktualisierte Daten und Grafiken ab 1999."
 ---
 
+Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds,<br>
+Kreuzwechselkurse (cross rates) und Nominal- versus Kaufkraftparitätenkurse nach Gustav Cassel.
+
+### Inhaltsverzeichnis
+
+1. [Über Wechselkurse](#ueber-wechselkurse)
+2. [Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds](/wechselkurse/szr/)
+3. [China, USA, EWU & Deutschland: Nominal- vs. Kaufkraftparitätenkurse](/wechselkurse/ppp/)
+
+## Über Wechselkurse {#ueber-wechselkurse}
+
 > *„Wenn zwei Valuten Inflation erlitten haben, ist der normale Wechselkurs gleich dem alten Kurs multipliziert mit dem Quotienten zwischen dem Grade der Inflation in dem einen und dem anderen Lande... der Kurs, der auf die hier angegebene Weise berechnet wurde, muss als die neue Parität zwischen den Valuten angesehen werden. Diese Parität kann Kaufkraftparität genannt werden, da sie durch den Quotienten zwischen der Kaufkraft der verschiedenen Valuten bestimmt wird.“ — Gustav Cassel, Das Geldproblem der Welt, München 1921, S. 5, hier zitiert nach Claus Köhler, Wirtschaftspolitische Ziele in der globalen Welt, Volkswirtschaftliche Schriften, Band 564, Berlin 2013, S. 91.*
 
 Claus Köhler zu Wechselkursen: „Die Welt gliedert sich in rd. 190 Länder und die überwiegende Zahl davon besitzt eine eigene Währung. Waren- und Dienstleistungen die von diesen Ländern in anderen Ländern gekauft oder in andere Länder verkauft werden, müssen finanziell abgewickelt werden. Das verlangt, dass die beteiligten Länder an den Devisenmärkten Devisen kaufen oder verkaufen. Der zu zahlende Preis ist der Wechselkurs... Es ist nicht überraschend, dass in der digitalen Epoche mit ihren Informations- und Verkehrssystemen, der grenzüberschreitende Waren-, Dienstleistungs-, Kapital- und Personenverkehr weltumspannend zunimmt. Überraschend ist, dass die nationalen Wirtschaftspolitiken und die internationale Wirtschaftspolitik darauf kaum vorbereitet sind...“ (Claus Köhler, Wirtschaftspolitisches Umdenken in der globalen Welt, Volkswirtschaftliche Schriften, Band 570, Berlin 2019, S. 83 und S. 87).
@@ -22,7 +33,7 @@ Der Kehrwert eines Kurses dreht die Notierung: Aus EUR/USD = 1,10 wird USD/EUR =
 
 Fehlt ein direkter Markt, ergibt sich der Kurs somit zuverlässig aus den beiden Dollar-Kursen. In den Grafiken dieser Rubrik werden die Cross-Rates genau so aus den OECD-SDMX-Wechselkursen gegenüber dem US-Dollar abgeleitet.
 
-„Die Wechselkurse am Devisenmarkt eines Landes definieren die Devisenkurse an allen Devisenmärkten... Sie errechnen sich aus den reziproken Werten, der Euro in New York 1 €/2  = 0,50 €/1 . Andere Wechselkurse errechnet man auf der Basis der Frankfurter Kurse über die Usancekurse, auch Cross-rates genannt. Der Wechselkurs des Yuan in Tokio lässt sich über die Wechselkurse in Frankfurt für den Yuan 5 Y/1 € und den Yen 10 Y/1 € = 5 Y/10 Y ermitteln. Der Usancekurs ergibt einen Wechselkurs des Yuan für einen Yen von 0,50 Y.“ (Köhler, 2019, S. 96 f.).
+„Die Wechselkurse am Devisenmarkt eines Landes definieren die Devisenkurse an allen Devisenmärkten... Sie errechnen sich aus den reziproken Werten, der Euro in New York 1 €/2  = 0,50 €/1 . Andere Wechselkurse errechnet man auf der Basis der Frankfurter Kurse über die Usancekurse, auch Cross-rates genannt. Der Wechselkurs des Yuan in Tokio lässt sich über die Wechselkurse in Frankfurt für den Yuan 5 ¥/1 € und den Yen 10 Y/1 € = 5 ¥/10 Y ermitteln. Der Usancekurs ergibt einen Wechselkurs des Yuan für einen Yen von 0,50 ¥.“ (Köhler, 2019, S. 96 f.).
 
 #### 3. Handelsneutralität, Kapitalverkehrsneutralität und Devisenkursarbitrage
 
@@ -31,14 +42,6 @@ Fehlt ein direkter Markt, ergibt sich der Kurs somit zuverlässig aus den beiden
 Zum Zusammenhang zwischen Handelsneutralität und Kapitalverkehrsneutralität hält Köhler zusammenfassend fest: „So kann man zusammenfassen: Wechselkurse lassen sich stabilisieren und dadurch wettbewerbsverzerrende Schwankungen vermeiden, wenn wichtige Volkswirtschaften dafür sorgen, dass an ihren Devisenmärkten die Kurse handelsneutral, also auf Kaufkraftparitäten basierend, verlaufen. In einem solchen Fall entspricht der Preisdifferenz zwischen den beteiligten Ländern eine weitgehend gleich hohe Differenz der Zinssätze. Zinsinduzierte Kapitaltransaktionen werden dadurch minimiert. Der handelsneutrale Wechselkurs ist somit auch kapitalverkehrsneutral.“ (ebenda, S. 99).
 
 Zum Arbitragegleichgewicht stellt Köhler u. a. fest: „Wenn wichtige Volkswirtschaften für eine kaufkraftabhängige Entwicklung der Wechselkurse sorgen, dann wird auf dem Wege der Arbitrage auch die Entwicklung an den Devisenmärkten anderer Länder etwas stabiler verlaufen.“ (ebenda, S. 97; vgl. dort auch ausführlich zur Entstehung eines Arbitragegleichgewichts an den Devisenmärkten).
-
-### Unterrubriken
-
-- [**Leitwährungen im multilateralen Vergleich: IWF-Sonderziehungsrechte (nach Claus Köhler)**](/wechselkurse/szr/)<br>
-  Der SZR-Währungskorb und der erweiterte Sieben-Länder-Kreis, indexiert auf 2010 = 100.
-
-- [**China, USA, EWU & Deutschland: Nominal- vs. Kaufkraftparitätenkurse**](/wechselkurse/ppp/)<br>
-  Verbraucherpreise, Inflationsraten und sechs Nominalkurs-Gegenüberstellungen mit dem PPP-Wechselkurs ab Januar 1999.
 
 ---
 
