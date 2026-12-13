@@ -14,3 +14,5 @@ This dashboard displays current economic indicators. All charts update automatic
   Unemployment and vacancy rates, labor market tightness, Beveridge curve, full-employment rate of unemployment (FERU), and recession indicator and probability.
 - [**Focus: Industry / Manufacturing**](/en/schwerpunkt-industrie/)<br>
   In-depth sector data of employees, turnover, hours worked, and wages in manufacturing by economic sector.
+- [**Exchange Rates**](/en/wechselkurse/)<br>
+  IMF Special Drawing Rights, cross exchange rates and nominal versus purchasing power parity rates according to Gustav Cassel from January 1999 onwards.

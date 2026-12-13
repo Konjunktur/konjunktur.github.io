@@ -1,0 +1,988 @@
+#!/usr/bin/env python3
+"""Wechselkurse / Exchange Rates: OECD-SDMX-Daten, SZR- und PPP-Grafiken, Excel-Dokumentationen."""
+
+import argparse
+import io
+import json
+import os
+import re
+import sys
+from datetime import datetime
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import requests
+from openpyxl import Workbook
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+from chart_layout import (
+    PNG_BOTTOM,
+    RESPONSIVE_XAXIS_JS,
+    add_png_footer,
+    compact_period_label,
+    compact_period_labels,
+    fmt_num_1,
+    legend_kwargs,
+    mobile_tick_positions,
+    month_tick_positions,
+)
+from excel_doc_utils import (
+    pp_excel_formula_section,
+    pp_excel_month_label,
+    pp_excel_section,
+    pp_excel_stand,
+    pp_excel_title,
+)
+from update_industrie_umsatz import _MOBILE_POST_SCRIPT
+
+OUT_DIR = os.path.join(ROOT, "static", "wechselkurse")
+DOWNLOADS_DIR = os.path.join(ROOT, "static", "downloads")
+CACHE_DIR = os.path.join(ROOT, "data", "cache")
+
+PRICES_URL = (
+    "https://sdmx.oecd.org/public/rest/data/"
+    "OECD.SDD.TPS,DSD_G20_PRICES@DF_G20_PRICES,1.0/"
+    "USA+DEU+EA+CHN.M.N+HICP.CPI.IX+PA._T.N._Z+GY/"
+    "?startPeriod=1999-01&format=csvfile"
+)
+FX_URL = (
+    "https://sdmx.oecd.org/public/rest/data/"
+    "OECD.SDD.STES,DSD_STES@DF_FINMARK/"
+    "EA20+CHN+JPN+GBR+BRA+MEX+RUS.M.CC.XDC_USD._Z._Z._Z._Z.N/"
+    "?startPeriod=1999-01&format=csvfile"
+)
+PRICES_CACHE = os.path.join(CACHE_DIR, "oecd_g20_prices.csv")
+FX_CACHE = os.path.join(CACHE_DIR, "oecd_finmark_xdc_usd.csv")
+
+SDR_UNITS = {
+    "USD": 0.57813,
+    "EUR": 0.37379,
+    "CNY": 1.0993,
+    "JPY": 13.452,
+    "GBP": 0.080870,
+}
+
+FX_COUNTRIES = {
+    "EA20": ("EWU (Euro)", "Euro area (euro)"),
+    "USA": ("USA (US-Dollar)", "USA (US dollar)"),
+    "CHN": ("China (Yuan)", "China (yuan)"),
+    "JPN": ("Japan (Yen)", "Japan (yen)"),
+    "GBR": ("Großbritannien (Pfund)", "United Kingdom (pound)"),
+    "BRA": ("Brasilien (Real)", "Brazil (real)"),
+    "MEX": ("Mexiko (Peso)", "Mexico (peso)"),
+    "RUS": ("Russland (Rubel)", "Russia (ruble)"),
+}
+
+COLORS = {
+    "EA20": "#1B3A6B",
+    "USA": "#D97706",
+    "CHN": "#059669",
+    "JPN": "#7C3AED",
+    "GBR": "#DC2626",
+    "BRA": "#16A34A",
+    "MEX": "#0891B2",
+    "RUS": "#B45309",
+    "SDR": "#64748B",
+    "nominal": "#1B3A6B",
+    "ppp": "#D97706",
+    "DEU": "#64748B",
+    "target": "#DC2626",
+}
+
+TEXTS = {
+    "de": {
+        "comma": True,
+        "sfx": "",
+        "date_fmt": "%d.%m.%Y",
+        "src": "Quelle: OECD, SDMX (DF_G20_PRICES, DF_FINMARK), eigene Berechnungen",
+        "stand_prefix": " | Stand: ",
+        "src_short": "Quelle: OECD, SDMX, eigene Berechnungen",
+        "lang": "de",
+    },
+    "en": {
+        "comma": False,
+        "sfx": "_en",
+        "date_fmt": "%Y-%m-%d",
+        "src": "Source: OECD, SDMX (DF_G20_PRICES, DF_FINMARK), own calculations",
+        "stand_prefix": " | As of: ",
+        "src_short": "Source: OECD, SDMX, own calculations",
+        "lang": "en",
+    },
+}
+
+plt.rcParams["font.family"] = "DejaVu Sans"
+plt.rcParams["axes.unicode_minus"] = False
+
+
+def fmt_axis(value, use_comma):
+    text = f"{float(value):.1f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",") if use_comma else text
+
+
+def bounds(*arrays):
+    parts = []
+    for array in arrays:
+        values = np.asarray(array, dtype=float)
+        parts.append(values[np.isfinite(values)])
+    if not any(len(part) for part in parts):
+        return 0.0, 1.0
+    joined = np.concatenate(parts)
+    return float(joined.min()), float(joined.max())
+
+
+def nice_ticks(lo, hi, target=6):
+    if not np.isfinite(lo) or not np.isfinite(hi) or hi <= lo:
+        return np.array([0.0, 1.0])
+    raw = (hi - lo) / target
+    magnitude = 10.0 ** np.floor(np.log10(raw))
+    step = magnitude * 10.0
+    for factor in (1.0, 2.0, 2.5, 5.0, 10.0):
+        candidate = factor * magnitude
+        if candidate >= raw:
+            step = candidate
+            break
+    start = np.floor(lo / step) * step
+    end = np.ceil(hi / step) * step
+    ticks = np.arange(start, end + step / 2.0, step)
+    return np.round(ticks, 6)
+
+
+def fetch_csv(url, cache_path):
+    try:
+        response = requests.get(url, timeout=90)
+        response.raise_for_status()
+        text = response.text
+        first = text.splitlines()[0] if text else ""
+        if "DATAFLOW" not in first:
+            raise RuntimeError(f"unexpected CSV header: {first[:80]}")
+        with open(cache_path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        print(f"[OK] OECD-SDMX heruntergeladen: {os.path.basename(cache_path)} ({len(text)} Zeichen)")
+        return text
+    except Exception as exc:
+        print(f"[WARN] Download fehlgeschlagen ({exc}); verwende Cache {cache_path}")
+        if not os.path.isfile(cache_path):
+            raise
+        with open(cache_path, "r", encoding="utf-8") as handle:
+            return handle.read()
+
+
+def load_prices():
+    frame = pd.read_csv(io.StringIO(fetch_csv(PRICES_URL, PRICES_CACHE)))
+    frame = frame[frame["FREQ"] == "M"]
+    index = frame[(frame["UNIT_MEASURE"] == "IX") & (frame["TRANSFORMATION"] == "_Z")]
+    yoy = frame[(frame["UNIT_MEASURE"] == "PA") & (frame["TRANSFORMATION"] == "GY")]
+    cpi = index.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE")
+    infl = yoy.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE")
+    cpi = cpi.rename(columns={"EA": "EA20"})
+    infl = infl.rename(columns={"EA": "EA20"})
+    columns = ["CHN", "USA", "EA20", "DEU"]
+    cpi = cpi.reindex(columns=columns).sort_index()
+    infl = infl.reindex(columns=columns).sort_index()
+    cpi = cpi[cpi.index >= "1999-01"]
+    infl = infl[infl.index >= "1999-01"]
+    base = cpi.iloc[0]
+    rebased = cpi.div(base).mul(100.0)
+    print(f"[OK] Verbraucherpreise: {len(cpi)} Monate ab {cpi.index[0]}")
+    return cpi, rebased, infl
+
+
+def load_fx():
+    frame = pd.read_csv(io.StringIO(fetch_csv(FX_URL, FX_CACHE)))
+    frame = frame[
+        (frame["FREQ"] == "M")
+        & (frame["MEASURE"] == "CC")
+        & (frame["UNIT_MEASURE"] == "XDC_USD")
+    ]
+    fx = frame.pivot_table(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE")
+    fx = fx.reindex(columns=["EA20", "CHN", "JPN", "GBR", "BRA", "MEX", "RUS"])
+    fx = fx[fx.index >= "1999-01"].sort_index()
+    print(f"[OK] Wechselkurse: {len(fx)} Monate ab {fx.index[0]}")
+    return fx
+
+
+def build_derived(fx, rebased):
+    data = pd.DataFrame(index=fx.index)
+    data["USD_per_EUR"] = 1.0 / fx["EA20"]
+    data["USD_per_CNY"] = 1.0 / fx["CHN"]
+    data["USD_per_JPY"] = 1.0 / fx["JPN"]
+    data["USD_per_GBP"] = 1.0 / fx["GBR"]
+    data["USD_per_BRL"] = 1.0 / fx["BRA"]
+    data["USD_per_MXN"] = 1.0 / fx["MEX"]
+    data["USD_per_RUB"] = 1.0 / fx["RUS"]
+
+    data["SDR_USD"] = (
+        SDR_UNITS["USD"]
+        + SDR_UNITS["EUR"] * data["USD_per_EUR"]
+        + SDR_UNITS["CNY"] * data["USD_per_CNY"]
+        + SDR_UNITS["JPY"] * data["USD_per_JPY"]
+        + SDR_UNITS["GBP"] * data["USD_per_GBP"]
+    )
+    sdr_columns = {
+        "USD": "USD_per_USD",
+        "EUR": "USD_per_EUR",
+        "CNY": "USD_per_CNY",
+        "JPY": "USD_per_JPY",
+        "GBP": "USD_per_GBP",
+        "BRA": "USD_per_BRL",
+        "MEX": "USD_per_MXN",
+        "RUS": "USD_per_RUB",
+    }
+    data["USD_per_USD"] = 1.0
+    for code, column in sdr_columns.items():
+        data[f"SDR_per_{code}"] = data[column] / data["SDR_USD"]
+
+    base_mask = data.index.str.startswith("2010-")
+    for code in sdr_columns:
+        column = f"SDR_per_{code}"
+        base = data.loc[base_mask, column].mean()
+        data[f"IDX_{code}"] = 100.0 * data[column] / base
+    data["IDX_SDR"] = 100.0
+
+    data["USD/CNY"] = fx["CHN"]
+    data["EUR/CNY"] = fx["CHN"] * data["USD_per_EUR"]
+    data["EUR/USD"] = data["USD_per_EUR"]
+
+    data["PPP_USD/CNY"] = data["USD/CNY"] * rebased["CHN"] / rebased["USA"]
+    data["PPP_EUR/CNY"] = data["EUR/CNY"] * rebased["CHN"] / rebased["EA20"]
+    data["PPP_EUR/USD"] = data["EUR/USD"] * rebased["USA"] / rebased["EA20"]
+    data["PPP_DE_EUR/USD"] = data["EUR/USD"] * rebased["USA"] / rebased["DEU"]
+
+    for key, nominal, ppp in (
+        ("USD/CNY", "USD/CNY", "PPP_USD/CNY"),
+        ("EUR/CNY", "EUR/CNY", "PPP_EUR/CNY"),
+        ("EUR/USD", "EUR/USD", "PPP_EUR/USD"),
+        ("DE", "EUR/USD", "PPP_DE_EUR/USD"),
+    ):
+        data[f"DEV_{key}"] = (data[nominal] / data[ppp] - 1.0) * 100.0
+
+    data["DE_vs_EA"] = rebased["DEU"] / rebased["EA20"] * 100.0
+    return data
+
+
+def make_hybrid(series, from_year="2019", last_n=15):
+    periods = list(series.index)
+    values = [float(v) if np.isfinite(v) else np.nan for v in series.tolist()]
+    by_year = {}
+    for position, period in enumerate(periods):
+        year = period[:4]
+        if period[4:5] == "-" and np.isfinite(values[position]):
+            by_year.setdefault(year, []).append(values[position])
+    complete = sorted(
+        year for year, vals in by_year.items() if len(vals) == 12 and year >= "1999"
+    )
+    candidates = [year for year in complete if year >= from_year]
+    if not candidates:
+        candidates = complete[-5:] if len(complete) >= 5 else complete
+    annual_years = candidates
+    last_completed = annual_years[-1] if annual_years else None
+
+    annual_labels, annual_values, keys = [], [], []
+    for year in annual_years:
+        annual_labels.append(year)
+        annual_values.append(float(np.mean(by_year[year])))
+        keys.append(("Y", year))
+
+    monthly_periods = [period for period in periods if last_completed is None or period[:4] > last_completed]
+    if len(monthly_periods) < last_n:
+        monthly_periods = periods[-last_n:]
+    monthly_periods = monthly_periods[-last_n:]
+    position = {period: i for i, period in enumerate(periods)}
+
+    labels = annual_labels + [""] + monthly_periods
+    vals = annual_values + [np.nan] + [values[position[p]] for p in monthly_periods]
+    keys = keys + [("GAP", "")] + [("M", p) for p in monthly_periods]
+    return {
+        "labels": labels,
+        "values": np.asarray(vals, dtype=float),
+        "keys": keys,
+        "gap_index": len(annual_years) - 0.5 if annual_years else None,
+        "annual": annual_years,
+        "monthly": monthly_periods,
+    }
+
+
+def display_labels(hybrid, lang):
+    result = []
+    for kind, key in hybrid["keys"]:
+        if kind == "Y":
+            result.append(key)
+        elif kind == "M":
+            result.append(compact_period_label(key, lang))
+        else:
+            result.append("")
+    return result
+
+
+def tick_positions(hybrid):
+    positions = [
+        index
+        for index, (kind, _) in enumerate(hybrid["keys"])
+        if kind in ("Y", "M")
+    ]
+    if len(positions) <= 11:
+        return positions
+    step = int(np.ceil(len(positions) / 10.0))
+    selected = positions[::step]
+    if selected[-1] != positions[-1]:
+        selected.append(positions[-1])
+    return selected
+
+
+def mark_ends(ax, x_values, items, use_comma):
+    offsets = np.linspace(0.026, -0.026, len(items))
+    for item, offset in zip(items, offsets):
+        values = np.asarray(item["values"], dtype=float)
+        valid = np.where(np.isfinite(values))[0]
+        if not len(valid):
+            continue
+        if np.nanstd(values[valid]) < 1e-9:
+            continue
+        index = int(valid[-1])
+        text = fmt_axis(values[index], use_comma)
+        ax.annotate(
+            text,
+            xy=(x_values[index], values[index]),
+            xytext=(0, 12 if offset >= 0 else -16),
+            textcoords="offset points",
+            ha="center",
+            fontsize=7.0,
+            color=item["color"],
+            fontweight="bold",
+        )
+
+
+def save_chart(
+    lang,
+    filename,
+    title,
+    subtitle,
+    items,
+    x_labels,
+    height=500,
+    y_ticks=None,
+    gap_index=None,
+    end_labels=False,
+    extra_lines=None,
+    y_label="",
+    x_tick_positions=None,
+    secondary=None,
+):
+    text = TEXTS[lang]
+    use_comma = text["comma"]
+    now_str = text["stand_prefix"] + datetime.now().strftime(text["date_fmt"])
+    source_line = text["src"] + now_str
+    x_values = np.arange(len(x_labels), dtype=float)
+    tick_positions_list = x_tick_positions
+    if tick_positions_list is None and gap_index is not None:
+        tick_positions_list = list(range(len(x_labels)))
+    if tick_positions_list is not None:
+        tick_positions_list = [p for p in tick_positions_list if 0 <= p < len(x_labels) and x_labels[p] != ""]
+
+    fig, ax = plt.subplots(figsize=(12.0, 5.25))
+    for item in items:
+        values = np.asarray(item["values"], dtype=float)
+        ax.plot(
+            x_values,
+            values,
+            label=item["label"],
+            color=item["color"],
+            linewidth=1.9,
+            linestyle=item.get("style", "-"),
+            zorder=3,
+        )
+    ax2 = None
+    if secondary is not None:
+        ax2 = ax.twinx()
+        ax2.plot(
+            x_values,
+            np.asarray(secondary["values"], dtype=float),
+            label=secondary["label"],
+            color=secondary["color"],
+            linewidth=1.9,
+            linestyle="--",
+            zorder=3,
+        )
+        ax2.set_ylabel(secondary.get("y_label", ""), fontsize=9, color="#475569")
+        ax2.tick_params(axis="y", labelsize=9, colors="#475569")
+        ax2.set_facecolor("none")
+    if gap_index is not None:
+        ax.axvline(gap_index, color="#94A3B8", linewidth=0.9, linestyle=":", zorder=1)
+    if extra_lines:
+        for value, label, color, style in extra_lines:
+            ax.axhline(value, color=color, linewidth=1.1, linestyle=style, zorder=2)
+    if tick_positions_list is None:
+        positions = month_tick_positions(x_labels)
+        positions = positions if len(positions) >= 2 else list(range(0, len(x_labels), max(1, len(x_labels) // 8)))
+    else:
+        positions = tick_positions_list
+    positions = [p for p in positions if 0 <= p < len(x_labels)]
+    ax.set_xticks([x_values[p] for p in positions])
+    ax.set_xticklabels([x_labels[p] for p in positions], rotation=-45, ha="left", fontsize=8.6, color="#475569")
+    if y_ticks is not None:
+        ax.set_yticks(y_ticks)
+        ax.set_yticklabels([fmt_axis(v, use_comma) for v in y_ticks], fontsize=9, color="#475569")
+    if secondary is not None and ax2 is not None and secondary.get("ticks") is not None:
+        ax2.set_yticks(secondary["ticks"])
+        ax2.set_yticklabels([fmt_axis(v, use_comma) for v in secondary["ticks"]], fontsize=9, color="#475569")
+    if y_label:
+        ax.set_ylabel(y_label, fontsize=9, color="#475569")
+    fig.text(0.09, 0.965, title, fontsize=12.0, fontweight="bold", color="#0F172A", va="top")
+    fig.text(0.09, 0.925, subtitle, fontsize=9.5, color="#475569", va="top")
+    ax.set_xlim(-0.5, len(x_labels) - 0.5)
+    ax.margins(y=0.12)
+    ax.set_facecolor("#F8FAFC")
+    ax.grid(axis="y", color="#E2E8F0", linewidth=0.8)
+    ax.grid(axis="x", visible=False)
+    for spine in ("top", "right", "left"):
+        ax.spines[spine].set_visible(False)
+    ax.spines["bottom"].set_color("#94A3B8")
+    handles, labels = ax.get_legend_handles_labels()
+    if ax2 is not None:
+        handles2, labels2 = ax2.get_legend_handles_labels()
+        handles += handles2
+        labels += labels2
+    ax.legend(handles, labels, **legend_kwargs(ncol=2, fontsize=8.0))
+    if end_labels:
+        mark_ends(ax, x_values, items, use_comma)
+    add_png_footer(fig, text["src_short"], now_str)
+    fig.subplots_adjust(left=0.09, right=0.95, bottom=PNG_BOTTOM, top=0.80)
+    png_path = os.path.join(OUT_DIR, f"{filename}{text['sfx']}.png")
+    fig.savefig(png_path, dpi=300)
+    plt.close(fig)
+
+    figure = go.Figure()
+    for item in items:
+        values = np.asarray(item["values"], dtype=float)
+        customdata = [fmt_num_1(v, use_comma) if np.isfinite(v) else "" for v in values]
+        figure.add_scatter(
+            x=x_labels,
+            y=[float(v) if np.isfinite(v) else None for v in values],
+            customdata=customdata,
+            name=item["label"],
+            mode="lines",
+            connectgaps=False,
+            line={
+                "color": item["color"],
+                "width": 2.1,
+                "dash": "dash" if item.get("style") == "--" else "solid",
+            },
+            hovertemplate=f"{item['label']}: <b>%{{customdata}}</b><extra></extra>",
+        )
+    if secondary is not None:
+        sec_values = np.asarray(secondary["values"], dtype=float)
+        figure.add_scatter(
+            x=x_labels,
+            y=[float(v) if np.isfinite(v) else None for v in sec_values],
+            customdata=[fmt_num_1(v, use_comma) if np.isfinite(v) else "" for v in sec_values],
+            name=secondary["label"],
+            mode="lines",
+            yaxis="y2",
+            connectgaps=False,
+            line={"color": secondary["color"], "width": 2.1, "dash": "dash"},
+            hovertemplate=f"{secondary['label']}: <b>%{{customdata}}</b><extra></extra>",
+        )
+    if extra_lines:
+        for value, label, color, style in extra_lines:
+            figure.add_shape(
+                type="line",
+                x0=0,
+                x1=1,
+                y0=value,
+                y1=value,
+                xref="paper",
+                yref="y",
+                line={"color": color, "width": 1.2, "dash": "dash" if style == "--" else "dot"},
+            )
+    if gap_index is not None:
+        figure.add_shape(
+            type="line",
+            x0=x_labels[int(gap_index + 0.5)],
+            x1=x_labels[int(gap_index + 0.5)],
+            y0=0,
+            y1=1,
+            xref="x",
+            yref="paper",
+            line={"color": "#94A3B8", "width": 1, "dash": "dot"},
+        )
+    figure.update_layout(
+        title={
+            "text": f"<b>{title}</b><br><span style='font-size:11.5px;color:#334155;font-weight:normal'>{subtitle}</span>",
+            "x": 0.02,
+            "y": 0.97,
+            "yanchor": "top",
+            "font": {"size": 14.5, "color": "#0F172A", "family": "DejaVu Sans, sans-serif"},
+        },
+        paper_bgcolor="white",
+        plot_bgcolor="#F8FAFC",
+        hovermode="x unified",
+        dragmode=False,
+        hoverlabel={"bgcolor": "white", "bordercolor": "#CBD5E1", "font": {"size": 10.5, "color": "#0F172A"}, "namelength": 0},
+        legend={
+            "orientation": "h",
+            "x": 0.0,
+            "y": 1.01,
+            "xanchor": "left",
+            "yanchor": "bottom",
+            "bgcolor": "rgba(255,255,255,0)",
+            "font": {"size": 10.0, "color": "#1E293B"},
+        },
+        margin={"l": 48, "r": 20, "t": 135, "b": 105},
+        height=height,
+        separators=",." if use_comma else ".,",
+        annotations=[
+            {"text": source_line, "x": 0.0, "y": -0.27, "xref": "paper", "yref": "paper", "showarrow": False, "font": {"size": 9.8, "color": "#64748B"}, "xanchor": "left", "align": "left"},
+            {"text": "T.H.", "x": 1.0, "y": -0.27, "xref": "paper", "yref": "paper", "showarrow": False, "font": {"size": 10.2, "color": "#94A3B8"}, "xanchor": "right", "align": "right"},
+        ],
+    )
+    if secondary is not None:
+        figure.update_layout(
+            yaxis2={
+                "overlaying": "y",
+                "side": "right",
+                "showgrid": False,
+                "zeroline": False,
+                "fixedrange": True,
+                "tickfont": {"size": 10.0, "color": "#475569"},
+                "tickvals": [float(v) for v in secondary["ticks"]] if secondary.get("ticks") is not None else None,
+                "ticktext": [fmt_axis(v, use_comma) for v in secondary["ticks"]] if secondary.get("ticks") is not None else None,
+            }
+        )
+    if tick_positions_list is None:
+        primary = [p for p in month_tick_positions(x_labels) if 0 <= p < len(x_labels)]
+    else:
+        primary = [p for p in tick_positions_list if 0 <= p < len(x_labels)]
+    mobile = [p for p in mobile_tick_positions(primary) if 0 <= p < len(x_labels)]
+    mobile_axis = {
+        "xaxis.tickvals": [x_labels[p] for p in mobile],
+        "xaxis.ticktext": [x_labels[p] for p in mobile],
+        "xaxis.tickangle": 0,
+        "xaxis.ticks": "outside",
+        "xaxis.ticklen": 9,
+        "xaxis.tickwidth": 0,
+    }
+    figure.update_xaxes(
+        type="category",
+        fixedrange=True,
+        tickangle=-45,
+        showgrid=False,
+        linecolor="#94A3B8",
+        tickmode="array",
+        tickvals=[x_labels[p] for p in primary],
+        ticktext=[x_labels[p] for p in primary],
+        tickfont={"size": 10.0, "color": "#475569"},
+    )
+    yaxis_kwargs = {
+        "fixedrange": True,
+        "gridcolor": "#E2E8F0",
+        "zeroline": True,
+        "zerolinecolor": "#64748B",
+        "zerolinewidth": 1.1,
+        "tickfont": {"size": 10.0, "color": "#475569"},
+    }
+    if y_ticks is not None:
+        yaxis_kwargs.update(
+            tickmode="array",
+            tickvals=[float(v) for v in y_ticks],
+            ticktext=[fmt_axis(v, use_comma) for v in y_ticks],
+        )
+    figure.update_yaxes(**yaxis_kwargs)
+
+    html_path = os.path.join(OUT_DIR, f"{filename}{text['sfx']}.html")
+    post_script = _MOBILE_POST_SCRIPT.replace(
+        "__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False)
+    ) + "\n" + RESPONSIVE_XAXIS_JS
+    figure.write_html(
+        html_path,
+        include_plotlyjs="cdn",
+        config={"displayModeBar": False, "responsive": True},
+        post_script=post_script,
+    )
+    with open(html_path, "r", encoding="utf-8") as handle:
+        html = handle.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
+    with open(html_path, "w", encoding="utf-8") as handle:
+        handle.write(html)
+    print(f"[OK] {os.path.basename(png_path)} / {os.path.basename(html_path)}")
+
+
+def render_szr(data, lang):
+    t = TEXTS[lang]
+    bundle = [("EUR", "EA20"), ("USD", "USA"), ("CNY", "CHN"), ("JPY", "JPN"), ("GBP", "GBR")]
+    wide = [("USD", "USA"), ("EUR", "EA20"), ("CNY", "CHN"), ("JPY", "JPN"), ("BRA", "BRA"), ("MEX", "MEX"), ("RUS", "RUS")]
+    title1 = (
+        "IWF-Sonderziehungsrechte: Leitwährungen im multilateralen Vergleich"
+        if lang == "de"
+        else "IMF Special Drawing Rights: Major Currencies in a Multilateral Comparison"
+    )
+    sub1 = (
+        "Wert einer Währungseinheit in SZR, Index 2010 = 100 · Jahresdurchschnitte ab 2019 und jüngste 15 Monate"
+        if lang == "de"
+        else "Value of one currency unit in SDR, index 2010 = 100 · annual averages from 2019 and latest 15 months"
+    )
+    items = [
+        {
+            "label": FX_COUNTRIES[display][0 if lang == "de" else 1],
+            "color": COLORS[display],
+            "values": make_hybrid(data[f"IDX_{code}"])["values"],
+            "style": "--" if display == "USA" else "-",
+        }
+        for code, display in bundle
+    ]
+    hybrid = make_hybrid(data["IDX_SDR"])
+    items.append({"label": "IWF-SZR (Basislinie)" if lang == "de" else "IMF SDR (baseline)", "color": COLORS["SDR"], "values": hybrid["values"], "style": "--"})
+    labels = display_labels(hybrid, lang)
+    all_values = [np.asarray(item["values"], dtype=float) for item in items]
+    ticks = nice_ticks(*bounds(*all_values))
+    save_chart(
+        lang, "szr_korb", title1, sub1, items, labels,
+        y_ticks=ticks, gap_index=hybrid["gap_index"], end_labels=True,
+        y_label="Index (2010 = 100)",
+    )
+
+    title2 = (
+        "Erweiterter Kreis: USA, EWU, China, Japan, Brasilien, Mexiko, Russland gegenüber dem IWF-SZR"
+        if lang == "de"
+        else "Extended group: USA, euro area, China, Japan, Brazil, Mexico, Russia versus the IMF SDR"
+    )
+    sub2 = (
+        "Wert einer Währungseinheit in SZR (Cross-Rates), Index 2010 = 100 · Köhler (2019), S. 77 ff."
+        if lang == "de"
+        else "Value of one currency unit in SDR (cross rates), index 2010 = 100 · Köhler (2019), pp. 77 ff."
+    )
+    items2 = []
+    for code, display in wide:
+        hybrid_code = make_hybrid(data[f"IDX_{code}"])
+        items2.append({
+            "label": FX_COUNTRIES[display][0 if lang == "de" else 1],
+            "color": COLORS[display],
+            "values": hybrid_code["values"],
+            "style": "--" if display == "USA" else "-",
+        })
+    hybrid2 = make_hybrid(data["IDX_SDR"])
+    items2.append({"label": "IWF-SZR (Basislinie)" if lang == "de" else "IMF SDR (baseline)", "color": COLORS["SDR"], "values": hybrid2["values"], "style": "--"})
+    labels2 = display_labels(hybrid2, lang)
+    values2 = [np.asarray(item["values"], dtype=float) for item in items2]
+    ticks2 = nice_ticks(*bounds(*values2))
+    save_chart(
+        lang, "szr_7laender", title2, sub2, items2, labels2,
+        y_ticks=ticks2, gap_index=hybrid2["gap_index"], end_labels=True,
+        y_label="Index (2010 = 100)",
+    )
+
+
+def render_ppp(cpi, rebased, infl, data, lang):
+    periods = list(rebased.index)
+    labels = compact_period_labels(periods, lang)
+    raw_ticks = month_tick_positions(periods)
+    tick_step = max(1, int(np.ceil(len(raw_ticks) / 14.0)))
+    primary_ticks = raw_ticks[::tick_step]
+
+    title = "Verbraucherpreisindizes im Vergleich" if lang == "de" else "Consumer price indices in comparison"
+    sub = ("Januar 1999 = 100 · China, USA, EWU und Deutschland (gestrichelt)"
+           if lang == "de" else "January 1999 = 100 · China, USA, euro area and Germany (dashed)")
+    items = [
+        {"label": "China" if lang == "de" else "China", "color": COLORS["CHN"], "values": rebased["CHN"].values},
+        {"label": "USA", "color": COLORS["USA"], "values": rebased["USA"].values},
+        {"label": "EWU (EA20)" if lang == "de" else "Euro area (EA20)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
+        {"label": "Deutschland" if lang == "de" else "Germany", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
+    ]
+    values = [np.asarray(item["values"], dtype=float) for item in items]
+    ticks = nice_ticks(*bounds(*values))
+    save_chart(lang, "ppp_cpi", title, sub, items, labels, y_ticks=ticks, x_tick_positions=primary_ticks, y_label="Index (Jan 1999 = 100)")
+
+    title = "Inflationsraten im Vergleich" if lang == "de" else "Inflation rates in comparison"
+    sub = ("Veränderung gegenüber Vorjahr in % · 2,0 %-Zielmarke gestrichelt"
+           if lang == "de" else "Year-on-year change in % · dashed 2.0% target")
+    items = [
+        {"label": "China", "color": COLORS["CHN"], "values": infl["CHN"].values},
+        {"label": "USA", "color": COLORS["USA"], "values": infl["USA"].values},
+        {"label": "EWU (EA20)" if lang == "de" else "Euro area (EA20)", "color": COLORS["EA20"], "values": infl["EA20"].values},
+        {"label": "Deutschland" if lang == "de" else "Germany", "color": COLORS["DEU"], "values": infl["DEU"].values, "style": "--"},
+    ]
+    values = [np.asarray(item["values"], dtype=float) for item in items]
+    lo, hi = bounds(*values)
+    ticks = nice_ticks(min(-2.0, lo), max(8.0, hi))
+    save_chart(
+        lang, "ppp_inflation", title, sub, items, labels, y_ticks=ticks, x_tick_positions=primary_ticks,
+        extra_lines=[(2.0, "2,0 %" if lang == "de" else "2.0%", COLORS["target"], "--")],
+        y_label="% gegenüber Vorjahr" if lang == "de" else "% year on year",
+    )
+
+    charts = [
+        (
+            "ppp_usd_cny",
+            "China – USA: USD/CNY",
+            "China – USA: USD/CNY",
+            "Chinesische Yuan je 1 US-Dollar · Anstieg = Aufwertung des US-Dollar / Abwertung des Yuan"
+            if lang == "de" else
+            "Chinese yuan per 1 US dollar · increase = appreciation of the US dollar / depreciation of the yuan",
+            "USD/CNY", "PPP_USD/CNY",
+        ),
+        (
+            "ppp_eur_cny",
+            "China – EWU: EUR/CNY",
+            "China – euro area: EUR/CNY",
+            "Chinesische Yuan je 1 Euro · Anstieg = Aufwertung des Euro / Abwertung des Yuan"
+            if lang == "de" else
+            "Chinese yuan per 1 euro · increase = appreciation of the euro / depreciation of the yuan",
+            "EUR/CNY", "PPP_EUR/CNY",
+        ),
+        (
+            "ppp_eur_usd",
+            "EWU – USA: EUR/USD",
+            "Euro area – USA: EUR/USD",
+            "US-Dollar je 1 Euro · Anstieg = Aufwertung des Euro / Abwertung des US-Dollar"
+            if lang == "de" else
+            "US dollars per 1 euro · increase = appreciation of the euro / depreciation of the US dollar",
+            "EUR/USD", "PPP_EUR/USD",
+        ),
+    ]
+    for filename, de_title, en_title, subtitle, nominal, ppp in charts:
+        items = [
+            {"label": "Nominalkurs" if lang == "de" else "Nominal rate", "color": COLORS["nominal"], "values": data[nominal].values},
+            {"label": "Cassel-PPP-Kurs" if lang == "de" else "Cassel PPP rate", "color": COLORS["ppp"], "values": data[ppp].values, "style": "--"},
+        ]
+        values = [np.asarray(item["values"], dtype=float) for item in items]
+        ticks = nice_ticks(*bounds(*values))
+        save_chart(
+            lang, filename, de_title if lang == "de" else en_title, subtitle, items, labels,
+            y_ticks=ticks, x_tick_positions=primary_ticks,
+            y_label="Währungseinheiten je 1 Einheit der Basiswährung" if lang == "de" else "Currency units per unit of base currency",
+        )
+
+    title = "Fokus Deutschland innerhalb der EWU" if lang == "de" else "Focus on Germany within the euro area"
+    sub = ("Deutsches Preisniveau vs. EWU-Durchschnitt und realer EUR/USD-Kurs auf Basis deutscher Preise"
+           if lang == "de" else
+           "German price level vs. euro-area average and real EUR/USD rate based on German prices")
+    items = [
+        {"label": "Preisniveau DEU (Jan 1999 = 100)" if lang == "de" else "Price level DEU (Jan 1999 = 100)", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
+        {"label": "Preisniveau EA20 (Jan 1999 = 100)" if lang == "de" else "Price level EA20 (Jan 1999 = 100)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
+    ]
+    price_values = [np.asarray(item["values"], dtype=float) for item in items]
+    price_ticks = nice_ticks(*bounds(*price_values))
+    real_values = data["PPP_DE_EUR/USD"].values
+    secondary = {
+        "label": "EUR/USD real (DEU-Preise)" if lang == "de" else "Real EUR/USD (German prices)",
+        "color": COLORS["USA"],
+        "values": real_values,
+        "y_label": "USD je EUR" if lang == "de" else "USD per EUR",
+        "ticks": nice_ticks(*bounds(real_values), 5),
+    }
+    save_chart(
+        lang, "ppp_deu_real", title, sub, items, labels, y_ticks=price_ticks,
+        x_tick_positions=primary_ticks, secondary=secondary,
+        y_label="Index (Jan 1999 = 100)",
+    )
+
+
+def workbook_szr(lang, data, fx, stand):
+    is_de = lang == "de"
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+    ws.sheet_properties.tabColor = "1E3A8A"
+    pp_excel_title(
+        ws,
+        "Wechselkurse: IWF-Sonderziehungsrechte (SZR)" if is_de else "Exchange rates: IMF Special Drawing Rights (SDR)",
+        "Nach Claus Köhler, Wirtschaftspolitisches Umdenken in der globalen Welt, Berlin 2019, Kapitel „Handelsneutralität und Kapitalverkehrsneutralität der Wechselkurse“, S. 77 ff."
+        if is_de else
+        "Following Claus Köhler, Wirtschaftspolitisches Umdenken in der globalen Welt, Berlin 2019, chapter on trade and capital-flow neutrality of exchange rates, pp. 77 ff.",
+        6, lang,
+    )
+    rows = [
+        ["SZR-Korb", "1 SZR = 0,57813 USD + 0,37379 EUR + 1,0993 CNY + 13,452 JPY + 0,080870 GBP", "SDR basket", "1 SDR = 0.57813 USD + 0.37379 EUR + 1.0993 CNY + 13.452 JPY + 0.080870 GBP"],
+        ["Basis", "Index 2010 = 100 (arithmetisches Mittel 2010)", "Base", "Index 2010 = 100 (arithmetic mean of 2010)"],
+        ["Darstellung", "Links Jahresdurchschnitte ab 2019, rechts jüngste 15 Monatswerte", "Presentation", "Annual averages from 2019 on the left, latest 15 monthly values on the right"],
+        ["Richtung", "Indexanstieg = Aufwertung gegenüber dem SZR", "Direction", "Rising index = appreciation against the SDR"],
+    ]
+    section_rows = [[r[0], r[1]] if is_de else [r[2], r[3]] for r in rows]
+    pp_excel_section(ws, 4, "Methodik" if is_de else "Methodology", ["Aspekt" if is_de else "Aspect", "Beschreibung" if is_de else "Description"], section_rows, lang, None, stand)
+
+    src = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+    src.sheet_properties.tabColor = "059669"
+    pp_excel_title(src, "Amtliche Quellen" if is_de else "Official Sources", "OECD SDMX CSV", 5, lang)
+    source_rows = (
+        [["Wechselkurse", "OECD.SDD.STES:DSD_STES@DF_FINMARK", "Monatliche Nominalkurse, XDC_USD", FX_URL, stand],
+         ["Preise", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "Verbraucherpreisindizes ab 1999-01", PRICES_URL, stand]]
+        if is_de else
+        [["Exchange rates", "OECD.SDD.STES:DSD_STES@DF_FINMARK", "Monthly nominal rates, XDC_USD", FX_URL, stand],
+         ["Prices", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "Consumer price indices from 1999-01", PRICES_URL, stand]]
+    )
+    pp_excel_section(src, 4, "Datensätze" if is_de else "Datasets", ["Rubrik" if is_de else "Topic", "Dataflow", "Inhalt" if is_de else "Content", "URL", "Stand" if is_de else "As of"], source_rows, lang, None)
+
+    sheet = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+    sheet.sheet_properties.tabColor = "0284C7"
+    pp_excel_title(
+        sheet,
+        "Zeitreihen und Formeln" if is_de else "Time series and formulas",
+        "Alle abgeleiteten Größen sind echte Excel-Formeln (SZR-Wert, SZR-Indizes, Cross-Rates).",
+        29, lang,
+    )
+    headers = [
+        "Periode", "EA20 EUR/USD", "CNY/USD", "JPY/USD", "GBP/USD", "BRL/USD", "MXN/USD", "RUB/USD",
+        "SZR in USD", "SZR je USD", "SZR je EUR", "SZR je CNY", "SZR je JPY", "SZR je GBP", "SZR je BRL", "SZR je MXN", "SZR je RUB",
+        "Index USD", "Index EUR", "Index CNY", "Index JPY", "Index GBP", "Index BRL", "Index MXN", "Index RUB",
+        "SZR-Basis", "EUR/USD Cross", "EUR/CNY Cross", "USD/CNY Cross", "Abw. SZR/USD (%)",
+    ] if is_de else [
+        "Period", "EA20 EUR/USD", "CNY/USD", "JPY/USD", "GBP/USD", "BRL/USD", "MXN/USD", "RUB/USD",
+        "SDR in USD", "SDR per USD", "SDR per EUR", "SDR per CNY", "SDR per JPY", "SDR per GBP", "SDR per BRL", "SDR per MXN", "SDR per RUB",
+        "Index USD", "Index EUR", "Index CNY", "Index JPY", "Index GBP", "Index BRL", "Index MXN", "Index RUB",
+        "SDR baseline", "EUR/USD cross", "EUR/CNY cross", "USD/CNY cross", "Dev. SDR/USD (%)",
+    ]
+    periods = list(fx.index)
+    start = 7
+    base_rows = [start + i for i, p in enumerate(periods) if p.startswith("2010-")]
+    first_base, last_base = base_rows[0], base_rows[-1]
+    rows = []
+    for offset, period in enumerate(periods):
+        row = start + offset
+        sdr_usd = f"=0.57813+0.37379/B{row}+1.0993/C{row}+13.452/D{row}+0.08087/E{row}"
+        values = [
+            period,
+            float(fx.loc[period, "EA20"]), float(fx.loc[period, "CHN"]), float(fx.loc[period, "JPN"]),
+            float(fx.loc[period, "GBR"]), float(fx.loc[period, "BRA"]), float(fx.loc[period, "MEX"]),
+            float(fx.loc[period, "RUS"]),
+            sdr_usd,
+            f"=1/I{row}",
+            f"=B{row}/I{row}",
+            f"=C{row}/I{row}",
+            f"=D{row}/I{row}",
+            f"=E{row}/I{row}",
+            f"=F{row}/I{row}",
+            f"=G{row}/I{row}",
+            f"=H{row}/I{row}",
+        ]
+        for letter in ("J", "K", "L", "M", "N", "O", "P", "Q"):
+            values.append(f"={letter}{row}/AVERAGE({letter}{first_base}:{letter}{last_base})*100")
+        values += [
+            "=100",
+            f"=B{row}",
+            f"=C{row}*B{row}",
+            f"=C{row}",
+            f"=(J{row}/AVERAGE(J{first_base}:J{last_base})-1)*100",
+        ]
+        rows.append(values)
+    final_rows = rows
+    pp_excel_formula_section(
+        sheet, 4, "SZR- und Cross-Rate-Formeln" if is_de else "SDR and cross-rate formulas",
+        headers, final_rows, lang, 4,
+        "Index 2010 = 100; SZR-Korb laut IWF; Cross-Rates über USD.",
+    )
+    path = os.path.join(DOWNLOADS_DIR, "dokumentation_wechselkurse_szr_de.xlsx" if is_de else "documentation_exchange_rates_sdr_en.xlsx")
+    wb.save(path)
+    print(f"[OK] {os.path.basename(path)}")
+
+
+def workbook_ppp(lang, rebased, infl, data, stand):
+    is_de = lang == "de"
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+    ws.sheet_properties.tabColor = "1E3A8A"
+    pp_excel_title(
+        ws,
+        "Wechselkurse: Nominal- vs. Kaufkraftparitätenkurse" if is_de else "Exchange rates: Nominal versus purchasing power parity rates",
+        "Nach Gustav Cassel, The World's Monetary Problems: Two Memoranda, 1921.", 6, lang,
+    )
+    method = [
+        ["Basis", "Januar 1999 = 100 (Beginn der EWU)", "Base", "January 1999 = 100 (start of the euro area)"],
+        ["PPP USD/CNY", "Nominal × (VPI CN/VPI CN,1999) ÷ (VPI US/VPI US,1999)", "PPP USD/CNY", "Nominal × (CPI CN/CPI CN,1999) ÷ (CPI US/CPI US,1999)"],
+        ["PPP EUR/CNY", "Nominal × (VPI CN/VPI CN,1999) ÷ (VPI EA/VPI EA,1999)", "PPP EUR/CNY", "Nominal × (CPI CN/CPI CN,1999) ÷ (CPI EA/CPI EA,1999)"],
+        ["PPP EUR/USD", "Nominal × (VPI US/VPI US,1999) ÷ (VPI EA/VPI EA,1999)", "PPP EUR/USD", "Nominal × (CPI US/CPI US,1999) ÷ (CPI EA/CPI EA,1999)"],
+        ["Handelsneutralität", "8 % Inflation USA vs. 5 % EWU → +3 % Kaufkraftgewinn und Aufwertungsbedarf des Euro", "Trade neutrality", "8% inflation US vs. 5% euro area → +3% purchasing power gain and euro appreciation"],
+        ["Zinsparität", "Die PPP-Aufwertung des Euro zehrt den Zinsvorteil beim Rücktausch exakt auf (Köhler, S. 91 ff.)", "Interest parity", "PPP appreciation of the euro exactly offsets the interest advantage on reconversion (Köhler, pp. 91 ff.)"],
+    ]
+    pp_excel_section(ws, 4, "Methodik" if is_de else "Methodology", ["Aspekt" if is_de else "Aspect", "Formel / Erläuterung" if is_de else "Formula / explanation"], [[r[0], r[1]] if is_de else [r[2], r[3]] for r in method], lang, None, stand)
+
+    src = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
+    src.sheet_properties.tabColor = "059669"
+    pp_excel_title(src, "Amtliche Quellen" if is_de else "Official Sources", "OECD SDMX CSV", 5, lang)
+    source_rows = (
+        [["Preise", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "VPI und Inflationsraten CHN, USA, EA, DEU ab 1999-01", PRICES_URL, stand],
+         ["Wechselkurse", "OECD.SDD.STES:DSD_STES@DF_FINMARK", "Monatliche Nominalkurse XDC_USD", FX_URL, stand]]
+        if is_de else
+        [["Prices", "OECD.SDD.TPS:DSD_G20_PRICES@DF_G20_PRICES", "CPI and inflation CHN, USA, EA, DEU from 1999-01", PRICES_URL, stand],
+         ["Exchange rates", "OECD.SDD.STES:DSD_STES@DF_FINMARK", "Monthly nominal rates XDC_USD", FX_URL, stand]]
+    )
+    pp_excel_section(src, 4, "Datensätze" if is_de else "Datasets", ["Rubrik" if is_de else "Topic", "Dataflow", "Inhalt" if is_de else "Content", "URL", "Stand" if is_de else "As of"], source_rows, lang, None)
+
+    sheet = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
+    sheet.sheet_properties.tabColor = "0284C7"
+    pp_excel_title(sheet, "Zeitreihen und Formeln" if is_de else "Time series and formulas", "Alle PPP-Kurse und Abweichungen sind echte Excel-Formeln.", 21, lang)
+    headers = [
+        "Periode", "VPI CHN", "VPI USA", "VPI EA20", "VPI DEU", "Infl. CHN", "Infl. USA", "Infl. EA20", "Infl. DEU",
+        "USD/CNY", "EUR/CNY", "EUR/USD", "PPP USD/CNY", "PPP EUR/CNY", "PPP EUR/USD", "PPP DE EUR/USD",
+        "Abw. USD/CNY (%)", "Abw. EUR/CNY (%)", "Abw. EUR/USD (%)", "DE real vs. EA (%)", "DEU/EA20 (%)",
+    ] if is_de else [
+        "Period", "CPI CHN", "CPI USA", "CPI EA20", "CPI DEU", "Infl. CHN", "Infl. USA", "Infl. EA20", "Infl. DEU",
+        "USD/CNY", "EUR/CNY", "EUR/USD", "PPP USD/CNY", "PPP EUR/CNY", "PPP EUR/USD", "PPP DE EUR/USD",
+        "Dev. USD/CNY (%)", "Dev. EUR/CNY (%)", "Dev. EUR/USD (%)", "DE real vs. EA (%)", "DEU/EA20 (%)",
+    ]
+    periods = list(rebased.index)
+    start = 7
+    rows = []
+    for offset, period in enumerate(periods):
+        row = start + offset
+        values = [
+            period,
+            float(rebased.loc[period, "CHN"]), float(rebased.loc[period, "USA"]),
+            float(rebased.loc[period, "EA20"]), float(rebased.loc[period, "DEU"]),
+            float(infl.loc[period, "CHN"]) if np.isfinite(infl.loc[period, "CHN"]) else None,
+            float(infl.loc[period, "USA"]) if np.isfinite(infl.loc[period, "USA"]) else None,
+            float(infl.loc[period, "EA20"]) if np.isfinite(infl.loc[period, "EA20"]) else None,
+            float(infl.loc[period, "DEU"]) if np.isfinite(infl.loc[period, "DEU"]) else None,
+            float(data.loc[period, "USD/CNY"]), float(data.loc[period, "EUR/CNY"]), float(data.loc[period, "EUR/USD"]),
+            f"=J{row}*B{row}/$B${start}/(C{row}/$C${start})",
+            f"=K{row}*B{row}/$B${start}/(D{row}/$D${start})",
+            f"=L{row}*C{row}/$C${start}/(D{row}/$D${start})",
+            f"=L{row}*C{row}/$C${start}/(E{row}/$E${start})",
+            f"=(J{row}/M{row}-1)*100",
+            f"=(K{row}/N{row}-1)*100",
+            f"=(L{row}/O{row}-1)*100",
+            f"=(O{row}/P{row}-1)*100",
+            f"=E{row}/D{row}*100",
+        ]
+        rows.append(values)
+    pp_excel_formula_section(
+        sheet, 4, "PPP- und Abweichungsformeln" if is_de else "PPP and deviation formulas",
+        headers, rows, lang, 3,
+        "Basis Jan 1999 = 100; alle PPP-Kurse und Abweichungen als Excel-Formeln."
+        if is_de else "Base January 1999 = 100; all PPP rates and deviations as Excel formulas.",
+    )
+    path = os.path.join(DOWNLOADS_DIR, "dokumentation_wechselkurse_ppp_de.xlsx" if is_de else "documentation_exchange_rates_ppp_en.xlsx")
+    wb.save(path)
+    print(f"[OK] {os.path.basename(path)}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cache", action="store_true", help="nur lokale OECD-Caches verwenden")
+    args = parser.parse_args()
+    for directory in (OUT_DIR, DOWNLOADS_DIR, CACHE_DIR):
+        os.makedirs(directory, exist_ok=True)
+    if args.cache:
+        global PRICES_URL, FX_URL
+        PRICES_URL = PRICES_CACHE
+        FX_URL = FX_CACHE
+    cpi, rebased, infl = load_prices()
+    fx = load_fx()
+    data = build_derived(fx, rebased)
+    print(f"[OK] Abgeleitete Reihen: {len(data)} Monate, SZR 2010-Basis geprüft")
+    for lang in ("de", "en"):
+        render_szr(data, lang)
+        render_ppp(cpi, rebased, infl, data, lang)
+        stand = pp_excel_stand()
+        workbook_szr(lang, data, fx, stand)
+        workbook_ppp(lang, rebased, infl, data, stand)
+    print("[OK] Wechselkurse: alle Grafiken und Excel-Dokumentationen erzeugt")
+
+
+if __name__ == "__main__":
+    main()

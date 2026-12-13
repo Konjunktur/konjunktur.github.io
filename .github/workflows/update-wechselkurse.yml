@@ -1,0 +1,39 @@
+name: Update Wechselkurse
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '10 6 1 * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-main-charts
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install requests pandas numpy matplotlib plotly openpyxl
+      - name: Run script
+        run: python scripts/update_wechselkurse.py
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@://github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Update Wechselkurse charts"
+          git pull --rebase --autostash origin main
+          git push
+      - name: Trigger Pages deployment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run "Deploy Hugo site to Pages" || true

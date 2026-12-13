@@ -14,3 +14,5 @@ Dieses Dashboard zeigt aktuelle Wirtschaftsindikatoren. Alle Grafiken aktualisie
   Arbeitslosen- und Vakanzrate, Arbeitsmarktanspannung, Beveridge-Kurve, Vollbeschäftigungs-Arbeitslosenquote (FERU) sowie Rezessionsindikator und -wahrscheinlichkeit.
 - [**Schwerpunkt: Industrie / Verarbeitendes Gewerbe**](/schwerpunkt-industrie/)<br>
   Vertiefende Daten zu Beschäftigten, Umsatz, Arbeitsstunden und Löhnen im Verarbeitenden Gewerbe nach Wirtschaftszweigen.
+- [**Wechselkurse**](/wechselkurse/)<br>
+  IWF-Sonderziehungsrechte, Kreuzwechselkurse und Nominal- versus Kaufkraftparitätenkurse nach Gustav Cassel ab Januar 1999.

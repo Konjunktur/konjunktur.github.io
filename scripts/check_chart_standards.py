@@ -22,6 +22,7 @@ SCRIPTS = [
     ("update_kapazitaetsauslastung.py", "Kapazitätsauslastung"),
     ("update_aussenhandel.py", "Außenhandel"),
     ("update_industrie_umsatz.py", "Industrie-Umsatz"),
+    ("update_wechselkurse.py", "Wechselkurse"),
 ]
 
 FORBIDDEN_X = [
@@ -167,7 +168,7 @@ def check_r2(source):
 
 
 def main():
-    print("Automatisierte Vollprüfung — 9 Rubrik-Skripte")
+    print("Automatisierte Vollprüfung — 10 Rubrik-Skripte")
     print("=" * 96)
     failures = 0
     results = []
@@ -202,9 +203,9 @@ def main():
     for rubrik, ok in results:
         print(f"  [{'x' if ok else ' '}] {rubrik}: " + ("alle Formalien eingehalten" if ok else "ABWEICHUNG — siehe oben"))
     if failures:
-        print(f"\nERGEBNIS: {failures}/9 Rubriken mit Abweichungen.")
+        print(f"\nERGEBNIS: {failures}/10 Rubriken mit Abweichungen.")
         return 1
-    print(f"\nERGEBNIS: 9/9 Rubriken erfüllen alle Formalien.")
+    print(f"\nERGEBNIS: 10/10 Rubriken erfüllen alle Formalien.")
     return 0
 
 
