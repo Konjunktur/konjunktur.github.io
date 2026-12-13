@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import textwrap
 from datetime import datetime
 
 import matplotlib
@@ -134,12 +135,13 @@ COLORS = {
     "CHN": "#059669",
     "JPN": "#7C3AED",
     "GBR": "#DC2626",
-    "BRA": "#16A34A",
+    "BRA": "#0D9488",
     "MEX": "#0891B2",
     "RUS": "#B45309",
     "SDR": "#64748B",
     "nominal": "#1B3A6B",
     "ppp": "#D97706",
+    "ppp_de": "#7C3AED",
     "DEU": "#64748B",
     "target": "#DC2626",
 }
@@ -149,18 +151,18 @@ TEXTS = {
         "comma": True,
         "sfx": "",
         "date_fmt": "%d.%m.%Y",
-        "src": "Quelle: OECD, SDMX (DF_G20_PRICES, DF_FINMARK), eigene Berechnungen",
+        "src": "Quelle: OECD, eigene Berechnungen",
         "stand_prefix": " | Stand: ",
-        "src_short": "Quelle: OECD, SDMX, eigene Berechnungen",
+        "src_short": "Quelle: OECD, eigene Berechnungen",
         "lang": "de",
     },
     "en": {
         "comma": False,
         "sfx": "_en",
         "date_fmt": "%Y-%m-%d",
-        "src": "Source: OECD, SDMX (DF_G20_PRICES, DF_FINMARK), own calculations",
+        "src": "Source: OECD, own calculations",
         "stand_prefix": " | As of: ",
-        "src_short": "Source: OECD, SDMX, own calculations",
+        "src_short": "Source: OECD, own calculations",
         "lang": "en",
     },
 }
@@ -440,25 +442,64 @@ def tick_positions(hybrid):
     return selected
 
 
-def mark_ends(ax, x_values, items, use_comma):
-    offsets = np.linspace(0.026, -0.026, len(items))
-    for item, offset in zip(items, offsets):
+def plotly_dash(style):
+    return {"--": "dash", ":": "dot", "-.": "dashdot"}.get(style, "solid")
+
+
+def wrap_figure_text(text, width=104):
+    return "\n".join(
+        textwrap.wrap(
+            str(text),
+            width=width,
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
+    )
+
+
+def mark_ends(ax, x_values, items, use_comma, fig=None):
+    candidates = []
+    for item in items:
         values = np.asarray(item["values"], dtype=float)
         valid = np.where(np.isfinite(values))[0]
-        if not len(valid):
-            continue
-        if np.nanstd(values[valid]) < 1e-9:
+        if not len(valid) or np.nanstd(values[valid]) < 1e-9:
             continue
         index = int(valid[-1])
-        text = fmt_axis(values[index], use_comma)
+        candidates.append(
+            {
+                "x": float(x_values[index]),
+                "value": float(values[index]),
+                "color": item["color"],
+                "text": fmt_axis(values[index], use_comma),
+            }
+        )
+    if not candidates:
+        return
+    dpi = float((fig or ax.figure).dpi)
+    points = ax.transData.transform([(c["x"], c["value"]) for c in candidates])
+    preferred = [point[1] + 10.0 * dpi / 72.0 for point in points]
+    min_gap = 11.0 * dpi / 72.0
+    placed = [0.0] * len(candidates)
+    previous = -np.inf
+    for position in sorted(range(len(candidates)), key=lambda i: preferred[i]):
+        placed[position] = max(preferred[position], previous + min_gap)
+        previous = placed[position]
+    top_limit = ax.bbox.y1 - 4.0
+    bottom_limit = ax.bbox.y0 + 4.0
+    overflow = max(placed) - top_limit
+    if overflow > 0:
+        shift = min(overflow, max(0.0, min(placed) - bottom_limit))
+        placed = [value - shift for value in placed]
+    for candidate, point, label_y in zip(candidates, points, placed):
         ax.annotate(
-            text,
-            xy=(x_values[index], values[index]),
-            xytext=(0, 12 if offset >= 0 else -16),
+            candidate["text"],
+            xy=(candidate["x"], candidate["value"]),
+            xytext=(0, (label_y - point[1]) * 72.0 / dpi),
             textcoords="offset points",
             ha="center",
+            va="bottom",
             fontsize=7.0,
-            color=item["color"],
+            color=candidate["color"],
             fontweight="bold",
         )
 
@@ -490,7 +531,7 @@ def save_chart(
     if tick_positions_list is not None:
         tick_positions_list = [p for p in tick_positions_list if 0 <= p < len(x_labels) and x_labels[p] != ""]
 
-    fig, ax = plt.subplots(figsize=(12.0, 5.25))
+    fig, ax = plt.subplots(figsize=(8.2, 5.2))
     for item in items:
         values = np.asarray(item["values"], dtype=float)
         ax.plot(
@@ -514,8 +555,8 @@ def save_chart(
             linestyle="--",
             zorder=3,
         )
-        ax2.set_ylabel(secondary.get("y_label", ""), fontsize=9, color="#475569")
-        ax2.tick_params(axis="y", labelsize=9, colors="#475569")
+        ax2.set_ylabel(secondary.get("y_label", ""), fontsize=8.5, color="#475569")
+        ax2.tick_params(axis="y", labelsize=8.5, colors="#475569")
         ax2.set_facecolor("none")
     if gap_index is not None:
         ax.axvline(gap_index + 0.5, color="#94A3B8", linewidth=0.9, linestyle="--", zorder=1)
@@ -529,17 +570,23 @@ def save_chart(
         positions = tick_positions_list
     positions = [p for p in positions if 0 <= p < len(x_labels)]
     ax.set_xticks([x_values[p] for p in positions])
-    ax.set_xticklabels([x_labels[p] for p in positions], rotation=-45, ha="left", fontsize=8.6, color="#475569")
+    ax.set_xticklabels([x_labels[p] for p in positions], rotation=-45, ha="left", fontsize=8.5, color="#475569")
     if y_ticks is not None:
         ax.set_yticks(y_ticks)
-        ax.set_yticklabels([fmt_axis(v, use_comma) for v in y_ticks], fontsize=9, color="#475569")
+        ax.set_yticklabels([fmt_axis(v, use_comma) for v in y_ticks], fontsize=8.5, color="#475569")
     if secondary is not None and ax2 is not None and secondary.get("ticks") is not None:
         ax2.set_yticks(secondary["ticks"])
-        ax2.set_yticklabels([fmt_axis(v, use_comma) for v in secondary["ticks"]], fontsize=9, color="#475569")
+        ax2.set_yticklabels([fmt_axis(v, use_comma) for v in secondary["ticks"]], fontsize=8.5, color="#475569")
     if y_label:
-        ax.set_ylabel(y_label, fontsize=9, color="#475569")
-    fig.text(0.09, 0.965, title, fontsize=12.0, fontweight="bold", color="#0F172A", va="top")
-    fig.text(0.09, 0.925, subtitle, fontsize=9.5, color="#475569", va="top")
+        ax.set_ylabel(y_label, fontsize=8.5, color="#475569")
+    png_title_lines = wrap_figure_text(title, width=72).splitlines() or [str(title)]
+    png_sub_lines = wrap_figure_text(subtitle).splitlines() or [str(subtitle)]
+    png_pt = 1.0 / (72.0 * 5.2)
+    title_height = len(png_title_lines) * 10.6 * 1.18 * png_pt
+    sub_top = min(0.905, 0.965 - title_height - 0.012)
+    sub_height = len(png_sub_lines) * 7.8 * 1.18 * png_pt
+    fig.text(0.09, 0.965, "\n".join(png_title_lines), fontsize=10.6, fontweight="bold", color="#0F172A", va="top")
+    fig.text(0.09, sub_top, "\n".join(png_sub_lines), fontsize=7.8, color="#475569", va="top")
     ax.set_xlim(-0.5, len(x_labels) - 0.5)
     ax.margins(y=0.12)
     ax.set_facecolor("#F8FAFC")
@@ -553,11 +600,15 @@ def save_chart(
         handles2, labels2 = ax2.get_legend_handles_labels()
         handles += handles2
         labels += labels2
-    ax.legend(handles, labels, **legend_kwargs(ncol=2, fontsize=8.0))
+    ax.legend(handles, labels, **legend_kwargs(ncol=2, fontsize=7.4))
+    legend_rows = max(1, int(np.ceil(len(handles) / 2.0)))
+    legend_height = legend_rows * 7.4 * 1.18 * 1.25 * png_pt
+    axes_top = (sub_top - sub_height - 0.012 - legend_height + 0.02 * PNG_BOTTOM) / 1.02
+    axes_top = float(np.clip(axes_top, 0.58, 0.80))
+    fig.subplots_adjust(left=0.09, right=0.95, bottom=PNG_BOTTOM, top=axes_top)
     if end_labels:
-        mark_ends(ax, x_values, items, use_comma)
+        mark_ends(ax, x_values, items, use_comma, fig)
     add_png_footer(fig, text["src_short"], now_str)
-    fig.subplots_adjust(left=0.09, right=0.95, bottom=PNG_BOTTOM, top=0.80)
     png_path = os.path.join(OUT_DIR, f"{filename}{text['sfx']}.png")
     fig.savefig(png_path, dpi=300)
     plt.close(fig)
@@ -576,7 +627,7 @@ def save_chart(
             line={
                 "color": item["color"],
                 "width": 2.1,
-                "dash": "dash" if item.get("style") == "--" else "solid",
+                "dash": plotly_dash(item.get("style")),
             },
             hovertemplate=f"{item['label']}: <b>%{{customdata}}</b><extra></extra>",
         )
@@ -757,9 +808,9 @@ def render_szr(data, lang):
         else "Extended group: USA, euro area, China, Japan, Brazil, Mexico, Russia versus the IMF SDR"
     )
     sub2 = (
-        "Wert einer Währungseinheit in SZR (Cross-Rates), Index 2010 = 100 · Köhler (2019), S. 77 ff."
+        "Wert einer Währungseinheit in SZR (Cross-Rates), Index 2010 = 100 · Jahresdurchschnitte ab 2019 und jüngste 12 Monate"
         if lang == "de"
-        else "Value of one currency unit in SDR (cross rates), index 2010 = 100 · Köhler (2019), pp. 77 ff."
+        else "Value of one currency unit in SDR (cross rates), index 2010 = 100 · annual averages from 2019 and latest 12 months"
     )
     items2 = []
     for code, display in wide:
@@ -825,27 +876,27 @@ def render_ppp(cpi, rebased, infl, data, lang):
             "ppp_usd_cny",
             "China – USA: USD/CNY",
             "China – USA: USD/CNY",
-            "Chinesische Yuan je 1 US-Dollar · Anstieg = Aufwertung des US-Dollar / Abwertung des Yuan"
+            "Chinesische Yuan je 1 US-Dollar"
             if lang == "de" else
-            "Chinese yuan per 1 US dollar · increase = appreciation of the US dollar / depreciation of the yuan",
+            "Chinese yuan per 1 US dollar",
             "USD/CNY", "PPP_USD/CNY",
         ),
         (
             "ppp_eur_cny",
             "China – EWU: EUR/CNY",
             "China – euro area: EUR/CNY",
-            "Chinesische Yuan je 1 Euro · Anstieg = Aufwertung des Euro / Abwertung des Yuan"
+            "Chinesische Yuan je 1 Euro"
             if lang == "de" else
-            "Chinese yuan per 1 euro · increase = appreciation of the euro / depreciation of the yuan",
+            "Chinese yuan per 1 euro",
             "EUR/CNY", "PPP_EUR/CNY",
         ),
         (
             "ppp_eur_usd",
             "EWU – USA: EUR/USD",
             "Euro area – USA: EUR/USD",
-            "US-Dollar je 1 Euro · Anstieg = Aufwertung des Euro / Abwertung des US-Dollar"
+            "US-Dollar je 1 Euro"
             if lang == "de" else
-            "US dollars per 1 euro · increase = appreciation of the euro / depreciation of the US dollar",
+            "US dollars per 1 euro",
             "EUR/USD", "PPP_EUR/USD",
         ),
     ]
@@ -862,28 +913,36 @@ def render_ppp(cpi, rebased, infl, data, lang):
             y_label="Währungseinheiten je 1 Einheit der Basiswährung" if lang == "de" else "Currency units per unit of base currency",
         )
 
-    title = "Fokus Deutschland innerhalb der EWU" if lang == "de" else "Focus on Germany within the euro area"
-    sub = ("Deutsches Preisniveau vs. EWU-Durchschnitt und realer EUR/USD-Kurs auf Basis deutscher Preise"
+    title = "Preisniveau Deutschland vs. EWU (Jan 1999 = 100)" if lang == "de" else "Price level Germany vs. euro area (Jan 1999 = 100)"
+    sub = ("Deutscher Verbraucherpreisindex (gestrichelt) vs. EWU-Durchschnitt (durchgezogene Linie), ab Januar 1999"
            if lang == "de" else
-           "German price level vs. euro-area average and real EUR/USD rate based on German prices")
+           "German consumer price index (dashed) vs. euro-area average (solid line), from January 1999")
     items = [
-        {"label": "Preisniveau DEU (Jan 1999 = 100)" if lang == "de" else "Price level DEU (Jan 1999 = 100)", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
-        {"label": "Preisniveau EWU (Jan 1999 = 100)" if lang == "de" else "Price level euro area (Jan 1999 = 100)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
+        {"label": "Deutschland (DEU)" if lang == "de" else "Germany (DEU)", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
+        {"label": "EWU (21 Mitgliedstaaten)" if lang == "de" else "Euro area (21 member states)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
     ]
     price_values = [np.asarray(item["values"], dtype=float) for item in items]
     price_ticks = nice_ticks(*bounds(*price_values))
-    real_values = data["PPP_DE_EUR/USD"].values
-    secondary = {
-        "label": "EUR/USD real (DEU-Preise)" if lang == "de" else "Real EUR/USD (German prices)",
-        "color": COLORS["USA"],
-        "values": real_values,
-        "y_label": "USD je EUR" if lang == "de" else "USD per EUR",
-        "ticks": nice_ticks(*bounds(real_values), 5),
-    }
     save_chart(
         lang, "ppp_deu_real", title, sub, items, labels, y_ticks=price_ticks,
-        x_tick_positions=primary_ticks, secondary=secondary,
-        y_label="Index (Jan 1999 = 100)",
+        x_tick_positions=primary_ticks, y_label="Index (Jan 1999 = 100)",
+    )
+
+    title = ("Hypothetischer PPP-Wechselkurs EUR/USD auf Basis deutscher Preise"
+             if lang == "de" else "Hypothetical PPP exchange rate EUR/USD based on German prices")
+    sub = ("US-Dollar je 1 Euro · nominal, EWU-PPP und PPP auf Basis deutscher Preise"
+           if lang == "de" else
+           "US dollars per 1 euro · nominal, euro-area PPP and PPP based on German prices")
+    items = [
+        {"label": "Nominalkurs EUR/USD" if lang == "de" else "Nominal EUR/USD rate", "color": COLORS["nominal"], "values": data["EUR/USD"].values},
+        {"label": "PPP-Wechselkurs EWU" if lang == "de" else "PPP exchange rate euro area", "color": COLORS["ppp"], "values": data["PPP_EUR/USD"].values, "style": "--"},
+        {"label": "PPP-Wechselkurs auf Basis deutscher Preise (DEU)" if lang == "de" else "PPP exchange rate based on German prices (DEU)", "color": COLORS["ppp_de"], "values": data["PPP_DE_EUR/USD"].values, "style": ":"},
+    ]
+    ppp_values = [np.asarray(item["values"], dtype=float) for item in items]
+    ppp_ticks = nice_ticks(*bounds(*ppp_values))
+    save_chart(
+        lang, "ppp_deu_ppp", title, sub, items, labels, y_ticks=ppp_ticks,
+        x_tick_positions=primary_ticks, y_label="US-Dollar je 1 Euro" if lang == "de" else "US dollars per 1 euro",
     )
 
 

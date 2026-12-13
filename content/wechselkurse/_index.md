@@ -1,6 +1,5 @@
 ---
 title: "Wechselkurse"
-description: "Wechselkurse, Kaufkraftparitäten und IWF-Sonderziehungsrechte – monatlich aktualisierte Daten und Grafiken ab 1999."
 ---
 
 Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds,<br>

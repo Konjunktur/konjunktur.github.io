@@ -3,7 +3,7 @@ title: "China, USA, EMU & Germany: Nominal vs. Purchasing Power Parity Exchange 
 description: "Consumer prices, inflation rates and nominal versus purchasing power parity rates from January 1999."
 ---
 
-Starting in January 1999, the beginning of European Monetary Union (EMU, 21 member states), consumer price indices are uniformly normalised to 100 and the purchasing power parity rates are calculated following Gustav Cassel as the January 1999 nominal rate multiplied by the ratio of the price indices. Deviations of the nominal rate from the PPP rate indicate price advantages in trade and a need for appreciation or depreciation.
+Starting in January 1999, the beginning of European Monetary Union (EMU, 21 member states), consumer price indices are uniformly normalised to 100 and the purchasing power parity rates are calculated following Gustav Cassel as the January 1999 nominal rate multiplied by the ratio of the price indices. If the nominal rate deviates from the PPP rate, there are price advantages or disadvantages in trade, or appreciation or depreciation pressure.
 
 ### Table of contents
 
@@ -12,7 +12,8 @@ Starting in January 1999, the beginning of European Monetary Union (EMU, 21 memb
 - [China – USA: USD/CNY](#ppp-usd-cny)
 - [China – EMU: EUR/CNY](#ppp-eur-cny)
 - [EMU – USA: EUR/USD](#ppp-eur-usd)
-- [Focus on Germany within the EMU](#ppp-deu-real)
+- [Price level Germany vs. euro area](#ppp-deu-preise)
+- [Hypothetical PPP exchange rate EUR/USD based on German prices](#ppp-deu-ppp)
 
 ---
 
@@ -21,7 +22,7 @@ Starting in January 1999, the beginning of European Monetary Union (EMU, 21 memb
 {{< plotly-iframe src="/wechselkurse/ppp_cpi_en.html" height="500" title="Consumer price indices in comparison" >}}
 
 - [Open in full screen](/wechselkurse/ppp_cpi_en.png)
-- *Explanation* – Monthly consumer price index level (IX) of China, the USA and the EMU (21 member states) as well as Germany (dashed), all normalised to January 1999 = 100. A steeper rise means stronger inflation and thus a need for the respective currency to appreciate against the others.
+- *Explanation* – Monthly consumer price index level of China, the USA and the EMU (21 member states) as well as Germany (dashed), all normalised to January 1999 = 100. A steeper rise indicates higher inflation and thus depreciation pressure, whereas a flatter rise indicates lower inflation and thus appreciation pressure on the respective currency against the others.
 
 ---
 
@@ -39,7 +40,7 @@ Starting in January 1999, the beginning of European Monetary Union (EMU, 21 memb
 {{< plotly-iframe src="/wechselkurse/ppp_usd_cny_en.html" height="500" title="USD/CNY nominal vs. PPP" >}}
 
 - [Open in full screen](/wechselkurse/ppp_usd_cny_en.png)
-- *Explanation* – Chinese yuan per 1 US dollar: nominal exchange rate (solid) versus the Cassel PPP exchange rate (dashed), uniformly normalised to January 1999 = 100. The PPP rate falls from 8.28 CNY/USD in January 1999 to 6.63 CNY/USD in November 2026. Direction: a rise means appreciation of the US dollar and depreciation of the yuan; if the nominal rate is above the PPP rate, the dollar is overvalued. Derived from the data: From 1999 to 2007 the nominal rate was above the PPP rate (highest annual average 2003 +12%), and from 2008 to 2023 consistently below it (lowest annual average 2014 −23%). In 2024 and 2025 the dollar was again overvalued (annual average 2025 +5%); in the latest month, November 2026, it is close to parity at +0.6%.
+- *Explanation* – Chinese yuan per 1 US dollar: nominal exchange rate (solid line) relative to the PPP exchange rate (dashed line), starting value January 1999. If the nominal rate is below the PPP exchange rate (you receive fewer yuan for 1 US dollar than price relationships imply), the yuan is overvalued in real terms (US goods are more price-competitive, Chinese goods are more expensive; the yuan is under depreciation pressure). If the nominal rate is above the PPP exchange rate, the yuan is undervalued in real terms (Chinese exports enjoy a price advantage; the yuan is under appreciation pressure). The PPP rate falls from 8.28 CNY/USD in January 1999 to 6.63 CNY/USD in November 2026. Derived from the data: From 1999 to 2007 the nominal rate was above the PPP rate (highest annual average 2003 +12%), and from 2008 to 2023 consistently below it (lowest annual average 2014 −23%). In 2024 and 2025 the dollar was again overvalued (annual average 2025 +5%); in the latest month, November 2026, it is close to parity at +0.6%.
 
 ---
 
@@ -48,7 +49,7 @@ Starting in January 1999, the beginning of European Monetary Union (EMU, 21 memb
 {{< plotly-iframe src="/wechselkurse/ppp_eur_cny_en.html" height="500" title="EUR/CNY nominal vs. PPP" >}}
 
 - [Open in full screen](/wechselkurse/ppp_eur_cny_en.png)
-- *Explanation* – Chinese yuan per 1 euro: nominal exchange rate (solid) versus the Cassel PPP exchange rate (dashed), uniformly normalised to January 1999 = 100. The PPP rate falls from 9.61 CNY/EUR in January 1999 to 8.66 CNY/EUR in November 2026. Direction: a rise means appreciation of the euro and depreciation of the yuan. Derived from the data: In 1999–2002 the euro was undervalued against the yuan, and overvalued from 2003 to 2009 (highest annual average 2004 +15%). Since 2010 it has been continuously undervalued (lowest annual average 2015 −30%); the deviation was −9% on annual average in 2025 and −15% in the latest month, November 2026.
+- *Explanation* – Chinese yuan per 1 euro: nominal exchange rate (solid line) relative to the PPP exchange rate (dashed line), starting value January 1999. If the nominal rate is below the PPP exchange rate (you receive fewer yuan for 1 euro than price relationships imply), the yuan is overvalued in real terms (European goods are more price-competitive, Chinese goods are more expensive; the yuan is under depreciation pressure). If the nominal rate is above the PPP exchange rate, the yuan is undervalued in real terms (Chinese exports enjoy a price advantage; the yuan is under appreciation pressure). The PPP rate falls from 9.61 CNY/EUR in January 1999 to 8.66 CNY/EUR in November 2026. Derived from the data: In 1999–2002 the euro was undervalued against the yuan, and overvalued from 2003 to 2009 (highest annual average 2004 +15%). Since 2010 it has been continuously undervalued (lowest annual average 2015 −30%); the deviation was −9% on annual average in 2025 and −15% in the latest month, November 2026.
 
 ---
 
@@ -57,16 +58,25 @@ Starting in January 1999, the beginning of European Monetary Union (EMU, 21 memb
 {{< plotly-iframe src="/wechselkurse/ppp_eur_usd_en.html" height="500" title="EUR/USD nominal vs. PPP" >}}
 
 - [Open in full screen](/wechselkurse/ppp_eur_usd_en.png)
-- *Explanation* – US dollars per 1 euro: nominal exchange rate (solid) versus the Cassel PPP exchange rate (dashed), uniformly normalised to January 1999 = 100. The PPP rate rises from 1.16 USD/EUR in January 1999 to 1.31 USD/EUR in November 2026. Direction: a rise means appreciation of the euro and depreciation of the US dollar. Derived from the data: In 1999–2003 the euro was undervalued against the dollar (annual average 2000 −22%), and overvalued from 2004 to 2014 (highest annual average 2008 +19%). Since 2015 it has been continuously undervalued (annual average 2025 −14%, latest month November 2026 −15%); the US dollar is correspondingly overvalued.
+- *Explanation* – US dollars per 1 euro: nominal exchange rate (solid line) relative to the PPP exchange rate (dashed line), starting value January 1999. If the nominal rate is below the PPP exchange rate (you receive fewer US dollars for 1 euro than price relationships imply), the euro is undervalued in real terms (European exports are cheaper than US goods; the euro is under appreciation pressure). If the nominal rate is above the PPP exchange rate, the euro is overvalued in real terms (US goods have a price advantage; the euro is under depreciation pressure). The PPP rate rises from 1.16 USD/EUR in January 1999 to 1.31 USD/EUR in November 2026. Derived from the data: In 1999–2003 the euro was undervalued against the dollar (annual average 2000 −22%), and overvalued from 2004 to 2014 (highest annual average 2008 +19%). Since 2015 it has been continuously undervalued (annual average 2025 −14%, latest month November 2026 −15%); the US dollar is correspondingly overvalued.
 
 ---
 
-### Focus on Germany within the EMU {#ppp-deu-real}
+### Price level Germany vs. euro area (Jan 1999 = 100) {#ppp-deu-preise}
 
-{{< plotly-iframe src="/wechselkurse/ppp_deu_real_en.html" height="500" title="Germany within the EMU" >}}
+{{< plotly-iframe src="/wechselkurse/ppp_deu_real_en.html" height="500" title="Price level Germany vs. euro area" >}}
 
 - [Open in full screen](/wechselkurse/ppp_deu_real_en.png)
-- *Explanation* – German price level (DEU, dashed) compared with the EMU average (21 member states, solid), both January 1999 = 100 (left axis). In November 2026 the German price level stands at 176.5 versus 181.8 for the EMU, i.e. at 97.1% of the EMU level. The right axis shows the derived real EUR/USD rate based on German prices: in November 2026 it amounts to 1.35 USD per EUR and thus exceeds the EMU PPP exchange rate (1.31) by 3.0%. The euro is undervalued for Germany – Germany's real depreciation within the currency union (highest annual average 2013 +5% against the EMU PPP).
+- *Explanation* – German consumer price index (DEU, dashed) compared with the euro-area average (21 member states, solid line), both January 1999 = 100. A flatter rise in German prices means a real depreciation of Germany within the currency union: In November 2026 the German price level stands at 176.5 versus 181.8 for the euro area, i.e. at 97.1% of the euro-area level.
+
+---
+
+### Hypothetical PPP exchange rate EUR/USD based on German prices {#ppp-deu-ppp}
+
+{{< plotly-iframe src="/wechselkurse/ppp_deu_ppp_en.html" height="500" title="Hypothetical PPP exchange rate EUR/USD" >}}
+
+- [Open in full screen](/wechselkurse/ppp_deu_ppp_en.png)
+- *Explanation* – US dollars per 1 euro: nominal EUR/USD rate (solid line), euro-area PPP exchange rate (dashed) and the calculated PPP exchange rate based on German prices (DEU, dotted), starting value January 1999. Because the German price level is below the euro-area average, German prices imply a higher PPP exchange rate: in November 2026 it amounts to 1.35 USD per EUR versus 1.31 USD per EUR for the euro area, i.e. 3.0% more. The nominal rate is below both PPP rates; from the German perspective, an additional real undervaluation of 3.0% comes on top of the euro's real undervaluation against the euro area (highest annual average of this deviation 2012 +5.7%).
 
 ---
 

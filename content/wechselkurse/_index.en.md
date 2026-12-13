@@ -1,6 +1,5 @@
 ---
 title: "Exchange Rates"
-description: "Exchange rates, purchasing power parities and IMF Special Drawing Rights – monthly updated data and charts from 1999."
 ---
 
 Exchange rates of major currencies against the Special Drawing Rights (SDR) of the International Monetary Fund,<br>
