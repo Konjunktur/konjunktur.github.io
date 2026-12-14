@@ -28,9 +28,10 @@ import matplotlib.patches as mpatches
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from chart_layout import (
-    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
+    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_label, compact_period_labels,
-    add_png_footer, add_png_xlabel, legend_kwargs,
+    add_png_footer, legend_kwargs,
 )
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -59,7 +60,6 @@ TXT = {
         "comma": True,
         "date_fmt": "%d.%m.%Y",
         "m": ["Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
-        "xlabel": "Jahres- und Quartalswerte",
         "src": "Quelle: Statistisches Bundesamt | Stand: ",
         "leg_svr": "Rezession/Schwäche (SVR/BBK)",
         "leg_bip": "Reales BIP < 0 % gg. Vj.",
@@ -95,7 +95,6 @@ TXT = {
         "comma": False,
         "date_fmt": "%Y-%m-%d",
         "m": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-        "xlabel": "Annual and quarterly values",
         "src": "Source: Federal Statistical Office | As of: ",
         "leg_svr": "Recession/Weakness (GCEE/BBK)",
         "leg_bip": "Real GDP < 0% YoY",
@@ -1941,7 +1940,7 @@ def save_dual_chart(
         dpi=300,
         facecolor="white",
     )
-    plt.subplots_adjust(left=0.09, right=0.90, top=0.77, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.09, right=0.90, top=PNG_TOP, bottom=PNG_BOTTOM)
     ax2 = ax1.twinx()
 
 
@@ -2034,7 +2033,6 @@ def save_dual_chart(
     ax1.spines["bottom"].set_color("#94A3B8")
 
     ax1.legend(handles=[lines[0], bars] + shade_patches, **legend_kwargs(ncol=2, fontsize=7.4))
-    add_png_xlabel(fig, t["xlabel"])
     add_png_footer(fig, t["src"], now_s, right=0.90)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
@@ -2095,13 +2093,13 @@ def save_dual_chart(
             yanchor="bottom",
             font=dict(size=9.5),
         ),
-        margin=dict(l=48, r=48, t=122, b=76),
+        margin=dict(l=48, r=48, t=122, b=HTML_MARGIN_BOTTOM),
         height=470,
         annotations=[
             dict(
                 text=f"{t['src']}{now_s}",
                 x=0.0,
-                y=-0.24,
+                y=HTML_FOOTER_Y,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
@@ -2112,7 +2110,7 @@ def save_dual_chart(
             dict(
                 text="T.H.",
                 x=1.0,
-                y=-0.24,
+                y=HTML_FOOTER_Y,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
@@ -2192,7 +2190,7 @@ def save_single_series_chart(
         dpi=300,
         facecolor="white",
     )
-    plt.subplots_adjust(left=0.09, right=0.96, top=0.77, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.09, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     fig.suptitle(
         title,
         x=0.09,
@@ -2299,7 +2297,6 @@ def save_single_series_chart(
     ax.spines["bottom"].set_color("#94A3B8")
 
     ax.legend(handles=chart_handles + shade_patches, **legend_kwargs(ncol=2, fontsize=7.4))
-    add_png_xlabel(fig, t["xlabel"])
     add_png_footer(fig, t["src"], now_s)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
@@ -2386,13 +2383,13 @@ def save_single_series_chart(
             yanchor="bottom",
             font=dict(size=9.5),
         ),
-        margin=dict(l=48, r=24, t=122, b=76),
+        margin=dict(l=48, r=24, t=122, b=HTML_MARGIN_BOTTOM),
         height=470,
         annotations=[
             dict(
                 text=f"{t['src']}{now_s}",
                 x=0.0,
-                y=-0.24,
+                y=HTML_FOOTER_Y,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
@@ -2403,7 +2400,7 @@ def save_single_series_chart(
             dict(
                 text="T.H.",
                 x=1.0,
-                y=-0.24,
+                y=HTML_FOOTER_Y,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
@@ -2496,7 +2493,7 @@ def save_necessary_chart(
         dpi=300,
         facecolor="white",
     )
-    plt.subplots_adjust(left=0.09, right=0.96, top=0.77, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.09, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     fig.suptitle(
         title,
         x=0.09,
@@ -2577,7 +2574,6 @@ def save_necessary_chart(
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
     ax.legend(handles=[bars, line[0]], **legend_kwargs(ncol=2, fontsize=7.8))
-    add_png_xlabel(fig, t["xlabel"])
     add_png_footer(fig, t["src"], now_s)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
@@ -2639,13 +2635,13 @@ def save_necessary_chart(
             yanchor="bottom",
             font=dict(size=9.5),
         ),
-        margin=dict(l=48, r=24, t=122, b=72),
+        margin=dict(l=48, r=24, t=122, b=HTML_MARGIN_BOTTOM),
         height=460,
         annotations=[
             dict(
                 text=f"{t['src']}{now_s}",
                 x=0.0,
-                y=-0.21,
+                y=HTML_FOOTER_Y,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
@@ -2656,7 +2652,7 @@ def save_necessary_chart(
             dict(
                 text="T.H.",
                 x=1.0,
-                y=-0.21,
+                y=HTML_FOOTER_Y,
                 xref="paper",
                 yref="paper",
                 showarrow=False,

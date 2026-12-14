@@ -7,7 +7,8 @@ import plotly.graph_objects as go
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from chart_layout import (
-    MONTHS_SHORT, PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    MONTHS_SHORT, PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
+    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
 
@@ -749,15 +750,15 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         existing_annotations = list(fig_p.layout.annotations or [])
         src_index, th_index = len(existing_annotations), len(existing_annotations) + 1
         annotations = existing_annotations + [
-            dict(text=f"{t[src_key]}{now_str_p}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-            dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right"),
+            dict(text=f"{t[src_key]}{now_str_p}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right"),
         ]
         fig_p.update_layout(
             title=dict(text=f"<b>{title_p}</b><br><span style='font-size:11.5px;color:#475569;'>{sub_p}</span>", x=0.03, y=title_y, yanchor="top", font=dict(size=16, color="#0F172A", family="DejaVu Sans, sans-serif")),
             plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
             hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
             legend=dict(orientation=legend_orientation, x=0.0, y=legend_y, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=legend_font_size, color="#1E293B")),
-            margin=dict(l=46, r=16, t=top_m, b=95), height=height_p,
+            margin=dict(l=46, r=16, t=top_m, b=HTML_MARGIN_BOTTOM), height=height_p,
             annotations=annotations
         )
         if use_c:

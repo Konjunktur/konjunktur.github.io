@@ -25,6 +25,9 @@ sys.path.insert(0, HERE)
 
 from chart_layout import (
     PNG_BOTTOM,
+    PNG_TOP,
+    HTML_MARGIN_BOTTOM,
+    HTML_FOOTER_Y,
     RESPONSIVE_XAXIS_JS,
     add_png_footer,
     compact_period_label,
@@ -703,12 +706,12 @@ def save_chart(
             "bgcolor": "rgba(255,255,255,0)",
             "font": {"size": 10.0, "color": "#1E293B"},
         },
-        margin={"l": 48, "r": 20, "t": 135, "b": 105},
+        margin={"l": 48, "r": 20, "t": 135, "b": HTML_MARGIN_BOTTOM},
         height=height,
         separators=",." if use_comma else ".,",
         annotations=[
-            {"text": source_line, "x": 0.0, "y": -0.27, "xref": "paper", "yref": "paper", "showarrow": False, "font": {"size": 9.8, "color": "#64748B"}, "xanchor": "left", "align": "left"},
-            {"text": "T.H.", "x": 1.0, "y": -0.27, "xref": "paper", "yref": "paper", "showarrow": False, "font": {"size": 10.2, "color": "#94A3B8"}, "xanchor": "right", "align": "right"},
+            {"text": source_line, "x": 0.0, "y": HTML_FOOTER_Y, "xref": "paper", "yref": "paper", "showarrow": False, "font": {"size": 9.8, "color": "#64748B"}, "xanchor": "left", "align": "left"},
+            {"text": "T.H.", "x": 1.0, "y": HTML_FOOTER_Y, "xref": "paper", "yref": "paper", "showarrow": False, "font": {"size": 10.2, "color": "#94A3B8"}, "xanchor": "right", "align": "right"},
         ],
     )
     if secondary is not None:

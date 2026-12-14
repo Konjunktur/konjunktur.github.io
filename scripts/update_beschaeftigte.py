@@ -6,7 +6,8 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
-    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
+    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_labels, month_tick_positions, add_png_footer,
 )
 from excel_doc_utils import (
@@ -270,7 +271,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     title_rows = max(1, len(title_lines))
     sub_y = 0.905 if title_rows == 1 else 0.905 - (title_rows - 1) * 0.045
     fig, ax = plt.subplots(figsize=(8.2, 5.2), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.95, top=0.86 - (title_rows - 1) * 0.055, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.09, right=0.95, top=PNG_TOP - (title_rows - 1) * 0.055, bottom=PNG_BOTTOM)
     fig.suptitle("\n".join(title_lines), x=0.09, y=0.96, ha="left", va="top", linespacing=1.0, fontsize=12.5, fontweight="bold", color="#0F172A")
     fig.text(0.09, sub_y, t["sub"], ha="left", fontsize=8.0, color="#64748B")
 
@@ -335,7 +336,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         title=dict(text=f"<b>{full_title}</b><br><span style='font-size:11.5px;color:#475569;'>{t['sub']}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=16, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False, showlegend=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
-        margin=dict(l=52, r=24, t=68, b=105), height=500,
+        margin=dict(l=52, r=24, t=68, b=HTML_MARGIN_BOTTOM), height=500,
         annotations=[
             dict(
                 text=f"<b>{diff_line_1}</b><br><b>{diff_line_2}</b>",
@@ -344,8 +345,8 @@ def render_series_charts(lang, slug, code, title_name, ser):
                 font=dict(size=11, color="#0F172A"),
                 bgcolor="white", bordercolor="#CBD5E1", borderwidth=1, borderpad=6
             ),
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-            dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
         ]
     )
     fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=t_vals, ticktext=t_text, tickfont=dict(size=10.5, color="#475569"))

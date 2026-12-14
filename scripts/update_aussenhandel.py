@@ -5,7 +5,8 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
-    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
+    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from excel_doc_utils import (
@@ -492,7 +493,7 @@ def render_single(key, lang, exp, imp, bal):
     tick_labels = compact_month_labels([months[i] for i in tick_pos], lang)
 
     fig, ax = plt.subplots(figsize=(8.6, 5.2), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=0.79, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.09, right=0.92, top=PNG_TOP, bottom=PNG_BOTTOM)
     fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
     fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.8, color="#64748B")
 
@@ -543,10 +544,10 @@ def render_single(key, lang, exp, imp, bal):
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10.5, color="#1E293B")),
-        margin=dict(l=52, r=24, t=92, b=105), height=430,
+        margin=dict(l=52, r=24, t=92, b=HTML_MARGIN_BOTTOM), height=430,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
         ]
     )
     fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=[months[i] for i in tick_pos], ticktext=tick_labels, tickfont=dict(size=10.5, color="#475569"))
@@ -577,7 +578,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     name_a, name_b = ct["lbl_a"], ct["lbl_b"]
 
     fig, ax = plt.subplots(figsize=(8.6, 5.7), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=0.72, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.09, right=0.92, top=PNG_TOP, bottom=PNG_BOTTOM)
     fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
     fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.6, color="#64748B")
 
@@ -647,10 +648,10 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False, barmode="group",
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=9.5, color="#1E293B")),
-        margin=dict(l=52, r=24, t=124, b=105), height=465,
+        margin=dict(l=52, r=24, t=124, b=HTML_MARGIN_BOTTOM), height=465,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
         ]
     )
     fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=[months[i] for i in tick_pos], ticktext=tick_labels, tickfont=dict(size=10.5, color="#475569"))

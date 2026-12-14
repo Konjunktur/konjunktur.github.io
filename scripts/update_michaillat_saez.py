@@ -8,9 +8,10 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 import plotly.graph_objects as go
 from chart_layout import (
-    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
+    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_labels, fmt_num_1, fmt_r2,
-    add_png_footer, add_png_xlabel, legend_kwargs,
+    add_png_footer, legend_kwargs,
 )
 
 
@@ -63,7 +64,6 @@ TEXTS = {
         "bev_45": "45°-Linie (v = u)",
         "bev_prev": "Vorjahresmonate ab 2022",
         "bev_last": "Aktuellster Monat",
-        "x_m": "Monatswerte",
         "feru_title": "Arbeitslosenquote und Vollbeschäftigungsquote (FERU u*)",
         "feru_sub": "Geometrisches Mittel u* = √(u × v) im Vergleich zur Arbeitslosenquote (u)",
         "feru_u": "Arbeitslosenquote (u)",
@@ -103,7 +103,6 @@ TEXTS = {
         "bev_45": "45° ray (v = u)",
         "bev_prev": "Same-month prior years from 2022",
         "bev_last": "Latest month",
-        "x_m": "Monthly values",
         "feru_title": "Unemployment Rate and Full-Employment Rate (FERU u*)",
         "feru_sub": "Geometric average u* = √(u × v) compared to the unemployment rate (u)",
         "feru_u": "Unemployment rate (u)",
@@ -625,25 +624,23 @@ def _mobile_post_script(src_index=0, th_index=1, year_ticks=False, mobile_vals=N
     })(document.getElementById("{plot_id}"));""".replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index)).replace("{mobile_axis}", mobile_axis).replace("{mobile_tick_angle}", str(mobile_tick_angle)).replace("{tickangle}", str(tickangle))
 
 
-def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tick_step=24, shapes=None, zero_line=False, y_range=None, use_c=False, xlabel=None, src_index=0, th_index=1, hovermode="x unified", xaxis_type="category", year_tick_indices=None, mobile_tick_indices=None, tickangle=-45):
+def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tick_step=24, shapes=None, zero_line=False, y_range=None, use_c=False, src_index=0, th_index=1, hovermode="x unified", xaxis_type="category", year_tick_indices=None, mobile_tick_indices=None, tickangle=-45):
     existing_annotations = list(fig_p.layout.annotations or [])
     fig_p.layout.annotations = existing_annotations[:src_index] + [
-        dict(text=f"{src_text}{now_str}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-        dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right"),
+        dict(text=f"{src_text}{now_str}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+        dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right"),
     ]
     fig_p.update_layout(
         title=dict(text=f"<b>{title_p}</b><br><span style='font-size:11.5px;color:#475569;'>{sub_p}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=14.5, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode=hovermode, dragmode=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=9.8, color="#1E293B")),
-        margin=dict(l=50, r=24, t=108, b=95), height=455,
+        margin=dict(l=50, r=24, t=108, b=HTML_MARGIN_BOTTOM), height=455,
         shapes=shapes or [],
     )
     if use_c:
         fig_p.update_layout(separators=",.")
     xaxis_kw = dict(type=xaxis_type, fixedrange=True, tickangle=tickangle, showgrid=False, linecolor="#94A3B8", tickfont=dict(size=10, color="#475569"))
-    if xlabel:
-        xaxis_kw["title"] = dict(text=xlabel, font=dict(size=10.5, color="#475569"), standoff=2)
     if year_tick_indices is not None and months:
         t_vals = [months[i] for i in year_tick_indices if 0 <= i < len(months)]
         xaxis_kw.update(tickmode="array", tickvals=t_vals, ticktext=compact_year_labels(t_vals), tickangle=0)
@@ -677,7 +674,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     mobile_tick_pos = _year_tick_positions(months, step=4)
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=0.77, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.09, right=0.92, top=PNG_TOP, bottom=PNG_BOTTOM)
     fig.suptitle(title_t, x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
     fig.text(0.09, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
     ax.set_facecolor("#F8FAFC")
@@ -699,7 +696,6 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
     ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=0, length=3, color="#CBD5E1")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_clean(v, use_c, 1)))
-    add_png_xlabel(fig, t["x_m"])
 
     handles = []
     for vals, lbl, col, ls in series_list:
@@ -730,7 +726,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
         fp.add_trace(go.Scatter(x=months, y=[float(r_val)] * len(months), customdata=[fmt_num(r_val, use_c, 1)] * len(months), name=f"{r_lbl} ({fmt_clean(r_val, use_c, 2)})", mode="lines", line=dict(color=r_col, width=1.6, dash="dash"), hovertemplate=f"{r_lbl}: <b>%{{customdata}}</b><extra></extra>"))
     fp.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(size=10, color="#CBD5E1", symbol="square"), name=t["rec_grey_lbl"], hoverinfo="skip"))
     fp.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(size=10, color="#93C5FD", symbol="square"), name=t["rec_blue_lbl"], hoverinfo="skip"))
-    _save_plotly(fp, months, title_t, sub_t, t["src"], now_str, f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.html", tick_step=step, shapes=_add_rec_shapes_plotly(months, gdp_bands), zero_line=zero_line, y_range=y_range, use_c=use_c, xlabel=t["x_m"], year_tick_indices=tick_pos, mobile_tick_indices=mobile_tick_pos)
+    _save_plotly(fp, months, title_t, sub_t, t["src"], now_str, f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.html", tick_step=step, shapes=_add_rec_shapes_plotly(months, gdp_bands), zero_line=zero_line, y_range=y_range, use_c=use_c, year_tick_indices=tick_pos, mobile_tick_indices=mobile_tick_pos)
 
 def _fit_hyperbola_r2(u_vals, v_vals):
     inv_u = 1.0 / np.asarray(u_vals, dtype=float)
@@ -808,7 +804,7 @@ def render_beveridge(lang, df):
         prev_points.append((year, ym, u_p, v_p, color, 20 + 2 * (len(prev_raw) - rank), rank))
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.10, right=0.93, top=0.77, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.10, right=0.93, top=PNG_TOP, bottom=PNG_BOTTOM)
     fig.suptitle(title_t, x=0.10, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
     fig.text(0.10, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
     ax.set_facecolor("#F8FAFC")
@@ -904,11 +900,11 @@ def render_beveridge(lang, df):
         title=dict(text=f"<b>{title_t}</b><br><span style='font-size:11.5px;color:#475569;'>{sub_t}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=14.5, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="closest", dragmode=False,
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10.2, color="#1E293B")),
-        margin=dict(l=54, r=24, t=108, b=95), height=455,
+        margin=dict(l=54, r=24, t=108, b=HTML_MARGIN_BOTTOM), height=455,
         annotations=[
             dict(text=f"{r2_txt_all}<br>{r2_txt_rec}", x=0.98, y=0.05, xref="paper", yref="paper", showarrow=False, align="right", bgcolor="rgba(255,255,255,0.85)", bordercolor="#CBD5E1", borderwidth=1, font=dict(size=10, color="#334155"), xanchor="right", yanchor="bottom"),
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-            dict(text="T.H.", x=1.0, y=-0.30, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right")
         ]
     )
     fp.update_xaxes(title=dict(text="u (%)", standoff=10), range=[0, u_max], fixedrange=True, tickangle=0, gridcolor="#E2E8F0", linecolor="#94A3B8", tickfont=dict(size=10))

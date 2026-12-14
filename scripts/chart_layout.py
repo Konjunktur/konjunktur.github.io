@@ -7,9 +7,11 @@ MONTHS_SHORT = {
 
 PNG_LEFT = 0.09
 PNG_RIGHT = 0.95
-PNG_BOTTOM = 0.24
-FOOTER_Y = 0.015
-XLABEL_Y = 0.075
+PNG_BOTTOM = 0.135
+PNG_TOP = 0.80
+FOOTER_Y = 0.02
+HTML_MARGIN_BOTTOM = 72
+HTML_FOOTER_Y = -0.16
 LEGEND_ANCHOR = (-0.01, 1.02)
 
 LEGEND_STYLE = dict(
@@ -88,10 +90,6 @@ def fmt_r2(value, use_comma):
 def add_png_footer(fig, source_text, now_str, left=PNG_LEFT, right=PNG_RIGHT):
     fig.text(left, FOOTER_Y, f"{source_text}{now_str}", fontsize=7.0, color="#64748B")
     fig.text(right, FOOTER_Y, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
-
-
-def add_png_xlabel(fig, text, x=0.5):
-    fig.text(x, XLABEL_Y, text, ha="center", va="top", fontsize=8.3, color="#475569")
 
 
 def legend_kwargs(ncol=2, fontsize=7.4, **extra):

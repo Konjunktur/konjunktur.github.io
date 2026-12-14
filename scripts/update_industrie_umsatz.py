@@ -28,7 +28,8 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import plotly.graph_objects as go
 from chart_layout import (
-    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
+    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_label, compact_period_labels, month_tick_positions, mobile_tick_positions,
     fmt_num_1, add_png_footer, legend_kwargs,
 )
@@ -811,14 +812,14 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
             bgcolor="rgba(255,255,255,0)",
             font=dict(size=10.0, color="#1E293B"),
         ),
-        margin=dict(l=48, r=20, t=top_m, b=105),
+        margin=dict(l=48, r=20, t=top_m, b=HTML_MARGIN_BOTTOM),
         height=height_p,
         separators=",." if use_comma else ".,",
         annotations=[
             dict(
                 text=f"{src_text}{now_str}",
                 x=0.0,
-                y=-0.27,
+                y=HTML_FOOTER_Y,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
@@ -829,7 +830,7 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
             dict(
                 text="T.H.",
                 x=1.0,
-                y=-0.27,
+                y=HTML_FOOTER_Y,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
@@ -925,7 +926,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     l_tot, l_dom, l_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.08, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -996,7 +997,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     l_tot, l_dom, l_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=0.77, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.08, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -1076,7 +1077,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
     l1_tot, l1_dom, l1_for, l2_tot, l2_dom, l2_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.08, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -1143,7 +1144,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
     l1_tot, l1_dom, l1_for, l2_tot, l2_dom, l2_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=0.73, bottom=PNG_BOTTOM)
+    plt.subplots_adjust(left=0.08, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
