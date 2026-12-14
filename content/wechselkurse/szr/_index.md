@@ -3,7 +3,7 @@ title: "Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (
 description: "IWF-Sonderziehungsrechte und der erweiterte Sieben-Länder-Kreis, indexiert auf 2010 = 100."
 ---
 
-Der IWF-Währungskorb der Sonderziehungsrechte (SZR) bündelt die fünf Leitwährungen: 1 SZR entspricht seit dem 01.08.2022 0,57813 USD, 0,37379 EUR, 1,0993 CNY, 13,452 JPY und 0,080870 GBP. Bewertet man jede Währungseinheit in SZR und indexiert sie auf das Jahr 2010 = 100, wird die multilaterale Entwicklung sichtbar: Ein Anstieg bedeutet eine Aufwertung gegenüber dem SZR, die 100-Linie ist der IWF-SZR selbst. (zum erweiterten Sieben-Länder-Kreis vgl. ausführlich Köhler, 2019, S. 76 ff.).
+Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwährungen: 1 SZR entspricht seit dem 01.08.2022 0,57813 USD, 0,37379 EUR, 1,0993 CNY, 13,452 JPY und 0,080870 GBP. Bewertet man jede Währungseinheit in SZR und indexiert sie auf das Jahr 2010 = 100, wird die multilaterale Entwicklung sichtbar: Ein Anstieg bedeutet eine Aufwertung gegenüber dem SZR, die 100-Linie ist der IWF-SZR selbst. (zum erweiterten Sieben-Länder-Kreis vgl. ausführlich Köhler, 2019, S. 76 ff.).
 
 ### Offizielle IWF-SZR-Währungskorb-Beträge
 
@@ -13,7 +13,7 @@ Der IWF-Währungskorb der Sonderziehungsrechte (SZR) bündelt die fünf Leitwäh
 | 01.10.2016 – 31.07.2022 | 0,58252 | 0,38671 | 1,0174 | 11,9 | 0,085946 |
 | seit 01.08.2022 | 0,57813 | 0,37379 | 1,0993 | 13,452 | 0,080870 |
 
-*Der IWF überprüft die Währungen und Gewichte des SZR-Korbs alle fünf Jahre; die Korbbeträge gelten ab dem jeweils genannten Datum. Die Berechnung im Skript und die Excel-Formeln verwenden die jeweilige Korbzusammensetzung des Gültigkeitszeitraums.*
+*Der IWF überprüft die Währungen und Gewichte des SZR-Korbs alle fünf Jahre; die Korbbeträge gelten ab dem jeweils genannten Datum. Die Berechnungen im Skript und in der Dokumentation verwenden die jeweilige Korbzusammensetzung des Gültigkeitszeitraums.*
 
 ### Inhaltsverzeichnis
 

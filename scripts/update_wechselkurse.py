@@ -119,7 +119,7 @@ def sdr_basket(period):
     return SDR_BASKETS[-1][2]
 
 FX_COUNTRIES = {
-    "EA20": ("EWU (Euro, 21 Mitgliedstaaten)", "Euro area (euro, 21 member states)"),
+    "EA20": ("EWU (Euro, 21 Mitgliedstaaten)", "Euro area (Euro, 21 member states)"),
     "USA": ("USA (US-Dollar)", "USA (US dollar)"),
     "CHN": ("China (Yuan)", "China (yuan)"),
     "JPN": ("Japan (Yen)", "Japan (yen)"),
@@ -465,20 +465,29 @@ def mark_ends(ax, x_values, items, use_comma, fig=None):
         if not len(valid) or np.nanstd(values[valid]) < 1e-9:
             continue
         index = int(valid[-1])
+        label = str(item.get("label", ""))
         candidates.append(
             {
                 "x": float(x_values[index]),
                 "value": float(values[index]),
                 "color": item["color"],
                 "text": fmt_axis(values[index], use_comma),
+                "below": bool(item.get("end_below", False))
+                or label.startswith("EWU")
+                or label.startswith("Euro area"),
             }
         )
     if not candidates:
         return
     dpi = float((fig or ax.figure).dpi)
     points = ax.transData.transform([(c["x"], c["value"]) for c in candidates])
-    preferred = [point[1] + 10.0 * dpi / 72.0 for point in points]
-    min_gap = 11.0 * dpi / 72.0
+    above_offset = 12.0 * dpi / 72.0
+    below_offset = 24.0 * dpi / 72.0
+    min_gap = 16.0 * dpi / 72.0
+    preferred = [
+        point[1] + (-below_offset if candidate["below"] else above_offset)
+        for candidate, point in zip(candidates, points)
+    ]
     placed = [0.0] * len(candidates)
     previous = -np.inf
     for position in sorted(range(len(candidates)), key=lambda i: preferred[i]):
@@ -490,6 +499,10 @@ def mark_ends(ax, x_values, items, use_comma, fig=None):
     if overflow > 0:
         shift = min(overflow, max(0.0, min(placed) - bottom_limit))
         placed = [value - shift for value in placed]
+    underflow = bottom_limit - min(placed)
+    if underflow > 0:
+        shift = min(underflow, max(0.0, top_limit - max(placed)))
+        placed = [value + shift for value in placed]
     for candidate, point, label_y in zip(candidates, points, placed):
         ax.annotate(
             candidate["text"],
@@ -497,7 +510,7 @@ def mark_ends(ax, x_values, items, use_comma, fig=None):
             xytext=(0, (label_y - point[1]) * 72.0 / dpi),
             textcoords="offset points",
             ha="center",
-            va="bottom",
+            va="top" if candidate["below"] else "bottom",
             fontsize=7.0,
             color=candidate["color"],
             fontweight="bold",
@@ -788,6 +801,7 @@ def render_szr(data, lang):
             "color": COLORS[display],
             "values": make_hybrid(data[f"IDX_{code}"])["values"],
             "style": "--" if display == "USA" else "-",
+            "end_below": display == "EA20",
         }
         for code, display in bundle
     ]
@@ -805,7 +819,7 @@ def render_szr(data, lang):
     title2 = (
         "Erweiterter Kreis: USA, EWU, China, Japan, Brasilien, Mexiko, Russland gegenüber dem IWF-SZR"
         if lang == "de"
-        else "Extended group: USA, euro area, China, Japan, Brazil, Mexico, Russia versus the IMF SDR"
+        else "Extended group: USA, Euro area, China, Japan, Brazil, Mexico, Russia versus the IMF SDR"
     )
     sub2 = (
         "Wert einer Währungseinheit in SZR (Cross-Rates), Index 2010 = 100 · Jahresdurchschnitte ab 2019 und jüngste 12 Monate"
@@ -820,6 +834,7 @@ def render_szr(data, lang):
             "color": COLORS[display],
             "values": hybrid_code["values"],
             "style": "--" if display == "USA" else "-",
+            "end_below": display == "EA20",
         })
     hybrid2 = make_hybrid(data["IDX_SDR"])
     items2.append({"label": "IWF-SZR (Basislinie)" if lang == "de" else "IMF SDR (baseline)", "color": COLORS["SDR"], "values": hybrid2["values"], "style": "--"})
@@ -842,7 +857,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
 
     title = "Verbraucherpreisindizes im Vergleich" if lang == "de" else "Consumer price indices in comparison"
     sub = ("Januar 1999 = 100 · China, USA, EWU und Deutschland (gestrichelt)"
-           if lang == "de" else "January 1999 = 100 · China, USA, euro area and Germany (dashed)")
+           if lang == "de" else "January 1999 = 100 · China, USA, Euro area and Germany (dashed)")
     items = [
         {"label": "China" if lang == "de" else "China", "color": COLORS["CHN"], "values": rebased["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": rebased["USA"].values},
@@ -884,10 +899,10 @@ def render_ppp(cpi, rebased, infl, data, lang):
         (
             "ppp_eur_cny",
             "China – EWU: EUR/CNY",
-            "China – euro area: EUR/CNY",
+            "China – Euro area: EUR/CNY",
             "Chinesische Yuan je 1 Euro"
             if lang == "de" else
-            "Chinese yuan per 1 euro",
+            "Chinese yuan per 1 Euro",
             "EUR/CNY", "PPP_EUR/CNY",
         ),
         (
@@ -896,14 +911,14 @@ def render_ppp(cpi, rebased, infl, data, lang):
             "Euro area – USA: EUR/USD",
             "US-Dollar je 1 Euro"
             if lang == "de" else
-            "US dollars per 1 euro",
+            "US dollars per 1 Euro",
             "EUR/USD", "PPP_EUR/USD",
         ),
     ]
     for filename, de_title, en_title, subtitle, nominal, ppp in charts:
         items = [
             {"label": "Nominalkurs" if lang == "de" else "Nominal rate", "color": COLORS["nominal"], "values": data[nominal].values},
-            {"label": "PPP-Wechselkurs" if lang == "de" else "PPP exchange rate", "color": COLORS["ppp"], "values": data[ppp].values, "style": "--"},
+            {"label": "KKP-Wechselkurs" if lang == "de" else "PPP exchange rate", "color": COLORS["ppp"], "values": data[ppp].values, "style": "--"},
         ]
         values = [np.asarray(item["values"], dtype=float) for item in items]
         ticks = nice_ticks(*bounds(*values))
@@ -913,10 +928,10 @@ def render_ppp(cpi, rebased, infl, data, lang):
             y_label="Währungseinheiten je 1 Einheit der Basiswährung" if lang == "de" else "Currency units per unit of base currency",
         )
 
-    title = "Preisniveau Deutschland vs. EWU (Jan 1999 = 100)" if lang == "de" else "Price level Germany vs. euro area (Jan 1999 = 100)"
+    title = "Preisniveau Deutschland vs. EWU (Jan 1999 = 100)" if lang == "de" else "Price level Germany vs. Euro area (Jan 1999 = 100)"
     sub = ("Deutscher Verbraucherpreisindex (gestrichelt) vs. EWU-Durchschnitt (durchgezogene Linie), ab Januar 1999"
            if lang == "de" else
-           "German consumer price index (dashed) vs. euro-area average (solid line), from January 1999")
+           "German consumer price index (dashed) vs. Euro-area average (solid line), from January 1999")
     items = [
         {"label": "Deutschland (DEU)" if lang == "de" else "Germany (DEU)", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
         {"label": "EWU (21 Mitgliedstaaten)" if lang == "de" else "Euro area (21 member states)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
@@ -928,21 +943,21 @@ def render_ppp(cpi, rebased, infl, data, lang):
         x_tick_positions=primary_ticks, y_label="Index (Jan 1999 = 100)",
     )
 
-    title = ("Hypothetischer PPP-Wechselkurs EUR/USD auf Basis deutscher Preise"
+    title = ("Hypothetischer KKP-Wechselkurs EUR/USD auf Basis deutscher Preise"
              if lang == "de" else "Hypothetical PPP exchange rate EUR/USD based on German prices")
-    sub = ("US-Dollar je 1 Euro · nominal, EWU-PPP und PPP auf Basis deutscher Preise"
+    sub = ("US-Dollar je 1 Euro · nominal, EWU-KKP und KKP auf Basis deutscher Preise"
            if lang == "de" else
-           "US dollars per 1 euro · nominal, euro-area PPP and PPP based on German prices")
+           "US dollars per 1 Euro · nominal, Euro-area PPP and PPP based on German prices")
     items = [
         {"label": "Nominalkurs EUR/USD" if lang == "de" else "Nominal EUR/USD rate", "color": COLORS["nominal"], "values": data["EUR/USD"].values},
-        {"label": "PPP-Wechselkurs EWU" if lang == "de" else "PPP exchange rate euro area", "color": COLORS["ppp"], "values": data["PPP_EUR/USD"].values, "style": "--"},
-        {"label": "PPP-Wechselkurs auf Basis deutscher Preise (DEU)" if lang == "de" else "PPP exchange rate based on German prices (DEU)", "color": COLORS["ppp_de"], "values": data["PPP_DE_EUR/USD"].values, "style": ":"},
+        {"label": "KKP-Wechselkurs EWU" if lang == "de" else "PPP exchange rate Euro area", "color": COLORS["ppp"], "values": data["PPP_EUR/USD"].values, "style": "--"},
+        {"label": "KKP-Wechselkurs auf Basis deutscher Preise (DEU)" if lang == "de" else "PPP exchange rate based on German prices (DEU)", "color": COLORS["ppp_de"], "values": data["PPP_DE_EUR/USD"].values, "style": ":"},
     ]
     ppp_values = [np.asarray(item["values"], dtype=float) for item in items]
     ppp_ticks = nice_ticks(*bounds(*ppp_values))
     save_chart(
         lang, "ppp_deu_ppp", title, sub, items, labels, y_ticks=ppp_ticks,
-        x_tick_positions=primary_ticks, y_label="US-Dollar je 1 Euro" if lang == "de" else "US dollars per 1 euro",
+        x_tick_positions=primary_ticks, y_label="US-Dollar je 1 Euro" if lang == "de" else "US dollars per 1 Euro",
     )
 
 
@@ -1110,17 +1125,17 @@ def workbook_ppp(lang, rebased, infl, data, stand):
     pp_excel_title(
         ws,
         "Wechselkurse: Nominal- vs. Kaufkraftparitätenkurse" if is_de else "Exchange rates: Nominal versus purchasing power parity rates",
-        "Nach Gustav Cassel, The World's Monetary Problems: Two Memoranda, 1921.", 6, lang,
+        "Nach Gustav Cassel, The World's Monetary Problems, Two Memoranda, First published 1921.", 6, lang,
     )
     method = [
-        ["Basis", "Januar 1999 = 100 (Beginn der EWU); Verbraucherpreisindex-Niveau, MEASURE = CPI, UNIT_MEASURE = IX", "Base", "January 1999 = 100 (start of the euro area); consumer price index level, MEASURE = CPI, UNIT_MEASURE = IX"],
-        ["Cassel-Formel", "PPP(t) = Nominalkurs(Jan 1999) × VPI(t)/VPI(Jan 1999) des Auslands ÷ VPI(t)/VPI(Jan 1999) des Inlands", "Cassel formula", "PPP(t) = nominal rate (Jan 1999) × CPI(t)/CPI(Jan 1999) abroad ÷ CPI(t)/CPI(Jan 1999) at home"],
-        ["PPP USD/CNY", "USD/CNY(Jan 1999) × (VPI CN/VPI CN,1999) ÷ (VPI US/VPI US,1999)", "PPP USD/CNY", "USD/CNY (Jan 1999) × (CPI CN/CPI CN,1999) ÷ (CPI US/CPI US,1999)"],
-        ["PPP EUR/CNY", "EUR/CNY(Jan 1999) × (VPI CN/VPI CN,1999) ÷ (VPI EWU/VPI EWU,1999)", "PPP EUR/CNY", "EUR/CNY (Jan 1999) × (CPI CN/CPI CN,1999) ÷ (CPI EMU/CPI EMU,1999)"],
-        ["PPP EUR/USD", "EUR/USD(Jan 1999) × (VPI US/VPI US,1999) ÷ (VPI EWU/VPI EWU,1999)", "PPP EUR/USD", "EUR/USD (Jan 1999) × (CPI US/CPI US,1999) ÷ (CPI EMU/CPI EMU,1999)"],
-        ["PPP DE EUR/USD", "EUR/USD(Jan 1999) × (VPI US/VPI US,1999) ÷ (VPI DEU/VPI DEU,1999)", "PPP DE EUR/USD", "EUR/USD (Jan 1999) × (CPI US/CPI US,1999) ÷ (CPI DEU/CPI DEU,1999)"],
-        ["Handelsneutralität", "8 % Inflation USA vs. 5 % EWU → +3 % Kaufkraftgewinn und Aufwertungsbedarf des Euro", "Trade neutrality", "8% inflation US vs. 5% euro area → +3% purchasing power gain and euro appreciation"],
-        ["Zinsparität", "Die PPP-Aufwertung des Euro zehrt den Zinsvorteil beim Rücktausch exakt auf (Köhler, S. 91 ff.)", "Interest parity", "PPP appreciation of the euro exactly offsets the interest advantage on reconversion (Köhler, pp. 91 ff.)"],
+        ["Basis", "Januar 1999 = 100 (Beginn der EWU); Verbraucherpreisindex-Niveau, MEASURE = CPI, UNIT_MEASURE = IX", "Base", "January 1999 = 100 (start of the Euro area); consumer price index level, MEASURE = CPI, UNIT_MEASURE = IX"],
+        ["Cassel-Formel", "KKP(t) = Nominalkurs(Jan 1999) × VPI(t)/VPI(Jan 1999) des Auslands ÷ VPI(t)/VPI(Jan 1999) des Inlands", "Cassel formula", "PPP(t) = nominal rate (Jan 1999) × CPI(t)/CPI(Jan 1999) abroad ÷ CPI(t)/CPI(Jan 1999) at home"],
+        ["KKP USD/CNY", "USD/CNY(Jan 1999) × (VPI CN/VPI CN,1999) ÷ (VPI US/VPI US,1999)", "PPP USD/CNY", "USD/CNY (Jan 1999) × (CPI CN/CPI CN,1999) ÷ (CPI US/CPI US,1999)"],
+        ["KKP EUR/CNY", "EUR/CNY(Jan 1999) × (VPI CN/VPI CN,1999) ÷ (VPI EWU/VPI EWU,1999)", "PPP EUR/CNY", "EUR/CNY (Jan 1999) × (CPI CN/CPI CN,1999) ÷ (CPI EMU/CPI EMU,1999)"],
+        ["KKP EUR/USD", "EUR/USD(Jan 1999) × (VPI US/VPI US,1999) ÷ (VPI EWU/VPI EWU,1999)", "PPP EUR/USD", "EUR/USD (Jan 1999) × (CPI US/CPI US,1999) ÷ (CPI EMU/CPI EMU,1999)"],
+        ["KKP DE EUR/USD", "EUR/USD(Jan 1999) × (VPI US/VPI US,1999) ÷ (VPI DEU/VPI DEU,1999)", "PPP DE EUR/USD", "EUR/USD (Jan 1999) × (CPI US/CPI US,1999) ÷ (CPI DEU/CPI DEU,1999)"],
+        ["Handelsneutralität", "8 % Inflation USA vs. 5 % EWU → +3 % Kaufkraftgewinn und Aufwertungsbedarf des Euro", "Trade neutrality", "8% inflation US vs. 5% Euro area → +3% purchasing power gain and Euro appreciation"],
+        ["Zinsparität", "Die KKP-Aufwertung des Euro zehrt den Zinsvorteil beim Rücktausch exakt auf (Köhler, S. 91 ff.)", "Interest parity", "PPP appreciation of the Euro exactly offsets the interest advantage on reconversion (Köhler, pp. 91 ff.)"],
     ]
     pp_excel_section(ws, 4, "Methodik" if is_de else "Methodology", ["Aspekt" if is_de else "Aspect", "Formel / Erläuterung" if is_de else "Formula / explanation"], [[r[0], r[1]] if is_de else [r[2], r[3]] for r in method], lang, None, stand)
     excel_style_sheet(ws, METHOD_WIDTHS, row_height=32)
@@ -1148,7 +1163,7 @@ def workbook_ppp(lang, rebased, infl, data, stand):
     )
     headers = [
         "Periode", "VPI CHN", "VPI USA", "VPI EWU", "VPI DEU", "Infl. CHN", "Infl. USA", "Infl. EWU", "Infl. DEU",
-        "USD/CNY", "EUR/CNY", "EUR/USD", "PPP USD/CNY", "PPP EUR/CNY", "PPP EUR/USD", "PPP DE EUR/USD",
+        "USD/CNY", "EUR/CNY", "EUR/USD", "KKP USD/CNY", "KKP EUR/CNY", "KKP EUR/USD", "KKP DE EUR/USD",
         "Abw. USD/CNY (%)", "Abw. EUR/CNY (%)", "Abw. EUR/USD (%)", "DE real vs. EWU (%)", "DEU/EWU (%)",
     ] if is_de else [
         "Period", "CPI CHN", "CPI USA", "CPI EMU", "CPI DEU", "Infl. CHN", "Infl. USA", "Infl. EMU", "Infl. DEU",
@@ -1181,10 +1196,10 @@ def workbook_ppp(lang, rebased, infl, data, stand):
         ]
         rows.append(values)
     pp_excel_formula_section(
-        sheet, 4, "PPP- und Abweichungsformeln" if is_de else "PPP and deviation formulas",
+        sheet, 4, "KKP- und Abweichungsformeln" if is_de else "PPP and deviation formulas",
         headers, rows, lang, 3,
-        "Basis Jan 1999 = 100; Cassel-PPP-Kurse mit dem Nominalkurs vom Jan 1999 als Anker; Abweichungen als Excel-Formeln."
-        if is_de else "Base January 1999 = 100; Cassel PPP rates anchored to the January 1999 nominal rate; deviations as Excel formulas.",
+        "Basis Jan 1999 = 100; Cassel-KKP-Kurse mit dem Nominalkurs vom Jan 1999 als Anker; Abweichungen als Berechnungen."
+        if is_de else "Base January 1999 = 100; Cassel PPP rates anchored to the January 1999 nominal rate; deviations as Calculations.",
     )
     excel_style_sheet(
         sheet,
