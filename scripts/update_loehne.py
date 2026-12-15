@@ -1,7 +1,6 @@
 import argparse
 import csv
 import io
-import json
 import os
 import re
 import sys
@@ -13,15 +12,18 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
+import requests
 from openpyxl import Workbook
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from chart_style import (
-    PNG_BOTTOM, PNG_TOP, FOOTER_Y, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
+    PNG_LEFT, PNG_RIGHT, PNG_BOTTOM, PNG_TOP,
+    PNG_TITLE_Y, PNG_TITLE_FONTSIZE, PNG_SUBTITLE_FONTSIZE, PNG_LEGEND_FONTSIZE,
+    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     RESPONSIVE_XAXIS_JS, compact_period_label, fmt_num_1, add_png_footer,
-    legend_kwargs,
+    legend_kwargs, place_end_labels,
 )
 from excel_doc_utils import (
     pp_excel_title, pp_excel_section, pp_excel_formula_section,
@@ -49,48 +51,52 @@ TXT = {
         "comma": True,
         "date_fmt": "%d.%m.%Y",
         "src": "Quelle: Statistisches Bundesamt (Destatis), eigene Berechnungen | Stand: ",
-        "src_short": "Quelle: Statistisches Bundesamt (Destatis), eigene Berechnungen | Stand: ",
+        "src_mw": "Quelle: Statistisches Bundesamt (Destatis), Mindestlohnkommission/BMAS, eigene Berechnungen | Stand: ",
         "sfx": "",
         "gap": "",
         "annual": "Jahreswerte",
         "quarter": "Quartalswerte",
         "trennung": "Jahreswerte | jüngste 8 Quartale",
         "c1_t": "Nominale Stundenlöhne und Verteilungsspielraum",
-        "c1_s": "Veränderung gegenüber dem Vorjahr in % | Jahreswerte ab 1992, rechts die jüngsten 8 Quartale",
-        "c1_l": ["Arbeitnehmerentgelt je Stunde", "Verteilungsspielraum (VPI)", "Stabilitätsorientierter Verteilungsspielraum (2 %)"],
-        "c1_e": "Die nominalen Stundenlöhne steigen im Schnitt um die Summe aus Produktivitätsfortschritt und Inflation. Der stabilitätsorientierte Verteilungsspielraum unterstellt statt der tatsächlichen Inflation das 2-%-Ziel der EZB.",
+        "c1_s": "Veränderung gegenüber dem Vorjahr in % | Jahreswerte ab 1992, rechts die jüngsten 8 Quartale; schattiert: Pandemie 2020/2021",
+        "c1_l": ["Arbeitnehmerentgelt je Stunde (Inland)", "Verteilungsspielraum (VPI)", "Stabilitätsorientierter Verteilungsspielraum (2-%-Ziel EZB)"],
+        "c1_e": "Die nominalen Stundenlöhne steigen im Schnitt um die Summe aus Produktivitätsfortschritt und Teuerung; der stabilitätsorientierte Spielraum unterstellt statt der tatsächlichen Inflation das 2-%-Ziel der EZB und liegt deshalb darüber, solange die Inflation unter dem Ziel bleibt. Nachdem die Löhne 1992 noch über dem Spielraum lagen, blieben sie in der Folge fast durchgehend dahinter zurück. Die schattierten Pandemiejahre 2020 und 2021 markieren eine vorübergehende Ausnahme mit Einbrüchen und anschließenden Nachholeffekten.",
         "c2_t": "Ausschöpfung des Verteilungsspielraums",
-        "c2_s": "Abweichung der Lohnentwicklung vom Verteilungsspielraum in Prozentpunkten | Jahreswerte ab 1992, rechts die jüngsten 8 Quartale",
+        "c2_s": "Lohnlücke in Prozentpunkten | schattiert: Arbeitsmarktreformen 2003–2007 und jüngste Aufholphase ab 2023",
         "c2_l": ["Lohnlücke gegenüber VPI-Spielraum", "Lohnlücke gegenüber 2-%-Ziel"],
-        "c2_e": "Positive Werte zeigen, dass die Löhne stärker gestiegen sind als der kosten- und preisneutrale Spielraum. Negative Werte bedeuten einen Nachholbedarf der Löhne.",
-        "c3_t": "Kumulierter Rückstand der Lohnentwicklung",
-        "c3_s": "Index der Stundenlöhne und des Verteilungsspielraums | links 1991 = 100, rechts EWU-Start 1999 = 100",
-        "c3_l": ["Stundenlöhne (1991 = 100)", "Verteilungsspielraum (1991 = 100)", "Stundenlöhne (1999 = 100)", "Verteilungsspielraum (1999 = 100)"],
-        "c3_e": "Bleibt die Lohnentwicklung hinter dem Verteilungsspielraum zurück, verliert die Kaufkraft der Arbeitnehmer gegenüber der Produktivität. Die Darstellung ab 1999 grenzt den Vergleich an den Beginn der Währungsunion ab.",
-        "c4_t": "Stundenlöhne und private Konsumausgaben",
-        "c4_s": "Veränderung gegenüber dem Vorjahr in % | Jahreswerte ab 1992, rechts die jüngsten 8 Quartale",
-        "c4_l": ["Arbeitnehmerentgelt je Stunde", "Private Konsumausgaben"],
-        "c4_e": "Lohn- und Konsumentwicklung laufen weitgehend gleich. In den Pandemiejahren 2020 und 2021 weichen sie vorübergehend deutlich auseinander.",
-        "c5_t": "Reale Arbeitnehmerentgelte je Stunde",
-        "c5_s": "Index 2019 = 100 | nominales Arbeitnehmerentgelt je Stunde, deflationiert mit dem VPI",
-        "c5_l": ["Reales Arbeitnehmerentgelt je Stunde"],
-        "c5_e": "Reale Stundenlöhne zeigen die Kaufkraft der Arbeitnehmer. Sie steigen, wenn die Nominallöhne schneller wachsen als die Verbraucherpreise.",
-        "c6_t": "Gesetzlicher Mindestlohn nominal und real",
-        "c6_s": "Ab 2015 | links Euro je Stunde, rechts Index 2015 = 100 (real, deflationiert mit dem VPI)",
-        "c6_l": ["Mindestlohn nominal (EUR je Stunde)", "Mindestlohn real (2015 = 100)"],
-        "c6_e": "Der gesetzliche Mindestlohn ist seit 2015 mehrfach angehoben worden. Real, also um die Teuerung bereinigt, blieb er zeitweise hinter der nominalen Entwicklung zurück.",
-        "c7_t": "Reale Tarifverdienste je Stunde",
-        "c7_s": "Index 2019 = 100 | tariflicher Stundenverdienst, deflationiert mit dem VPI",
-        "c7_l": ["Reale Tarifverdienste je Stunde"],
-        "c7_e": "Tarifverdienste erfassen die in Tarifverträgen vereinbarten Entgelte. Bereinigt um die Inflation zeigt sich die tatsächliche Kaufkraftentwicklung.",
-        "c8_t": "Verwendungsanteile am nominalen BIP",
-        "c8_s": "Anteil am nominalen Bruttoinlandsprodukt in % | Jahreswerte ab 1991, rechts die jüngsten 8 Quartale",
-        "c8_l": ["Private Konsumausgaben", "Exporte", "Importe", "Bruttoanlageinvestitionen", "Ausrüstungsinvestitionen"],
-        "c8_e": "Die Verwendungsstruktur zeigt, wie das Einkommen im Inland auf Konsum, Investitionen und den Außenhandel verteilt wird. Importe gehen als Abzug in die Gesamtrechnung ein.",
-        "c9_t": "Gesamtwirtschaftliche Entwicklung im Vergleich",
-        "c9_s": "Index 1991 = 100 | nominale Werte | Jahreswerte ab 1991, rechts die jüngsten 8 Quartale",
-        "c9_l": ["Exporte", "Arbeitnehmerentgelte", "Private Konsumausgaben", "Bruttoanlageinvestitionen"],
-        "c9_e": "Der Vergleich zeigt, wie sich Exporte, Einkommen der Arbeitnehmer, Konsum und Investitionen seit 1991 relativ zueinander entwickelt haben.",
+        "c2_e": "Die Lohnlücke misst, inwieweit die Löhne den kosten- und preisneutralen Spielraum ausschöpfen; negative Werte zeigen Nachholbedarf. Nach den Arbeitsmarktreformen 2003–2005 (Agenda 2010) rutschte die Ausschöpfung 2004–2007 tief ins Negative – Ausdruck einer stark geschwächten Verhandlungsmacht der Beschäftigten. In den letzten drei Jahren war der Zuwachs mehr als ausreichend, um den Spielraum voll auszuschöpfen; den kumulierten Rückstand des Gesamtzeitraums konnte er jedoch nicht schließen.",
+        "c3_t": "Kumulierter Rückstand der Lohnentwicklung seit 1991",
+        "c3_s": "Index 1991 = 100 | Jahreswerte ab 1991, rechts die jüngsten 8 Quartale",
+        "c3_l": ["Arbeitnehmerentgelt je Stunde (Inland)", "Verteilungsspielraum (VPI)", "Stabilitätsorientierter Verteilungsspielraum (2-%-Ziel EZB)"],
+        "c3_e": "Seit der Wiedervereinigung 1991 ist die Lohnentwicklung hinter dem kosten- und preisneutralen Spielraum zurückgeblieben; 2025 liegt das Arbeitnehmerentgelt je Stunde deutlich unter dem VPI- und dem EZB-Ziel-Spielraum. Der Abstand zwischen dem 2-%-Ziel und dem tatsächlichen Verbraucherpreisindex belegt, dass die Inflation über weite Strecken unter dem Ziel blieb. Die Beschäftigten erhielten damit nicht nur einen Teil des Produktivitätsfortschritts nicht, sie trugen auch die Inflationslast. Die kumulierte Betrachtung macht deutlich, dass die jüngste Aufholphase den historischen Rückstand bislang nicht aufgeholt hat.",
+        "c4_t": "Kumulierter Rückstand seit Beginn der EWU",
+        "c4_s": "Index 1999 = 100 | Beginn der Europäischen Währungsunion, rechts die jüngsten 8 Quartale",
+        "c4_l": ["Arbeitnehmerentgelt je Stunde (Inland)", "Verteilungsspielraum (VPI)", "Stabilitätsorientierter Verteilungsspielraum (2-%-Ziel EZB)"],
+        "c4_e": "Auch wenn man mit dem Beginn der Europäischen Währungsunion 1999 ansetzt, bleibt eine Lücke zwischen der Lohnentwicklung und dem Verteilungsspielraum bestehen. Die auseinanderlaufenden Linien des 2-%-Ziel-Spielraums und des VPI-Spielraums zeigen, dass die Inflation über lange Zeit unter dem Ziel der EZB lag. Über niedrige Inflationsraten hat dies zu einer realen Abwertung gegenüber den Handelspartnern und zu hohen Export- und Leistungsbilanzüberschüssen beigetragen. Das 2-%-Ziel ist deshalb der geeignete Maßstab für stabilitätsorientiertes Lohnwachstum, um Lohn-Preis- und Deflationsspiralen zu vermeiden.",
+        "c5_t": "Nominale Stundenlöhne und nominale private Konsumausgaben",
+        "c5_s": "Veränderung gegenüber dem Vorjahr in % | Jahreswerte ab 1992, rechts die jüngsten 8 Quartale; schattiert: Pandemie 2020/2021",
+        "c5_l": ["Arbeitnehmerentgelt je Stunde (Inland)", "Private Konsumausgaben"],
+        "c5_e": "Von 1992 bis 2025 sind die nominalen Stundenlöhne und die privaten Konsumausgaben über Jahrzehnte hinweg eng gleichgelaufen; allein die Pandemiejahre 2020/2021 bilden eine vorübergehende Ausnahme. Der enge Gleichlauf unterstreicht, dass Löhne die Kaufkraft und damit den privaten Konsum unmittelbar bestimmen. Trotz nomineller Zuwächse bleibt der Konsum schwach: Im zweiten Quartal 2026 stiegen die privaten Konsumausgaben real nur um 0,1 % gegenüber dem Vorjahr. Angemessene Lohnzuwächse sind daher nicht nur für die Haushalte, sondern für eine ausgewogene gesamt- wirtschaftliche Entwicklung entscheidend.",
+        "c6_t": "Reale Arbeitnehmerentgelte je Stunde",
+        "c6_s": "Index 2019 = 100 | nominales Arbeitnehmerentgelt je Stunde, deflationiert mit dem VPI",
+        "c6_l": ["Reales Arbeitnehmerentgelt je Stunde"],
+        "c6_e": "Die mit dem Verbraucherpreisindex deflationierten Arbeitnehmerentgelte je Stunde fielen 2021 in der Nachwelle der Pandemie und 2022 infolge der durch den Ukraine-Krieg ausgelösten hohen Inflation. Seit 2023 erholen sich die realen Löhne deutlich und liegen zuletzt rund 5 % über dem Niveau von 2019. Damit haben die Beschäftigten einen erheblichen Teil der Kaufkraftverluste der energiepreisgetriebenen Teuerungsphase wieder aufgeholt. Die Entwicklung zeigt, dass kräftige Lohnabschlüsse in der Aufholphase die Binnennachfrage gestützt haben.",
+        "c7_t": "Gesetzlicher Mindestlohn nominal und real",
+        "c7_s": "Ab 2015 | links Euro je Stunde, rechts Index 2015 = 100 (real, deflationiert mit dem VPI)",
+        "c7_l": ["Mindestlohn nominal (EUR je Stunde)", "Mindestlohn real (2015 = 100)"],
+        "c7_e": "Der gesetzliche Mindestlohn ist seit seiner Einführung 2015 mehrfach angehoben worden und lag zuletzt bei knapp 14 Euro je Stunde. Real, also um die Teuerung bereinigt, blieb er zeitweise hinter der nominalen Entwicklung zurück, hat aber insgesamt deutlich an Kaufkraft gewonnen. Er gilt als wesentlicher Treiber der Lohnzuwächse im Niedriglohnbereich und erklärt einen erheblichen Teil der jüngsten realen Lohnzuwächse. Die Mindestlohnentwicklung verdeutlicht, dass gezielte Eingriffe an der unteren Einkommensgrenze die Einkommensverteilung und den privaten Konsum spürbar beeinflussen.",
+        "c8_t": "Reale Tarifverdienste je Stunde",
+        "c8_s": "Index 2019 = 100 | tariflicher Stundenverdienst ohne Sonderzahlungen, deflationiert mit dem VPI",
+        "c8_l": ["Reale Tarifverdienste je Stunde"],
+        "c8_e": "Die realen Tarifverdienste je Stunde – der tarifliche Stundenverdienst ohne Sonderzahlungen, bereinigt um den VPI – sind bis 2022 deutlich gefallen und ab 2023 wieder gestiegen. Ihr Vorkrisenniveau von 2019 haben sie bis zuletzt jedoch noch nicht wieder erreicht. Damit haben sich die tariflich vereinbarten Entgelte deutlich schwächer entwickelt als die allgemeine Arbeitnehmervergütung. Das deutet auf eine schwache Verhandlungsposition der Gewerkschaften hin, deren Abschlüsse hinter der Lohnentwicklung insgesamt zurückbleiben.",
+        "c9_t": "Verwendungsanteile am nominalen BIP",
+        "c9_s": "Anteil am nominalen Bruttoinlandsprodukt in % | Jahreswerte ab 1991, rechts die jüngsten 8 Quartale",
+        "c9_l": ["Private Konsumausgaben", "Exporte", "Importe", "Bruttoanlageinvestitionen", "Ausrüstungsinvestitionen"],
+        "c9_e": "Der private Konsum stellte 1991 mit mehr als 50 % den mit Abstand größten Verwendungsanteil dar und liegt auch heute darüber; seine Bedeutung ist seit der Wiedervereinigung nur leicht gesunken. Die Exporte sind dagegen deutlich gestiegen, und die Schere zwischen Exporten und Importen hat sich ab 2003 – mit Beginn der Arbeitsmarktreformen und des damit verbundenen „Wage Dumping“ – geöffnet und ist seither nicht wieder geschlossen. Gleichzeitig blieben die Bruttoanlageinvestitionen hinter dem Niveau der 1990er-Jahre zurück. Besonders markant ist der Rückgang der Ausrüstungsinvestitionen von 9,9 % des BIP 1991 über 7,6 % im Jahr 1999 auf 6,1 % im Jahr 2025; niedrige Löhne verringern den Anreiz, in arbeitssparende Technik zu investieren.",
+        "c10_t": "Gesamtwirtschaftliche Entwicklung im Vergleich",
+        "c10_s": "Index 1991 = 100 | nominale Werte | Jahreswerte ab 1991, rechts die jüngsten 8 Quartale",
+        "c10_l": ["Exporte", "Arbeitnehmerentgelte", "Private Konsumausgaben", "Bruttoanlageinvestitionen"],
+        "c10_e": "Im langfristigen Vergleich seit 1991 zeigt sich ein beeindruckender Anstieg der Exporte, während die Arbeitnehmerentgelte und die privaten Konsumausgaben nur vergleichsweise moderat und weitgehend parallel gewachsen sind. Die Bruttoanlageinvestitionen hinken der Gesamtentwicklung deutlich hinterher. Die Schere zwischen exportgetriebenem Wachstum und schwacher Binnennachfrage belegt die außenwirtschaftlichen Ungleichgewichte. Ein stabiles, produktivitätsorientiertes Lohnwachstum wäre der zentrale Hebel, um Konsum, Kapazitätsauslastung und private Investitionen zugleich zu stärken.",
         "pand": "Pandemie 2020/2021",
         "eur": "EUR je Stunde",
         "idx": "Index",
@@ -101,48 +107,52 @@ TXT = {
         "comma": False,
         "date_fmt": "%Y-%m-%d",
         "src": "Source: Federal Statistical Office (Destatis), own calculations | As of: ",
-        "src_short": "Source: Federal Statistical Office (Destatis), own calculations | As of: ",
+        "src_mw": "Source: Federal Statistical Office (Destatis), Minimum Wage Commission/BMAS, own calculations | As of: ",
         "sfx": "_en",
         "gap": "",
         "annual": "Annual values",
         "quarter": "Quarterly values",
         "trennung": "Annual values | latest 8 quarters",
         "c1_t": "Nominal Hourly Wages and Scope for Distribution",
-        "c1_s": "Year-on-year change in % | annual values from 1992, latest 8 quarters on the right",
-        "c1_l": ["Compensation per hour", "Scope for distribution (CPI)", "Stability-oriented scope (2% target)"],
-        "c1_e": "Nominal hourly wages tend to rise by productivity growth plus inflation. The stability-oriented scope uses the ECB's 2% target instead of actual inflation.",
+        "c1_s": "Year-on-year change in % | annual values from 1992, latest 8 quarters on the right; shaded: pandemic 2020/2021",
+        "c1_l": ["Compensation of employees per hour (domestic)", "Scope for distribution (CPI)", "Stability-oriented scope (ECB 2% target)"],
+        "c1_e": "On average, nominal hourly wages rise by productivity growth plus inflation; the stability-oriented scope substitutes the ECB's 2% target for actual inflation and is therefore higher as long as inflation stays below target. After exceeding the scope in 1992, wages subsequently remained below it almost continuously. The shaded pandemic years 2020 and 2021 are a temporary exception, with sharp declines followed by catch-up effects.",
         "c2_t": "Utilisation of the Scope for Distribution",
-        "c2_s": "Deviation of wage growth from the scope for distribution in percentage points | annual values from 1992, latest 8 quarters on the right",
+        "c2_s": "Wage gap in percentage points | shaded: labour-market reforms 2003–2007 and recent catch-up from 2023",
         "c2_l": ["Wage gap vs. CPI-based scope", "Wage gap vs. 2% target"],
-        "c2_e": "Positive values mean wages grew faster than the cost- and price-neutral scope; negative values indicate a need for wages to catch up.",
-        "c3_t": "Cumulative Wage Shortfall",
-        "c3_s": "Index of hourly wages and scope for distribution | 1991 = 100 on the left, EMU start 1999 = 100 on the right",
-        "c3_l": ["Hourly wages (1991 = 100)", "Scope for distribution (1991 = 100)", "Hourly wages (1999 = 100)", "Scope for distribution (1999 = 100)"],
-        "c3_e": "If wage growth lags the scope for distribution, employees' purchasing power falls behind productivity. The comparison from 1999 marks the start of monetary union.",
-        "c4_t": "Hourly Wages and Private Consumption",
-        "c4_s": "Year-on-year change in % | annual values from 1992, latest 8 quarters on the right",
-        "c4_l": ["Compensation per hour", "Private consumption expenditure"],
-        "c4_e": "Wage and consumption growth largely move together. During the pandemic years 2020 and 2021 they temporarily diverged markedly.",
-        "c5_t": "Real Compensation per Hour",
-        "c5_s": "Index 2019 = 100 | nominal hourly compensation deflated by the CPI",
-        "c5_l": ["Real compensation per hour"],
-        "c5_e": "Real hourly wages show employees' purchasing power. They rise when nominal wages grow faster than consumer prices.",
-        "c6_t": "Statutory Minimum Wage, Nominal and Real",
-        "c6_s": "From 2015 | left: EUR per hour, right: index 2015 = 100 (real, deflated by the CPI)",
-        "c6_l": ["Minimum wage nominal (EUR per hour)", "Minimum wage real (2015 = 100)"],
-        "c6_e": "The statutory minimum wage has been raised several times since 2015. In real terms, adjusted for inflation, it lagged the nominal increases at times.",
-        "c7_t": "Real Negotiated Wages per Hour",
-        "c7_s": "Index 2019 = 100 | negotiated hourly wages deflated by the CPI",
-        "c7_l": ["Real negotiated wages per hour"],
-        "c7_e": "Negotiated wages record the pay agreed in collective agreements. Adjusted for inflation they show the actual purchasing power trend.",
-        "c8_t": "Expenditure Shares of Nominal GDP",
-        "c8_s": "Share of nominal GDP in % | annual values from 1991, latest 8 quarters on the right",
-        "c8_l": ["Private consumption", "Exports", "Imports", "Gross fixed capital formation", "Equipment investment"],
-        "c8_e": "The expenditure structure shows how income is split between consumption, investment and foreign trade. Imports enter the accounts as a deduction.",
-        "c9_t": "Overall Economic Development in Comparison",
-        "c9_s": "Index 1991 = 100 | nominal values | annual values from 1991, latest 8 quarters on the right",
-        "c9_l": ["Exports", "Compensation of employees", "Private consumption", "Gross fixed capital formation"],
-        "c9_e": "The comparison shows how exports, employees' income, consumption and investment have developed relative to one another since 1991.",
+        "c2_e": "The wage gap measures the extent to which wages utilise the cost- and price-neutral scope; negative values indicate a need to catch up. After the labour-market reforms of 2003–2005 (Agenda 2010), utilisation slipped deep into negative territory in 2004–2007, reflecting a sharply weakened bargaining position of employees. Wage growth in the last three years was more than sufficient to fully utilise the scope, but it did not close the cumulative shortfall over the whole period.",
+        "c3_t": "Cumulative Wage Shortfall since 1991",
+        "c3_s": "Index 1991 = 100 | annual values from 1991, latest 8 quarters on the right",
+        "c3_l": ["Compensation of employees per hour (domestic)", "Scope for distribution (CPI)", "Stability-oriented scope (ECB 2% target)"],
+        "c3_e": "Since reunification in 1991, wage growth has fallen behind the cost- and price-neutral scope; by 2025 compensation per hour is clearly below both the CPI-based and the ECB-target-based scope. The distance between the 2% target and the actual consumer price index shows that inflation remained below target for long periods. Employees therefore not only missed out on part of the productivity gains, they also bore the burden of inflation. The cumulative view makes clear that the recent catch-up has not yet offset the historical shortfall.",
+        "c4_t": "Cumulative Wage Shortfall since the Start of EMU",
+        "c4_s": "Index 1999 = 100 | start of Economic and Monetary Union, latest 8 quarters on the right",
+        "c4_l": ["Compensation of employees per hour (domestic)", "Scope for distribution (CPI)", "Stability-oriented scope (ECB 2% target)"],
+        "c4_e": "Even when the starting point is the beginning of Economic and Monetary Union in 1999, a gap remains between wage growth and the scope for distribution. The widening distance between the scope based on the ECB's 2% target and the CPI-based scope shows that inflation stayed below target for an extended period. Through low inflation rates this contributed to a real depreciation vis-à-vis trading partners and to large export and current account surpluses. The 2% target is therefore the appropriate benchmark for stability-oriented wage growth in order to avoid upward and downward wage and price spirals.",
+        "c5_t": "Nominal Hourly Wages and Nominal Private Consumption",
+        "c5_s": "Year-on-year change in % | annual values from 1992, latest 8 quarters on the right; shaded: pandemic 2020/2021",
+        "c5_l": ["Compensation of employees per hour (domestic)", "Private consumption expenditure"],
+        "c5_e": "From 1992 to 2025, nominal hourly wages and nominal private consumption expenditure moved closely in tandem over decades; only the pandemic years 2020/2021 were a temporary exception. This close co-movement underlines that wages directly determine purchasing power and thus private consumption. Despite nominal gains, consumption remains weak: in the second quarter of 2026 real private household consumption rose by a mere 0.1% year-on-year. Adequate wage growth is therefore crucial not only for households but for balanced overall economic development.",
+        "c6_t": "Real Compensation per Hour",
+        "c6_s": "Index 2019 = 100 | nominal compensation per hour deflated by the CPI",
+        "c6_l": ["Real compensation per hour"],
+        "c6_e": "Real compensation per hour, deflated by the consumer price index, fell in 2021 in the aftermath of the pandemic and in 2022 because of the high inflation triggered by the war in Ukraine. Since 2023 real wages have recovered markedly and are now around 5% above their 2019 level. Employees have thus regained a substantial part of the purchasing power lost during the energy-price-driven inflation phase. The recovery shows that strong wage settlements supported domestic demand.",
+        "c7_t": "Statutory Minimum Wage, Nominal and Real",
+        "c7_s": "From 2015 | left: EUR per hour, right: index 2015 = 100 (real, deflated by the CPI)",
+        "c7_l": ["Minimum wage nominal (EUR per hour)", "Minimum wage real (2015 = 100)"],
+        "c7_e": "The statutory minimum wage has been raised several times since its introduction in 2015 and recently stood at just under 14 euros per hour. In real terms, adjusted for inflation, it at times lagged the nominal increases but has overall gained considerable purchasing power. It is a major driver of wage growth in the low-wage segment and explains a significant share of recent real wage gains. The minimum wage trend shows that targeted interventions at the lower end of the income distribution noticeably affect both the distribution of income and private consumption.",
+        "c8_t": "Real Negotiated Wages per Hour",
+        "c8_s": "Index 2019 = 100 | negotiated hourly wages excluding special payments, deflated by the CPI",
+        "c8_l": ["Real negotiated wages per hour"],
+        "c8_e": "Real negotiated wages per hour — the negotiated hourly wage excluding special payments, adjusted for the CPI — fell markedly until 2022 and have risen again since 2023. They have not yet regained their pre-crisis level of 2019, however. Collectively agreed pay has therefore developed significantly more weakly than overall employee compensation. This points to a weak bargaining position of trade unions, whose settlements lag behind wage growth more generally.",
+        "c9_t": "Expenditure Shares of Nominal GDP",
+        "c9_s": "Share of nominal GDP in % | annual values from 1991, latest 8 quarters on the right",
+        "c9_l": ["Private consumption", "Exports", "Imports", "Gross fixed capital formation", "Equipment investment"],
+        "c9_e": "In 1991 private consumption accounted for more than 50% of GDP and remained by far the largest component; its importance has declined only slightly since reunification. Exports, by contrast, rose substantially and the gap between exports and imports widened from 2003, when the labour-market reforms and the associated wage dumping took effect; it has not closed since. At the same time, gross fixed capital formation stayed below its 1990s level. Most striking is the decline in equipment investment from 9.9% of GDP in 1991 via 7.6% in 1999 to 6.1% in 2025; low wages reduce the incentive to invest in labour-saving technology.",
+        "c10_t": "Overall Economic Development in Comparison",
+        "c10_s": "Index 1991 = 100 | nominal values | annual values from 1991, latest 8 quarters on the right",
+        "c10_l": ["Exports", "Compensation of employees", "Private consumption", "Gross fixed capital formation"],
+        "c10_e": "The long-run comparison from 1991 shows an impressive rise in exports, while compensation of employees and private consumption grew only moderately and roughly in parallel. Gross fixed capital formation has clearly lagged the overall trend. The divergence between export-driven growth and weak domestic demand illustrates Germany's external imbalances. Stable, productivity-oriented wage growth would be the key lever to strengthen consumption, capacity utilisation and private investment at the same time.",
         "pand": "Pandemic 2020/2021",
         "eur": "EUR per hour",
         "idx": "Index",
@@ -298,8 +308,69 @@ def combined(values, annual_years, qtrs):
     return np.array(arr, dtype=float)
 
 
+def effective_vpi(cache, year):
+    """VPI-Stand; für das laufende Jahr ohne Teuerungsrate mit der letzten Rate fortgeschrieben."""
+    value = series_value(cache, year, "vpi", np.nan)
+    rate = series_value(cache, year, "cpi_rate", np.nan)
+    if not np.isfinite(value) or np.isfinite(rate):
+        return value
+    prior = [series_value(cache, y, "cpi_rate", np.nan) for y in years(cache) if y < int(year)]
+    prior = [r for r in prior if np.isfinite(r)]
+    last_rate = prior[-1] if prior else 0.0
+    previous = series_value(cache, int(year) - 1, "vpi", np.nan)
+    return previous * (1.0 + last_rate / 100.0) if np.isfinite(previous) else value
+
+
+def cumulative_index(growth, periods, base):
+    """Kumulierter Index eines Zuwachses in %; Basisjahr = 100.
+
+    Jahreswerte werden mit (1 + Zuwachs/100) fortgeschrieben, Quartalswerte
+    mit der vierten Wurzel des Jahreszuwachses. Fehlende Werte werden mit dem
+    zuletzt verfügbaren Zuwachs fortgeschrieben.
+    """
+    base_year = int(base)
+    annual_years = [int(p) for p in periods if re.fullmatch(r"\d{4}", p)]
+    last_year = max(annual_years)
+    annual = {}
+    level = 100.0
+    last_g = np.nan
+    for y in range(base_year, last_year + 1):
+        if y > base_year:
+            g = growth.get(str(y), np.nan)
+            if np.isfinite(g):
+                last_g = g
+            if np.isfinite(last_g):
+                level *= 1.0 + last_g / 100.0
+        annual[str(y)] = level
+
+    out = {}
+    for p in periods:
+        if not p:
+            continue
+        if re.fullmatch(r"\d{4}", p):
+            out[p] = annual.get(p, np.nan)
+            continue
+        match = re.fullmatch(r"(\d{4})-Q([1-4])", p)
+        if not match:
+            continue
+        y, q = int(match.group(1)), int(match.group(2))
+        value = annual.get(str(y - 1), np.nan)
+        if not np.isfinite(value):
+            value = annual.get(str(y), np.nan)
+        for k in range(1, q + 1):
+            g = growth.get(f"{y}-Q{k}", np.nan)
+            if not np.isfinite(g):
+                g = growth.get(str(y), np.nan)
+            if not np.isfinite(g):
+                g = last_g
+            if np.isfinite(g):
+                value *= (1.0 + g / 100.0) ** 0.25
+        out[p] = value
+    return out
+
+
 def build_charts(cache, s):
-    years_all = [y for y in years(cache) if y >= 1992 and np.isfinite(series_value(cache, y, "comp_hour"))]
+    years_all = [y for y in years(cache) if y >= 1991 and np.isfinite(series_value(cache, y, "comp_hour"))]
     qtrs = quarters(cache)
     qset = set(qtrs)
     periods = [str(y) for y in years_all] + [""] + qtrs
@@ -318,28 +389,32 @@ def build_charts(cache, s):
         for p in periods
     ], dtype=float)
     scope_2 = np.array([
-        (prod_growth.get(p, np.nan) if p else np.nan) + 2.0 for p in periods
+        (prod_growth.get(p, np.nan) if p else np.nan) + 2.0 if p else np.nan
+        for p in periods
     ], dtype=float)
 
     def idx_map(values, base):
         b = values.get(str(base), np.nan)
         return {p: (v / b * 100.0 if np.isfinite(v) and np.isfinite(b) and b else np.nan) for p, v in values.items()}
 
-    scope_map = {p: v for p, v in zip(periods, scope_vpi) if p}
-    scope_map["1991"] = series_value(cache, 1991, "cpi_rate", np.nan) + 1.5
-    wage_91, scope_91 = idx_map(s["comp"], 1991), idx_map(scope_map, 1991)
-    wage_99, scope_99 = idx_map(s["comp"], 1999), idx_map(scope_map, 1999)
+    vpi_growth = {p: v for p, v in zip(periods, scope_vpi) if p}
+    ecb_growth = {p: v for p, v in zip(periods, scope_2) if p}
+
+    wage_91, wage_99 = idx_map(s["comp"], 1991), idx_map(s["comp"], 1999)
+    vpi_91, ecb_91 = cumulative_index(vpi_growth, periods, 1991), cumulative_index(ecb_growth, periods, 1991)
+    vpi_99, ecb_99 = cumulative_index(vpi_growth, periods, 1999), cumulative_index(ecb_growth, periods, 1999)
+
     comp_2019_real = series_value(cache, 2019, "comp_hour") / series_value(cache, 2019, "vpi")
     tariff_2019_real = series_value(cache, 2019, "tariff") / series_value(cache, 2019, "vpi")
-    real_comp = {p: (v / series_value(cache, p[:4], "vpi") / comp_2019_real * 100.0 if p else np.nan)
+    real_comp = {p: (v / effective_vpi(cache, p[:4]) / comp_2019_real * 100.0 if p else np.nan)
                  for p, v in s["comp"].items()}
-    real_tariff = {p: (v / series_value(cache, p[:4], "vpi") / tariff_2019_real * 100.0 if re.fullmatch(r"\d{4}", p) else np.nan) for p, v in s["tariff"].items()}
-    real_tariff.update({q: (v / series_value(cache, q[:4], "vpi") / tariff_2019_real * 100.0) for q, v in s["q_tariff"].items()})
+    real_tariff = {p: (v / effective_vpi(cache, p[:4]) / tariff_2019_real * 100.0 if re.fullmatch(r"\d{4}", p) else np.nan) for p, v in s["tariff"].items()}
+    real_tariff.update({q: (v / effective_vpi(cache, q[:4]) / tariff_2019_real * 100.0) for q, v in s["q_tariff"].items()})
 
-    mw_years = [y for y in years_all if np.isfinite(s["minwage"].get(str(y), np.nan))]
+    mw_years = [y for y in years(cache) if np.isfinite(s["minwage"].get(str(y), np.nan))]
     mw_nom = {str(y): s["minwage"][str(y)] for y in mw_years}
     mw_2015_real = s["minwage"]["2015"] / series_value(cache, 2015, "vpi")
-    mw_real = {str(y): (s["minwage"][str(y)] / series_value(cache, y, "vpi") / mw_2015_real * 100.0) for y in mw_years}
+    mw_real = {str(y): (s["minwage"][str(y)] / effective_vpi(cache, y) / mw_2015_real * 100.0) for y in mw_years}
 
     shares = {}
     for key in ("cons", "exp", "imp", "gfc", "equip"):
@@ -353,7 +428,7 @@ def build_charts(cache, s):
                 vals[p] = v / g * 100.0
         shares[key] = vals
 
-    index9 = {}
+    index10 = {}
     for key in ("exp", "comp", "cons", "gfc"):
         vals = {}
         base = series_value(cache, 1991, "exp" if key == "exp" else key if key != "comp" else "comp_hour")
@@ -363,44 +438,51 @@ def build_charts(cache, s):
             v = s[key].get(p, np.nan) if key in ("comp", "cons") else series_value(cache, p, "q_exp" if p in qset else key, np.nan)
             if np.isfinite(v) and np.isfinite(base) and base:
                 vals[p] = v / base * 100.0
-        index9[key] = vals
+        index10[key] = vals
 
     def series(label, values, color, dash="solid", width=2.1):
         return {"label": label, "values": combined(values, years_all, qtrs), "color": color, "dash": dash, "width": width}
 
+    wage_label, vpi_label, ecb_label = TXT["de"]["c3_l"]
     c1 = [
-        series(TXT["de"]["c1_l"][0], {p: v for p, v in zip(periods, wage_growth) if p}, NAVY),
-        series(TXT["de"]["c1_l"][1], {p: v for p, v in zip(periods, scope_vpi) if p}, TEAL, "dash"),
-        series(TXT["de"]["c1_l"][2], {p: v for p, v in zip(periods, scope_2) if p}, AMBER, "dot", 1.8),
+        series(wage_label, {p: v for p, v in zip(periods, wage_growth) if p}, NAVY),
+        series(vpi_label, vpi_growth, TEAL, "dash"),
+        series(ecb_label, ecb_growth, AMBER, "dot", 1.8),
     ]
     c2 = [
         series(TXT["de"]["c2_l"][0], {p: wage_growth[i] - scope_vpi[i] for i, p in enumerate(periods) if p}, NAVY),
         series(TXT["de"]["c2_l"][1], {p: wage_growth[i] - scope_2[i] for i, p in enumerate(periods) if p}, AMBER, "dash"),
     ]
-    c3 = [
-        series(TXT["de"]["c3_l"][0], {p: v for p, v in wage_91.items() if p}, NAVY),
-        series(TXT["de"]["c3_l"][1], {p: v for p, v in scope_91.items() if p}, TEAL, "dash"),
-        series(TXT["de"]["c3_l"][2], {p: v for p, v in wage_99.items() if p}, GREEN),
-        series(TXT["de"]["c3_l"][3], {p: v for p, v in scope_99.items() if p}, VIOLET, "dot"),
+    c3 = [series(wage_label, wage_91, NAVY), series(vpi_label, vpi_91, AMBER, "dash"),
+          series(ecb_label, ecb_91, GREEN, "dot", 1.8)]
+    c4 = [series(wage_label, wage_99, NAVY), series(vpi_label, vpi_99, AMBER, "dash"),
+          series(ecb_label, ecb_99, GREEN, "dot", 1.8)]
+    c5 = [series(TXT["de"]["c5_l"][0], {p: v for p, v in zip(periods, wage_growth) if p}, NAVY),
+          series(TXT["de"]["c5_l"][1], {p: v for p, v in zip(periods, cons_growth) if p}, TEAL)]
+    c6 = [series(TXT["de"]["c6_l"][0], real_comp, NAVY)]
+    c7 = [
+        {"label": TXT["de"]["c7_l"][0], "values": combined(mw_nom, mw_years, []), "color": NAVY, "dash": "solid", "width": 2.1},
+        {"label": TXT["de"]["c7_l"][1], "values": combined(mw_real, mw_years, []), "color": TEAL, "dash": "solid", "width": 2.1},
     ]
-    c4 = [series(TXT["de"]["c4_l"][0], {p: v for p, v in zip(periods, wage_growth) if p}, NAVY),
-          series(TXT["de"]["c4_l"][1], {p: v for p, v in zip(periods, cons_growth) if p}, TEAL)]
-    c5 = [series(TXT["de"]["c5_l"][0], real_comp, NAVY)]
-    c6 = [series(TXT["de"]["c6_l"][0], mw_nom, NAVY), series(TXT["de"]["c6_l"][1], mw_real, TEAL)]
-    c7 = [series(TXT["de"]["c7_l"][0], real_tariff, GREEN)]
-    c8 = [series(TXT["de"]["c8_l"][i], shares[k], c) for i, (k, c) in enumerate(zip(("cons", "exp", "imp", "gfc", "equip"), (NAVY, TEAL, RED, GREEN, VIOLET)))]
-    c9 = [series(TXT["de"]["c9_l"][i], index9[k], c) for i, (k, c) in enumerate(zip(("exp", "comp", "cons", "gfc"), (NAVY, TEAL, GREEN, AMBER)))]
+    c8 = [series(TXT["de"]["c8_l"][0], real_tariff, GREEN)]
+    c9 = [series(TXT["de"]["c9_l"][i], shares[k], c) for i, (k, c) in enumerate(zip(("cons", "exp", "imp", "gfc", "equip"), (NAVY, TEAL, RED, GREEN, VIOLET)))]
+    c10 = [series(TXT["de"]["c10_l"][i], index10[k], c) for i, (k, c) in enumerate(zip(("exp", "comp", "cons", "gfc"), (NAVY, TEAL, GREEN, AMBER)))]
 
     return [
-        {"key": "01_nominale_stundenloehne", "series": c1, "ncol": 3, "hline": 0.0, "shade": [(2020, 2020), (2021, 2021)]},
-        {"key": "02_verteilungsspielraum_luecke", "series": c2, "ncol": 2, "hline": 0.0},
-        {"key": "03_kumulierter_rueckstand", "series": c3, "ncol": 2, "vline": 1999},
-        {"key": "04_stundenloehne_konsum", "series": c4, "ncol": 2, "hline": 0.0, "shade": [(2020, 2020), (2021, 2021)]},
-        {"key": "05_reale_arbeitnehmerentgelte", "series": c5, "ncol": 1},
-        {"key": "06_mindestlohn", "series": c6, "ncol": 2, "annual_only": True, "start_year": 2015, "secondary": 1},
-        {"key": "07_reale_tarifverdienste", "series": c7, "ncol": 1},
-        {"key": "08_verwendungsanteile", "series": c8, "ncol": 3},
-        {"key": "09_gesamtwirtschaftlicher_vergleich", "series": c9, "ncol": 2},
+        {"key": "01_nominale_stundenloehne", "series": c1, "ncol": 3, "hline": 0.0,
+         "shade": [(2020, 2021, "#93C5FD", 0.28)]},
+        {"key": "02_verteilungsspielraum_luecke", "series": c2, "ncol": 2, "hline": 0.0,
+         "shade": [(2003, 2007, "#FCD34D", 0.26), (2023, 2025, "#BFDBFE", 0.28)]},
+        {"key": "03_kumulierter_rueckstand_1991", "series": c3, "ncol": 3},
+        {"key": "04_kumulierter_rueckstand_ewu", "series": c4, "ncol": 3, "start_year": 1999},
+        {"key": "05_stundenloehne_konsum", "series": c5, "ncol": 2, "hline": 0.0,
+         "shade": [(2020, 2021, "#93C5FD", 0.28)]},
+        {"key": "06_reale_arbeitnehmerentgelte", "series": c6, "ncol": 1},
+        {"key": "07_mindestlohn", "series": c7, "ncol": 2, "annual_only": True,
+         "start_year": 2015, "secondary": 1, "src_key": "src_mw", "years": mw_years},
+        {"key": "08_reale_tarifverdienste", "series": c8, "ncol": 1},
+        {"key": "09_verwendungsanteile", "series": c9, "ncol": 3},
+        {"key": "10_gesamtwirtschaftlicher_vergleich", "series": c10, "ncol": 2},
     ], periods, years_all, qtrs
 
 
@@ -416,8 +498,166 @@ def mpl_linestyle(style):
     return {"solid": "-", "dash": "--", "dot": ":"}.get(style, "-")
 
 
-def render(chart, cfg, lang, now_str, periods, years_all, qtrs):
+MOBILE_LAYOUT_JS = r"""
+(function(gd) {
+  if (!gd) return;
+  var srcKey = "annotations[0].";
+  var thKey = "annotations[1].";
+  var desktopHeight = gd.layout.height || 465;
+  var desktopDivHeight = gd.style.height;
+  var setContainerHeight = function(h) {
+    if (window.frameElement) window.frameElement.style.height = h + "px";
+    if (gd.parentElement) gd.parentElement.style.height = h + "px";
+  };
+  setContainerHeight(desktopHeight);
+  var desktopLegend = gd.layout.legend || { y: 1.01, yanchor: "bottom", font: { size: 9.8 } };
+  var desktopLayout = {
+    "legend.y": desktopLegend.y,
+    "legend.yanchor": desktopLegend.yanchor,
+    "legend.font.size": desktopLegend.font.size,
+    "margin.t": gd.layout.margin.t,
+    "margin.b": gd.layout.margin.b,
+    "margin.l": gd.layout.margin.l,
+    "margin.r": gd.layout.margin.r,
+    "margin.autoexpand": gd._fullLayout.margin.autoexpand,
+    "height": desktopHeight,
+    "title.text": gd.layout.title.text,
+    "title.y": gd._fullLayout.title.y,
+    [srcKey + "text"]: gd.layout.annotations[0].text,
+    [srcKey + "y"]: gd._fullLayout.annotations[0].y,
+    [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+    [srcKey + "align"]: gd.layout.annotations[0].align,
+    [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
+    [thKey + "y"]: gd._fullLayout.annotations[1].y,
+    [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+    [thKey + "align"]: gd.layout.annotations[1].align,
+    [thKey + "font.size"]: gd.layout.annotations[1].font.size
+  };
+  var mobileBase = {
+    "legend.orientation": "h",
+    "legend.x": 0,
+    "legend.xanchor": "left",
+    "legend.y": 1.02,
+    "legend.yanchor": "top",
+    "legend.font.size": 8.6,
+    "margin.t": 140,
+    "margin.b": 76,
+    "margin.l": 40,
+    "margin.r": 18,
+    "margin.autoexpand": false,
+    "height": 430,
+    "title.y": 0.95,
+    "xaxis.tickfont.size": 8.8,
+    [srcKey + "y"]: -0.1,
+    [srcKey + "yanchor"]: "top",
+    [srcKey + "align"]: "left",
+    [srcKey + "font.size"]: 8.5,
+    [thKey + "y"]: -0.1,
+    [thKey + "yanchor"]: "top",
+    [thKey + "align"]: "right",
+    [thKey + "font.size"]: 9
+  };
+  var desktopTitle = gd.layout.title.text;
+  var wrapLines = function(text, maxChars) {
+    var lines = [], line = "";
+    String(text).replace(/<br\s*\/?>/gi, " ").split(/\s+/).filter(Boolean).forEach(function(word) {
+      if (!line) { line = word; return; }
+      if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
+      else { line += " " + word; }
+    });
+    if (line) lines.push(line);
+    return lines;
+  };
+  var buildMobileTitle = function() {
+    var parts = desktopTitle.match(/^(<b>[\s\S]*?<\/b>)(?:<br><span[^>]*>([\s\S]*)<\/span>)?$/i);
+    var titleChars = Math.max(18, Math.floor((window.innerWidth - 76) / 6.4));
+    var subChars = Math.max(26, Math.floor((window.innerWidth - 76) / 5.6));
+    if (!parts) {
+      var plain = wrapLines(desktopTitle.replace(/<[^>]*>/g, " "), subChars);
+      return { html: plain.join("<br>"), titleRows: 0, subRows: plain.length };
+    }
+    var titleLines = wrapLines(parts[1].replace(/^<b>([\s\S]*)<\/b>$/, "$1"), titleChars);
+    var subLines = parts[2] === undefined ? [] : wrapLines(parts[2], subChars);
+    return {
+      html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
+      titleRows: titleLines.length,
+      subRows: subLines.length
+    };
+  };
+  var mobileMode = null;
+  var layoutToken = 0;
+  var applyLayout = function() {
+    var isMobile = window.innerWidth < 680;
+    if (isMobile === mobileMode) return;
+    mobileMode = isMobile;
+    var token = ++layoutToken;
+    if (!isMobile) {
+      gd.style.height = desktopDivHeight;
+      setContainerHeight(desktopHeight);
+      Plotly.relayout(gd, desktopLayout);
+      return;
+    }
+    var mobileTitle = buildMobileTitle();
+    var srcMaxChars = Math.max(16, Math.floor((window.innerWidth - 100) / 4.6));
+    var srcLines = wrapLines(gd.layout.annotations[0].text, srcMaxChars);
+    var fitMobileLayout = function() {
+      if (token !== layoutToken) return Promise.resolve();
+      var svg = gd.querySelector(".main-svg");
+      if (!svg) return Promise.resolve();
+      var size = gd._fullLayout._size;
+      var svgTop = svg.getBoundingClientRect().top;
+      var plotBottom = size.t + size.h;
+      var ticksBottom = plotBottom;
+      gd.querySelectorAll(".xaxislayer-above .xtick").forEach(function(tick) {
+        var rect = tick.getBoundingClientRect();
+        if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
+      });
+      var ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
+      var titleHeight = Math.max(20, (mobileTitle.titleRows + mobileTitle.subRows) * 19);
+      var legend = gd.querySelector(".legend");
+      var groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
+        .map(function(g) { return g.getBoundingClientRect(); })
+        .filter(function(r) { return r.height > 0; })
+        .map(function(r) { return r.top; }).sort(function(a, b) { return a - b; }) : [];
+      var legendRows = 0, lastTop = -Infinity;
+      groupTops.forEach(function(top) {
+        if (top - lastTop > 4) { legendRows += 1; lastTop = top; }
+      });
+      legendRows = Math.max(1, legendRows);
+      var legendRect = legend ? legend.getBoundingClientRect() : null;
+      var rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
+      var legendTop = 4 + titleHeight + 14;
+      var marginT = Math.ceil(legendTop + legendRows * rowHeight + 12);
+      var sourceOffset = ticksGap + 10;
+      var marginB = Math.ceil(sourceOffset + Math.max(16, srcLines.length * 12) + 12);
+      var plotHeight = Math.max(220, size.h);
+      var height = Math.ceil(marginT + plotHeight + marginB);
+      gd.style.height = height + "px";
+      setContainerHeight(height);
+      return Plotly.relayout(gd, {
+        "height": height,
+        "margin.t": marginT,
+        "margin.b": marginB,
+        "title.y": 0.97,
+        "legend.y": 1 + (marginT - legendTop) / plotHeight,
+        [srcKey + "y"]: -sourceOffset / plotHeight,
+        [thKey + "y"]: -sourceOffset / plotHeight
+      });
+    };
+    Plotly.relayout(gd, Object.assign({}, mobileBase, {
+      "title.text": mobileTitle.html,
+      [srcKey + "text"]: srcLines.join("<br>")
+    })).then(fitMobileLayout).then(fitMobileLayout);
+  };
+  window.addEventListener("resize", applyLayout);
+  applyLayout();
+})(document.getElementById("@PLOT_ID@"));
+"""
+
+
+def render(chart, cfg, lang, periods, years_all, qtrs):
     t = TXT[lang]
+    now_str = datetime.now().strftime(t["date_fmt"])
     no = cfg["no"]
     key_t, key_s, key_l = f"c{no}_t", f"c{no}_s", f"c{no}_l"
     title_main, title_sub = t[key_t], t[key_s]
@@ -427,38 +667,51 @@ def render(chart, cfg, lang, now_str, periods, years_all, qtrs):
         item["label"] = t[key_l][i]
         series.append(item)
     annual_only = bool(chart.get("annual_only"))
-    plot_periods = periods[:len(years_all)] if annual_only else periods
+    years_chart = chart.get("years", years_all)
+    annual_part = [str(y) for y in years_chart] if chart.get("years") else periods[:len(years_all)]
     if chart.get("start_year"):
-        plot_periods = [p for p in plot_periods if p and int(p) >= chart["start_year"]]
-    labels = plot_labels(plot_periods, lang, None if annual_only else len(years_all))
+        annual_part = [p for p in annual_part if p and int(p) >= chart["start_year"]]
+    plot_periods = annual_part + ([] if annual_only else periods[len(years_all):])
+    annual_n = len(annual_part)
+    gap_at = annual_n
+    labels = plot_labels(plot_periods, lang, None if annual_only else gap_at)
     x = np.arange(len(plot_periods))
+    comma = t["comma"]
+
+    def values_for(item):
+        arr = np.asarray(item["values"], dtype=float)
+        if chart.get("start_year"):
+            cut = years_chart.index(chart["start_year"])
+            head = arr[cut:cut + annual_n]
+            tail = arr[len(years_chart):] if not annual_only else np.array([], dtype=float)
+            return np.concatenate([head, tail])
+        return arr[:len(plot_periods)]
+
     fig, ax = plt.subplots(figsize=(9.4, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.95, top=PNG_TOP, bottom=PNG_BOTTOM)
-    fig.text(0.09, 0.965, title_main, fontsize=11.5, fontweight="bold", color="#0F172A", va="top")
-    fig.text(0.09, 0.905, title_sub, fontsize=7.8, color="#475569", va="top")
+    plt.subplots_adjust(left=PNG_LEFT, right=PNG_RIGHT, top=PNG_TOP, bottom=PNG_BOTTOM)
+    fig.text(PNG_LEFT, PNG_TITLE_Y, title_main, fontsize=11.5, fontweight="bold", color="#0F172A", va="top")
+    fig.text(PNG_LEFT, 0.905, title_sub, fontsize=PNG_SUBTITLE_FONTSIZE, color="#475569", va="top")
     ax.set_facecolor("#F8FAFC")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.set_axisbelow(True)
-    for s in ("top", "right", "left"):
-        ax.spines[s].set_visible(False)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
     ax.tick_params(axis="y", colors="#475569", labelsize=8.6, length=0)
     ax.tick_params(axis="x", colors="#475569", labelsize=7.8, length=3, color="#CBD5E1")
-    comma = t["comma"]
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_num_1(v, comma)))
     if "hline" in chart:
         ax.axhline(chart["hline"], color="#64748B", linewidth=1.0, zorder=1)
-    for start, end in chart.get("shade", []):
+    for shade in chart.get("shade", []):
+        start, end = shade[0], shade[1]
+        color = shade[2] if len(shade) > 2 else "#93C5FD"
+        alpha = shade[3] if len(shade) > 3 else 0.28
         for i, p in enumerate(plot_periods):
             if p and start <= int(p[:4]) <= end:
-                ax.axvspan(i - 0.45, i + 0.45, color="#93C5FD", alpha=0.28, zorder=0)
-    if "vline" in chart:
-        pos = plot_periods.index(str(chart["vline"])) if str(chart["vline"]) in plot_periods else None
-        if pos is not None:
-            ax.axvline(pos, color="#94A3B8", linewidth=1.0, linestyle=":", zorder=2)
-    gap_at = len(years_all)
+                ax.axvspan(i - 0.45, i + 0.45, color=color, alpha=alpha, zorder=0)
     if not annual_only:
         ax.axvline(gap_at - 0.5, color="#CBD5E1", linewidth=1.2, linestyle=":", zorder=2)
+
     ax2 = ax.twinx() if "secondary" in chart else None
     if ax2 is not None:
         ax2.set_facecolor("none")
@@ -468,37 +721,39 @@ def render(chart, cfg, lang, now_str, periods, years_all, qtrs):
         ax2.spines["right"].set_color(TEAL)
 
     handles = []
+    end_labels = []
     for si, item in enumerate(series):
         target = ax2 if ax2 is not None and si == chart["secondary"] else ax
-        offset = years_all.index(chart["start_year"]) if chart.get("start_year") else 0
-        values = np.asarray(item["values"][offset:offset + len(plot_periods)], dtype=float)
-        line, = target.plot(x, values, color=item["color"], lw=item["width"], linestyle=mpl_linestyle(item["dash"]),
-                            label=item["label"], zorder=3)
+        values = values_for(item)
+        line, = target.plot(x, values, color=item["color"], lw=item["width"],
+                            linestyle=mpl_linestyle(item["dash"]), label=item["label"], zorder=3)
         handles.append(line)
         finite = np.where(np.isfinite(values))[0]
         if len(finite):
             last = finite[-1]
             target.scatter([x[last]], [values[last]], color=item["color"], s=16, zorder=5)
-            target.text(x[last] + 1.5, values[last], fmt_num_1(values[last], comma), fontsize=7.2,
-                        fontweight="bold", color=item["color"], va="center", ha="left", zorder=6)
+            end_labels.append({"x": x[last] + 1.0, "value": values[last],
+                               "text": fmt_num_1(values[last], comma), "color": item["color"]})
         if annual_only:
             ticks = list(range(0, len(plot_periods), 2))
         else:
-            ticks = list(range(0, gap_at, max(1, len(years_all) // 10))) + list(range(gap_at + 1, len(plot_periods), 2))
+            ticks = list(range(0, gap_at, max(1, annual_n // 10))) + list(range(gap_at + 1, len(plot_periods), 2))
         ax.set_xticks(ticks)
         ax.set_xticklabels([labels[i] for i in ticks], rotation=0 if annual_only else 45,
                            ha="center" if annual_only else "right")
-    ax.set_xlim(-1.5, len(plot_periods) + 5)
-    ax.legend(handles=handles, **legend_kwargs(ncol=chart.get("ncol", 2), fontsize=7.2))
-    add_png_footer(fig, t["src"], now_str)
+    ax.set_xlim(-1.5, len(plot_periods) + 6)
+    place_end_labels(ax, end_labels, fig=fig, space="display", min_gap=11, fontsize=7.2,
+                     fontweight="bold", va="center", zorder=6,
+                     bbox={"facecolor": "white", "alpha": 0.88, "edgecolor": "none", "pad": 0.6})
+    ax.legend(handles=handles, **legend_kwargs(ncol=chart.get("ncol", 2), fontsize=PNG_LEGEND_FONTSIZE))
+    add_png_footer(fig, t[chart.get("src_key", "src")], now_str)
     png = os.path.join(OUT_DIR, f"{chart['key']}{t['sfx']}.png")
     fig.savefig(png, dpi=300)
     plt.close(fig)
 
     fp = go.Figure()
     for i, item in enumerate(series):
-        offset = years_all.index(chart["start_year"]) if chart.get("start_year") else 0
-        values = np.asarray(item["values"][offset:offset + len(plot_periods)], dtype=float)
+        values = values_for(item)
         dash = {"solid": None, "dash": "dash", "dot": "dot"}.get(item["dash"])
         custom = [fmt_num_1(v, comma) if np.isfinite(v) else "" for v in values]
         fp.add_trace(go.Scatter(
@@ -512,6 +767,13 @@ def render(chart, cfg, lang, now_str, periods, years_all, qtrs):
         fp.add_hline(y=chart["hline"], line_color="#64748B", line_width=1.0)
     if not annual_only:
         fp.add_vline(x=labels[gap_at], line_color="#CBD5E1", line_width=1.2, line_dash="dot")
+    for shade in chart.get("shade", []):
+        start, end = shade[0], shade[1]
+        color = shade[2] if len(shade) > 2 else "#93C5FD"
+        opacity = shade[3] if len(shade) > 3 else 0.28
+        marked = [labels[i] for i, p in enumerate(plot_periods) if p and start <= int(p[:4]) <= end]
+        if len(marked) >= 2:
+            fp.add_vrect(x0=marked[0], x1=marked[-1], fillcolor=color, opacity=opacity, line_width=0)
     fp.update_layout(
         title={"text": f"<b>{title_main}</b><br><span style='font-size:11.5px;color:#475569;'>{title_sub}</span>",
                "x": 0.03, "y": 0.96, "yanchor": "top", "font": {"size": 15, "color": "#0F172A"}},
@@ -522,24 +784,30 @@ def render(chart, cfg, lang, now_str, periods, years_all, qtrs):
         margin={"l": 52, "r": 24, "t": 120, "b": HTML_MARGIN_BOTTOM}, height=465,
         separators=",." if comma else ".,",
         annotations=[
-            {"text": f"{t['src']}{now_str}", "x": 0.0, "y": HTML_FOOTER_Y, "xref": "paper", "yref": "paper",
-             "showarrow": False, "font": {"size": 10, "color": "#64748B"}, "xanchor": "left", "align": "left"},
+            {"text": f"{t[chart.get('src_key', 'src')]}{now_str}", "x": 0.0, "y": HTML_FOOTER_Y,
+             "xref": "paper", "yref": "paper", "showarrow": False,
+             "font": {"size": 10, "color": "#64748B"}, "xanchor": "left", "align": "left"},
             {"text": "T.H.", "x": 1.0, "y": HTML_FOOTER_Y, "xref": "paper", "yref": "paper",
              "showarrow": False, "font": {"size": 10.5, "color": "#94A3B8"}, "xanchor": "right"},
         ],
     )
-    fp.update_xaxes(type="category", fixedrange=True, showgrid=False, linecolor="#94A3B8", tickangle=-45 if not chart.get("annual_only") else 0,
-                    tickfont={"size": 10, "color": "#475569"})
-    fp.update_yaxes(fixedrange=True, gridcolor="#E2E8F0", zeroline="hline" in chart, zerolinecolor="#64748B",
-                    tickfont={"size": 10, "color": "#475569"})
+    fp.update_xaxes(type="category", fixedrange=True, showgrid=False, linecolor="#94A3B8",
+                    tickangle=-45 if not annual_only else 0, tickfont={"size": 10, "color": "#475569"})
+    fp.update_yaxes(fixedrange=True, gridcolor="#E2E8F0", zeroline="hline" in chart,
+                    zerolinecolor="#64748B", tickfont={"size": 10, "color": "#475569"})
     if "secondary" in chart:
-        fp.update_layout(yaxis2={"overlaying": "y", "side": "right", "showgrid": False, "zeroline": False,
-                                 "fixedrange": True, "tickfont": {"size": 10, "color": TEAL}})
+        fp.update_layout(yaxis2={"overlaying": "y", "side": "right", "showgrid": False,
+                                 "zeroline": False, "fixedrange": True,
+                                 "tickfont": {"size": 10, "color": TEAL}})
     html = os.path.join(OUT_DIR, f"{chart['key']}{t['sfx']}.html")
+    plot_id = f"loehne-{chart['key']}{t['sfx']}"
+    mobile = MOBILE_LAYOUT_JS.replace("@PLOT_ID@", plot_id)
     fp.write_html(html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True},
-                  post_script=RESPONSIVE_XAXIS_JS)
+                  div_id=plot_id, post_script=mobile + "\n" + RESPONSIVE_XAXIS_JS)
     with open(html, "r", encoding="utf-8") as fh:
-        text = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
+        text = fh.read().replace("<html>", "<!doctype html>\n<html>", 1)
+        text = text.replace("<head>", "<head>\n    <style>html, body {height:100%;}</style>", 1)
+        text = text.replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
     with open(html, "w", encoding="utf-8") as fh:
         fh.write(text)
 
@@ -554,15 +822,39 @@ def write_excel(lang, cache, s, kind):
     pp_excel_title(ws, "Löhne in Deutschland – Berechnungen" if is_de else "Wages in Germany – Calculations",
                    "Berechnungen / Calculations", 4, lang)
     overview = [
-        ["Bereich / Scope", "Verteilungsspielraum" if kind == "verteilung" else "Reallöhne & Nachfrage",
-         "Scope", "Distribution" if kind == "verteilung" else "Real wages & demand"],
-        ["Zeitraum / Period", "1991–2025 + 8 Quartale" if is_de else "1991–2025 + 8 quarters", "Period", "1991–2025 + 8 quarters"],
-        ["Spielraum / Scope", "Arbeitsproduktivität je Stunde + Inflation (VPI bzw. 2-%-Ziel EZB)",
-         "Scope", "Hourly labour productivity + inflation (CPI or ECB 2% target)"],
+        ["Bereich / Scope", "Verteilungsspielraum (5 Grafiken)" if kind == "verteilung" else "Reallöhne & Nachfrage (5 Grafiken)",
+         "Scope", "Distribution (5 charts)" if kind == "verteilung" else "Real wages & demand (5 charts)"],
+        ["Zeitraum / Period", "1991–2025 + 8 Quartale" if is_de else "1991–2025 + 8 quarters",
+         "Period", "1991–2025 + 8 quarters"],
+        ["Maßstab 1 / Yardstick 1", "Arbeitsproduktivität je Erwerbstätigenstunde (Lohnstückkosten konstant)",
+         "Yardstick 1", "Labour productivity per hour worked (constant unit labour costs)"],
+        ["Maßstab 2 / Yardstick 2", "Inflationsrate (VPI) bzw. 2-%-Ziel der EZB (stabilitätsorientierter Spielraum)",
+         "Yardstick 2", "Inflation (CPI) or ECB 2% target (stability-oriented scope)"],
+        ["Wirkungskanäle / Channels", "Privater Konsum, Kapazitätsauslastung, Staatseinnahmen und Sozialaufwand, Investitionsanreiz, reale Abwertung",
+         "Channels", "Private consumption, capacity utilisation, public revenue and social spending, investment incentives, real depreciation"],
         ["Formeln / Formulas", "Alle abgeleiteten Reihen sind Excel-Formeln", "Formulas", "All derived series are Excel formulas"],
     ]
     pp_excel_section(ws, 4, "Berechnungen / Calculations" if is_de else "Calculations / Calculations",
                      ["Größe", "Beschreibung", "Item", "Description"], overview, lang)
+
+    ws_g = wb.create_sheet("Grafiken & Erläuterungen" if is_de else "Charts & Explanations")
+    ws_g.sheet_properties.tabColor = "1D4ED8"
+    first_no = 1 if kind == "verteilung" else 6
+    chart_rows = []
+    for no in range(first_no, first_no + 5):
+        src_key = "src_mw" if no == 7 else "src"
+        chart_rows.append([
+            f"Grafik {no}" if is_de else f"Chart {no}",
+            TXT[lang][f"c{no}_t"],
+            TXT[lang][f"c{no}_s"],
+            TXT[lang][f"c{no}_e"],
+            TXT[lang][src_key],
+        ])
+    pp_excel_section(ws_g, 4, "Grafiken und Einordnung" if is_de else "Charts and interpretation",
+                     ["Nr.", "Titel / Title", "Untertitel / Subtitle", "Erläuterung / Explanation", "Quelle / Source"],
+                     chart_rows, lang)
+    for column, width in (("A", 11), ("B", 42), ("C", 58), ("D", 100), ("E", 60)):
+        ws_g.column_dimensions[column].width = width
 
     ws2 = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
     ws2.sheet_properties.tabColor = "059669"
@@ -574,12 +866,20 @@ def write_excel(lang, cache, s, kind):
         ["Destatis", "62221-0001", "Tarifliche Stundenverdienste", "Negotiated hourly wages", stand],
         ["Destatis", "VGR 81000-0019/0020", "Nominale Verwendungsreihen ab 2018", "Nominal expenditure series from 2018", stand],
     ]
+    if kind == "nachfrage":
+        sources.append([
+            "Mindestlohnkommission / BMAS" if is_de else "Minimum Wage Commission / BMAS",
+            "Mindestlohnbekanntermachung",
+            "Gesetzliche Mindestlohnsätze ab 2015", "Statutory minimum wage rates from 2015", stand,
+        ])
     pp_excel_section(ws2, 4, "Quellen / Sources", ["Herausgeber", "Tabelle", "Beschreibung (DE)", "Description (EN)", "Stand"],
                      sources, lang)
+    for column, width in (("A", 26), ("B", 24), ("C", 62), ("D", 62), ("E", 14)):
+        ws2.column_dimensions[column].width = width
 
     ws3 = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
     ws3.sheet_properties.tabColor = "0284C7"
-    years_all = [y for y in years(cache) if y >= (2015 if kind == "nachfrage" else 1991)]
+    years_all = [y for y in years(cache) if y >= 1991]
     headers = ["Jahr", "Stundenlohn", "VPI", "Produktivität", "Tarif", "Konsum", "BIP", "Exporte", "Importe", "Anlageinv.", "Ausrüstung"]
     if not is_de:
         headers = ["Year", "Hourly wage", "CPI", "Productivity", "Negotiated", "Consumption", "GDP", "Exports", "Imports", "GFCF", "Equipment"]
@@ -588,13 +888,18 @@ def write_excel(lang, cache, s, kind):
         rows.append([y] + [series_value(cache, y, k) for k in
                            ("comp_hour", "vpi", "prod_hour", "tariff", "cons", "gdp_nom", "exp", "imp", "gfc", "equip")])
     row = pp_excel_section(ws3, 4, "Ausgangsdaten / Source data", headers, rows, lang, decimals=2)
-    formula_headers = ["Jahr", "Lohnzuwachs %", "Produktivität %", "Inflation %", "Spielraum %", "Lohnlücke Ppkt."] if is_de else \
-                      ["Year", "Wage growth %", "Productivity %", "Inflation %", "Scope %", "Wage gap pp"]
+    formula_headers = (
+        ["Jahr", "Lohnzuwachs %", "Produktivität %", "Inflation %", "Spielraum VPI %", "Spielraum EZB %",
+         "Lohnlücke Ppkt.", "Kum. Lohn (1991=100)", "Kum. VPI (1991=100)", "Kum. EZB (1991=100)"]
+        if is_de else
+        ["Year", "Wage growth %", "Productivity %", "Inflation %", "Scope CPI %", "Scope ECB %",
+         "Wage gap pp", "Cum. wages (1991=100)", "Cum. CPI scope (1991=100)", "Cum. ECB scope (1991=100)"]
+    )
     frows = []
     for i, y in enumerate(years_all):
         sr, fr = 6 + i, row + 2 + i
         if i == 0:
-            frows.append([y, "", "", "", "", ""])
+            frows.append([y, "", "", "", "", "", "", f"=B{sr}/$B$6*100", 100, 100])
         else:
             frows.append([
                 y,
@@ -602,9 +907,19 @@ def write_excel(lang, cache, s, kind):
                 f"=(D{sr+1}/D{sr}-1)*100",
                 f"=(C{sr+1}/C{sr}-1)*100",
                 f"=C{fr}+D{fr}",
+                f"=C{fr}+2",
                 f"=B{fr}-E{fr}",
+                f"=B{sr}/$B$6*100",
+                f"=I{fr-1}*(1+E{fr}/100)",
+                f"=J{fr-1}*(1+F{fr}/100)",
             ])
-    pp_excel_formula_section(ws3, row, "Formeln / Formulas", formula_headers, frows, lang, decimals=2)
+    pp_excel_formula_section(ws3, row, "Formeln / Formulas", formula_headers, frows, lang, decimals=2,
+                             note="Kumulierte Spielräume: Fortschreibung mit (1 + Zuwachs/100), Basis 1991 = 100."
+                             if is_de else "Cumulative scopes: compounded with (1 + growth/100), base 1991 = 100.")
+    for column, width in (("A", 10), ("B", 16), ("C", 16), ("D", 16), ("E", 17),
+                          ("F", 17), ("G", 16), ("H", 22), ("I", 24), ("J", 24)):
+        ws3.column_dimensions[column].width = width
+
     name = "dokumentation_loehne_verteilung_de.xlsx" if kind == "verteilung" and is_de else \
            "documentation_wages_distribution_en.xlsx" if kind == "verteilung" else \
            "dokumentation_loehne_nachfrage_de.xlsx" if is_de else "documentation_wages_demand_en.xlsx"
@@ -620,12 +935,9 @@ def main(cache=False):
     data = load_cache()
     s = build_series(data, quarters(data))
     charts, periods, years_all, qtrs = build_charts(data, s)
-    now = datetime.now().strftime("%d.%m.%Y")
-    configs = {}
     for no, chart in enumerate(charts, 1):
-        configs[chart["key"]] = {"no": no}
         for lang in ("de", "en"):
-            render(chart, {"no": no}, lang, now, periods, years_all, qtrs)
+            render(chart, {"no": no}, lang, periods, years_all, qtrs)
     for lang in ("de", "en"):
         write_excel(lang, data, s, "verteilung")
         write_excel(lang, data, s, "nachfrage")

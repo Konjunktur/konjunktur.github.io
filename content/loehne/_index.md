@@ -3,24 +3,24 @@ title: "Schwerpunkt: Löhne"
 description: "Lohnentwicklung, Verteilungsspielraum, Reallöhne, Tarifverdienste, Mindestlohn und gesamtwirtschaftliche Nachfrage in Deutschland seit 1991."
 ---
 
-Die Lohnentwicklung ist ein zentraler Schlüssel für die gesamtwirtschaftliche Entwicklung: Sie bestimmt die Kaufkraft der Haushalte und damit die Binnennachfrage, wirkt über die Lohnstückkosten auf die Preisstabilität – das 2-%-Ziel der Europäischen Zentralbank (EZB) – und beeinflusst über die Wettbewerbsfähigkeit das außenwirtschaftliche Gleichgewicht. Dieser Schwerpunkt analysiert die Löhne in Deutschland seit 1991 auf Basis amtlicher Daten des Statistischen Bundesamtes (Destatis).
+Deutschland ist von einer schwachen Lohnentwicklung, einem geringen privaten Konsum und einer schwachen Investitionstätigkeit geprägt – den Hauptursachen der schwachen Binnennachfrage. Zugleich sind die Löhne hinter der Produktivitäts- und Preisentwicklung bzw. dem 2-%-Inflationsziel der EZB zurückgeblieben. Über niedrige Inflationsraten hat dies zu einer realen Abwertung gegenüber den Handelspartnern sowie zu hohen Export- und Leistungsbilanzüberschüssen geführt. Die internationale Debatte um außenwirtschaftliche Ungleichgewichte Chinas – schwacher Binnenkonsum, massive Exportüberschüsse und die vermutete reale Unterbewertung der Währung – beschreibt damit im Kern ein Problem, das Deutschland seit Jahrzehnten selbst prägt. Dieser Schwerpunkt analysiert die Löhne in Deutschland seit 1991 auf Basis amtlicher Daten des Statistischen Bundesamtes (Destatis).
 
 ### Inhaltsverzeichnis
 
-- [Zur Methodik der Lohnentwicklung](#methodik-lohnentwicklung)
+- [Zur Methodik und gesamtwirtschaftlichen Bedeutung](#methodik-lohnentwicklung)
 - [Unterrubrik 1: Lohnentwicklung und Verteilungsspielraum seit 1991](/loehne/verteilung/)
 - [Unterrubrik 2: Reallöhne, Tarifverdienste, Mindestlohn und gesamtwirtschaftliche Nachfrage](/loehne/nachfrage/)
 
 ---
 
-## Zur Methodik der Lohnentwicklung {#methodik-lohnentwicklung}
+## Zur Methodik und gesamtwirtschaftlichen Bedeutung {#methodik-lohnentwicklung}
 
-Eine kosten- und preisneutrale Lohnentwicklung – auch als stabilitätsorientierter Verteilungsspielraum bezeichnet – besteht aus zwei Komponenten:
+Ob eine Lohnentwicklung angemessen ist, beurteilt sich an zwei Maßstäben einer kosten- und preisneutralen Lohnentwicklung, die zusammen den stabilitätsorientierten Verteilungsspielraum ergeben:
 
-1. **der Veränderung der Arbeitsproduktivität je Erwerbstätigenstunde** und
-2. **der Inflationsrate, gemessen am Verbraucherpreisindex (VPI)**, hilfsweise dem 2-%-Inflationsziel der EZB.
+1. **Die Arbeitsproduktivität je Erwerbstätigenstunde.** Wachsen die Löhne im selben Tempo wie die Produktivität, bleiben die Lohnstückkosten konstant; die Lohnentwicklung ist kostenneutral.
+2. **Die Inflationsrate, gemessen am Verbraucherpreisindex (VPI), bzw. das 2-%-Ziel der EZB.** Würden die Löhne nur mit der Produktivität steigen, trügen die Beschäftigten die gesamte Inflationslast. Der preisneutrale, stabilitätsorientierte Spielraum berücksichtigt daher die Teuerung bzw. das Inflationsziel, damit weder Lohn-Preis- noch Deflationsspiralen entstehen.
 
-Bleibt die Lohnentwicklung hinter dieser Summe zurück, steigen die Gewinne oder die Staatsanteile zu Lasten der Arbeitnehmer. Überschreitet sie den Spielraum, steigen die Lohnstückkosten und der Preisdruck. Der VPI misst die durchschnittliche Preisentwicklung der privaten Haushalte; das Bruttoinlandsprodukt (BIP) ist der Wert der im Inland erbrachten Güter und Dienstleistungen; die Europäische Währungsunion (EWU) begann 1999 mit der Einführung des Euro. Alle Grafiken zeigen für die langen Zeitreihen links die Jahreswerte, anschließend eine optische Trennlücke und rechts die jüngsten acht Quartale.
+Bleibt die Lohnentwicklung dauerhaft hinter diesem Spielraum zurück, wirkt das über mehrere Kanäle: Der private Konsum wird geschwächt und das Produktionspotenzial unterausgelastet; dem Staat entgehen Einnahmen, während der Sozialaufwand steigt; Unternehmen verlieren den Anreiz, in Prozess- und Produktinnovationen zu investieren; und über niedrige Inflationsraten kommt es zur realen Abwertung sowie zu außenwirtschaftlichen Ungleichgewichten. Der VPI misst die durchschnittliche Preisentwicklung der privaten Haushalte; das Bruttoinlandsprodukt (BIP) ist der Wert der im Inland erbrachten Güter und Dienstleistungen; die Europäische Währungsunion (EWU) begann 1999 mit der Einführung des Euro. Alle Grafiken zeigen für die langen Zeitreihen links die Jahreswerte, anschließend eine optische Trennlücke und rechts die jüngsten acht Quartale.
 
 ---
 

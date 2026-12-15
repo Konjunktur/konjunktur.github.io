@@ -1,16 +1,17 @@
 ---
 title: "Lohnentwicklung und Verteilungsspielraum seit 1991"
-description: "Nominale Stundenlöhne, Verteilungsspielraum, Lohnlücke und Kumulation der Lohnentwicklung in Deutschland ab 1992."
+description: "Nominale Stundenlöhne, Verteilungsspielraum, Lohnlücke, kumulierter Rückstand seit 1991 und seit Beginn der EWU sowie private Konsumausgaben."
 ---
 
-Lohnentwicklung und Verteilungsspielraum seit 1991: Die folgenden Grafiken stellen die nominalen Stundenlöhne dem kosten- und preisneutralen Spielraum gegenüber und zeigen die daraus entstehende Lohnlücke.
+Lohnentwicklung und Verteilungsspielraum seit 1991: Die folgenden fünf Grafiken stellen die nominalen Stundenlöhne dem kosten- und preisneutralen Spielraum gegenüber, zeigen die daraus entstehende Lohnlücke und verfolgen den kumulierten Rückstand seit der Wiedervereinigung und seit Beginn der Währungsunion.
 
 ### Inhaltsverzeichnis
 
 - [Nominale Stundenlöhne und Verteilungsspielraum](#grafik-1)
 - [Ausschöpfung des Verteilungsspielraums](#grafik-2)
-- [Kumulierter Rückstand der Lohnentwicklung](#grafik-3)
-- [Stundenlöhne und private Konsumausgaben](#grafik-4)
+- [Kumulierter Rückstand der Lohnentwicklung seit 1991](#grafik-3)
+- [Kumulierter Rückstand seit Beginn der EWU](#grafik-4)
+- [Nominale Stundenlöhne und nominale private Konsumausgaben](#grafik-5)
 
 ---
 
@@ -19,7 +20,7 @@ Lohnentwicklung und Verteilungsspielraum seit 1991: Die folgenden Grafiken stell
 {{< plotly-iframe src="/loehne/01_nominale_stundenloehne.html" height="465" title="Nominale Stundenlöhne und Verteilungsspielraum" >}}
 
 - [In Vollbild anzeigen](/loehne/01_nominale_stundenloehne.png)
-- *Erläuterung* – Veränderung des Arbeitnehmerentgelts je Stunde gegenüber dem Vorjahr im Vergleich zum Verteilungsspielraum auf Basis des VPI und zum stabilitätsorientierten Spielraum auf Basis des 2-%-Ziels der EZB. Jahreswerte ab 1992, rechts die jüngsten acht Quartale; grau hinterlegt sind 2020 und 2021.
+- *Erläuterung* – Die nominalen Stundenlöhne steigen im Schnitt um die Summe aus Produktivitätsfortschritt und Teuerung; der stabilitätsorientierte Spielraum unterstellt statt der tatsächlichen Inflation das 2-%-Ziel der EZB und liegt deshalb darüber, solange die Inflation unter dem Ziel bleibt. Nachdem die Löhne 1992 noch über dem Spielraum lagen, blieben sie in der Folge fast durchgehend dahinter zurück. Die schattierten Pandemiejahre 2020 und 2021 markieren eine vorübergehende Ausnahme mit Einbrüchen und anschließenden Nachholeffekten.
 
 ---
 
@@ -28,25 +29,34 @@ Lohnentwicklung und Verteilungsspielraum seit 1991: Die folgenden Grafiken stell
 {{< plotly-iframe src="/loehne/02_verteilungsspielraum_luecke.html" height="465" title="Ausschöpfung des Verteilungsspielraums" >}}
 
 - [In Vollbild anzeigen](/loehne/02_verteilungsspielraum_luecke.png)
-- *Erläuterung* – Abweichung der nominalen Stundenlohnentwicklung vom VPI- bzw. EZB-Ziel-Verteilungsspielraum in Prozentpunkten. Positive Werte zeigen eine Überschreitung, negative Werte einen Nachholbedarf.
+- *Erläuterung* – Die Lohnlücke misst, inwieweit die Löhne den kosten- und preisneutralen Spielraum ausschöpfen; negative Werte zeigen Nachholbedarf. Nach den Arbeitsmarktreformen 2003–2005 (Agenda 2010) rutschte die Ausschöpfung 2004–2007 tief ins Negative – Ausdruck einer stark geschwächten Verhandlungsmacht der Beschäftigten (schattiert). In den letzten drei Jahren war der Zuwachs mehr als ausreichend, um den Spielraum voll auszuschöpfen; den kumulierten Rückstand des Gesamtzeitraums konnte er jedoch nicht schließen.
 
 ---
 
-## Kumulierter Rückstand der Lohnentwicklung {#grafik-3}
+## Kumulierter Rückstand der Lohnentwicklung seit 1991 {#grafik-3}
 
-{{< plotly-iframe src="/loehne/03_kumulierter_rueckstand.html" height="465" title="Kumulierter Rückstand der Lohnentwicklung" >}}
+{{< plotly-iframe src="/loehne/03_kumulierter_rueckstand_1991.html" height="465" title="Kumulierter Rückstand der Lohnentwicklung seit 1991" >}}
 
-- [In Vollbild anzeigen](/loehne/03_kumulierter_rueckstand.png)
-- *Erläuterung* – Kumulierte Entwicklung der Stundenlöhne und des Verteilungsspielraums, links mit Basis 1991 = 100, rechts ab dem EWU-Start 1999 = 100. Die Linie markiert den Übergang.
+- [In Vollbild anzeigen](/loehne/03_kumulierter_rueckstand_1991.png)
+- *Erläuterung* – Seit der Wiedervereinigung 1991 ist die Lohnentwicklung hinter dem kosten- und preisneutralen Spielraum zurückgeblieben; 2025 liegt das Arbeitnehmerentgelt je Stunde deutlich unter dem VPI- und dem EZB-Ziel-Spielraum. Der Abstand zwischen dem 2-%-Ziel und dem tatsächlichen Verbraucherpreisindex belegt, dass die Inflation über weite Strecken unter dem Ziel blieb. Die Beschäftigten erhielten damit nicht nur einen Teil des Produktivitätsfortschritts nicht, sie trugen auch die Inflationslast. Die kumulierte Betrachtung macht deutlich, dass die jüngste Aufholphase den historischen Rückstand bislang nicht aufgeholt hat.
 
 ---
 
-## Stundenlöhne und private Konsumausgaben {#grafik-4}
+## Kumulierter Rückstand seit Beginn der EWU {#grafik-4}
 
-{{< plotly-iframe src="/loehne/04_stundenloehne_konsum.html" height="465" title="Stundenlöhne und private Konsumausgaben" >}}
+{{< plotly-iframe src="/loehne/04_kumulierter_rueckstand_ewu.html" height="465" title="Kumulierter Rückstand seit Beginn der EWU" >}}
 
-- [In Vollbild anzeigen](/loehne/04_stundenloehne_konsum.png)
-- *Erläuterung* – Gleichlauf von Lohn- und Konsumentwicklung (Veränderung gg. Vj. in %). In den Pandemiejahren 2020 und 2021 weichen die Reihen vorübergehend deutlich auseinander.
+- [In Vollbild anzeigen](/loehne/04_kumulierter_rueckstand_ewu.png)
+- *Erläuterung* – Auch wenn man mit dem Beginn der Europäischen Währungsunion 1999 ansetzt, bleibt eine Lücke zwischen der Lohnentwicklung und dem Verteilungsspielraum bestehen. Die auseinanderlaufenden Linien des 2-%-Ziel-Spielraums und des VPI-Spielraums zeigen, dass die Inflation über lange Zeit unter dem Ziel der EZB lag. Über niedrige Inflationsraten hat dies zu einer realen Abwertung gegenüber den Handelspartnern und zu hohen Export- und Leistungsbilanzüberschüssen beigetragen. Das 2-%-Ziel ist deshalb der geeignete Maßstab für stabilitätsorientiertes Lohnwachstum, um Lohn-Preis- und Deflationsspiralen zu vermeiden.
+
+---
+
+## Nominale Stundenlöhne und nominale private Konsumausgaben {#grafik-5}
+
+{{< plotly-iframe src="/loehne/05_stundenloehne_konsum.html" height="465" title="Nominale Stundenlöhne und nominale private Konsumausgaben" >}}
+
+- [In Vollbild anzeigen](/loehne/05_stundenloehne_konsum.png)
+- *Erläuterung* – Von 1992 bis 2025 sind die nominalen Stundenlöhne und die privaten Konsumausgaben über Jahrzehnte hinweg eng gleichgelaufen; allein die Pandemiejahre 2020/2021 (schattiert) bilden eine vorübergehende Ausnahme. Der enge Gleichlauf unterstreicht, dass Löhne die Kaufkraft und damit den privaten Konsum unmittelbar bestimmen. Trotz nomineller Zuwächse bleibt der Konsum schwach: Im zweiten Quartal 2026 stiegen die privaten Konsumausgaben real nur um 0,1 % gegenüber dem Vorjahr. Angemessene Lohnzuwächse sind daher nicht nur für die Haushalte, sondern für eine ausgewogene gesamtwirtschaftliche Entwicklung entscheidend.
 
 ---
 
