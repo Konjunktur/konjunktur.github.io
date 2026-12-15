@@ -23,11 +23,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-from chart_layout import (
+from chart_style import (
     PNG_BOTTOM,
-    PNG_TOP,
+    PNG_TITLE_Y,
+    PNG_TITLE_FONTSIZE,
+    PNG_SUBTITLE_FONTSIZE,
     HTML_MARGIN_BOTTOM,
     HTML_FOOTER_Y,
+    HTML_TITLE_Y,
+    HTML_LEGEND_Y,
     RESPONSIVE_XAXIS_JS,
     add_png_footer,
     compact_period_label,
@@ -36,6 +40,9 @@ from chart_layout import (
     legend_kwargs,
     mobile_tick_positions,
     month_tick_positions,
+    png_axes_top,
+    png_subtitle_top,
+    place_end_labels,
 )
 from excel_doc_utils import (
     pp_excel_formula_section,
@@ -482,42 +489,7 @@ def mark_ends(ax, x_values, items, use_comma, fig=None):
         )
     if not candidates:
         return
-    dpi = float((fig or ax.figure).dpi)
-    points = ax.transData.transform([(c["x"], c["value"]) for c in candidates])
-    above_offset = 12.0 * dpi / 72.0
-    below_offset = 24.0 * dpi / 72.0
-    min_gap = 16.0 * dpi / 72.0
-    preferred = [
-        point[1] + (-below_offset if candidate["below"] else above_offset)
-        for candidate, point in zip(candidates, points)
-    ]
-    placed = [0.0] * len(candidates)
-    previous = -np.inf
-    for position in sorted(range(len(candidates)), key=lambda i: preferred[i]):
-        placed[position] = max(preferred[position], previous + min_gap)
-        previous = placed[position]
-    top_limit = ax.bbox.y1 - 4.0
-    bottom_limit = ax.bbox.y0 + 4.0
-    overflow = max(placed) - top_limit
-    if overflow > 0:
-        shift = min(overflow, max(0.0, min(placed) - bottom_limit))
-        placed = [value - shift for value in placed]
-    underflow = bottom_limit - min(placed)
-    if underflow > 0:
-        shift = min(underflow, max(0.0, top_limit - max(placed)))
-        placed = [value + shift for value in placed]
-    for candidate, point, label_y in zip(candidates, points, placed):
-        ax.annotate(
-            candidate["text"],
-            xy=(candidate["x"], candidate["value"]),
-            xytext=(0, (label_y - point[1]) * 72.0 / dpi),
-            textcoords="offset points",
-            ha="center",
-            va="top" if candidate["below"] else "bottom",
-            fontsize=7.0,
-            color=candidate["color"],
-            fontweight="bold",
-        )
+    place_end_labels(ax, candidates, fig=fig)
 
 
 def save_chart(
@@ -597,12 +569,9 @@ def save_chart(
         ax.set_ylabel(y_label, fontsize=8.5, color="#475569")
     png_title_lines = wrap_figure_text(title, width=72).splitlines() or [str(title)]
     png_sub_lines = wrap_figure_text(subtitle).splitlines() or [str(subtitle)]
-    png_pt = 1.0 / (72.0 * 5.2)
-    title_height = len(png_title_lines) * 10.6 * 1.18 * png_pt
-    sub_top = min(0.905, 0.965 - title_height - 0.012)
-    sub_height = len(png_sub_lines) * 7.8 * 1.18 * png_pt
-    fig.text(0.09, 0.965, "\n".join(png_title_lines), fontsize=10.6, fontweight="bold", color="#0F172A", va="top")
-    fig.text(0.09, sub_top, "\n".join(png_sub_lines), fontsize=7.8, color="#475569", va="top")
+    sub_top = png_subtitle_top(png_title_lines)
+    fig.text(0.09, PNG_TITLE_Y, "\n".join(png_title_lines), fontsize=PNG_TITLE_FONTSIZE, fontweight="bold", color="#0F172A", va="top")
+    fig.text(0.09, sub_top, "\n".join(png_sub_lines), fontsize=PNG_SUBTITLE_FONTSIZE, color="#475569", va="top")
     ax.set_xlim(-0.5, len(x_labels) - 0.5)
     ax.margins(y=0.12)
     ax.set_facecolor("#F8FAFC")
@@ -617,10 +586,7 @@ def save_chart(
         handles += handles2
         labels += labels2
     ax.legend(handles, labels, **legend_kwargs(ncol=2, fontsize=7.4))
-    legend_rows = max(1, int(np.ceil(len(handles) / 2.0)))
-    legend_height = legend_rows * 7.4 * 1.18 * 1.25 * png_pt
-    axes_top = (sub_top - sub_height - 0.012 - legend_height + 0.02 * PNG_BOTTOM) / 1.02
-    axes_top = float(np.clip(axes_top, 0.58, 0.80))
+    axes_top = png_axes_top(png_title_lines, png_sub_lines, len(handles), ncol=2)
     fig.subplots_adjust(left=0.09, right=0.95, bottom=PNG_BOTTOM, top=axes_top)
     if end_labels:
         mark_ends(ax, x_values, items, use_comma, fig)
@@ -688,7 +654,7 @@ def save_chart(
         title={
             "text": f"<b>{title}</b><br><span style='font-size:11.5px;color:#334155;font-weight:normal'>{subtitle}</span>",
             "x": 0.02,
-            "y": 0.97,
+            "y": HTML_TITLE_Y,
             "yanchor": "top",
             "font": {"size": 14.5, "color": "#0F172A", "family": "DejaVu Sans, sans-serif"},
         },
@@ -700,7 +666,7 @@ def save_chart(
         legend={
             "orientation": "h",
             "x": 0.0,
-            "y": 1.01,
+            "y": HTML_LEGEND_Y,
             "xanchor": "left",
             "yanchor": "bottom",
             "bgcolor": "rgba(255,255,255,0)",
@@ -859,8 +825,8 @@ def render_ppp(cpi, rebased, infl, data, lang):
     primary_ticks = raw_ticks[::tick_step]
 
     title = "Verbraucherpreisindizes im Vergleich" if lang == "de" else "Consumer price indices in comparison"
-    sub = ("Januar 1999 = 100 · China, USA, EWU und Deutschland (gestrichelt)"
-           if lang == "de" else "January 1999 = 100 · China, USA, Euro area and Germany (dashed)")
+    sub = ("Januar 1999 = 100 · China, USA, EWU und Deutschland"
+           if lang == "de" else "January 1999 = 100 · China, USA, Euro area and Germany")
     items = [
         {"label": "China" if lang == "de" else "China", "color": COLORS["CHN"], "values": rebased["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": rebased["USA"].values},
@@ -872,8 +838,8 @@ def render_ppp(cpi, rebased, infl, data, lang):
     save_chart(lang, "ppp_cpi", title, sub, items, labels, y_ticks=ticks, x_tick_positions=primary_ticks, y_label="Index (Jan 1999 = 100)")
 
     title = "Inflationsraten im Vergleich" if lang == "de" else "Inflation rates in comparison"
-    sub = ("Veränderung gegenüber Vorjahr in % · 2 %-Zielmarke gestrichelt"
-           if lang == "de" else "Year-on-year change in % · dashed 2% target")
+    sub = ("Veränderung gegenüber Vorjahr in % · 2 %-Zielmarke"
+           if lang == "de" else "Year-on-year change in % · 2% target")
     items = [
         {"label": "China", "color": COLORS["CHN"], "values": infl["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": infl["USA"].values},
@@ -932,9 +898,9 @@ def render_ppp(cpi, rebased, infl, data, lang):
         )
 
     title = "Preisniveau Deutschland vs. EWU (Jan 1999 = 100)" if lang == "de" else "Price level Germany vs. Euro area (Jan 1999 = 100)"
-    sub = ("Deutscher Verbraucherpreisindex (gestrichelt) vs. EWU-Durchschnitt (durchgezogene Linie), ab Januar 1999"
+    sub = ("Deutscher Verbraucherpreisindex vs. EWU-Durchschnitt, ab Januar 1999"
            if lang == "de" else
-           "German consumer price index (dashed) vs. Euro-area average (solid line), from January 1999")
+           "German consumer price index vs. Euro-area average, from January 1999")
     items = [
         {"label": "Deutschland (DEU)" if lang == "de" else "Germany (DEU)", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
         {"label": "EWU (21 Mitgliedstaaten)" if lang == "de" else "Euro area (21 member states)", "color": COLORS["EA20"], "values": rebased["EA20"].values},

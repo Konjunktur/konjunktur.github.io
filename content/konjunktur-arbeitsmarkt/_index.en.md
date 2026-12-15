@@ -73,7 +73,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 
 - [View full screen](/konjunktur-arbeitsmarkt/rec_ind_en.png)
 - **Construction:** Minimum of two sub-indicators: the increase in the 3-month moving average of the unemployment rate above its 12-month low (Sahm component) and the decrease in the 3-month moving average of the vacancy rate below its 12-month high (in percentage points).
-- **Explanation:** The combined indicator rises only when unemployment increases and job openings decline simultaneously. The two dashed thresholds are calibrated empirically to historical German recession phases.
+- **Explanation:** The combined indicator rises only when unemployment increases and job openings decline simultaneously. The two thresholds are calibrated empirically to historical German recession phases.
 
 ### Recession Probability {#recession-probability}
 

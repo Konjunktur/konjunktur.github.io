@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-import chart_layout as layout
+import chart_style as layout
 
 SCRIPTS = [
     ("update_charts.py", "Dashboard / BIP"),

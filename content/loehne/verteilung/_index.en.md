@@ -37,7 +37,7 @@ Wage trends and scope for distribution since 1991: the following charts compare 
 {{< plotly-iframe src="/loehne/03_kumulierter_rueckstand_en.html" height="465" title="Cumulative Wage Shortfall" >}}
 
 - [View full screen](/loehne/03_kumulierter_rueckstand_en.png)
-- *Explanation* – Cumulative development of hourly wages and the scope for distribution, indexed 1991 = 100 on the left and 1999 = 100 (EMU start) on the right. The dotted line marks the transition.
+- *Explanation* – Cumulative development of hourly wages and the scope for distribution, indexed 1991 = 100 on the left and 1999 = 100 (EMU start) on the right. The line marks the transition.
 
 ---
 

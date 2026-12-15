@@ -5,7 +5,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
-from chart_layout import (
+from chart_style import (
     PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
     HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_labels, month_tick_positions, add_png_footer,

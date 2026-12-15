@@ -9,7 +9,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-from chart_layout import (
+from chart_style import (
     PNG_BOTTOM, PNG_TOP, LEGEND_ANCHOR, RESPONSIVE_XAXIS_JS,
     HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,

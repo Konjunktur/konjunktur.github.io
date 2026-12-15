@@ -6,10 +6,10 @@ from datetime import datetime
 import plotly.graph_objects as go
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from chart_layout import (
+from chart_style import (
     MONTHS_SHORT, PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
     HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
+    compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs, place_end_labels,
 )
 
 os.makedirs("static/dashboard", exist_ok=True)
@@ -367,40 +367,19 @@ def set_legend(ax, ncol=2, extra_handles=None):
     ax.legend(handles, labels, **legend_kwargs(ncol=ncol, fontsize=6.9, columnspacing=0.9))
 
 def mark_ends(ax, series_items, use_comma, y_span):
-    pts = []
+    candidates = []
     for x_vals, y_vals, col in series_items:
         valid = [(x, float(y)) for x, y in zip(x_vals, y_vals) if not np.isnan(y)]
         if valid:
             lx, ly = valid[-1]
-            pts.append([lx, ly, ly, col])
-    if not pts:
+            candidates.append({"x": lx, "value": ly, "color": col, "text": fmt_num(ly, use_comma)})
+    if not candidates:
         return
-    pts.sort(key=lambda point: point[1])
-    min_gap = max(y_span * 0.06, 0.35)
-    for _ in range(6):
-        for index in range(1, len(pts)):
-            diff = pts[index][2] - pts[index - 1][2]
-            if diff < min_gap:
-                shift = (min_gap - diff) / 2.0
-                pts[index - 1][2] -= shift
-                pts[index][2] += shift
-    middle = float(np.mean([point[2] for point in pts]))
-    for lx, orig_y, text_y, col in pts:
-        upper = text_y >= middle
-        ax.annotate(
-            fmt_num(orig_y, use_comma),
-            xy=(lx, text_y),
-            xytext=(5, 3 if upper else -3),
-            textcoords="offset points",
-            fontsize=8.2,
-            fontweight="bold",
-            color=col,
-            ha="left",
-            va="bottom" if upper else "top",
-            bbox={"facecolor": "white", "alpha": 0.92, "edgecolor": "none", "pad": 1.2},
-            zorder=8,
-        )
-    ax.set_xlim(ax.get_xlim()[0], max(lx for lx, _, _, _ in pts) + 1.3)
+    place_end_labels(
+        ax, candidates, space="data", strategy="symmetric",
+        min_gap=max(y_span * 0.06, 0.35), fontsize=8.2, ha="left", zorder=8,
+        xlim_extra=1.3,
+    )
 
 
 def label_bar_values(ax, xi, vals, line_series, use_comma, offset, fontsize=7.6):

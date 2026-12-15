@@ -7,7 +7,7 @@ from datetime import datetime
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 import plotly.graph_objects as go
-from chart_layout import (
+from chart_style import (
     PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
     HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_labels, fmt_num_1, fmt_r2,

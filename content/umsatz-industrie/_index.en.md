@@ -69,7 +69,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl_en.html" height="525" >}}
 
 * [View full screen](/umsatz-industrie/umsatz_stahl_en.png)
-* *Explanation* – Manufacture of basic metals (WZ 24, dashed lines; comparable with WAM2 Chapter 72) compared with the broader definition including fabricated metal products (WZ 24+25, solid lines; comparable with WAM2 Chapters 72+73), each as total, domestic and foreign turnover in EUR bn.
+* *Explanation* – Manufacture of basic metals (WZ 24, comparable with WAM2 Chapter 72) compared with the broader definition including fabricated metal products (WZ 24+25, comparable with WAM2 Chapters 72+73), each as total, domestic and foreign turnover in EUR bn.
 
 ---
 
@@ -78,7 +78,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl_yoy_en.html" height="525" >}}
 
 * [View full screen](/umsatz-industrie/umsatz_stahl_yoy_en.png)
-* *Explanation* – Year-on-year change in total, domestic and foreign turnover for WZ 24 (dashed) and WZ 24+25 (solid) in %; shaded areas mark recession and weakness phases and quarters with negative real GDP growth, respectively.
+* *Explanation* – Year-on-year change in total, domestic and foreign turnover for WZ 24 and WZ 24+25 in %; shaded areas mark recession and weakness phases and quarters with negative real GDP growth, respectively.
 
 ---
 
@@ -89,7 +89,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie_en.html" height="525" >}}
 
 * [View full screen](/umsatz-industrie/umsatz_chemie_en.png)
-* *Explanation* – Manufacture of chemicals excluding pharmaceuticals (WZ 20, dashed lines; comparable with WAM2 Chapters 28–38 excluding Chapter 30) compared with chemicals including pharmaceutical products (WZ 20+21, solid lines; comparable with WAM2 Chapters 28–38 including Chapter 30), each as total, domestic and foreign turnover in EUR bn.
+* *Explanation* – Manufacture of chemicals excluding pharmaceuticals (WZ 20, comparable with WAM2 Chapters 28–38 excluding Chapter 30) compared with chemicals including pharmaceutical products (WZ 20+21, comparable with WAM2 Chapters 28–38 including Chapter 30), each as total, domestic and foreign turnover in EUR bn.
 
 ---
 
@@ -98,7 +98,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie_yoy_en.html" height="525" >}}
 
 * [View full screen](/umsatz-industrie/umsatz_chemie_yoy_en.png)
-* *Explanation* – Year-on-year change in total, domestic and foreign turnover for WZ 20 (dashed) and WZ 20+21 (solid) in %; shaded areas mark recession and weakness phases and quarters with negative real GDP growth, respectively.
+* *Explanation* – Year-on-year change in total, domestic and foreign turnover for WZ 20 and WZ 20+21 in %; shaded areas mark recession and weakness phases and quarters with negative real GDP growth, respectively.
 
 ---
 

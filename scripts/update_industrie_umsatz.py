@@ -27,7 +27,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import plotly.graph_objects as go
-from chart_layout import (
+from chart_style import (
     PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
     HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_label, compact_period_labels, month_tick_positions, mobile_tick_positions,

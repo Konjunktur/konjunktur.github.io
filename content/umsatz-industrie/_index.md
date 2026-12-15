@@ -69,7 +69,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl.html" height="525" >}}
 
 * [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl.png)
-* *Erläuterung* – Metallerzeugung und -bearbeitung (WZ 24, gestrichelte Linien; vergleichbar mit WAM2 Kapitel 72) im Vergleich zur erweiterten Abgrenzung inklusive Herstellung von Metallerzeugnissen (WZ 24+25, durchgezogene Linien; vergleichbar mit WAM2 Kapitel 72+73), jeweils als Gesamt-, Inlands- und Auslandsumsatz in Mrd. €.
+* *Erläuterung* – Metallerzeugung und -bearbeitung (WZ 24, vergleichbar mit WAM2 Kapitel 72) im Vergleich zur erweiterten Abgrenzung inklusive Herstellung von Metallerzeugnissen (WZ 24+25, vergleichbar mit WAM2 Kapitel 72+73), jeweils als Gesamt-, Inlands- und Auslandsumsatz in Mrd. €.
 
 ---
 
@@ -78,7 +78,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl_yoy.html" height="525" >}}
 
 * [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl_yoy.png)
-* *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes für WZ 24 (gestrichelt) und WZ 24+25 (durchgezogen) in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
+* *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes für WZ 24 und WZ 24+25 in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
 
 ---
 
@@ -89,7 +89,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie.html" height="525" >}}
 
 * [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie.png)
-* *Erläuterung* – Herstellung von chemischen Erzeugnissen ohne Pharmazeutika (WZ 20, gestrichelte Linien; vergleichbar mit WAM2 Kapitel 28–38 ohne Kapitel 30) im Vergleich zu Chemie inklusive pharmazeutischer Erzeugnisse (WZ 20+21, durchgezogene Linien; vergleichbar mit WAM2 Kapitel 28–38 inkl. Kapitel 30), jeweils als Gesamt-, Inlands- und Auslandsumsatz in Mrd. €.
+* *Erläuterung* – Herstellung von chemischen Erzeugnissen ohne Pharmazeutika (WZ 20, vergleichbar mit WAM2 Kapitel 28–38 ohne Kapitel 30) im Vergleich zu Chemie inklusive pharmazeutischer Erzeugnisse (WZ 20+21, vergleichbar mit WAM2 Kapitel 28–38 inkl. Kapitel 30), jeweils als Gesamt-, Inlands- und Auslandsumsatz in Mrd. €.
 
 ---
 
@@ -98,7 +98,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie_yoy.html" height="525" >}}
 
 * [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie_yoy.png)
-* *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes für WZ 20 (gestrichelt) und WZ 20+21 (durchgezogen) in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
+* *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes für WZ 20 und WZ 20+21 in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
 
 ---
 

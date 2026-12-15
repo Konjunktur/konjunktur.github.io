@@ -40,7 +40,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 <iframe src="/produktionspotenzial/01_potenzial_lang.html" width="100%" height="520" frameborder="0" style="border:none;"></iframe>
 
 * [Grafik in Vollbild anzeigen](/produktionspotenzial/01_potenzial_lang.png)
-* *Erläuterung* – Produktionspotenzial nach Claus Köhler: Arbeitskräftepotenzial (Erwerbstätige im Inland plus registrierte Arbeitslose) multipliziert mit dem realen BIP je Erwerbstätigen. Gezeigt wird ausschließlich das Produktionspotenzial in Ursprungswerten ohne Saison- und Kalenderbereinigung, als Jahreswerte bis zum letzten abgeschlossenen Kalenderjahr und danach als gleitende 4-Quartals-Summen der Ursprungsquartale; Jahres- und Quartalswerte sind durch eine gestrichelte Linie getrennt. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
+* *Erläuterung* – Produktionspotenzial nach Claus Köhler: Arbeitskräftepotenzial (Erwerbstätige im Inland plus registrierte Arbeitslose) multipliziert mit dem realen BIP je Erwerbstätigen. Gezeigt wird ausschließlich das Produktionspotenzial in Ursprungswerten ohne Saison- und Kalenderbereinigung, als Jahreswerte bis zum letzten abgeschlossenen Kalenderjahr und danach als gleitende 4-Quartals-Summen der Ursprungsquartale; Jahres- und Quartalswerte sind durch eine Linie getrennt. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 
 ---
 

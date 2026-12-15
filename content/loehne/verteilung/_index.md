@@ -37,7 +37,7 @@ Lohnentwicklung und Verteilungsspielraum seit 1991: Die folgenden Grafiken stell
 {{< plotly-iframe src="/loehne/03_kumulierter_rueckstand.html" height="465" title="Kumulierter Rückstand der Lohnentwicklung" >}}
 
 - [In Vollbild anzeigen](/loehne/03_kumulierter_rueckstand.png)
-- *Erläuterung* – Kumulierte Entwicklung der Stundenlöhne und des Verteilungsspielraums, links mit Basis 1991 = 100, rechts ab dem EWU-Start 1999 = 100. Die gestrichelte Linie markiert den Übergang.
+- *Erläuterung* – Kumulierte Entwicklung der Stundenlöhne und des Verteilungsspielraums, links mit Basis 1991 = 100, rechts ab dem EWU-Start 1999 = 100. Die Linie markiert den Übergang.
 
 ---
 

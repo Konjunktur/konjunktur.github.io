@@ -18,7 +18,7 @@ from openpyxl import Workbook
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from chart_layout import (
+from chart_style import (
     PNG_BOTTOM, PNG_TOP, FOOTER_Y, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     RESPONSIVE_XAXIS_JS, compact_period_label, fmt_num_1, add_png_footer,
     legend_kwargs,
