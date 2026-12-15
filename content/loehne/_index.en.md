@@ -3,7 +3,7 @@ title: "Focus: Wages"
 description: "Wage trends, scope for distribution, real wages, negotiated wages, minimum wage, and aggregate demand in Germany since 1991."
 ---
 
-Germany recorded weak wage growth over many years, accompanied by low private consumption and weak investment activity – the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB's 2% inflation target, the scope for distribution was not exhausted, and the low inflation rates influenced by this led to real depreciation and high export and current account surpluses (see also the section [Exchange Rates](/en/exchange-rates/)).
+Germany recorded weak wage growth over many years, accompanied by low private consumption and weak investment activity – the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB's 2% inflation target, the scope for distribution was not exhausted, and the low inflation rates influenced by this led to real depreciation and high export and current account surpluses (see also the section [Exchange Rates](/en/wechselkurse/)).
 
 On this topic, see also:
 

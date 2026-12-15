@@ -51,6 +51,7 @@ SVR_SPANS = [(1992, 1993), (2001, 2003), (2008, 2009), (2020, 2020)]
 BIP_SPANS = [(2023, 2024)]
 SVR_COLOR = "#E2E8F0"
 BIP_COLOR = "#93C5FD"
+GAP_SLOTS = 3
 
 TXT = {
     "de": {
@@ -684,15 +685,24 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
         item["label"] = t[key_l][i]
         series.append(item)
     annual_only = bool(chart.get("annual_only"))
+    bars = bool(chart.get("bars"))
     years_chart = chart.get("years", years_all)
     annual_part = [str(y) for y in years_chart] if chart.get("years") else periods[:len(years_all)]
     if chart.get("start_year"):
         annual_part = [p for p in annual_part if p and int(p) >= chart["start_year"]]
-    plot_periods = annual_part + ([] if annual_only else periods[len(years_all):])
+    gap_slots = [] if annual_only else [""] * GAP_SLOTS
+    quarter_part = [] if annual_only else list(qtrs)
+    plot_periods = annual_part + gap_slots + quarter_part
     annual_n = len(annual_part)
-    gap_at = annual_n
-    labels = plot_labels(plot_periods, lang, None if annual_only else gap_at)
-    x = np.arange(len(plot_periods))
+    gap_line = annual_n + (GAP_SLOTS - 1) / 2.0
+    quarter_start = annual_n + GAP_SLOTS
+    labels = plot_labels(plot_periods, lang, None)
+    x = np.arange(len(plot_periods), dtype=float)
+    if annual_only:
+        ticks = list(range(0, len(plot_periods), 2))
+    else:
+        ticks = [i for i, p in enumerate(annual_part) if int(p) % 4 == 0 and int(p) >= 1992]
+        ticks += list(range(quarter_start, len(plot_periods)))
     comma = t["comma"]
 
     def values_for(item):
@@ -700,12 +710,17 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
         if chart.get("start_year"):
             cut = years_chart.index(chart["start_year"])
             head = arr[cut:cut + annual_n]
-            tail = arr[len(years_chart):] if not annual_only else np.array([], dtype=float)
-            return np.concatenate([head, tail])
-        return arr[:len(plot_periods)]
+            tail = arr[len(years_chart) + 1:] if not annual_only else np.array([], dtype=float)
+        else:
+            head = arr[:annual_n]
+            tail = arr[len(years_all) + 1:] if not annual_only else np.array([], dtype=float)
+        if annual_only:
+            return head
+        return np.concatenate([head, np.full(GAP_SLOTS, np.nan), tail])
 
     fig, ax = plt.subplots(figsize=(9.4, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=PNG_LEFT, right=PNG_RIGHT, top=PNG_TOP, bottom=PNG_BOTTOM)
+    plot_top = 0.76 if bars else PNG_TOP
+    plt.subplots_adjust(left=PNG_LEFT, right=PNG_RIGHT, top=plot_top, bottom=PNG_BOTTOM)
     fig.text(PNG_LEFT, PNG_TITLE_Y, title_main, fontsize=PNG_TITLE_FONTSIZE, fontweight="bold", color="#0F172A", va="top")
     fig.text(PNG_LEFT, png_subtitle_top(1), title_sub, fontsize=PNG_SUBTITLE_FONTSIZE, color="#475569", va="top")
     ax.set_facecolor("#F8FAFC")
@@ -726,7 +741,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
     for first, last in bip_spans:
         ax.axvspan(first - 0.5, last + 0.5, color=BIP_COLOR, alpha=0.45, zorder=0.5)
     if not annual_only:
-        ax.axvline(gap_at - 0.5, color="#CBD5E1", linewidth=1.2, linestyle=":", zorder=2)
+        ax.axvline(gap_line, color="#94A3B8", linewidth=1.0, linestyle="--", zorder=2)
 
     ax2 = ax.twinx() if "secondary" in chart else None
     if ax2 is not None:
@@ -738,7 +753,6 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
 
     handles = []
     end_labels = []
-    bars = bool(chart.get("bars"))
     bar_width = 0.38
     for si, item in enumerate(series):
         target = ax2 if ax2 is not None and si == chart["secondary"] else ax
@@ -757,13 +771,14 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
                 end_labels.append({"x": x[last] + 1.0, "value": values[last],
                                    "text": fmt_num_1(values[last], comma), "color": item["color"]})
         handles.append(handle)
-        if annual_only:
-            ticks = list(range(0, len(plot_periods), 2))
-        else:
-            ticks = list(range(0, gap_at, max(1, annual_n // 10))) + list(range(gap_at + 1, len(plot_periods), 2))
-        ax.set_xticks(ticks)
-        ax.set_xticklabels([labels[i] for i in ticks], rotation=0 if annual_only else 45,
-                           ha="center" if annual_only else "right")
+    ax.set_xticks([x[i] for i in ticks])
+    ax.set_xticklabels([labels[i] for i in ticks], rotation=0, ha="center")
+    if not annual_only:
+        for tick_label, i in zip(ax.get_xticklabels(), ticks):
+            if i >= quarter_start:
+                tick_label.set_rotation(60)
+                tick_label.set_ha("right")
+                tick_label.set_fontsize(6.6)
     ax.set_xlim(-0.9 if bars else -1.5, len(plot_periods) - 0.2 if bars else len(plot_periods) + 6)
     if not bars:
         place_end_labels(ax, end_labels, fig=fig, space="display", min_gap=11, fontsize=7.2,
@@ -773,7 +788,9 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
         handles.append(mpatches.Patch(color=SVR_COLOR, label=t["leg_svr"]))
     if bip_spans:
         handles.append(mpatches.Patch(color=BIP_COLOR, alpha=0.55, label=t["leg_bip"]))
-    ax.legend(handles=handles, **legend_kwargs(ncol=chart.get("ncol", 2), fontsize=PNG_LEGEND_FONTSIZE))
+    legend_extra = {"bbox_to_anchor": (-0.01, 1.09)} if bars else {}
+    ax.legend(handles=handles, **legend_kwargs(ncol=chart.get("ncol", 2),
+                                               fontsize=PNG_LEGEND_FONTSIZE, **legend_extra))
     add_png_footer(fig, t[chart.get("src_key", "src")], now_str)
     png = os.path.join(OUT_DIR, f"{chart['key']}{t['sfx']}.png")
     fig.savefig(png, dpi=300)
@@ -789,12 +806,12 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
         hover = f"{item['label']}: <b>%{{customdata}}</b><extra></extra>"
         if chart.get("bars"):
             fp.add_trace(go.Bar(
-                x=labels, y=ys, name=item["label"], customdata=custom,
+                x=x, y=ys, name=item["label"], customdata=custom,
                 marker={"color": item["color"]}, yaxis=yaxis, hovertemplate=hover,
             ))
         else:
             fp.add_trace(go.Scatter(
-                x=labels, y=ys, name=item["label"], mode="lines", connectgaps=False,
+                x=x, y=ys, name=item["label"], mode="lines", connectgaps=False,
                 customdata=custom, yaxis=yaxis,
                 line={"color": item["color"], "width": item["width"] + 0.2, "dash": dash},
                 hovertemplate=hover,
@@ -802,7 +819,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
     if "hline" in chart:
         fp.add_hline(y=chart["hline"], line_color="#64748B", line_width=1.0)
     if not annual_only:
-        fp.add_vline(x=labels[gap_at], line_color="#CBD5E1", line_width=1.2, line_dash="dot")
+        fp.add_vline(x=gap_line, line_color="#94A3B8", line_width=1.0, line_dash="dash")
     for first, last in svr_spans:
         fp.add_vrect(x0=first - 0.5, x1=last + 0.5, fillcolor="rgba(203, 213, 225, 0.45)",
                      line_width=0, layer="below")
@@ -821,26 +838,30 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
             marker={"size": 10, "symbol": "square", "color": "rgba(147, 197, 253, 0.75)"},
             name=t["leg_bip"],
         ))
+    legend_y = 1.08 if bars else HTML_LEGEND_Y
+    footer_y = -0.22 if not annual_only else HTML_FOOTER_Y
     fp.update_layout(
         title={"text": f"<b>{title_main}</b><br><span style='font-size:11.5px;color:#475569;'>{title_sub}</span>",
                "x": 0.02, "y": HTML_TITLE_Y, "yanchor": "top", "font": {"size": 15, "color": "#0F172A"}},
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
         hoverlabel={"bgcolor": "white", "bordercolor": "#CBD5E1", "font": {"size": 10.5}, "namelength": 0},
-        legend={"orientation": "h", "x": 0, "y": HTML_LEGEND_Y, "xanchor": "left", "yanchor": "bottom",
+        legend={"orientation": "h", "x": 0, "y": legend_y, "xanchor": "left", "yanchor": "bottom",
                 "bgcolor": "rgba(255,255,255,0)", "font": {"size": 9.8, "color": "#1E293B"}},
         barmode="group", bargap=0.22,
         margin={"l": 52, "r": 24, "t": 120, "b": HTML_MARGIN_BOTTOM}, height=465,
         separators=",." if comma else ".,",
         annotations=[
-            {"text": f"{t[chart.get('src_key', 'src')]}{now_str}", "x": 0.0, "y": HTML_FOOTER_Y,
+            {"text": f"{t[chart.get('src_key', 'src')]}{now_str}", "x": 0.0, "y": footer_y,
              "xref": "paper", "yref": "paper", "showarrow": False,
              "font": {"size": 10, "color": "#64748B"}, "xanchor": "left", "align": "left"},
-            {"text": "T.H.", "x": 1.0, "y": HTML_FOOTER_Y, "xref": "paper", "yref": "paper",
+            {"text": "T.H.", "x": 1.0, "y": footer_y, "xref": "paper", "yref": "paper",
              "showarrow": False, "font": {"size": 10.5, "color": "#94A3B8"}, "xanchor": "right"},
         ],
     )
-    fp.update_xaxes(type="category", fixedrange=True, showgrid=False, linecolor="#94A3B8",
-                    tickangle=-45 if not annual_only else 0, tickfont={"size": 10, "color": "#475569"})
+    fp.update_xaxes(fixedrange=True, showgrid=False, linecolor="#94A3B8",
+                    tickmode="array", tickvals=[x[i] for i in ticks], ticktext=[labels[i] for i in ticks],
+                    tickangle=-45 if not annual_only else 0,
+                    tickfont={"size": 8.6 if not annual_only else 10, "color": "#475569"})
     fp.update_yaxes(fixedrange=True, gridcolor="#E2E8F0", zeroline="hline" in chart,
                     zerolinecolor="#64748B", tickfont={"size": 10, "color": "#475569"})
     if "secondary" in chart:
