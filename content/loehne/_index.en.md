@@ -7,8 +7,8 @@ Germany recorded weak wage growth over many years, accompanied by low private co
 
 On this topic, see also:
 
-* a) Thorsten Hild, *Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications*, Substack
-* b) Thorsten Hild, *Trade policy: How Germany can avoid a trade war with Trump and save its own economy*
+* a) Thorsten Hild, *Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications*, [Substack](https://substack.com)
+* b) Thorsten Hild, *Trade policy: How Germany can avoid a trade war with Trump and save its own economy*, [X](https://x.com)
 
 ### Table of contents
 

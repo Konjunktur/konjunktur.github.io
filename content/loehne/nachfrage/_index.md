@@ -3,8 +3,6 @@ title: "Reallöhne, Tarifverdienste, Mindestlohn und die Bedeutung des Konsums d
 description: "Reale Arbeitnehmerentgelte, gesetzlicher Mindestlohn, reale Tarifverdienste, Verwendungsanteile am nominalen BIP und gesamtwirtschaftliche Entwicklung im Vergleich seit 1991."
 ---
 
-Reallöhne, Tarifverdienste, der gesetzliche Mindestlohn und die Bedeutung des Konsums der privaten Haushalte, der Investitionen und der Exporte für die gesamtwirtschaftliche Nachfrage zeigen, wie sich Einkommen und Verwendung des Bruttoinlandsprodukts (BIP) seit 1991 entwickelt haben. Die fünf Grafiken verdeutlichen, warum eine zu schwache Lohnentwicklung Kaufkraft, Binnennachfrage und Investitionen zugleich schwächt.
-
 ### Inhaltsverzeichnis
 
 - [Reale Arbeitnehmerentgelte je Stunde](#grafik-6)

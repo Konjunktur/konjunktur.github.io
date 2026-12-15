@@ -825,7 +825,7 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
             6, lang,
         )
         if is_de:
-            raw_headers = ["Zeitraum", "WZ-Code", "Umsatz (1.000 €)", "Geleistete Arbeitsstunden (1.000 Std.)",
+            raw_headers = ["Zeitraum", "WZ-Code", "Wirtschaftszweig", "Umsatz (1.000 €)", "Geleistete Arbeitsstunden (1.000 Std.)",
                            "Beschäftigte (Personen)", "Bruttolöhne und -gehälter insgesamt (1.000 €)"]
             result_headers = ["Zeitraum", "Bruttolöhne/-gehälter je Beschäftigten (1.000 € je Person)",
                               "Umsatz ggü. Vj. (%)", "Arbeitsstunden ggü. Vj. (%)",
@@ -844,7 +844,7 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                  "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Die Grafiken enthalten keine Rezessionsschattierung."],
             ]
         else:
-            raw_headers = ["Period", "WZ code", "Turnover (EUR thousands)", "Hours worked (thousands of hours)",
+            raw_headers = ["Period", "WZ code", "Industry", "Turnover (EUR thousands)", "Hours worked (thousands of hours)",
                            "Employees (persons)", "Gross wages and salaries, total (EUR thousands)"]
             result_headers = ["Period", "Gross wages and salaries per employee (EUR thousands per employee)",
                               "Turnover YoY (%)", "Hours worked YoY (%)",
@@ -898,15 +898,15 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                 def prior_source(column):
                     return pp_excel_number(raw_piv[column].loc[prior, code]) if prior_r is not None else None
 
-                wage = (f"=F{raw_r}/E{raw_r}"
+                wage = (f"=G{raw_r}/F{raw_r}"
                         if source("VST003") is not None and source("ERW012") else None)
-                ums_yoy = (f"=(C{raw_r}-C{prior_r})/C{prior_r}*100"
+                ums_yoy = (f"=(D{raw_r}-D{prior_r})/D{prior_r}*100"
                            if prior_r is not None and source("UMS002") is not None
                            and prior_source("UMS002") else None)
-                hrs_yoy = (f"=(D{raw_r}-D{prior_r})/D{prior_r}*100"
+                hrs_yoy = (f"=(E{raw_r}-E{prior_r})/E{prior_r}*100"
                            if prior_r is not None and source("ARBST1") is not None
                            and prior_source("ARBST1") else None)
-                emp_yoy = (f"=(E{raw_r}-E{prior_r})/E{prior_r}*100"
+                emp_yoy = (f"=(F{raw_r}-F{prior_r})/F{prior_r}*100"
                            if prior_r is not None and source("ERW012") is not None
                            and prior_source("ERW012") else None)
                 wage_yoy = (f"=(B{r}-B{r-12})/B{r-12}*100"

@@ -3,8 +3,6 @@ title: "Real Wages, Negotiated Wages, Minimum Wage and the Significance of House
 description: "Real compensation, statutory minimum wage, real negotiated wages, expenditure shares of GDP and overall economic development in comparison since 1991."
 ---
 
-Real wages, negotiated wages, the statutory minimum wage and the significance of private household consumption, investment and exports for aggregate demand show how incomes and the use of gross domestic product (GDP) have developed since 1991. The five charts illustrate why overly weak wage growth simultaneously undermines purchasing power, domestic demand and investment.
-
 ### Table of contents
 
 - [Real Compensation per Hour](#chart-6)

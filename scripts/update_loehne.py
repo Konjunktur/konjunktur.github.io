@@ -65,43 +65,43 @@ TXT = {
         "quarter": "Quartalswerte",
         "trennung": "Jahreswerte | vorliegende Quartale des laufenden Jahres",
         "c1_t": "Löhne und Verteilungsspielraum",
-        "c1_s": "Veränderung gegenüber dem Vorjahr in % | 1992–aktuell, rechts neben der Trennlücke die vorliegenden Quartale des laufenden Jahres",
+        "c1_s": "Veränderung gg. Vorjahr in %",
         "c1_l": ["Arbeitnehmerentgelt je Stunde (Inland)", "Verteilungsspielraum (VPI)", "Stabilitätsorientierter Verteilungsspielraum (2-%-Ziel EZB)"],
         "c1_e": "Die nominalen Stundenlöhne steigen im Schnitt um die Summe aus Produktivitätsfortschritt und Teuerung; der stabilitätsorientierte Spielraum unterstellt statt der tatsächlichen Inflation das 2-%-Ziel der EZB und liegt deshalb darüber, solange die Inflation unter dem Ziel bleibt. Nachdem die Löhne 1992 noch über dem Spielraum lagen, blieben sie in der Folge fast durchgehend dahinter zurück. Die Pandemiejahre 2020 und 2021 markierten eine vorübergehende Ausnahme mit Einbrüchen und anschließenden Nachholeffekten.",
         "c2_t": "Ausschöpfung des Verteilungsspielraums",
-        "c2_s": "Verteilungsspielraum ausgeschöpft (+) / nicht ausgeschöpft (-)",
+        "c2_s": "Ausschöpfung des Verteilungsspielraums in Ppkt.",
         "c2_l": ["Lohnlücke gegenüber VPI-Spielraum", "Lohnlücke gegenüber 2-%-Ziel"],
         "c2_e": "Die Lohnlücke misst, inwieweit die Löhne den kosten- und preisneutralen Spielraum ausschöpfen; negative Werte zeigen Nachholbedarf. Nach den Arbeitsmarktreformen 2003–2005 rutschte die Ausschöpfung 2004–2007 tief ins Negative – Ausdruck einer stark geschwächten Verhandlungsmacht der Beschäftigten. In den letzten drei Jahren war der Zuwachs mehr als ausreichend, um den Spielraum voll auszuschöpfen; den kumulierten Rückstand des Gesamtzeitraums konnte er jedoch nicht schließen.",
         "c3_t": "Lohnentwicklung und Verteilungsspielraum seit 1991",
-        "c3_s": "Index 1991 = 100 | 1991–aktuell, rechts neben der Trennlücke die vorliegenden Quartale des laufenden Jahres",
+        "c3_s": "Index 1991 = 100",
         "c3_l": ["Arbeitnehmerentgelt je Stunde (Inland)", "Verteilungsspielraum (VPI)", "Stabilitätsorientierter Verteilungsspielraum (2-%-Ziel EZB)"],
         "c3_e": "Seit der Wiedervereinigung 1991 ist die Lohnentwicklung hinter dem kosten- und preisneutralen Spielraum zurückgeblieben; 2025 liegt das Arbeitnehmerentgelt je Stunde deutlich unter dem VPI- und dem EZB-Ziel-Spielraum. Der Abstand zwischen dem 2-%-Ziel und dem tatsächlichen Verbraucherpreisindex belegt, dass die Inflation über weite Strecken unter dem Ziel blieb. Die Beschäftigten erhielten damit nicht nur einen Teil des Produktivitätsfortschritts nicht, sie trugen auch die Inflationslast. Die kumulierte Betrachtung macht deutlich, dass die jüngste Aufholphase den historischen Rückstand bislang nicht aufgeholt hat.",
         "c4_t": "Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU",
-        "c4_s": "Index 1999 = 100 | Beginn der Europäischen Währungsunion, rechts neben der Trennlücke die vorliegenden Quartale des laufenden Jahres",
+        "c4_s": "Index 1999 = 100",
         "c4_l": ["Arbeitnehmerentgelt je Stunde (Inland)", "Verteilungsspielraum (VPI)", "Stabilitätsorientierter Verteilungsspielraum (2-%-Ziel EZB)"],
         "c4_e": "Auch wenn man mit dem Beginn der Europäischen Währungsunion 1999 ansetzt, bleibt eine Lücke zwischen der Lohnentwicklung und dem Verteilungsspielraum bestehen. Die auseinanderlaufenden Linien des 2-%-Ziel-Spielraums und des VPI-Spielraums zeigen, dass die Inflation über lange Zeit unter dem Ziel der EZB lag. Über niedrige Inflationsraten hat dies zu einer realen Abwertung gegenüber den Handelspartnern und zu hohen Export- und Leistungsbilanzüberschüssen beigetragen. Das 2-%-Ziel ist deshalb der geeignete Maßstab für stabilitätsorientiertes Lohnwachstum, um Lohn-Preis- und Deflationsspiralen zu vermeiden.",
         "c5_t": "Nominale Stundenlöhne und Konsumausgaben der privaten Haushalte",
-        "c5_s": "Veränderung gegenüber dem Vorjahr in % | 1992–aktuell, rechts neben der Trennlücke die vorliegenden Quartale des laufenden Jahres",
+        "c5_s": "Veränderung gg. Vorjahr in %",
         "c5_l": ["Arbeitnehmerentgelt je Stunde (Inland)", "Konsumausgaben der privaten Haushalte"],
         "c5_e": "Von 1992 bis 2025 sind die nominalen Stundenlöhne und die privaten Konsumausgaben über Jahrzehnte hinweg eng gleichgelaufen; allein die Pandemiejahre 2020/2021 bilden eine vorübergehende Ausnahme. Der enge Gleichlauf unterstreicht, dass Löhne die Kaufkraft und damit den privaten Konsum unmittelbar bestimmen. Trotz nomineller Zuwächse bleibt der Konsum schwach: Im zweiten Quartal 2026 stiegen die privaten Konsumausgaben real nur um 0,1 % gegenüber dem Vorjahr. Angemessene Lohnzuwächse sind daher nicht nur für die Haushalte, sondern für eine ausgewogene gesamt- wirtschaftliche Entwicklung entscheidend.",
         "c6_t": "Reale Arbeitnehmerentgelte je Stunde",
-        "c6_s": "Index 2019 = 100 | nominales Arbeitnehmerentgelt je Stunde, deflationiert mit dem VPI",
+        "c6_s": "Index 2019 = 100",
         "c6_l": ["Reales Arbeitnehmerentgelt je Stunde"],
         "c6_e": "Die mit dem Verbraucherpreisindex deflationierten Arbeitnehmerentgelte je Stunde fielen 2021 in der Nachwelle der Pandemie und 2022 infolge der durch den Ukraine-Krieg ausgelösten hohen Inflation. Seit 2023 erholen sich die realen Löhne deutlich und liegen zuletzt rund 5 % über dem Niveau von 2019. Damit haben die Beschäftigten einen erheblichen Teil der Kaufkraftverluste der energiepreisgetriebenen Teuerungsphase wieder aufgeholt. Die Entwicklung zeigt, dass kräftige Lohnabschlüsse in der Aufholphase die Binnennachfrage gestützt haben.",
         "c7_t": "Gesetzlicher Mindestlohn nominal und real",
-        "c7_s": "Ab 2015 | Euro je Stunde / Index 2015 = 100 (real, deflationiert mit dem VPI)",
+        "c7_s": "Index 2015 = 100 / EUR je Stunde",
         "c7_l": ["Mindestlohn nominal (EUR je Stunde)", "Mindestlohn real (2015 = 100)"],
         "c7_e": "Der gesetzliche Mindestlohn ist seit seiner Einführung 2015 mehrfach angehoben worden und lag zuletzt bei knapp 14 Euro je Stunde. Real, also um die Teuerung bereinigt, blieb er zeitweise hinter der nominalen Entwicklung zurück, hat aber insgesamt deutlich an Kaufkraft gewonnen. Er gilt als wesentlicher Treiber der Lohnzuwächse im Niedriglohnbereich und erklärt einen erheblichen Teil der jüngsten realen Lohnzuwächse. Die Mindestlohnentwicklung verdeutlicht, dass gezielte Eingriffe an der unteren Einkommensgrenze die Einkommensverteilung und den privaten Konsum spürbar beeinflussen.",
         "c8_t": "Reale Tarifverdienste je Stunde",
-        "c8_s": "Index 2019 = 100 | tariflicher Stundenverdienst ohne Sonderzahlungen, deflationiert mit dem VPI",
+        "c8_s": "Index 2019 = 100",
         "c8_l": ["Reale Tarifverdienste je Stunde"],
         "c8_e": "Die realen Tarifverdienste je Stunde – der tarifliche Stundenverdienst ohne Sonderzahlungen, bereinigt um den VPI – sind bis 2022 deutlich gefallen und ab 2023 wieder gestiegen. Ihr Vorkrisenniveau von 2019 haben sie bis zuletzt jedoch noch nicht wieder erreicht. Damit haben sich die tariflich vereinbarten Entgelte deutlich schwächer entwickelt als die allgemeine Arbeitnehmervergütung. Das deutet auf eine schwache Verhandlungsposition der Gewerkschaften hin, deren Abschlüsse hinter der Lohnentwicklung insgesamt zurückbleiben.",
         "c9_t": "Verwendungsanteile am nominalen BIP in %",
-        "c9_s": "Anteil am nominalen Bruttoinlandsprodukt in % | 1991–aktuell, rechts neben der Trennlücke die vorliegenden Quartale des laufenden Jahres",
+        "c9_s": "Anteil am nominalen BIP in %",
         "c9_l": ["Konsumausgaben der privaten Haushalte", "Exporte", "Importe", "Bruttoanlageinvestitionen", "Ausrüstungsinvestitionen"],
         "c9_e": "Der private Konsum stellte 1991 mit mehr als 50 % den mit Abstand größten Verwendungsanteil dar und liegt auch heute darüber; seine Bedeutung ist seit der Wiedervereinigung nur leicht gesunken. Die Exporte sind dagegen deutlich gestiegen, und die Schere zwischen Exporten und Importen hat sich ab 2003 – mit Beginn der Arbeitsmarktreformen und des damit verbundenen „Wage Dumping“ – geöffnet und ist seither nicht wieder geschlossen. Gleichzeitig blieben die Bruttoanlageinvestitionen hinter dem Niveau der 1990er-Jahre zurück. Besonders markant ist der Rückgang der Ausrüstungsinvestitionen von 9,9 % des BIP 1991 über 7,6 % im Jahr 1999 auf 6,1 % im Jahr 2025; niedrige Löhne verringern den Anreiz, in arbeitssparende Technik zu investieren.",
         "c10_t": "Gesamtwirtschaftliche Entwicklung im Vergleich",
-        "c10_s": "Index 1991 = 100 | nominale Werte | 1991–aktuell, rechts neben der Trennlücke die vorliegenden Quartale des laufenden Jahres",
+        "c10_s": "Index 1991 = 100",
         "c10_l": ["Exporte", "Arbeitnehmerentgelte", "Konsumausgaben der privaten Haushalte", "Bruttoanlageinvestitionen"],
         "c10_e": "Im langfristigen Vergleich seit 1991 zeigt sich ein beeindruckender Anstieg der Exporte, während die Arbeitnehmerentgelte und die privaten Konsumausgaben nur vergleichsweise moderat und weitgehend parallel gewachsen sind. Die Bruttoanlageinvestitionen hinken der Gesamtentwicklung deutlich hinterher. Die Schere zwischen exportgetriebenem Wachstum und schwacher Binnennachfrage belegt die außenwirtschaftlichen Ungleichgewichte. Ein stabiles, produktivitätsorientiertes Lohnwachstum wäre der zentrale Hebel, um Konsum, Kapazitätsauslastung und private Investitionen zugleich zu stärken.",
         "leg_svr": "Rezession/Schwäche (SVR)",
@@ -122,7 +122,7 @@ TXT = {
         "quarter": "Quarterly values",
         "trennung": "Annual values | available quarters of the current year",
         "c1_t": "Wages and Scope for Distribution",
-        "c1_s": "Year-on-year change in % | 1992 to present, available quarters of the current year to the right of the break",
+        "c1_s": "Year-on-year change in %",
         "c1_l": ["Compensation of employees per hour (domestic)", "Scope for distribution (CPI)", "Stability-oriented scope (ECB 2% target)"],
         "c1_e": "On average, nominal hourly wages rise by productivity growth plus inflation; the stability-oriented scope substitutes the ECB's 2% target for actual inflation and is therefore higher as long as inflation stays below target. After exceeding the scope in 1992, wages subsequently remained below it almost continuously. The pandemic years 2020 and 2021 were a temporary exception, with sharp declines followed by catch-up effects.",
         "c2_t": "Utilisation of the Scope for Distribution",
@@ -130,35 +130,35 @@ TXT = {
         "c2_l": ["Wage gap vs. CPI-based scope", "Wage gap vs. 2% target"],
         "c2_e": "The wage gap measures the extent to which wages utilise the cost- and price-neutral scope; negative values indicate a need to catch up. After the labour-market reforms of 2003–2005, utilisation slipped deep into negative territory in 2004–2007, reflecting a sharply weakened bargaining position of employees. Wage growth in the last three years was more than sufficient to fully utilise the scope, but it did not close the cumulative shortfall over the whole period.",
         "c3_t": "Wage Trends and Scope for Distribution since 1991",
-        "c3_s": "Index 1991 = 100 | 1991 to present, available quarters of the current year to the right of the break",
+        "c3_s": "Index 1991 = 100",
         "c3_l": ["Compensation of employees per hour (domestic)", "Scope for distribution (CPI)", "Stability-oriented scope (ECB 2% target)"],
         "c3_e": "Since reunification in 1991, wage growth has fallen behind the cost- and price-neutral scope; by 2025 compensation per hour is clearly below both the CPI-based and the ECB-target-based scope. The distance between the 2% target and the actual consumer price index shows that inflation remained below target for long periods. Employees therefore not only missed out on part of the productivity gains, they also bore the burden of inflation. The cumulative view makes clear that the recent catch-up has not yet offset the historical shortfall.",
         "c4_t": "Wage Trends and Scope for Distribution since the Start of EMU",
-        "c4_s": "Index 1999 = 100 | start of Economic and Monetary Union, available quarters of the current year to the right of the break",
+        "c4_s": "Index 1999 = 100",
         "c4_l": ["Compensation of employees per hour (domestic)", "Scope for distribution (CPI)", "Stability-oriented scope (ECB 2% target)"],
         "c4_e": "Even when the starting point is the beginning of Economic and Monetary Union in 1999, a gap remains between wage growth and the scope for distribution. The widening distance between the scope based on the ECB's 2% target and the CPI-based scope shows that inflation stayed below target for an extended period. Through low inflation rates this contributed to a real depreciation vis-à-vis trading partners and to large export and current account surpluses. The 2% target is therefore the appropriate benchmark for stability-oriented wage growth in order to avoid upward and downward wage and price spirals.",
         "c5_t": "Nominal Hourly Wages and Private Household Consumption Expenditure",
-        "c5_s": "Year-on-year change in % | 1992 to present, available quarters of the current year to the right of the break",
+        "c5_s": "Year-on-year change in %",
         "c5_l": ["Compensation of employees per hour (domestic)", "Private household consumption expenditure"],
         "c5_e": "From 1992 to 2025, nominal hourly wages and nominal private consumption expenditure moved closely in tandem over decades; only the pandemic years 2020/2021 were a temporary exception. This close co-movement underlines that wages directly determine purchasing power and thus private consumption. Despite nominal gains, consumption remains weak: in the second quarter of 2026 real private household consumption rose by a mere 0.1% year-on-year. Adequate wage growth is therefore crucial not only for households but for balanced overall economic development.",
         "c6_t": "Real Compensation per Hour",
-        "c6_s": "Index 2019 = 100 | nominal compensation per hour deflated by the CPI",
+        "c6_s": "Index 2019 = 100",
         "c6_l": ["Real compensation per hour"],
         "c6_e": "Real compensation per hour, deflated by the consumer price index, fell in 2021 in the aftermath of the pandemic and in 2022 because of the high inflation triggered by the war in Ukraine. Since 2023 real wages have recovered markedly and are now around 5% above their 2019 level. Employees have thus regained a substantial part of the purchasing power lost during the energy-price-driven inflation phase. The recovery shows that strong wage settlements supported domestic demand.",
         "c7_t": "Statutory Minimum Wage, Nominal and Real",
-        "c7_s": "From 2015 | EUR per hour / index 2015 = 100 (real, deflated by the CPI)",
+        "c7_s": "Index 2015 = 100 / EUR per hour",
         "c7_l": ["Minimum wage nominal (EUR per hour)", "Minimum wage real (2015 = 100)"],
         "c7_e": "The statutory minimum wage has been raised several times since its introduction in 2015 and recently stood at just under 14 euros per hour. In real terms, adjusted for inflation, it at times lagged the nominal increases but has overall gained considerable purchasing power. It is a major driver of wage growth in the low-wage segment and explains a significant share of recent real wage gains. The minimum wage trend shows that targeted interventions at the lower end of the income distribution noticeably affect both the distribution of income and private consumption.",
         "c8_t": "Real Negotiated Wages per Hour",
-        "c8_s": "Index 2019 = 100 | negotiated hourly wages excluding special payments, deflated by the CPI",
+        "c8_s": "Index 2019 = 100",
         "c8_l": ["Real negotiated wages per hour"],
         "c8_e": "Real negotiated wages per hour — the negotiated hourly wage excluding special payments, adjusted for the CPI — fell markedly until 2022 and have risen again since 2023. They have not yet regained their pre-crisis level of 2019, however. Collectively agreed pay has therefore developed significantly more weakly than overall employee compensation. This points to a weak bargaining position of trade unions, whose settlements lag behind wage growth more generally.",
         "c9_t": "Expenditure Shares of Nominal GDP in %",
-        "c9_s": "Share of nominal GDP in % | 1991 to present, available quarters of the current year to the right of the break",
+        "c9_s": "Share of nominal GDP in %",
         "c9_l": ["Private household consumption expenditure", "Exports", "Imports", "Gross fixed capital formation", "Equipment investment"],
         "c9_e": "In 1991 private consumption accounted for more than 50% of GDP and remained by far the largest component; its importance has declined only slightly since reunification. Exports, by contrast, rose substantially and the gap between exports and imports widened from 2003, when the labour-market reforms and the associated wage dumping took effect; it has not closed since. At the same time, gross fixed capital formation stayed below its 1990s level. Most striking is the decline in equipment investment from 9.9% of GDP in 1991 via 7.6% in 1999 to 6.1% in 2025; low wages reduce the incentive to invest in labour-saving technology.",
         "c10_t": "Overall Economic Development in Comparison",
-        "c10_s": "Index 1991 = 100 | nominal values | 1991 to present, available quarters of the current year to the right of the break",
+        "c10_s": "Index 1991 = 100",
         "c10_l": ["Exports", "Compensation of employees", "Private household consumption expenditure", "Gross fixed capital formation"],
         "c10_e": "The long-run comparison from 1991 shows an impressive rise in exports, while compensation of employees and private consumption grew only moderately and roughly in parallel. Gross fixed capital formation has clearly lagged the overall trend. The divergence between export-driven growth and weak domestic demand illustrates Germany's external imbalances. Stable, productivity-oriented wage growth would be the key lever to strengthen consumption, capacity utilisation and private investment at the same time.",
         "leg_svr": "Recession/weakness (GCEE)",
@@ -267,27 +267,38 @@ def yoy(series, periods):
 
 def build_series(cache, qtrs):
     annual_years = years(cache)
+    all_q = sorted(p for p in cache if re.fullmatch(r"\d{4}-Q[1-4]", p))
     q_comp = {}
     q_prod = {}
     q_cons_growth = {}
-    all_tariff_q = sorted(p for p in cache if re.fullmatch(r"\d{4}-Q[1-4]", p) and "q_tariff" in cache[p])
-    last_tariff = series_value(cache, all_tariff_q[-1], "q_tariff", np.nan) if all_tariff_q else np.nan
-    for q in qtrs:
+    raw_tariff = {q: series_value(cache, q, "q_tariff", np.nan) for q in all_q}
+    finite_tariff = [v for v in raw_tariff.values() if np.isfinite(v)]
+    last_tariff = finite_tariff[-1] if finite_tariff else np.nan
+    q_tariff = {q: (raw_tariff[q] if np.isfinite(raw_tariff[q]) else last_tariff) for q in all_q}
+    prod_years = [y for y in annual_years if np.isfinite(series_value(cache, y, "prod_hour", np.nan))]
+    fallback_prod = np.nan
+    for y in reversed(prod_years):
+        a, b = series_value(cache, y, "prod_hour", np.nan), series_value(cache, y - 1, "prod_hour", np.nan)
+        if np.isfinite(a) and np.isfinite(b) and b:
+            fallback_prod = (a / b - 1.0) * 100.0
+            break
+    infl_years = [y for y in annual_years if np.isfinite(series_value(cache, y, "cpi_rate", np.nan))]
+    fallback_infl = series_value(cache, max(infl_years), "cpi_rate", np.nan) if infl_years else np.nan
+    for q in all_q:
         year = q[:4]
-        tq = series_value(cache, q, "q_tariff", np.nan)
-        if not np.isfinite(tq):
-            tq = last_tariff
+        tq = q_tariff[q]
         base = [series_value(cache, f"{year}-Q{i}", "q_tariff", np.nan) for i in range(1, 5)]
         base = [v if np.isfinite(v) else last_tariff for v in base]
         base = [v for v in base if np.isfinite(v)]
         comp_base = series_value(cache, year, "comp_hour", np.nan)
         if not np.isfinite(comp_base):
-            comp_years = [y for y in years(cache) if np.isfinite(series_value(cache, y, "comp_hour", np.nan))]
+            comp_years = [y for y in annual_years if np.isfinite(series_value(cache, y, "comp_hour", np.nan))]
             comp_base = series_value(cache, max(comp_years), "comp_hour", np.nan) if comp_years else np.nan
         if np.isfinite(tq) and base and np.isfinite(comp_base):
             q_comp[q] = comp_base * tq / float(np.mean(base))
         prod_now, prod_prev = series_value(cache, year, "prod_hour", np.nan), series_value(cache, int(year) - 1, "prod_hour", np.nan)
-        q_prod[q] = (prod_now / prod_prev - 1.0) * 100.0 if np.isfinite(prod_now) and np.isfinite(prod_prev) and prod_prev else np.nan
+        q_prod[q] = ((prod_now / prod_prev - 1.0) * 100.0
+                     if np.isfinite(prod_now) and np.isfinite(prod_prev) and prod_prev else fallback_prod)
         prev = f"{int(year) - 1}-Q{q[-1]}"
         cq, cp = series_value(cache, q, "q_cons"), series_value(cache, prev, "q_cons")
         if np.isfinite(cq) and np.isfinite(cp) and cp:
@@ -299,17 +310,17 @@ def build_series(cache, qtrs):
         cons[str(y)] = series_value(cache, y, "cons")
         gdp[str(y)] = series_value(cache, y, "gdp_nom")
     comp.update({q: v for q, v in q_comp.items() if np.isfinite(v)})
-    cons.update({q: series_value(cache, q, "q_cons") for q in qtrs})
-    gdp.update({q: series_value(cache, q, "q_gdp_nom") for q in qtrs})
+    cons.update({q: series_value(cache, q, "q_cons") for q in all_q})
+    gdp.update({q: series_value(cache, q, "q_gdp_nom") for q in all_q})
 
     return {
         "comp": comp, "cons": cons, "gdp": gdp, "prod": q_prod,
         "q_comp_growth": q_comp, "q_cons_growth": q_cons_growth,
         "q_infl": {q: (series_value(cache, q, "q_cpi_rate") if np.isfinite(series_value(cache, q, "q_cpi_rate", np.nan))
-                       else series_value(cache, q[:4], "cpi_rate", np.nan)) for q in qtrs},
+                        else series_value(cache, q[:4], "cpi_rate", fallback_infl)) for q in all_q},
         "infl": {str(y): series_value(cache, y, "cpi_rate") for y in annual_years},
         "tariff": {str(y): series_value(cache, y, "tariff") for y in annual_years},
-        "q_tariff": {q: series_value(cache, q, "q_tariff") for q in qtrs},
+        "q_tariff": q_tariff,
         "minwage": {str(y): series_value(cache, y, "minwage") for y in annual_years},
     }
 
@@ -427,6 +438,10 @@ def build_charts(cache, s):
     mw_nom = {str(y): s["minwage"][str(y)] for y in mw_years}
     mw_2015_real = s["minwage"]["2015"] / series_value(cache, 2015, "vpi")
     mw_real = {str(y): (s["minwage"][str(y)] / effective_vpi(cache, y) / mw_2015_real * 100.0) for y in mw_years}
+    latest_mw = s["minwage"][str(max(mw_years))]
+    for q in qtrs:
+        mw_nom[q] = latest_mw
+        mw_real[q] = latest_mw / effective_vpi(cache, q[:4]) / mw_2015_real * 100.0
 
     shares = {}
     for key in ("cons", "exp", "imp", "gfc", "equip"):
@@ -473,8 +488,8 @@ def build_charts(cache, s):
           series(TXT["de"]["c5_l"][1], {p: v for p, v in zip(periods, cons_growth) if p}, TEAL)]
     c6 = [series(TXT["de"]["c6_l"][0], real_comp, NAVY)]
     c7 = [
-        {"label": TXT["de"]["c7_l"][0], "values": combined(mw_nom, mw_years, []), "color": NAVY, "dash": "solid", "width": 2.1},
-        {"label": TXT["de"]["c7_l"][1], "values": combined(mw_real, mw_years, []), "color": TEAL, "dash": "solid", "width": 2.1},
+        {"label": TXT["de"]["c7_l"][0], "values": combined(mw_nom, mw_years, qtrs), "color": NAVY, "dash": "solid", "width": 2.1},
+        {"label": TXT["de"]["c7_l"][1], "values": combined(mw_real, mw_years, qtrs), "color": TEAL, "dash": "solid", "width": 2.1},
     ]
     c8 = [series(TXT["de"]["c8_l"][0], real_tariff, GREEN)]
     c9 = [series(TXT["de"]["c9_l"][i], shares[k], c) for i, (k, c) in enumerate(zip(("cons", "exp", "imp", "gfc", "equip"), (NAVY, TEAL, RED, GREEN, VIOLET)))]
@@ -487,7 +502,7 @@ def build_charts(cache, s):
         {"key": "04_kumulierter_rueckstand_ewu", "series": c4, "ncol": 3, "start_year": 1999},
         {"key": "05_stundenloehne_konsum", "series": c5, "ncol": 2, "hline": 0.0},
         {"key": "06_reale_arbeitnehmerentgelte", "series": c6, "ncol": 1},
-        {"key": "07_mindestlohn", "series": c7, "ncol": 2, "annual_only": True,
+        {"key": "07_mindestlohn", "series": c7, "ncol": 2,
          "start_year": 2015, "secondary": 1, "src_key": "src_mw", "years": mw_years},
         {"key": "08_reale_tarifverdienste", "series": c8, "ncol": 1},
         {"key": "09_verwendungsanteile", "series": c9, "ncol": 3},
@@ -797,6 +812,9 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
     plt.close(fig)
 
     fp = go.Figure()
+    cat_x = [labels[i] if labels[i] else f"gap{i}" for i in range(len(plot_periods))]
+    gap_cat = cat_x[annual_n + (GAP_SLOTS - 1) // 2] if not annual_only else None
+    band = lambda first, last: (cat_x[max(first - 1, 0)], cat_x[min(last + 1, len(cat_x) - 1)])
     for i, item in enumerate(series):
         values = values_for(item)
         dash = {"solid": None, "dash": "dash", "dot": "dot"}.get(item["dash"])
@@ -806,12 +824,12 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
         hover = f"{item['label']}: <b>%{{customdata}}</b><extra></extra>"
         if chart.get("bars"):
             fp.add_trace(go.Bar(
-                x=x, y=ys, name=item["label"], customdata=custom,
+                x=cat_x, y=ys, name=item["label"], customdata=custom,
                 marker={"color": item["color"]}, yaxis=yaxis, hovertemplate=hover,
             ))
         else:
             fp.add_trace(go.Scatter(
-                x=x, y=ys, name=item["label"], mode="lines", connectgaps=False,
+                x=cat_x, y=ys, name=item["label"], mode="lines", connectgaps=False,
                 customdata=custom, yaxis=yaxis,
                 line={"color": item["color"], "width": item["width"] + 0.2, "dash": dash},
                 hovertemplate=hover,
@@ -819,13 +837,13 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
     if "hline" in chart:
         fp.add_hline(y=chart["hline"], line_color="#64748B", line_width=1.0)
     if not annual_only:
-        fp.add_vline(x=gap_line, line_color="#94A3B8", line_width=1.0, line_dash="dash")
+        fp.add_vline(x=gap_cat, line_color="#94A3B8", line_width=1.0, line_dash="dash")
     for first, last in svr_spans:
-        fp.add_vrect(x0=first - 0.5, x1=last + 0.5, fillcolor="rgba(203, 213, 225, 0.45)",
-                     line_width=0, layer="below")
+        fp.add_vrect(x0=band(first, last)[0], x1=band(first, last)[1],
+                     fillcolor="rgba(203, 213, 225, 0.45)", line_width=0, layer="below")
     for first, last in bip_spans:
-        fp.add_vrect(x0=first - 0.5, x1=last + 0.5, fillcolor="rgba(147, 197, 253, 0.40)",
-                     line_width=0, layer="below")
+        fp.add_vrect(x0=band(first, last)[0], x1=band(first, last)[1],
+                     fillcolor="rgba(147, 197, 253, 0.40)", line_width=0, layer="below")
     if svr_spans:
         fp.add_trace(go.Scatter(
             x=[None], y=[None], mode="markers", hoverinfo="skip",
@@ -858,8 +876,9 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
              "showarrow": False, "font": {"size": 10.5, "color": "#94A3B8"}, "xanchor": "right"},
         ],
     )
-    fp.update_xaxes(fixedrange=True, showgrid=False, linecolor="#94A3B8",
-                    tickmode="array", tickvals=[x[i] for i in ticks], ticktext=[labels[i] for i in ticks],
+    fp.update_xaxes(type="category", categoryorder="array", categoryarray=cat_x,
+                    fixedrange=True, showgrid=False, linecolor="#94A3B8",
+                    tickmode="array", tickvals=[cat_x[i] for i in ticks], ticktext=[labels[i] for i in ticks],
                     tickangle=-45 if not annual_only else 0,
                     tickfont={"size": 8.6 if not annual_only else 10, "color": "#475569"})
     fp.update_yaxes(fixedrange=True, gridcolor="#E2E8F0", zeroline="hline" in chart,
@@ -985,9 +1004,9 @@ def write_excel(lang, cache, s, kind):
     )
     frows = []
     for i, y in enumerate(years_all):
-        sr, fr = 6 + i, row + 2 + i
+        sr, fr = 5 + i, row + 3 + i
         if i == 0:
-            frows.append([y, "", "", "", "", "", "", f"=B{sr}/$B$6*100", 100, 100])
+            frows.append([y, "", "", "", "", "", "", "=B6/$B$6*100", 100, 100])
         else:
             frows.append([
                 y,

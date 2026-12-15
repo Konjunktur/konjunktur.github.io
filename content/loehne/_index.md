@@ -7,8 +7,8 @@ Deutschland verzeichnete über viele Jahre eine schwache Lohnentwicklung, beglei
 
 Zum Themenschwerpunkt vgl. a.:
 
-* a) Thorsten Hild, *Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications*, Substack
-* b) Thorsten Hild, *Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann*
+* a) Thorsten Hild, *Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications*, [Substack](https://substack.com)
+* b) Thorsten Hild, *Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann*, [X](https://x.com)
 
 ### Inhaltsverzeichnis
 
