@@ -1,6 +1,6 @@
 ---
 title: "Lohnentwicklung und Verteilungsspielraum seit 1991"
-description: "Löhne und Verteilungsspielraum, Ausschöpfung des Spielraums, Lohnentwicklung seit 1991 und seit Beginn der EWU sowie Konsumausgaben der privaten Haushalte."
+description: "Nominale Stundenlöhne, Verteilungsspielraum und Ausschöpfung des Verteilungsspielraums sowie zum Zusammenhang von Lohnentwicklung und Konsumausgaben der privaten Haushalte."
 ---
 
 Lohnentwicklung und Verteilungsspielraum seit 1991: Die folgenden fünf Grafiken stellen die nominalen Stundenlöhne dem kosten- und preisneutralen Spielraum gegenüber, zeigen die Ausschöpfung des Spielraums und verfolgen die Lohnentwicklung seit der Wiedervereinigung und seit Beginn der Währungsunion.

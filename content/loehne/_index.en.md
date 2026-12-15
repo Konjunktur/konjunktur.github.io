@@ -3,7 +3,12 @@ title: "Focus: Wages"
 description: "Wage trends, scope for distribution, real wages, negotiated wages, minimum wage, and aggregate demand in Germany since 1991."
 ---
 
-Germany is shaped by sluggish wage growth, low private consumption and weak investment activity – the main causes of its weak domestic demand. At the same time, wages have fallen behind productivity and price developments, or the ECB's 2% inflation target; through low inflation rates this has contributed to a real depreciation vis-à-vis trading partners and to high export and current account surpluses. The international debate about China's external imbalances – weak domestic consumption, massive export surpluses and a suspected real undervaluation of its currency – thus describes in essence a problem that has characterised Germany itself for decades. This focus analyses wages in Germany since 1991 using official data from the Federal Statistical Office (Destatis).
+Germany recorded weak wage growth over many years, accompanied by low private consumption and weak investment activity – the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB's 2% inflation target, the scope for distribution was not exhausted, and the low inflation rates influenced by this led to real depreciation and high export and current account surpluses (see also the section [Exchange Rates](/en/exchange-rates/)).
+
+On this topic, see also:
+
+* a) Thorsten Hild, *Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications*, Substack
+* b) Thorsten Hild, *Trade policy: How Germany can avoid a trade war with Trump and save its own economy*
 
 ### Table of contents
 
@@ -20,7 +25,7 @@ Whether wage growth is appropriate is judged against two yardsticks of cost- and
 1. **Labour productivity per person employed.** If wages rise at the same pace as productivity, unit labour costs remain constant; wage growth is cost-neutral.
 2. **The inflation rate, measured by the consumer price index (CPI), or the ECB's 2% target.** If wages rose only in line with productivity, the workforce would bear the entire burden of inflation. The price-neutral, stability-oriented scope therefore accounts for inflation or the inflation target so that neither wage-price nor deflationary spirals emerge.
 
-If wage growth persistently falls short of this scope, several channels come into play: private consumption is weakened and production potential is underutilised; government revenue falls while social spending rises; companies lose the incentive to invest in process and product innovation; and low inflation rates lead to a real depreciation and external imbalances. The CPI measures the average price development faced by private households; gross domestic product (GDP) is the value of goods and services produced domestically; Economic and Monetary Union (EMU) began in 1999 with the introduction of the euro. For the long time series, all charts show annual values on the left, a visual separation gap, and the available quarters of the current year on the right. Grey shading marks recession and weakness phases according to the German Council of Economic Experts; light blue marks 2023 and 2024 with declining real GDP (Deutsche Bundesbank, Monthly Report August 2025).
+If wage growth persistently falls short of this scope for distribution, several channels come into play: private consumption is weakened and production potential is underutilised; government revenue falls while social spending rises; without the ‘spur’ of wages, companies lose the incentive to invest in labour-saving technical progress and in process and product innovation; and low inflation rates below the inflation target lead to a real depreciation and external imbalances. The CPI measures the average price development faced by private households; gross domestic product (GDP) is the value of goods and services produced domestically; Economic and Monetary Union (EMU) began in 1999 with the introduction of the euro. For the long time series, all charts show annual values on the left, a visual separation gap, and the available quarters of the current year on the right. Grey shading marks recession and weakness phases according to the German Council of Economic Experts; light blue marks 2023 and 2024 with declining real GDP (Deutsche Bundesbank, Monthly Report August 2025).
 
 ---
 

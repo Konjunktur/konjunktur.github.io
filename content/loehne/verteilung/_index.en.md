@@ -1,6 +1,6 @@
 ---
 title: "Wage Trends and Scope for Distribution since 1991"
-description: "Wages and scope for distribution, utilisation of the scope, wage trends since 1991 and since the start of EMU, and private household consumption expenditure."
+description: "Nominal hourly wages, scope for distribution and utilisation of the scope for distribution, and the relationship between wage trends and private household consumption expenditure."
 ---
 
 Wage trends and scope for distribution since 1991: the following five charts compare nominal hourly wages with the cost- and price-neutral scope, show how far the scope is utilised and trace wage trends since reunification and since the start of monetary union.
