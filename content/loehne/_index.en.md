@@ -7,8 +7,8 @@ For many years Germany was characterised by weak wage growth, low private consum
 
 On this topic, see also:
 
-* a) Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), Substack
-* b) Thorsten Hild, [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com/ThorstenHild/status/1885785315383648512), X
+* a) [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution)
+* b) [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com/ThorstenHild/status/1885785315383648512)
 
 ### Table of contents
 

@@ -1,6 +1,7 @@
 import argparse
 import csv
 import io
+import json
 import os
 import re
 import sys
@@ -29,6 +30,7 @@ from excel_doc_utils import (
 )
 
 CACHE_PATH = os.path.join(ROOT, "data", "cache", "loehne_serien.csv")
+RECESSION_CACHE_PATH = os.path.join(ROOT, "data", "cache", "produktionspotenzial_snapshot.json")
 OUT_DIR = os.path.join(ROOT, "static", "loehne")
 DOWN_DIR = os.path.join(ROOT, "static", "downloads")
 G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
@@ -44,10 +46,12 @@ RED = "#DC2626"
 SLATE = "#64748B"
 VIOLET = "#7C3AED"
 
-SVR_SPANS = [(1992, 1993), (2001, 2003), (2008, 2009), (2020, 2020)]
-BIP_SPANS = [(1993, 1993), (2002, 2003), (2009, 2009), (2020, 2020), (2023, 2024)]
-SVR_COLOR = "#E2E8F0"
-BIP_COLOR = "#93C5FD"
+SVR_PHASES = [
+    ("2008-04", "2009-06"),
+    ("2012-10", "2013-03"),
+    ("2020-02", "2020-04"),
+    ("2022-10", "2025-12"),
+]
 GAP_SLOTS = 1
 
 TXT = {
@@ -117,8 +121,8 @@ TXT = {
                   "Reale Bruttoanlageinvestitionen", "Reale Ausrüstungsinvestitionen",
                   "Reale Exporte", "Reale Importe", "Reale Konsumausgaben des Staates"],
         "c10_e": "Dieselben sieben Reihen wie in Grafik 9, preisbereinigt mit dem VPI und 1991 = 100.",
-        "leg_svr": "Rezession (SVR)",
-        "leg_bip": "Reales BIP < 0 % gg. Vj. / Schwäche (Bbk)",
+        "leg_svr": "Rezession/Schwäche (SVR/BBK)",
+        "leg_bip": "Reales BIP < 0 % gg. Vj.",
     },
     "en": {
         "comma": False,
@@ -186,8 +190,8 @@ TXT = {
                   "Real gross fixed capital formation", "Real equipment investment",
                   "Real exports", "Real imports", "Real government consumption expenditure"],
         "c10_e": "The same seven series as in chart 9, deflated by the CPI and indexed to 1991 = 100.",
-        "leg_svr": "Recession (GCEE)",
-        "leg_bip": "Real GDP < 0% YoY / weakness (Bundesbank)",
+        "leg_svr": "Recession/Weakness (GCEE/BBK)",
+        "leg_bip": "Real GDP < 0% YoY",
     },
 }
 
@@ -596,177 +600,391 @@ def mpl_linestyle(style):
     return {"solid": "-", "dash": "--", "dot": ":"}.get(style, "-")
 
 
-def shade_indices(plot_periods, spans):
-    out = []
-    for start, end in spans:
-        idx = [i for i, p in enumerate(plot_periods) if p and start <= int(p[:4]) <= end]
-        if idx:
-            out.append((min(idx), max(idx)))
-    return out
+def get_recession_spans(keys, bip_chain_yoy):
+    """Projiziert quartalsgenaue Phasen auf Jahres- und Quartalskategorien."""
+    def month_number(year_month):
+        year, month = (int(part) for part in year_month.split("-"))
+        return year * 12 + month - 1
+
+    def key_month_bounds(kind, key):
+        if kind == "Y":
+            start = int(key) * 12
+            return start, start + 12
+        if kind == "Q":
+            quarter_start_month = (int(key[-1]) - 1) * 3
+            start = int(key[:4]) * 12 + quarter_start_month
+            return start, start + 3
+        return None
+
+    def project_period(start_month, end_month):
+        spans = []
+        for index, (kind, key) in enumerate(keys):
+            bounds = key_month_bounds(kind, key)
+            if bounds is None:
+                continue
+            cell_start, cell_end = bounds
+            overlap_start = max(start_month, cell_start)
+            overlap_end = min(end_month, cell_end)
+            if overlap_start >= overlap_end:
+                continue
+
+            cell_width = cell_end - cell_start
+            x_start = index - 0.5 + (overlap_start - cell_start) / cell_width
+            x_end = index - 0.5 + (overlap_end - cell_start) / cell_width
+            if spans and abs(spans[-1][1] - x_start) < 1e-9:
+                spans[-1] = (spans[-1][0], x_end)
+            else:
+                spans.append((x_start, x_end))
+        return spans
+
+    def project_intervals(intervals):
+        spans = sorted(
+            span
+            for start_month, end_month in intervals
+            for span in project_period(start_month, end_month)
+        )
+        merged = []
+        for x0, x1 in spans:
+            if merged and x0 <= merged[-1][1] + 1e-9:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], x1))
+            else:
+                merged.append((x0, x1))
+        return merged
+
+    svr_intervals = [
+        (month_number(start), month_number(end) + 1)
+        for start, end in SVR_PHASES
+    ]
+
+    quarterly_bip_yoy = bip_chain_yoy.copy()
+    quarterly_bip_yoy.index = quarterly_bip_yoy.index.astype(str)
+    negative_quarters = []
+    for quarter, value in quarterly_bip_yoy.items():
+        if pd.notna(value) and value < 0 and re.fullmatch(r"\d{4}-Q[1-4]", quarter):
+            bounds = key_month_bounds("Q", quarter)
+            negative_quarters.append(bounds)
+
+    negative_quarters.sort()
+    bip_intervals = []
+    for start_month, end_month in negative_quarters:
+        if bip_intervals and start_month <= bip_intervals[-1][1]:
+            bip_intervals[-1] = (
+                bip_intervals[-1][0],
+                max(bip_intervals[-1][1], end_month),
+            )
+        else:
+            bip_intervals.append((start_month, end_month))
+
+    return (
+        project_intervals(svr_intervals),
+        project_intervals(bip_intervals),
+    )
 
 
-MOBILE_LAYOUT_JS = r"""
-(function(gd) {
-  if (!gd) return;
-  var srcKey = "annotations[0].";
-  var thKey = "annotations[1].";
-  var titleKey = "annotations[2].";
-  var desktopHeight = gd.layout.height || 465;
-  var desktopDivHeight = gd.style.height;
-  var setContainerHeight = function(h) {
-    if (window.frameElement) window.frameElement.style.height = h + "px";
-    if (gd.parentElement) gd.parentElement.style.height = h + "px";
-  };
-  setContainerHeight(desktopHeight);
-  var desktopLegend = gd.layout.legend || { y: 1.01, yanchor: "bottom", font: { size: 9.8 } };
-  var desktopLayout = {
-    "legend.y": desktopLegend.y,
-    "legend.yanchor": desktopLegend.yanchor,
-    "legend.font.size": desktopLegend.font.size,
-    "margin.t": gd.layout.margin.t,
-    "margin.b": gd.layout.margin.b,
-    "margin.l": gd.layout.margin.l,
-    "margin.r": gd.layout.margin.r,
-    "margin.autoexpand": gd._fullLayout.margin.autoexpand,
-    "height": desktopHeight,
-    "title.text": gd.layout.title.text,
-    "title.y": gd._fullLayout.title.y,
-    [srcKey + "text"]: gd.layout.annotations[0].text,
-    [srcKey + "y"]: gd._fullLayout.annotations[0].y,
-    [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
-    [srcKey + "align"]: gd.layout.annotations[0].align,
-    [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
-    [thKey + "y"]: gd._fullLayout.annotations[1].y,
-    [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
-    [thKey + "align"]: gd._fullLayout.annotations[1].align,
-    [thKey + "font.size"]: gd._fullLayout.annotations[1].font.size,
-    [titleKey + "y"]: gd._fullLayout.annotations[2].y
-  };
-  var mobileBase = {
-    "legend.orientation": "h",
-    "legend.x": 0,
-    "legend.xanchor": "left",
-    "legend.y": 1.02,
-    "legend.yanchor": "top",
-    "legend.font.size": 8.6,
-    "margin.t": 140,
-    "margin.b": 76,
-    "margin.l": 40,
-    "margin.r": 18,
-    "margin.autoexpand": false,
-    "height": 430,
-    "title.y": 0.95,
-    "xaxis.tickfont.size": 8.8,
-    [srcKey + "y"]: -0.1,
-    [srcKey + "yanchor"]: "top",
-    [srcKey + "align"]: "left",
-    [srcKey + "font.size"]: 8.5,
-    [thKey + "y"]: -0.1,
-    [thKey + "yanchor"]: "top",
-    [thKey + "align"]: "right",
-    [thKey + "font.size"]: 9
-  };
-  var desktopTitle = gd.layout.title.text;
-  var wrapLines = function(text, maxChars) {
-    var lines = [], line = "";
-    String(text).replace(/<br\s*\/?>/gi, " ").split(/\s+/).filter(Boolean).forEach(function(word) {
-      if (!line) { line = word; return; }
-      if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
-      else { line += " " + word; }
-    });
-    if (line) lines.push(line);
-    return lines;
-  };
-  var buildMobileTitle = function() {
-    var parts = desktopTitle.match(/^(<b>[\s\S]*?<\/b>)(?:<br><span[^>]*>([\s\S]*)<\/span>)?$/i);
-    var titleChars = Math.max(18, Math.floor((window.innerWidth - 76) / 6.4));
-    var subChars = Math.max(26, Math.floor((window.innerWidth - 76) / 5.6));
-    if (!parts) {
-      var plain = wrapLines(desktopTitle.replace(/<[^>]*>/g, " "), subChars);
-      return { html: plain.join("<br>"), titleRows: 0, subRows: plain.length };
-    }
-    var titleLines = wrapLines(parts[1].replace(/^<b>([\s\S]*)<\/b>$/, "$1"), titleChars);
-    var subLines = parts[2] === undefined ? [] : wrapLines(parts[2], subChars);
-    return {
-      html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
-      titleRows: titleLines.length,
-      subRows: subLines.length
+def add_shades_mpl(ax, svr_spans, bip_spans, t):
+    """Zeichnet SVR-Phasen grau und BIP-Rezessionen hellblau."""
+    patches = []
+    for x0, x1 in svr_spans:
+        ax.axvspan(
+            x0,
+            x1,
+            color="#E2E8F0",
+            alpha=0.85,
+            zorder=0,
+        )
+    for x0, x1 in bip_spans:
+        ax.axvspan(
+            x0,
+            x1,
+            color="#93C5FD",
+            alpha=0.45,
+            zorder=0.5,
+        )
+    if svr_spans:
+        patches.append(
+            mpatches.Patch(
+                color="#E2E8F0",
+                label=t["leg_svr"],
+            )
+        )
+    if bip_spans:
+        patches.append(
+            mpatches.Patch(
+                color="#93C5FD",
+                alpha=0.55,
+                label=t["leg_bip"],
+            )
+        )
+    return patches
+
+
+def add_shades_plotly(fp, svr_spans, bip_spans, t):
+    """Zeichnet SVR-Phasen grau und BIP-Rezessionen hellblau."""
+    shapes = [
+        dict(
+            type="rect",
+            xref="x",
+            yref="paper",
+            x0=x0,
+            x1=x1,
+            y0=0,
+            y1=1,
+            fillcolor="rgba(203, 213, 225, 0.45)",
+            line=dict(width=0),
+            layer="below",
+        )
+        for x0, x1 in svr_spans
+    ]
+    shapes.extend(
+        dict(
+            type="rect",
+            xref="x",
+            yref="paper",
+            x0=x0,
+            x1=x1,
+            y0=0,
+            y1=1,
+            fillcolor="rgba(147, 197, 253, 0.40)",
+            line=dict(width=0),
+            layer="below",
+        )
+        for x0, x1 in bip_spans
+    )
+    if shapes:
+        fp.update_layout(shapes=shapes)
+    if svr_spans:
+        fp.add_trace(
+            go.Scatter(
+                x=[None],
+                y=[None],
+                mode="markers",
+                marker=dict(
+                    size=10,
+                    symbol="square",
+                    color="rgba(203, 213, 225, 0.85)",
+                ),
+                name=t["leg_svr"],
+                hoverinfo="skip",
+            )
+        )
+    if bip_spans:
+        fp.add_trace(
+            go.Scatter(
+                x=[None],
+                y=[None],
+                mode="markers",
+                marker=dict(
+                    size=10,
+                    symbol="square",
+                    color="rgba(147, 197, 253, 0.75)",
+                ),
+                name=t["leg_bip"],
+                hoverinfo="skip",
+            )
+        )
+
+
+def _add_separator_plotly(fp, labels):
+    for index, label in enumerate(labels):
+        if str(label).strip():
+            continue
+        shapes = list(fp.layout.shapes or [])
+        shapes.append(
+            dict(
+                type="line",
+                xref="x",
+                yref="paper",
+                x0=index - 0.5,
+                x1=index - 0.5,
+                y0=0,
+                y1=1,
+                line=dict(
+                    color="#94A3B8", width=0.7, dash="dash"
+                ),
+                layer="above",
+            )
+        )
+        fp.update_layout(shapes=shapes)
+        return
+
+
+_MOBILE_POST_SCRIPT = """(function(gd) {
+    const srcKey = "annotations[0].";
+    const thKey = "annotations[1].";
+    const desktopHeight = gd.layout.height;
+    const desktopDivHeight = gd.style.height;
+    const setContainerHeight = h => {
+        if (window.frameElement) window.frameElement.style.height = h + "px";
+        if (gd.parentElement) gd.parentElement.style.height = h + "px";
     };
-  };
-  var mobileMode = null;
-  var layoutToken = 0;
-  var applyLayout = function() {
-    var isMobile = window.innerWidth < 680;
-    if (isMobile === mobileMode) return;
-    mobileMode = isMobile;
-    var token = ++layoutToken;
-    if (!isMobile) {
-      gd.style.height = desktopDivHeight;
-      setContainerHeight(desktopHeight);
-      Plotly.relayout(gd, Object.assign({}, desktopLayout, {"xaxis.autorange": true})).then(function(){ Plotly.Plots.resize(gd); });
-      return;
-    }
-    var mobileTitle = buildMobileTitle();
-    var srcMaxChars = Math.max(16, Math.floor((window.innerWidth - 100) / 4.6));
-    var srcLines = wrapLines(gd.layout.annotations[0].text, srcMaxChars);
-    var fitMobileLayout = function() {
-      if (token !== layoutToken) return Promise.resolve();
-      var svg = gd.querySelector(".main-svg");
-      if (!svg) return Promise.resolve();
-      var size = gd._fullLayout._size;
-      var svgTop = svg.getBoundingClientRect().top;
-      var plotBottom = size.t + size.h;
-      var ticksBottom = plotBottom;
-      gd.querySelectorAll(".xaxislayer-above .xtick").forEach(function(tick) {
-        var rect = tick.getBoundingClientRect();
-        if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
-      });
-      var ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
-      var titleHeight = Math.max(40, (mobileTitle.titleRows + mobileTitle.subRows) * 19);
-      var legend = gd.querySelector(".legend");
-      var groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
-        .map(function(g) { return g.getBoundingClientRect(); })
-        .filter(function(r) { return r.height > 0; })
-        .map(function(r) { return r.top; }).sort(function(a, b) { return a - b; }) : [];
-      var legendRows = 0, lastTop = -Infinity;
-      groupTops.forEach(function(top) {
-        if (top - lastTop > 4) { legendRows += 1; lastTop = top; }
-      });
-      legendRows = Math.max(1, legendRows);
-      var legendRect = legend ? legend.getBoundingClientRect() : null;
-      var rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
-      var legendTop = 4 + titleHeight + 30;
-      var marginT = Math.ceil(legendTop + legendRows * rowHeight + 12);
-      var sourceOffset = ticksGap + 10;
-      var marginB = Math.ceil(sourceOffset + Math.max(16, srcLines.length * 12) + 12);
-      var plotHeight = Math.max(220, size.h);
-      var height = Math.ceil(marginT + plotHeight + marginB);
-      gd.style.height = height + "px";
-      setContainerHeight(height);
-      return Plotly.relayout(gd, {
-        "height": height,
-        "margin.t": marginT,
-        "margin.b": marginB,
-        "title.y": 0.97,
-        "legend.y": 1 + (marginT - legendTop) / plotHeight,
-        [titleKey + "y"]: 1 + (marginT - 30) / plotHeight,
-        [srcKey + "y"]: -sourceOffset / plotHeight,
-        [thKey + "y"]: -sourceOffset / plotHeight
-      });
+    setContainerHeight(desktopHeight);
+    const desktopLayout = {
+        "legend.y": gd.layout.legend.y,
+        "legend.yanchor": gd.layout.legend.yanchor,
+        "legend.font.size": gd.layout.legend.font.size,
+        "margin.t": gd.layout.margin.t,
+        "margin.b": gd.layout.margin.b,
+        "margin.l": gd.layout.margin.l,
+        "margin.r": gd.layout.margin.r,
+        "margin.autoexpand": gd._fullLayout.margin.autoexpand,
+        "height": desktopHeight,
+        "title.text": gd.layout.title.text,
+        "title.y": gd._fullLayout.title.y,
+        "title.font.size": gd.layout.title.font.size,
+        "xaxis.tickangle": gd.layout.xaxis.tickangle,
+        "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+        [srcKey + "y"]: gd._fullLayout.annotations[0].y,
+        [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
+        [srcKey + "align"]: gd.layout.annotations[0].align,
+        [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
+        [thKey + "y"]: gd._fullLayout.annotations[1].y,
+        [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
+        [thKey + "align"]: gd.layout.annotations[1].align,
+        [thKey + "font.size"]: gd.layout.annotations[1].font.size
     };
-    Plotly.relayout(gd, Object.assign({}, mobileBase, {
-      "title.text": mobileTitle.html,
-      [srcKey + "text"]: srcLines.join("<br>"),
-      "xaxis.autorange": true
-    })).then(fitMobileLayout).then(fitMobileLayout).then(function(){ return Plotly.relayout(gd, {"xaxis.autorange": true}); }).then(function(){ Plotly.Plots.resize(gd); });
-  };
-  window.addEventListener("resize", applyLayout);
-  applyLayout();
-})(document.getElementById("@PLOT_ID@"));
-"""
+    const mobileBase = {
+        "legend.y": 1.02,
+        "legend.yanchor": "top",
+        "legend.font.size": 9,
+        "margin.t": 120,
+        "margin.b": 60,
+        "margin.l": 36,
+        "margin.r": 12,
+        "margin.autoexpand": false,
+        "height": 420,
+        "title.y": 0.95,
+        "xaxis.tickangle": -45,
+        "xaxis.tickfont.size": 9,
+        [srcKey + "y"]: -0.1,
+        [srcKey + "yanchor"]: "top",
+        [srcKey + "align"]: "left",
+        [srcKey + "font.size"]: 8.5,
+        [thKey + "y"]: -0.1,
+        [thKey + "yanchor"]: "top",
+        [thKey + "align"]: "right",
+        [thKey + "font.size"]: 9
+    };
+    const desktopTitle = gd.layout.title.text;
+    const wrapLines = (text, maxChars) => {
+        const lines = [];
+        let line = "";
+        String(text).split(/\\s+/).filter(Boolean).forEach(word => {
+            if (!line) { line = word; return; }
+            if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
+            else { line += " " + word; }
+        });
+        if (line) lines.push(line);
+        return lines;
+    };
+    const buildMobileTitle = () => {
+        const parts = desktopTitle.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
+        const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
+        const subChars = 40;
+        if (!parts) {
+            const lines = wrapLines(desktopTitle.replace(/<[^>]*>/g, ""), subChars);
+            return { html: lines.join("<br>"), titleRows: 0, subRows: lines.length };
+        }
+        const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
+        const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
+        return {
+            html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
+            titleRows: titleLines.length,
+            subRows: subLines.length
+        };
+    };
+    let mobileMode = null;
+    let layoutToken = 0;
+    const applyLayout = () => {
+        const isMobile = window.innerWidth < 680;
+        if (isMobile === mobileMode) return;
+        mobileMode = isMobile;
+        const token = ++layoutToken;
+        if (!isMobile) {
+            gd.style.height = desktopDivHeight;
+            setContainerHeight(desktopHeight);
+            Plotly.relayout(gd, desktopLayout);
+            return;
+        }
+        const mobileTitle = buildMobileTitle();
+        const fitMobileLayout = () => {
+            if (token !== layoutToken) return Promise.resolve();
+            const svg = gd.querySelector(".main-svg");
+            const size = gd._fullLayout._size;
+            const svgTop = svg.getBoundingClientRect().top;
+            const plotBottom = size.t + size.h;
+            let ticksBottom = plotBottom;
+            gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
+                const rect = tick.getBoundingClientRect();
+                if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
+            });
+            const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
+            const titleNode = svg.querySelector(".gtitle");
+            const titleRect = titleNode ? titleNode.getBoundingClientRect() : null;
+            const titleTop = 4;
+            const titleYNow = Number(gd._fullLayout.title.y);
+            const titleOffset = (1 - titleYNow) * gd._fullLayout.height - (titleRect ? titleRect.top - svgTop : titleTop);
+            const titleHeight = Math.max(20, (mobileTitle.titleRows + mobileTitle.subRows) * 20);
+            const legend = gd.querySelector(".legend");
+            const legendRect = legend ? legend.getBoundingClientRect() : null;
+            const groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
+                .map(group => group.getBoundingClientRect())
+                .filter(rect => rect.height > 0)
+                .map(rect => rect.top).sort((a, b) => a - b) : [];
+            let legendRows = 0;
+            let lastTop = -Infinity;
+            groupTops.forEach(top => {
+                if (top - lastTop > 4) { legendRows += 1; lastTop = top; }
+            });
+            legendRows = Math.max(1, legendRows);
+            const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
+            const legendHeight = Math.ceil(legendRows * rowHeight);
+            const legendTop = titleTop + Math.ceil(titleHeight) + 16;
+            const marginT = Math.ceil(legendTop + legendHeight + 10);
+            const sourceOffset = ticksGap + 10;
+            const marginB = Math.ceil(sourceOffset + 16 + 8);
+            const plotHeight = Math.max(220, size.h);
+            const height = Math.ceil(marginT + plotHeight + marginB);
+            gd.style.height = height + "px";
+            setContainerHeight(height);
+            return Plotly.relayout(gd, {
+                "height": height,
+                "margin.t": marginT,
+                "margin.b": marginB,
+                "title.y": Math.min(1, Math.max(0, 1 - (titleTop + titleOffset) / height)),
+                "legend.y": 1 + (marginT - legendTop) / plotHeight,
+                [srcKey + "y"]: -sourceOffset / plotHeight,
+                [thKey + "y"]: -sourceOffset / plotHeight
+            });
+        };
+        Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html })
+            .then(fitMobileLayout)
+            .then(fitMobileLayout);
+    };
+    window.addEventListener("resize", applyLayout);
+    applyLayout();
+})(document.getElementById("{plot_id}"));"""
 
 
-def render(chart, cfg, lang, periods, years_all, qtrs):
+def _write_clean_html(fp, out_html):
+    fp.write_html(
+        out_html,
+        include_plotlyjs="cdn",
+        config={
+            "displayModeBar": False,
+            "responsive": True,
+        },
+        post_script=_MOBILE_POST_SCRIPT + "\n" + RESPONSIVE_XAXIS_JS,
+    )
+    with open(out_html, "r", encoding="utf-8") as file:
+        html = file.read().replace(
+            "<body>",
+            '<body style="margin:0;padding:0;overflow:hidden;">',
+        )
+    with open(out_html, "w", encoding="utf-8") as file:
+        file.write(html)
+
+
+def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     import math
 
     t = TXT[lang]
@@ -785,10 +1003,10 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
         annual_part = [p for p in annual_part if int(p) >= chart["start_year"]]
     plot_periods = annual_part + [""] + list(qtrs)
     annual_n = len(annual_part)
-    gap_line = float(annual_n)
     quarter_start = annual_n + GAP_SLOTS
     labels = plot_labels(plot_periods, lang, None)
     x = np.arange(len(plot_periods), dtype=float)
+    plotly_x = [label if label else f"gap{i}" for i, label in enumerate(labels)]
     ticks = [i for i, p in enumerate(annual_part) if int(p) % 4 == 0 and int(p) >= 1992]
     ticks += list(range(quarter_start, len(plot_periods)))
     comma = t["comma"]
@@ -799,8 +1017,13 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
     def values_for(item):
         return np.array([item["values"].get(p, np.nan) for p in plot_periods], dtype=float)
 
-    svr_spans = shade_indices(plot_periods, SVR_SPANS)
-    bip_spans = shade_indices(plot_periods, BIP_SPANS)
+    keys = [
+        ("Y", period) if re.fullmatch(r"\d{4}", period)
+        else ("Q", period) if re.fullmatch(r"\d{4}-Q[1-4]", period)
+        else ("GAP", "")
+        for period in plot_periods
+    ]
+    svr_spans, bip_spans = get_recession_spans(keys, bip_chain_yoy)
     ncol = chart.get("ncol", 2)
     n_entries = len(series) + bool(svr_spans) + bool(bip_spans)
     legend_rows = max(1, math.ceil(n_entries / ncol)) + (1 if n_entries >= 7 else 0)
@@ -817,11 +1040,11 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_num_1(v, comma)))
     if "hline" in chart:
         ax.axhline(chart["hline"], color="#64748B", linewidth=1.0, zorder=1)
-    for first, last in svr_spans:
-        ax.axvspan(first - 0.5, last + 0.5, color=SVR_COLOR, alpha=0.85, zorder=0)
-    for first, last in bip_spans:
-        ax.axvspan(first - 0.5, last + 0.5, color=BIP_COLOR, alpha=0.45, zorder=0.5)
-    ax.axvline(gap_line, color="#94A3B8", linewidth=1.0, linestyle="--", zorder=2)
+    shade_patches = add_shades_mpl(ax, svr_spans, bip_spans, t)
+    for index, label in enumerate(plot_periods):
+        if not str(label).strip():
+            ax.axvline(index - 0.5, color="#94A3B8", linewidth=1.0, linestyle="--", zorder=2)
+            break
 
     handles = []
     end_labels = []
@@ -854,10 +1077,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
             tick_label.set_ha("right")
             tick_label.set_fontsize(6.6)
     ax.set_xlim(-0.9 if bars else -1.5, len(plot_periods) - 0.2 if bars else len(plot_periods) + 6)
-    if svr_spans:
-        handles.append(mpatches.Patch(color=SVR_COLOR, label=t["leg_svr"]))
-    if bip_spans:
-        handles.append(mpatches.Patch(color=BIP_COLOR, alpha=0.55, label=t["leg_bip"]))
+    handles.extend(shade_patches)
     apply_standard_layout(
         fig, ax, title=title_main, subtitle=title_sub,
         source=source, now=now_str,
@@ -874,9 +1094,6 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
     plt.close(fig)
 
     fp = go.Figure()
-    cat_x = [labels[i] if labels[i] else f"gap{i}" for i in range(len(plot_periods))]
-    gap_cat = float(annual_n)
-    band = lambda first, last: (max(first - 1, 0), min(last + 1, len(cat_x) - 1))
     for item in series:
         values = values_for(item)
         dash = {"solid": None, "dash": "dash", "dot": "dot"}.get(item["dash"])
@@ -884,50 +1101,36 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
         ys = [float(v) if np.isfinite(v) else None for v in values]
         hover = f"{item['label']}: <b>%{{customdata}}</b><extra></extra>"
         if bars:
-            fp.add_trace(go.Bar(x=cat_x, y=ys, name=item["label"], customdata=custom,
+            fp.add_trace(go.Bar(x=plotly_x, y=ys, name=item["label"], customdata=custom,
                                 marker={"color": item["color"]}, hovertemplate=hover))
             continue
         fp.add_trace(go.Scatter(
-            x=cat_x, y=ys, name=item["label"], mode="lines", connectgaps=False,
+            x=plotly_x, y=ys, name=item["label"], mode="lines", connectgaps=False,
             customdata=custom, line={"color": item["color"], "width": item["width"] + 0.2, "dash": dash},
             hovertemplate=hover,
         ))
         quarter_idx = [i for i in range(quarter_start, len(values)) if np.isfinite(values[i])]
         if quarter_idx:
             fp.add_trace(go.Scatter(
-                x=[cat_x[i] for i in quarter_idx], y=[ys[i] for i in quarter_idx],
+                x=[plotly_x[i] for i in quarter_idx], y=[ys[i] for i in quarter_idx],
                 mode="markers", showlegend=False, hoverinfo="skip",
                 marker={"size": 5.5, "color": item["color"],
                         "line": {"color": "white", "width": 0.6}},
             ))
     if "hline" in chart:
         fp.add_hline(y=chart["hline"], line_color="#64748B", line_width=1.0)
-    fp.add_vline(x=gap_cat, line_color="#94A3B8", line_width=1.0, line_dash="dash")
-    for first, last in svr_spans:
-        fp.add_vrect(x0=band(first, last)[0], x1=band(first, last)[1],
-                     fillcolor="rgba(203, 213, 225, 0.45)", line_width=0, layer="below")
-    for first, last in bip_spans:
-        fp.add_vrect(x0=band(first, last)[0], x1=band(first, last)[1],
-                     fillcolor="rgba(147, 197, 253, 0.40)", line_width=0, layer="below")
-    if svr_spans:
-        fp.add_trace(go.Scatter(
-            x=[None], y=[None], mode="markers", hoverinfo="skip",
-            marker={"size": 10, "symbol": "square", "color": "rgba(203, 213, 225, 0.85)"},
-            name=t["leg_svr"],
-        ))
-    if bip_spans:
-        fp.add_trace(go.Scatter(
-            x=[None], y=[None], mode="markers", hoverinfo="skip",
-            marker={"size": 10, "symbol": "square", "color": "rgba(147, 197, 253, 0.75)"},
-            name=t["leg_bip"],
-        ))
+    add_shades_plotly(fp, svr_spans, bip_spans, t)
+    _add_separator_plotly(fp, plot_periods)
     margin_t = 120 + legend_rows * 22
     plot_height = 465 - margin_t - HTML_MARGIN_BOTTOM
-    title_y = 1 + (margin_t - 30) / plot_height
     legend_y = 1 + (margin_t - 82) / plot_height
     footer_y = -0.22
     fp.update_layout(
-        title={"text": "", "x": 0.02, "y": 1.0, "yanchor": "top"},
+        title={
+            "text": f"<b>{title_main}</b><br><span style='font-size:11.5px;color:#475569;'>{title_sub}</span>",
+            "x": 0.02, "y": 0.96, "yanchor": "top",
+            "font": {"size": 15, "color": "#0F172A"},
+        },
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
         hoverlabel={"bgcolor": "white", "bordercolor": "#CBD5E1", "font": {"size": 10.5}, "namelength": 0},
         legend={"orientation": "h", "x": 0.02, "y": legend_y, "xanchor": "left", "yanchor": "top",
@@ -941,29 +1144,16 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
              "font": {"size": 10, "color": "#64748B"}, "xanchor": "left", "align": "left"},
             {"text": "T.H.", "x": 1.0, "y": footer_y, "xref": "paper", "yref": "paper",
              "showarrow": False, "font": {"size": 10.5, "color": "#94A3B8"}, "xanchor": "right"},
-            {"text": f"<b>{title_main}</b><br><span style='font-size:11.5px;color:#475569;'>{title_sub}</span>",
-             "x": 0.02, "y": title_y, "xref": "paper", "yref": "paper", "showarrow": False,
-             "xanchor": "left", "yanchor": "top",
-             "font": {"size": 15, "color": "#0F172A"}},
         ],
     )
-    fp.update_xaxes(type="category", autorange=True, categoryorder="array", categoryarray=cat_x,
+    fp.update_xaxes(type="category", autorange=True, categoryorder="array", categoryarray=plotly_x,
                     fixedrange=True, showgrid=False, linecolor="#94A3B8",
-                    tickmode="array", tickvals=[cat_x[i] for i in ticks], ticktext=[labels[i] for i in ticks],
+                    tickmode="array", tickvals=[plotly_x[i] for i in ticks], ticktext=[labels[i] for i in ticks],
                     tickangle=-45, tickfont={"size": 8.6, "color": "#475569"})
     fp.update_yaxes(fixedrange=True, gridcolor="#E2E8F0", zeroline="hline" in chart,
                     zerolinecolor="#64748B", tickfont={"size": 10, "color": "#475569"})
     html = os.path.join(OUT_DIR, f"{chart['key']}{t['sfx']}.html")
-    plot_id = f"loehne-{chart['key']}{t['sfx']}"
-    mobile = MOBILE_LAYOUT_JS.replace("@PLOT_ID@", plot_id)
-    fp.write_html(html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True},
-                  div_id=plot_id, post_script=mobile + "\n" + RESPONSIVE_XAXIS_JS)
-    with open(html, "r", encoding="utf-8") as fh:
-        text = fh.read().replace("<html>", "<!doctype html>\n<html>", 1)
-        text = text.replace("<head>", "<head>\n    <style>html, body {height:100%;}</style>", 1)
-        text = text.replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-    with open(html, "w", encoding="utf-8") as fh:
-        fh.write(text)
+    _write_clean_html(fp, html)
 
 
 def write_excel(lang, cache, s, kind):
@@ -1139,12 +1329,21 @@ def main(cache=False):
     os.makedirs(DOWN_DIR, exist_ok=True)
     if not cache and D_USER and D_PASS:
         fetch_live_tables()
+    with open(RECESSION_CACHE_PATH, encoding="utf-8") as file:
+        recession_snapshot = json.load(file)
+    bip_chain_yoy = pd.Series(
+        {
+            str(period): np.nan if value is None else float(value)
+            for period, value in recession_snapshot["d"]["bip_chain_yoy"].items()
+        },
+        dtype=float,
+    )
     data = load_cache()
     s = build_series(data, quarters(data))
     charts, periods, years_all, qtrs = build_charts(data, s)
     for no, chart in enumerate(charts, 1):
         for lang in ("de", "en"):
-            render(chart, {"no": no}, lang, periods, years_all, qtrs)
+            render(chart, {"no": no}, lang, periods, years_all, qtrs, bip_chain_yoy)
     for lang in ("de", "en"):
         write_excel(lang, data, s, "verteilung")
         write_excel(lang, data, s, "nachfrage")
@@ -1167,6 +1366,8 @@ if __name__ == "__main__":
     parser.add_argument("--cache", action="store_true", help="nur lokale Caches verwenden")
     args = parser.parse_args()
     main(cache=args.cache)
-    from fix_chart_layout import fix_all_charts
-    fix_all_charts()
+    from fix_chart_layout import fix_html
+    for name in os.listdir(OUT_DIR):
+        if name.endswith(".html"):
+            fix_html(os.path.join(OUT_DIR, name))
     _post_fix_loehne_html()
