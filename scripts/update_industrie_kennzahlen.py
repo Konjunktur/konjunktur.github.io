@@ -6,9 +6,8 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
 from chart_style import (
-    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
-    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_labels, month_tick_positions, add_png_footer, legend_kwargs,
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
+    compact_period_labels, month_tick_positions, apply_standard_layout,
 )
 from plotly.subplots import make_subplots
 from excel_doc_utils import (
@@ -334,10 +333,9 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
 
     # 1. PNG-Grafik (ohne Y-Achsenbeschriftung über den vertikalen Achsen)
     fig, ax1 = plt.subplots(figsize=(8.2, 5.8), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.11, right=0.88, top=PNG_TOP, bottom=PNG_BOTTOM)
     title_lines = textwrap.wrap(full_title, width=70, break_long_words=False, break_on_hyphens=False) or [full_title]
-    fig.suptitle("\n".join(title_lines), x=0.11, y=0.96, ha="left", va="top", fontsize=11.5, fontweight="bold", color="#0F172A")
-    fig.text(0.11, 0.915 if len(title_lines) == 1 else 0.865, t["title_sub"], ha="left", fontsize=8.3, color="#475569")
+    apply_standard_layout(fig, ax1, title="\n".join(title_lines),
+                          subtitle=t["title_sub"], left=0.11, right=0.88)
     ax1.set_facecolor("#F8FAFC")
     ax1.set_ylim(l_min, l_max)
     ax1.set_yticks(np.arange(l_min, l_max + l_step * 0.1, l_step))
@@ -387,8 +385,11 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         )
 
     draw_compact_month_ticks(ax1, months, t["m_short"], step=4)
-    ax1.legend(handles=[l1, l2, l3, l4], **legend_kwargs(ncol=2, fontsize=7.4, columnspacing=1.2, handlelength=1.8))
-    add_png_footer(fig, t["src"], now_str, left=0.11, right=0.88)
+    apply_standard_layout(
+        fig, ax1, adjust=False, source=t["src"], now=now_str,
+        handles=[l1, l2, l3, l4], left=0.11, right=0.88,
+        legend={"ncol": 2, "fontsize": 7.4, "columnspacing": 1.2, "handlelength": 1.8},
+    )
     tbl_months = list(s_emp.dropna().tail(13).index)
     tbl_labels = compact_month_labels(tbl_months, t["m_short"])
     if lang == "de":
@@ -978,3 +979,5 @@ def main(cache=False):
 
 if __name__ == "__main__":
     main(cache="--cache" in sys.argv)
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()

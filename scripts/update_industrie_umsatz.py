@@ -28,10 +28,9 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import plotly.graph_objects as go
 from chart_style import (
-    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
-    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
+    RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
     compact_period_label, compact_period_labels, month_tick_positions, mobile_tick_positions,
-    fmt_num_1, add_png_footer, legend_kwargs,
+    fmt_num_1, apply_standard_layout,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
@@ -606,8 +605,7 @@ def add_recession_shading_plotly(fig_p, months, bip_intervals, t):
 
 
 def style_mpl_ax(fig, ax, title, subtitle, ymin, ymax, ystep, zero_line=False, use_comma=True):
-    fig.suptitle(title, x=0.08, y=0.965, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
-    fig.text(0.08, 0.922, subtitle, ha="left", fontsize=8.4, color="#334155")
+    apply_standard_layout(fig, ax, title=title, subtitle=subtitle, left=0.08, right=0.96)
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
     ax.set_yticks(np.arange(ymin, ymax + ystep * 0.5, ystep))
@@ -926,7 +924,6 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     l_tot, l_dom, l_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -936,8 +933,9 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + shade_patches
-    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=7.4))
-    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
+    apply_standard_layout(fig, ax, adjust=False, source=t["src"], now=now_str,
+                          handles=handles, legend={"ncol": 3, "fontsize": 7.4},
+                          left=0.08, right=0.96)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -997,7 +995,6 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     l_tot, l_dom, l_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.5), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -1007,8 +1004,9 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + shade_patches
-    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=7.4))
-    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
+    apply_standard_layout(fig, ax, adjust=False, source=t["src"], now=now_str,
+                          handles=handles, legend={"ncol": 3, "fontsize": 7.4},
+                          left=0.08, right=0.96)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -1077,7 +1075,6 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
     l1_tot, l1_dom, l1_for, l2_tot, l2_dom, l2_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, 0, ymax, ystep, zero_line=False, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -1091,8 +1088,9 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
-    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=6.9))
-    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
+    apply_standard_layout(fig, ax, adjust=False, source=t["src"], now=now_str,
+                          handles=handles, legend={"ncol": 3, "fontsize": 6.9},
+                          left=0.08, right=0.96)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -1144,7 +1142,6 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
     l1_tot, l1_dom, l1_for, l2_tot, l2_dom, l2_for = t[labels_key]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.7), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.08, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
     style_mpl_ax(fig, ax, t[title_key], subtitle, ymin, ymax, ystep, zero_line=True, use_comma=use_c)
     shade_patches = add_recession_shading_mpl(ax, months, bip_intervals, t)
 
@@ -1158,8 +1155,9 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
-    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=6.9))
-    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
+    apply_standard_layout(fig, ax, adjust=False, source=t["src"], now=now_str,
+                          handles=handles, legend={"ncol": 3, "fontsize": 6.9},
+                          left=0.08, right=0.96)
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -1533,3 +1531,5 @@ def main(cache=False):
 
 if __name__ == "__main__":
     main(cache="--cache" in sys.argv)
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()

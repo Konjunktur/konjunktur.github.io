@@ -7,9 +7,8 @@ import plotly.graph_objects as go
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from chart_style import (
-    MONTHS_SHORT, PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
-    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs, place_end_labels,
+    MONTHS_SHORT, RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
+    compact_period_labels, fmt_num_1, apply_standard_layout,
 )
 
 os.makedirs("static/dashboard", exist_ok=True)
@@ -364,7 +363,8 @@ def set_legend(ax, ncol=2, extra_handles=None):
         labels.extend(handle.get_label() for handle in extra_handles)
     elif len(handles) > 1 and not hasattr(handles[-1], "get_xydata"):
         handles, labels = handles[-1:] + handles[:-1], labels[-1:] + labels[:-1]
-    ax.legend(handles, labels, **legend_kwargs(ncol=ncol, fontsize=6.9, columnspacing=0.9))
+    apply_standard_layout(ax.figure, ax, adjust=False, handles=handles,
+                          legend={"ncol": ncol, "fontsize": 6.9, "columnspacing": 0.9, "labels": labels})
 
 def mark_ends(ax, series_items, use_comma, y_span):
     candidates = []
@@ -375,10 +375,13 @@ def mark_ends(ax, series_items, use_comma, y_span):
             candidates.append({"x": lx, "value": ly, "color": col, "text": fmt_num(ly, use_comma)})
     if not candidates:
         return
-    place_end_labels(
-        ax, candidates, space="data", strategy="symmetric",
-        min_gap=max(y_span * 0.06, 0.35), fontsize=8.2, ha="left", zorder=8,
-        xlim_extra=1.3,
+    apply_standard_layout(
+        ax.figure, ax, adjust=False, end_labels=candidates,
+        end_label_options={
+            "space": "data", "strategy": "symmetric",
+            "min_gap": max(y_span * 0.06, 0.35), "fontsize": 8.2,
+            "ha": "left", "zorder": 8, "xlim_extra": 1.3,
+        },
     )
 
 
@@ -628,7 +631,9 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, pl
 
 def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None, table_period_labels=None, plain_table=False):
     fig_width = 9.0 if plain_table else 7.4
-    fig, ax = plt.subplots(figsize=(fig_width, 4.9), dpi=300, facecolor="white"); plt.subplots_adjust(left=0.09, right=0.93, top=top_adj, bottom=PNG_BOTTOM); draw_fn(ax, t, data)
+    fig, ax = plt.subplots(figsize=(fig_width, 4.9), dpi=300, facecolor="white")
+    apply_standard_layout(fig, left=0.09, right=0.93)
+    draw_fn(ax, t, data)
     for txt in list(ax.texts):
         if txt.get_text() == "T.H.": txt.remove()
     if table_rows is not None:
@@ -641,7 +646,8 @@ def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None,
             plain=plain_table,
             separator_after=7 if fname in ("01_bip_entstehung", "02_bip_verwendung") else None,
         )
-    add_png_footer(fig, t[src_key], datetime.now().strftime(t["date_fmt"]), right=0.93)
+    apply_standard_layout(fig, adjust=False, source=t[src_key],
+                          now=datetime.now().strftime(t["date_fmt"]), right=0.93)
     plt.savefig(f"static/dashboard/{fname}{t['sfx']}.png", dpi=300); plt.close()
 
 def build_for_lang(lang, data, bip_only=False, cache=False):
@@ -671,10 +677,13 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             "bip_table_labels": tuple(english_table_period_label(label) for label in data["bip_table_labels"]),
         }
     if not bip_only:
-        fig, axes = plt.subplots(3, 2, figsize=(12.6, 18.4), dpi=300, facecolor="white"); plt.subplots_adjust(left=0.06, right=0.95, top=0.88, bottom=0.06, hspace=0.68, wspace=0.20)
+        fig, axes = plt.subplots(3, 2, figsize=(12.6, 18.4), dpi=300, facecolor="white",
+                                 gridspec_kw={"hspace": 0.68, "wspace": 0.20})
+        apply_standard_layout(fig, left=0.06, right=0.95)
         ax1, ax2, ax3, ax4, ax5, ax6 = axes.flatten()
         draw_p1(ax1, t, data); draw_p2(ax2, t, data); draw_p3(ax3, t, data); draw_p4(ax4, t, data); draw_p5(ax5, t, data); draw_p6(ax6, t, data)
-        add_png_footer(fig, t["src_all"], datetime.now().strftime(t["date_fmt"]), left=0.06, right=0.95)
+        apply_standard_layout(fig, adjust=False, source=t["src_all"],
+                              now=datetime.now().strftime(t["date_fmt"]), left=0.06, right=0.95)
         plt.savefig(f"static/dashboard/dashboard{t['sfx']}.png", dpi=300); plt.close()
     singles = ((draw_p1, "01_bip_entstehung", "src_destatis", 0.68), (draw_p2, "02_bip_verwendung", "src_destatis", 0.60))
     if not bip_only:
@@ -1764,3 +1773,5 @@ if __name__ == "__main__":
     parser.add_argument("--cache", action="store_true", help="Use local CSV caches and existing Plotly data for charts 5 and 6")
     args = parser.parse_args()
     main(bip_only=args.bip_only, cache=args.cache)
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()

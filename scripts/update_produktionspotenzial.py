@@ -28,10 +28,8 @@ import matplotlib.patches as mpatches
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from chart_style import (
-    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
-    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_label, compact_period_labels,
-    add_png_footer, legend_kwargs,
+    RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
+    compact_period_label, compact_period_labels, apply_standard_layout,
 )
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -1940,28 +1938,9 @@ def save_dual_chart(
         dpi=300,
         facecolor="white",
     )
-    plt.subplots_adjust(left=0.09, right=0.90, top=PNG_TOP, bottom=PNG_BOTTOM)
+    apply_standard_layout(fig, ax1, title=title, subtitle=_wrap_plt(sub), right=0.90)
     ax2 = ax1.twinx()
 
-
-    fig.suptitle(
-        title,
-        x=0.09,
-        y=0.96,
-        ha="left",
-        fontsize=10.6,
-        fontweight="bold",
-        color="#0F172A",
-    )
-    fig.text(
-        0.09,
-        0.905,
-        _wrap_plt(sub),
-        ha="left",
-        va="top",
-        fontsize=7.8,
-        color="#334155",
-    )
 
     ax1.set_facecolor("#F8FAFC")
     shade_patches = add_shades_mpl(ax1, svr_spans, bip_spans, t)
@@ -2032,8 +2011,11 @@ def save_dual_chart(
             axis.spines[spine].set_visible(False)
     ax1.spines["bottom"].set_color("#94A3B8")
 
-    ax1.legend(handles=[lines[0], bars] + shade_patches, **legend_kwargs(ncol=2, fontsize=7.4))
-    add_png_footer(fig, t["src"], now_s, right=0.90)
+    apply_standard_layout(
+        fig, ax1, adjust=False, source=t["src"], now=now_s, right=0.90,
+        handles=[lines[0], bars] + shade_patches,
+        legend={"ncol": 2, "fontsize": 7.4},
+    )
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -2190,25 +2172,7 @@ def save_single_series_chart(
         dpi=300,
         facecolor="white",
     )
-    plt.subplots_adjust(left=0.09, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
-    fig.suptitle(
-        title,
-        x=0.09,
-        y=0.96,
-        ha="left",
-        fontsize=10.8,
-        fontweight="bold",
-        color="#0F172A",
-    )
-    fig.text(
-        0.09,
-        0.905,
-        _wrap_plt(sub),
-        ha="left",
-        va="top",
-        fontsize=7.8,
-        color="#334155",
-    )
+    apply_standard_layout(fig, ax, title=title, subtitle=_wrap_plt(sub))
     ax.set_facecolor("#F8FAFC")
     shade_patches = add_shades_mpl(ax, svr_spans, bip_spans, t)
     for index, label in enumerate(labels):
@@ -2296,8 +2260,11 @@ def save_single_series_chart(
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
 
-    ax.legend(handles=chart_handles + shade_patches, **legend_kwargs(ncol=2, fontsize=7.4))
-    add_png_footer(fig, t["src"], now_s)
+    apply_standard_layout(
+        fig, ax, adjust=False, source=t["src"], now=now_s,
+        handles=chart_handles + shade_patches,
+        legend={"ncol": 2, "fontsize": 7.4},
+    )
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -2493,25 +2460,7 @@ def save_necessary_chart(
         dpi=300,
         facecolor="white",
     )
-    plt.subplots_adjust(left=0.09, right=0.96, top=PNG_TOP, bottom=PNG_BOTTOM)
-    fig.suptitle(
-        title,
-        x=0.09,
-        y=0.96,
-        ha="left",
-        fontsize=10.6,
-        fontweight="bold",
-        color="#0F172A",
-    )
-    fig.text(
-        0.09,
-        0.905,
-        _wrap_plt(subtitle),
-        ha="left",
-        va="top",
-        fontsize=7.8,
-        color="#334155",
-    )
+    apply_standard_layout(fig, ax, title=title, subtitle=_wrap_plt(subtitle))
     ax.set_facecolor("#F8FAFC")
 
     bars = ax.bar(
@@ -2573,8 +2522,10 @@ def save_necessary_chart(
     for spine in ("top", "left", "right"):
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
-    ax.legend(handles=[bars, line[0]], **legend_kwargs(ncol=2, fontsize=7.8))
-    add_png_footer(fig, t["src"], now_s)
+    apply_standard_layout(
+        fig, ax, adjust=False, source=t["src"], now=now_s,
+        handles=[bars, line[0]], legend={"ncol": 2, "fontsize": 7.8},
+    )
     plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -3904,3 +3855,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()

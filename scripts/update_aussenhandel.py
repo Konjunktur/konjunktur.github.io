@@ -5,9 +5,8 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
 from chart_style import (
-    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
-    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs, place_end_labels,
+    RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
+    compact_period_labels, fmt_num_1, apply_standard_layout,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
@@ -493,9 +492,6 @@ def render_single(key, lang, exp, imp, bal):
     tick_labels = compact_month_labels([months[i] for i in tick_pos], lang)
 
     fig, ax = plt.subplots(figsize=(8.6, 5.2), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=PNG_TOP, bottom=PNG_BOTTOM)
-    fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.8, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -520,16 +516,20 @@ def render_single(key, lang, exp, imp, bal):
         {"x": x[-1], "value": vi[-1], "color": "#DC2626", "text": fmt_num(vi[-1], use_c)},
         {"x": x[-1], "value": vb[-1], "color": "#15803D" if vb[-1] >= 0 else "#B91C1C", "text": fmt_num(vb[-1], use_c)},
     ]
-    place_end_labels(
-        ax, end_labels, space="data", strategy="stack",
-        min_gap=(ymax - ymin) * 0.048, fontsize=7.3, ha="left", va="center",
-        text_dx=0.6, scatter_size=18, zorder=6,
-    )
-
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
-    ax.legend(**legend_kwargs(ncol=3, fontsize=7.8, columnspacing=1.4))
-    add_png_footer(fig, t["src"], now_str, right=0.92)
+    apply_standard_layout(
+        fig, ax, title=ct["title"], subtitle=ct["sub"],
+        source=t["src"], now=now_str, right=0.92,
+        legend={"ncol": 3, "fontsize": 7.8, "columnspacing": 1.4},
+        end_labels=end_labels,
+        end_label_options={
+            "space": "data", "strategy": "stack",
+            "min_gap": (ymax - ymin) * 0.048, "fontsize": 7.3,
+            "ha": "left", "va": "center", "text_dx": 0.6,
+            "scatter_size": 18, "zorder": 6,
+        },
+    )
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
     plt.close()
@@ -578,9 +578,6 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     name_a, name_b = ct["lbl_a"], ct["lbl_b"]
 
     fig, ax = plt.subplots(figsize=(8.6, 5.7), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=PNG_TOP, bottom=PNG_BOTTOM)
-    fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.6, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -611,16 +608,20 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
         {"x": x[-1], "value": via[-1], "color": "#B91C1C", "text": fmt_num(via[-1], use_c)},
         {"x": x[-1], "value": vib[-1], "color": "#F97316", "text": fmt_num(vib[-1], use_c)},
     ]
-    place_end_labels(
-        ax, end_labels, space="data", strategy="stack",
-        min_gap=(ymax - ymin) * 0.045, fontsize=7.0, ha="left", va="center",
-        text_dx=0.6, scatter_size=15, zorder=6,
-    )
-
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
-    ax.legend(**legend_kwargs(ncol=2, fontsize=7.1, columnspacing=1.2))
-    add_png_footer(fig, t["src"], now_str, right=0.92)
+    apply_standard_layout(
+        fig, ax, title=ct["title"], subtitle=ct["sub"],
+        source=t["src"], now=now_str, right=0.92,
+        legend={"ncol": 2, "fontsize": 7.1, "columnspacing": 1.2},
+        end_labels=end_labels,
+        end_label_options={
+            "space": "data", "strategy": "stack",
+            "min_gap": (ymax - ymin) * 0.045, "fontsize": 7.0,
+            "ha": "left", "va": "center", "text_dx": 0.6,
+            "scatter_size": 15, "zorder": 6,
+        },
+    )
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
     plt.close()
@@ -947,3 +948,5 @@ def main(cache=False):
 
 if __name__ == "__main__":
     main(cache="--cache" in sys.argv)
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()

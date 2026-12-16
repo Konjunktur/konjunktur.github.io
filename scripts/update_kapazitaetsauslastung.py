@@ -5,9 +5,8 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
 from chart_style import (
-    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
-    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_label, fmt_num_1, add_png_footer, legend_kwargs,
+    RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
+    compact_period_label, fmt_num_1, apply_standard_layout,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_quarter_label, pp_excel_title,
@@ -319,9 +318,7 @@ def render_caputil_charts(lang, ser):
 
     # 1. Statisches PNG
     fig, ax = plt.subplots(figsize=(8.2, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.10, right=0.94, top=PNG_TOP, bottom=PNG_BOTTOM)
-    fig.suptitle(t["title"], x=0.10, y=0.96, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
-    fig.text(0.10, 0.915, t["sub"], ha="left", fontsize=8.0, color="#64748B")
+    apply_standard_layout(fig, ax, title=t["title"], subtitle=t["sub"], right=0.94)
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -358,8 +355,9 @@ def render_caputil_charts(lang, ser):
     ax.set_xticklabels([quarter_label(quarters[i], lang) for i in tick_pos], ha="right")
 
     ax.text(-0.01, 1.02, t["ylabel"], transform=ax.transAxes, ha="right", va="bottom", fontsize=7.8, color="#475569")
-    ax.legend(**legend_kwargs(ncol=2, fontsize=7.8, columnspacing=1.5))
-    add_png_footer(fig, t["src"], now_str, right=0.94)
+    apply_standard_layout(fig, ax, adjust=False, source=t["src"], now=now_str,
+                          right=0.94,
+                          legend={"ncol": 2, "fontsize": 7.8, "columnspacing": 1.5})
     plt.savefig(f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -612,3 +610,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()

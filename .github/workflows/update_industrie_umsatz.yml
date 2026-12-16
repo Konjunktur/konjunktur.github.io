@@ -34,6 +34,8 @@ jobs:
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: python scripts/update_industrie_umsatz.py
 
+      - name: HTML-Layout normalisieren
+        run: python scripts/fix_chart_layout.py
       - name: Commit and push generated charts
         run: |
           git config user.name "github-actions[bot]"

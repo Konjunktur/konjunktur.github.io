@@ -24,25 +24,10 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 from chart_style import (
-    PNG_BOTTOM,
-    PNG_TITLE_Y,
-    PNG_TITLE_FONTSIZE,
-    PNG_SUBTITLE_FONTSIZE,
-    HTML_MARGIN_BOTTOM,
-    HTML_FOOTER_Y,
-    HTML_TITLE_Y,
-    HTML_LEGEND_Y,
-    RESPONSIVE_XAXIS_JS,
-    add_png_footer,
-    compact_period_label,
-    compact_period_labels,
-    fmt_num_1,
-    legend_kwargs,
-    mobile_tick_positions,
-    month_tick_positions,
-    png_axes_top,
-    png_subtitle_top,
-    place_end_labels,
+    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y, HTML_TITLE_Y, HTML_LEGEND_Y,
+    RESPONSIVE_XAXIS_JS, compact_period_label, compact_period_labels,
+    fmt_num_1, mobile_tick_positions, month_tick_positions,
+    apply_standard_layout,
 )
 from excel_doc_utils import (
     pp_excel_formula_section,
@@ -467,7 +452,7 @@ def wrap_figure_text(text, width=104):
     )
 
 
-def mark_ends(ax, x_values, items, use_comma, fig=None):
+def mark_ends(x_values, items, use_comma):
     candidates = []
     for item in items:
         values = np.asarray(item["values"], dtype=float)
@@ -487,9 +472,7 @@ def mark_ends(ax, x_values, items, use_comma, fig=None):
                 or label.startswith("Euro area"),
             }
         )
-    if not candidates:
-        return
-    place_end_labels(ax, candidates, fig=fig)
+    return candidates
 
 
 def save_chart(
@@ -569,9 +552,6 @@ def save_chart(
         ax.set_ylabel(y_label, fontsize=8.5, color="#475569")
     png_title_lines = wrap_figure_text(title, width=72).splitlines() or [str(title)]
     png_sub_lines = wrap_figure_text(subtitle).splitlines() or [str(subtitle)]
-    sub_top = png_subtitle_top(png_title_lines)
-    fig.text(0.09, PNG_TITLE_Y, "\n".join(png_title_lines), fontsize=PNG_TITLE_FONTSIZE, fontweight="bold", color="#0F172A", va="top")
-    fig.text(0.09, sub_top, "\n".join(png_sub_lines), fontsize=PNG_SUBTITLE_FONTSIZE, color="#475569", va="top")
     ax.set_xlim(-0.5, len(x_labels) - 0.5)
     ax.margins(y=0.12)
     ax.set_facecolor("#F8FAFC")
@@ -585,12 +565,12 @@ def save_chart(
         handles2, labels2 = ax2.get_legend_handles_labels()
         handles += handles2
         labels += labels2
-    ax.legend(handles, labels, **legend_kwargs(ncol=2, fontsize=7.4))
-    axes_top = png_axes_top(png_title_lines, png_sub_lines, len(handles), ncol=2)
-    fig.subplots_adjust(left=0.09, right=0.95, bottom=PNG_BOTTOM, top=axes_top)
-    if end_labels:
-        mark_ends(ax, x_values, items, use_comma, fig)
-    add_png_footer(fig, text["src_short"], now_str)
+    apply_standard_layout(
+        fig, ax, title="\n".join(png_title_lines), subtitle="\n".join(png_sub_lines),
+        source=text["src_short"], now=now_str,
+        handles=handles, legend={"ncol": 2, "fontsize": 7.4, "labels": labels},
+        end_labels=mark_ends(x_values, items, use_comma) if end_labels else None,
+    )
     png_path = os.path.join(OUT_DIR, f"{filename}{text['sfx']}.png")
     fig.savefig(png_path, dpi=300)
     plt.close(fig)
@@ -1211,3 +1191,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()

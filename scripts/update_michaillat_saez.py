@@ -8,10 +8,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 import plotly.graph_objects as go
 from chart_style import (
-    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
-    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_labels, fmt_num_1, fmt_r2,
-    add_png_footer, legend_kwargs,
+    RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
+    compact_period_labels, fmt_num_1, fmt_r2, apply_standard_layout,
 )
 
 
@@ -674,9 +672,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     mobile_tick_pos = _year_tick_positions(months, step=4)
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.92, top=PNG_TOP, bottom=PNG_BOTTOM)
-    fig.suptitle(title_t, x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.09, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
+    apply_standard_layout(fig, ax, title=title_t, subtitle=sub_t, right=0.92)
     ax.set_facecolor("#F8FAFC")
     _add_rec_bands_ax(ax, months, gdp_bands)
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
@@ -713,8 +709,10 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     ax.set_xlim(-2, len(months) + 18)
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(compact_year_labels([months[i] for i in tick_pos]), ha="center")
-    ax.legend(handles=handles, **legend_kwargs(ncol=3 if len(handles) <= 3 else 2, fontsize=7.3, columnspacing=0.9))
-    add_png_footer(fig, t["src"], now_str, right=0.92)
+    apply_standard_layout(fig, ax, adjust=False, source=t["src"], now=now_str,
+                          right=0.92, handles=handles,
+                          legend={"ncol": 3 if len(handles) <= 3 else 2,
+                                  "fontsize": 7.3, "columnspacing": 0.9})
     plt.savefig(f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -804,9 +802,7 @@ def render_beveridge(lang, df):
         prev_points.append((year, ym, u_p, v_p, color, 20 + 2 * (len(prev_raw) - rank), rank))
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.10, right=0.93, top=PNG_TOP, bottom=PNG_BOTTOM)
-    fig.suptitle(title_t, x=0.10, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.10, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
+    apply_standard_layout(fig, ax, title=title_t, subtitle=sub_t, left=0.10, right=0.93)
     ax.set_facecolor("#F8FAFC")
     ax.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     for s in ("top", "right"):
@@ -856,8 +852,9 @@ def render_beveridge(lang, df):
     ]
     for handle, label in zip(handles, (lbl_45, lbl_h, lbl_r, lbl_prev, lbl_last)):
         handle.set_label(label)
-    ax.legend(handles=handles, **legend_kwargs(ncol=2, fontsize=7.4, columnspacing=0.9))
-    add_png_footer(fig, t["src"], now_str, right=0.93)
+    apply_standard_layout(fig, ax, adjust=False, source=t["src"], now=now_str,
+                          right=0.93, handles=handles,
+                          legend={"ncol": 2, "fontsize": 7.4, "columnspacing": 0.9})
     plt.savefig(f"static/konjunktur-arbeitsmarkt/bev{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -1476,4 +1473,6 @@ def main(cache=False):
 
 if __name__ == "__main__":
     main(cache="--cache" in sys.argv)
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()
 

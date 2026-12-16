@@ -13,12 +13,26 @@ MONTHS_SHORT = {
     "en": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
 }
 
+# Verbindliche, streng getrennte vertikale Zonen fuer alle PNG-Grafiken.
+# Haupttitel -> Untertitel -> horizontale Legende (ausserhalb des Plots)
+# -> Plot-Fenster -> Fusszeile.  Keine Zone darf in die andere hineinragen.
 PNG_LEFT = 0.09
 PNG_RIGHT = 0.95
-PNG_BOTTOM = 0.135
-PNG_TOP = 0.80
-FOOTER_Y = 0.02
+PNG_TOP = 0.79
+PNG_BOTTOM = 0.14
+PNG_TITLE_Y = 0.965
+PNG_SUBTITLE_Y = 0.922
+PNG_LEGEND_FIG_Y = 0.892
+FOOTER_Y = 0.025
+PNG_FOOTER_Y = FOOTER_Y
+
+# Zentrale HTML-Geometrie (wird von fix_chart_layout.py auf alle HTML-Dateien
+# angewandt): feste Abstaende zwischen Titeln, Legende und Plotrand.
+HTML_MARGIN_TOP = 148
+HTML_TITLE_TOP_PAD = 18
+HTML_LEGEND_TOP_PAD = 84
 HTML_MARGIN_BOTTOM = 72
+HTML_FOOTER_HEIGHT = 22
 HTML_FOOTER_Y = -0.16
 LEGEND_ANCHOR = (-0.01, 1.02)
 
@@ -31,18 +45,17 @@ LEGEND_STYLE = dict(
     handlelength=1.4,
 )
 
-# Harmonischer Vertikal-Rhythmus, exemplarisch in ppp_cpi.png:
-# Haupttitel -> Unterzeile -> Legende -> oberer Plotrand -> X-Achse -> Quellenzeile.
-PNG_TITLE_Y = 0.965
+# Schriftgroessen und historische Kompatibilitaetskonstanten.  Die Geometrie
+# selbst liegt ausschliesslich in den Zonen-Konstanten oben.
 PNG_TITLE_FONTSIZE = 10.6
 PNG_SUBTITLE_FONTSIZE = 7.8
-PNG_SUBTITLE_TOP_CAP = 0.905
+PNG_SUBTITLE_TOP_CAP = PNG_SUBTITLE_Y
 PNG_TITLE_GAP = 0.012
 PNG_HEADER_GAP = 0.012
 PNG_LEGEND_FONTSIZE = 7.4
 PNG_LEGEND_ROW_FACTOR = 1.25
 PNG_AXES_TOP_MIN = 0.58
-PNG_AXES_TOP_MAX = 0.80
+PNG_AXES_TOP_MAX = PNG_TOP
 PNG_FIG_HEIGHT_IN = 5.2
 
 HTML_TITLE_Y = 0.97
@@ -115,6 +128,75 @@ def fmt_r2(value, use_comma):
 def add_png_footer(fig, source_text, now_str, left=PNG_LEFT, right=PNG_RIGHT):
     fig.text(left, FOOTER_Y, f"{source_text}{now_str}", fontsize=7.0, color="#64748B")
     fig.text(right, FOOTER_Y, "T.H.", fontsize=8.0, color="#94A3B8", ha="right")
+
+
+def apply_standard_layout(fig, ax=None, *, title=None, subtitle=None,
+                          source=None, now="", handles=None, legend=None,
+                          end_labels=None, end_label_options=None,
+                          left=None, right=None, title_fontsize=None,
+                          subtitle_fontsize=None, adjust=True):
+    """Einzige zentrale PNG-Layout-Schablone fuer alle Rubriken.
+
+    Setzt die festen Zonen: Haupttitel (y=0.965), Untertitel (y=0.922),
+    horizontale Legende ausserhalb des Plots (y=0.892, Figure-Koordinaten),
+    Plot-Fenster (top=0.79, bottom=0.14), Fusszeile (Quelle links / T.H.
+    rechts bei y=0.025) und entzerrt Endwert-Labels automatisch.
+
+    ``legend`` ist ein Dict mit ``legend_kwargs``-Optionen (ncol, fontsize,
+    columnspacing, ...).  ``handles=None`` bei angegebenem ``legend``
+    uebernimmt die Handles automatisch aus ``ax``.  ``end_label_options``
+    werden an ``place_end_labels`` weitergereicht.
+    """
+    left = PNG_LEFT if left is None else left
+    right = PNG_RIGHT if right is None else right
+
+    if adjust:
+        fig.subplots_adjust(left=left, right=right, top=PNG_TOP, bottom=PNG_BOTTOM)
+
+    if title is not None:
+        fig.text(left, PNG_TITLE_Y, title,
+                 fontsize=title_fontsize or PNG_TITLE_FONTSIZE,
+                 fontweight="bold", color="#0F172A", va="top")
+    if subtitle is not None:
+        fig.text(left, PNG_SUBTITLE_Y, subtitle,
+                 fontsize=subtitle_fontsize or PNG_SUBTITLE_FONTSIZE,
+                 color="#475569", va="top")
+
+    if legend is not None and ax is not None:
+        opts = dict(legend)
+        labels = opts.pop("labels", None)
+        opts.pop("bbox_to_anchor", None)
+        opts.pop("bbox_transform", None)
+        ncol = opts.pop("ncol", 2)
+        fontsize = opts.pop("fontsize", PNG_LEGEND_FONTSIZE)
+        if handles is None:
+            handles, auto_labels = ax.get_legend_handles_labels()
+            if labels is None:
+                labels = auto_labels
+        if handles is not None and len(handles):
+            kwargs = legend_kwargs(ncol=ncol, fontsize=fontsize, **opts)
+            if len(fig.axes) > 2:
+                # Mehrpanel-Grafiken: Legende gehoert zum jeweiligen Panel,
+                # nicht zum Figure-Kopf (sonst ueberlagern sich alle Legenden).
+                kwargs["loc"] = "lower left"
+                kwargs["bbox_to_anchor"] = (-0.01, 1.02)
+                kwargs.pop("bbox_transform", None)
+            else:
+                kwargs["loc"] = "upper left"
+                kwargs["bbox_to_anchor"] = (left, PNG_LEGEND_FIG_Y)
+                kwargs["bbox_transform"] = fig.transFigure
+            if labels is not None:
+                ax.legend(handles, labels, **kwargs)
+            else:
+                ax.legend(handles=handles, **kwargs)
+
+    if end_labels and ax is not None:
+        options = {"fig": fig}
+        options.update(end_label_options or {})
+        place_end_labels(ax, end_labels, **options)
+
+    if source is not None:
+        add_png_footer(fig, source, now, left=left, right=right)
 
 
 def legend_kwargs(ncol=2, fontsize=PNG_LEGEND_FONTSIZE, **extra):

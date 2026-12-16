@@ -6,9 +6,8 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
 from chart_style import (
-    PNG_BOTTOM, PNG_TOP, RESPONSIVE_XAXIS_JS,
-    HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_labels, month_tick_positions, add_png_footer,
+    RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
+    compact_period_labels, month_tick_positions, apply_standard_layout,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
@@ -267,13 +266,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     }[corner]
 
     # 1. Statisches PNG (kompakt ohne Legende)
-    title_lines = textwrap.wrap(full_title, width=72, break_long_words=False, break_on_hyphens=False)
-    title_rows = max(1, len(title_lines))
-    sub_y = 0.905 if title_rows == 1 else 0.905 - (title_rows - 1) * 0.045
     fig, ax = plt.subplots(figsize=(8.2, 5.2), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.95, top=PNG_TOP - (title_rows - 1) * 0.055, bottom=PNG_BOTTOM)
-    fig.suptitle("\n".join(title_lines), x=0.09, y=0.96, ha="left", va="top", linespacing=1.0, fontsize=12.5, fontweight="bold", color="#0F172A")
-    fig.text(0.09, sub_y, t["sub"], ha="left", fontsize=8.0, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -316,7 +309,8 @@ def render_series_charts(lang, slug, code, title_name, ser):
     )
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
-    add_png_footer(fig, t["src"], now_str)
+    apply_standard_layout(fig, ax, title=full_title, subtitle=t["sub"],
+                          source=t["src"], now=now_str)
     plt.savefig(f"static/beschaeftigte/{slug}{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -760,3 +754,5 @@ def main(cache=False):
 
 if __name__ == "__main__":
     main(cache="--cache" in sys.argv)
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()

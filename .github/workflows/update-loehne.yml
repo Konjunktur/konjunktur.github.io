@@ -28,6 +28,8 @@ jobs:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: python scripts/update_loehne.py
+      - name: HTML-Layout normalisieren
+        run: python scripts/fix_chart_layout.py
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"

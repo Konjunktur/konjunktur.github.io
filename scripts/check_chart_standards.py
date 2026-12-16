@@ -86,8 +86,14 @@ def check_layout(source, tree):
                 problems.append(f"Fußzeilen-y direkt gesetzt (Zeile {node.lineno})")
         if name == "legend" and "bbox_to_anchor" in kwargs(node):
             problems.append(f"Legendenanker direkt gesetzt (Zeile {node.lineno})")
-    if "add_png_footer" not in source:
-        problems.append("add_png_footer fehlt")
+    if "apply_standard_layout" not in source:
+        problems.append("zentrale apply_standard_layout fehlt")
+    if "subplots_adjust" in source:
+        problems.append("direktes subplots_adjust — Code ist nicht zentralisiert")
+    if re.search(r"\bax\d?\.legend\s*\(", source):
+        problems.append("direkte Legendenposition — Code ist nicht zentralisiert")
+    if "fix_chart_layout" not in source:
+        problems.append("HTML-Nachbearbeitung fehlt")
     return problems
 
 

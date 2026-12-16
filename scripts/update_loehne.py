@@ -20,11 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from chart_style import (
-    PNG_LEFT, PNG_RIGHT, PNG_BOTTOM, PNG_TOP,
-    PNG_TITLE_Y, PNG_TITLE_FONTSIZE, PNG_SUBTITLE_FONTSIZE, PNG_LEGEND_FONTSIZE,
-    HTML_TITLE_Y, HTML_LEGEND_Y, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    RESPONSIVE_XAXIS_JS, compact_period_label, fmt_num_1, add_png_footer,
-    legend_kwargs, place_end_labels, png_subtitle_top,
+    PNG_LEGEND_FONTSIZE, HTML_MARGIN_BOTTOM,
+    RESPONSIVE_XAXIS_JS, compact_period_label, fmt_num_1, apply_standard_layout,
 )
 from excel_doc_utils import (
     pp_excel_title, pp_excel_section, pp_excel_formula_section,
@@ -784,10 +781,6 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
     legend_rows = max(1, math.ceil(n_entries / ncol)) + (1 if n_entries >= 7 else 0)
 
     fig, ax = plt.subplots(figsize=(9.4, 5.4), dpi=300, facecolor="white")
-    plot_top = 0.75 if legend_rows >= 3 else PNG_TOP
-    plt.subplots_adjust(left=PNG_LEFT, right=PNG_RIGHT, top=plot_top, bottom=PNG_BOTTOM)
-    fig.text(PNG_LEFT, PNG_TITLE_Y, title_main, fontsize=PNG_TITLE_FONTSIZE, fontweight="bold", color="#0F172A", va="top")
-    fig.text(PNG_LEFT, png_subtitle_top(1), title_sub, fontsize=PNG_SUBTITLE_FONTSIZE, color="#475569", va="top")
     ax.set_facecolor("#F8FAFC")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.set_axisbelow(True)
@@ -836,17 +829,21 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
             tick_label.set_ha("right")
             tick_label.set_fontsize(6.6)
     ax.set_xlim(-0.9 if bars else -1.5, len(plot_periods) - 0.2 if bars else len(plot_periods) + 6)
-    if not bars:
-        place_end_labels(ax, end_labels, fig=fig, space="display", min_gap=11, fontsize=7.2,
-                         fontweight="bold", va="center", zorder=6,
-                         bbox={"facecolor": "white", "alpha": 0.88, "edgecolor": "none", "pad": 0.6})
     if svr_spans:
         handles.append(mpatches.Patch(color=SVR_COLOR, label=t["leg_svr"]))
     if bip_spans:
         handles.append(mpatches.Patch(color=BIP_COLOR, alpha=0.55, label=t["leg_bip"]))
-    ax.legend(handles=handles, **legend_kwargs(ncol=ncol, fontsize=PNG_LEGEND_FONTSIZE,
-                                               bbox_to_anchor=(-0.01, 1.02)))
-    add_png_footer(fig, source, now_str)
+    apply_standard_layout(
+        fig, ax, title=title_main, subtitle=title_sub,
+        source=source, now=now_str,
+        handles=handles, legend={"ncol": ncol, "fontsize": PNG_LEGEND_FONTSIZE},
+        end_labels=end_labels if not bars else None,
+        end_label_options={
+            "min_gap": 11, "fontsize": 7.2, "fontweight": "bold",
+            "va": "center", "zorder": 6,
+            "bbox": {"facecolor": "white", "alpha": 0.88, "edgecolor": "none", "pad": 0.6},
+        },
+    )
     png = os.path.join(OUT_DIR, f"{chart['key']}{t['sfx']}.png")
     fig.savefig(png, dpi=300)
     plt.close(fig)
@@ -1131,3 +1128,5 @@ if __name__ == "__main__":
     parser.add_argument("--cache", action="store_true", help="nur lokale Caches verwenden")
     args = parser.parse_args()
     main(cache=args.cache)
+    from fix_chart_layout import fix_all_charts
+    fix_all_charts()

@@ -24,6 +24,8 @@ jobs:
       - run: pip install requests pandas numpy matplotlib plotly openpyxl
       - name: Run script
         run: python scripts/update_kapazitaetsauslastung.py
+      - name: HTML-Layout normalisieren
+        run: python scripts/fix_chart_layout.py
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
