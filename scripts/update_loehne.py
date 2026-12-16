@@ -66,8 +66,8 @@ TXT = {
         "c1_e": "Arbeitnehmerentgelt je Stunde, Verteilungsspielraum aus VPI und Arbeitsproduktivität sowie stabilitätsorientierter Verteilungsspielraum aus 2-%-Ziel und Arbeitsproduktivität, jeweils 1991 = 100. Die auseinanderlaufenden Linien zeigen den anhaltenden Lohnrückstand.",
         "c2_t": "Ausschöpfung des Verteilungsspielraums",
         "c2_s": "Verteilungsspielraum ausgeschöpft (+) / nicht ausgeschöpft (-)",
-        "c2_l": ["Lohnlücke gegenüber VPI-Verteilungsspielraum",
-                 "Lohnlücke gegenüber 2-%-Ziel-Verteilungsspielraum"],
+        "c2_l": ["Lohnlücke gegenüber 2-%-Ziel-Verteilungsspielraum",
+                 "Lohnlücke gegenüber VPI-Verteilungsspielraum"],
         "c2_e": "Lohnzuwachsminus des kosten- und preisneutralen Verteilungsspielraums in Prozentpunkten; negative Werte zeigen einen nicht ausgeschöpften Verteilungsspielraum. Jahreswerte ab 1992 und die vorliegenden Quartale des laufenden Jahres.",
         "c3_t": "Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU",
         "c3_s": "Index 1999 = 100",
@@ -117,8 +117,8 @@ TXT = {
                   "Reale Bruttoanlageinvestitionen", "Reale Ausrüstungsinvestitionen",
                   "Reale Exporte", "Reale Importe", "Reale Konsumausgaben des Staates"],
         "c10_e": "Dieselben sieben Reihen wie in Grafik 9, preisbereinigt mit dem VPI und 1991 = 100.",
-        "leg_svr": "Rezession/Schwäche (SVR)",
-        "leg_bip": "Reales BIP < 0 % gg. Vj.",
+        "leg_svr": "Rezession (SVR)",
+        "leg_bip": "Reales BIP < 0 % gg. Vj. / Schwäche (Bbk)",
     },
     "en": {
         "comma": False,
@@ -135,8 +135,8 @@ TXT = {
         "c1_e": "Compensation per hour, scope for distribution based on CPI and labour productivity, and stability-oriented scope based on the ECB's 2% target and productivity, all 1991 = 100. The diverging lines show the persistent wage shortfall.",
         "c2_t": "Utilisation of the Scope for Distribution",
         "c2_s": "Scope for distribution utilised (+) / not utilised (-)",
-        "c2_l": ["Wage gap vs. CPI-based scope for distribution",
-                 "Wage gap vs. 2% target scope for distribution"],
+        "c2_l": ["Wage gap vs. 2% target scope for distribution",
+                 "Wage gap vs. CPI-based scope for distribution"],
         "c2_e": "Wage growth minus the cost- and price-neutral scope for distribution in percentage points; negative values indicate an unused scope for distribution. Annual values from 1992 and the available quarters of the current year.",
         "c3_t": "Wage Trends and Scope for Distribution since the Start of EMU",
         "c3_s": "Index 1999 = 100",
@@ -186,8 +186,8 @@ TXT = {
                   "Real gross fixed capital formation", "Real equipment investment",
                   "Real exports", "Real imports", "Real government consumption expenditure"],
         "c10_e": "The same seven series as in chart 9, deflated by the CPI and indexed to 1991 = 100.",
-        "leg_svr": "Recession/weakness (GCEE)",
-        "leg_bip": "Real GDP < 0% YoY",
+        "leg_svr": "Recession (GCEE)",
+        "leg_bip": "Real GDP < 0% YoY / weakness (Bundesbank)",
     },
 }
 
@@ -439,8 +439,25 @@ def build_charts(cache, s):
 
     def idx_map(values, base):
         b = values.get(str(base), np.nan)
-        return {p: (v / b * 100.0 if np.isfinite(v) and np.isfinite(b) and b else np.nan)
-                for p, v in values.items()}
+        out = {}
+        for p, v in values.items():
+            if not (np.isfinite(v) and np.isfinite(b) and b):
+                continue
+            m = re.fullmatch(r"(\d{4})-Q([1-4])", str(p))
+            if m:
+                q = m.group(2)
+                base_q = values.get(f"{base}-Q{q}", np.nan)
+                if np.isfinite(base_q) and base_q:
+                    out[p] = v / base_q * 100.0
+                    continue
+                py = f"{int(m.group(1)) - 1}-Q{q}"
+                pv = values.get(py, np.nan)
+                pb = out.get(py, np.nan)
+                if np.isfinite(pv) and pv and np.isfinite(pb):
+                    out[p] = pb * (v / pv)
+                    continue
+            out[p] = v / b * 100.0
+        return out
 
     wage_91, wage_99 = idx_map(s["comp"], 1991), idx_map(s["comp"], 1999)
     vpi_91 = cumulative_index(scope_vpi, periods, 1991)
@@ -457,9 +474,10 @@ def build_charts(cache, s):
     vpi19 = {p: vpi_level(p) / vpi_2019 * 100.0 for p in periods if p}
     real_comp19 = {p: comp19[p] / (vpi19[p] / 100.0) for p in comp19 if p in vpi19}
 
-    mw_years = [y for y in years(cache) if np.isfinite(s["minwage"].get(str(y), np.nan))]
-    mw_nom = {str(y): s["minwage"][str(y)] for y in mw_years}
-    latest_mw = mw_nom[str(max(mw_years))]
+    # Gesetzliche Mindestlohn-Jahresdurchschnitte (exakte Vorgabe)
+    mw_nom = {"2019": 9.19, "2020": 9.35, "2021": 9.55, "2022": 10.76,
+              "2023": 12.00, "2024": 12.41, "2025": 12.82, "2026": 13.90}
+    latest_mw = mw_nom["2026"]
     mw_level = {p: (mw_nom[p] if is_annual(p) and p in mw_nom else latest_mw) for p in periods if p}
     mw_2019 = mw_nom["2019"]
     mw19 = {p: v / mw_2019 * 100.0 for p, v in mw_level.items()}
@@ -519,8 +537,8 @@ def build_charts(cache, s):
     c1 = [series(wage_label, wage_91, NAVY),
           series(vpi_label, vpi_91, TEAL, "dash"),
           series(ecb_label, ecb_91, AMBER, "dot", 1.8)]
-    c2 = [series(TXT["de"]["c2_l"][0], {p: wage_growth[p] - scope_vpi[p] for p in periods if p}, NAVY),
-          series(TXT["de"]["c2_l"][1], {p: wage_growth[p] - scope_2[p] for p in periods if p}, AMBER, "dash")]
+    c2 = [series(TXT["de"]["c2_l"][0], {p: wage_growth[p] - scope_2[p] for p in periods if p}, AMBER),
+          series(TXT["de"]["c2_l"][1], {p: wage_growth[p] - scope_vpi[p] for p in periods if p}, NAVY)]
     c3 = [series(wage_label, wage_99, NAVY),
           series(vpi_label, vpi_99, TEAL, "dash"),
           series(ecb_label, ecb_99, AMBER, "dot", 1.8)]
@@ -540,17 +558,23 @@ def build_charts(cache, s):
           series(TXT["de"]["c7_l"][4], real_tar_with19, RED, "dash")]
     share_keys = ("cons", "gfc", "equip", "exp", "imp", "gov")
     share_colors = (NAVY, AMBER, VIOLET, TEAL, RED, GREEN)
-    c8 = [series(TXT["de"]["c8_l"][i], shares[k], col) for i, (k, col) in enumerate(zip(share_keys, share_colors))]
+    c8 = [series(TXT["de"]["c8_l"][i], shares[k], col,
+                 dash=("dash" if k in ("equip", "imp", "gov") else "solid"))
+          for i, (k, col) in enumerate(zip(share_keys, share_colors))]
     all_keys = ("comp", "cons", "gfc", "equip", "exp", "imp", "gov")
     all_colors = (NAVY, TEAL, AMBER, VIOLET, GREEN, RED, SLATE)
-    c9 = [series(TXT["de"]["c9_l"][i], nominal_idx[k], col) for i, (k, col) in enumerate(zip(all_keys, all_colors))]
-    c10 = [series(TXT["de"]["c10_l"][i], real_idx[k], col) for i, (k, col) in enumerate(zip(all_keys, all_colors))]
+    c9 = [series(TXT["de"]["c9_l"][i], nominal_idx[k], col,
+                 dash=("dash" if k in ("equip", "imp", "gov") else "solid"))
+          for i, (k, col) in enumerate(zip(all_keys, all_colors))]
+    c10 = [series(TXT["de"]["c10_l"][i], real_idx[k], col,
+                  dash=("dash" if k in ("equip", "imp", "gov") else "solid"))
+           for i, (k, col) in enumerate(zip(all_keys, all_colors))]
 
     return [
         {"key": "01_loehne_verteilungsspielraum", "series": c1, "ncol": 2},
-        {"key": "02_verteilungsspielraum_luecke", "series": c2, "ncol": 2, "hline": 0.0, "bars": True},
+        {"key": "02_verteilungsspielraum_luecke", "series": c2, "ncol": 2, "hline": 0.0, "bars": True, "start_year": 1992},
         {"key": "03_lohnentwicklung_ewu", "series": c3, "ncol": 2, "start_year": 1999},
-        {"key": "04_loehne_konsum", "series": c4, "ncol": 2, "hline": 0.0},
+        {"key": "04_loehne_konsum", "series": c4, "ncol": 2, "hline": 0.0, "start_year": 1992},
         {"key": "05_reale_lohnentwicklung", "series": c5, "ncol": 2, "start_year": 2019},
         {"key": "06_mindestlohn_real", "series": c6, "ncol": 2, "start_year": 2019, "src_key": "src_mw"},
         {"key": "07_tarifverdienste_real", "series": c7, "ncol": 2, "start_year": 2019},
@@ -679,7 +703,7 @@ MOBILE_LAYOUT_JS = r"""
     if (!isMobile) {
       gd.style.height = desktopDivHeight;
       setContainerHeight(desktopHeight);
-      Plotly.relayout(gd, desktopLayout);
+      Plotly.relayout(gd, Object.assign({}, desktopLayout, {"xaxis.autorange": true})).then(function(){ Plotly.Plots.resize(gd); });
       return;
     }
     var mobileTitle = buildMobileTitle();
@@ -732,8 +756,9 @@ MOBILE_LAYOUT_JS = r"""
     };
     Plotly.relayout(gd, Object.assign({}, mobileBase, {
       "title.text": mobileTitle.html,
-      [srcKey + "text"]: srcLines.join("<br>")
-    })).then(fitMobileLayout).then(fitMobileLayout);
+      [srcKey + "text"]: srcLines.join("<br>"),
+      "xaxis.autorange": true
+    })).then(fitMobileLayout).then(fitMobileLayout).then(function(){ return Plotly.relayout(gd, {"xaxis.autorange": true}); }).then(function(){ Plotly.Plots.resize(gd); });
   };
   window.addEventListener("resize", applyLayout);
   applyLayout();
@@ -922,7 +947,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs):
              "font": {"size": 15, "color": "#0F172A"}},
         ],
     )
-    fp.update_xaxes(type="category", categoryorder="array", categoryarray=cat_x,
+    fp.update_xaxes(type="category", autorange=True, categoryorder="array", categoryarray=cat_x,
                     fixedrange=True, showgrid=False, linecolor="#94A3B8",
                     tickmode="array", tickvals=[cat_x[i] for i in ticks], ticktext=[labels[i] for i in ticks],
                     tickangle=-45, tickfont={"size": 8.6, "color": "#475569"})
@@ -1043,10 +1068,13 @@ def write_excel(lang, cache, s, kind):
                ["Year", "Hourly wage", "CPI", "Productivity", "Negotiated", "Consumption", "GDP",
                 "Exports", "Imports", "GFCF", "Equipment", "Government consumption"])
     rows = []
-    for y in years_all:
-        gov = (series_value(cache, y, "gdp_nom") - series_value(cache, y, "cons")
-               - series_value(cache, y, "gfc") - series_value(cache, y, "exp")
-               + series_value(cache, y, "imp"))
+    data_years = years_all[:]
+    if 2026 not in data_years and np.isfinite(series_value(cache, 2026, "minwage", np.nan)):
+        data_years = data_years + [2026]
+    for y in data_years:
+        gov = (series_value(cache, y, "gdp_nom", np.nan) - series_value(cache, y, "cons", np.nan)
+               - series_value(cache, y, "gfc", np.nan) - series_value(cache, y, "exp", np.nan)
+               + series_value(cache, y, "imp", np.nan))
         rows.append([y] + [series_value(cache, y, k) for k in
                            ("comp_hour", "vpi", "prod_hour", "tariff", "cons", "gdp_nom", "exp", "imp", "gfc", "equip")]
                     + [gov])
@@ -1123,6 +1151,17 @@ def main(cache=False):
     print(f"[OK] Löhne: {len(charts)} Grafiken x DE/EN x PNG/HTML erzeugt.")
 
 
+def _post_fix_loehne_html():
+    for name in os.listdir(OUT_DIR):
+        if not name.endswith('.html'):
+            continue
+        p = os.path.join(OUT_DIR, name)
+        t = open(p, encoding='utf-8').read()
+        if 'overflow:visible' in t:
+            t = t.replace('overflow:visible', 'overflow:hidden', 1)
+            open(p, 'w', encoding='utf-8').write(t)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", action="store_true", help="nur lokale Caches verwenden")
@@ -1130,3 +1169,4 @@ if __name__ == "__main__":
     main(cache=args.cache)
     from fix_chart_layout import fix_all_charts
     fix_all_charts()
+    _post_fix_loehne_html()
