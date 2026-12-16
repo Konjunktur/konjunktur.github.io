@@ -7,8 +7,8 @@ Deutschland war über viele Jahre von einer schwachen Lohnentwicklung, einem ger
 
 Zum Themenschwerpunkt vgl. a.:
 
-* a) Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://substack.com), Substack
-* b) Thorsten Hild, [Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann](https://x.com), X
+* a) Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), Substack
+* b) Thorsten Hild, [Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann](https://x.com/ThorstenHild/status/1885768953596948617), X
 
 ### Inhaltsverzeichnis
 
@@ -25,7 +25,7 @@ Ob eine Lohnentwicklung angemessen ist, beurteilt sich an zwei Bestimmungsgröß
 1. **Arbeitsproduktivität je Erwerbstätigenstunde (Kostenneutralität).** Wachsen die Löhne im selben Tempo wie die Produktivität je Erwerbstätigenstunde, bleiben die Lohnstückkosten konstant; die Lohnentwicklung ist kostenneutral.
 2. **Inflationsrate gemessen am Verbraucherpreisindex (VPI) bzw. 2-%-Inflationsziel der EZB (Preisneutralität).** Würden die Löhne nur mit der Produktivität steigen, trügen die Beschäftigten die gesamte Inflationslast. Der preisneutrale, stabilitätsorientierte Verteilungsspielraum berücksichtigt daher die Teuerung bzw. das Inflationsziel, damit weder Lohn-Preis- noch Deflationsspiralen entstehen.
 
-Bleibt die Lohnentwicklung dauerhaft hinter diesem Verteilungsspielraum zurück, wirkt das über mehrere Kanäle: Der private Konsum wird geschwächt und das Produktionspotenzial unterausgelastet; dem Staat entgehen Steuerausfälle, während die Sozialausgaben steigen; ohne den „Stachel“ des Lohns verlieren Unternehmen den Anreiz, in arbeitssparenden technischen Fortschritt sowie in Prozess- und Produktinnovationen zu investieren; über niedrige, unter dem Inflationsziel liegende Inflationsraten kommt es zur realen Abwertung gegenüber den Handelspartnern und zu außenwirtschaftlichen Ungleichgewichten. Alle Grafiken zeigen für die langen Zeitreihen links die Jahreswerte bis zum letzten abgeschlossenen Kalenderjahr, anschließend eine leere Trennkategorie mit gestrichelter Trennlinie und rechts die vorliegenden Quartale des laufenden Jahres. Grau hinterlegt sind die historischen SVR-Rezessionen (1992/93, 2001–2003, 2008/09, 2020), hellblau durchgängig die Jahre 2023 und 2024 mit rückläufigem realem BIP (Deutsche Bundesbank, Monatsbericht August 2025).
+Bleibt die Lohnentwicklung dauerhaft hinter diesem Verteilungsspielraum zurück, wirkt das über mehrere Kanäle: Der private Konsum wird geschwächt und das Produktionspotenzial unterausgelastet; dem Staat entgehen Einnahmen, während die Sozialausgaben steigen; fehlt der „Stachel“ des Lohns, verlieren Unternehmen den Anreiz, in arbeitssparenden technischen Fortschritt sowie in Prozess- und Produktinnovationen zu investieren; über niedrige, unter dem Inflationsziel liegende Inflationsraten kommt es zur realen Abwertung gegenüber den Handelspartnern und zu außenwirtschaftlichen Ungleichgewichten. Alle Grafiken zeigen für die langen Zeitreihen links die Jahreswerte bis zum letzten abgeschlossenen Kalenderjahr, anschließend eine leere Trennkategorie mit gestrichelter Trennlinie und rechts die vorliegenden Quartale des laufenden Jahres. Grau hinterlegt sind die historischen SVR-Rezessionen (1992/93, 2001–2003, 2008/09, 2020), hellblau durchgängig alle Zeiträume mit rückläufigem realem BIP (< 0 % gg. Vj.), einschließlich 1993, 2002/2003, 2009, 2020 und durchgehend 2023/2024 (Deutsche Bundesbank, Monatsbericht August 2025).
 
 ---
 

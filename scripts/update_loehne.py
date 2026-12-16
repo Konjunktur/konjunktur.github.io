@@ -45,7 +45,7 @@ SLATE = "#64748B"
 VIOLET = "#7C3AED"
 
 SVR_SPANS = [(1992, 1993), (2001, 2003), (2008, 2009), (2020, 2020)]
-BIP_SPANS = [(2023, 2024)]
+BIP_SPANS = [(1993, 1993), (2002, 2003), (2009, 2009), (2020, 2020), (2023, 2024)]
 SVR_COLOR = "#E2E8F0"
 BIP_COLOR = "#93C5FD"
 GAP_SLOTS = 1
@@ -118,7 +118,7 @@ TXT = {
                   "Reale Exporte", "Reale Importe", "Reale Konsumausgaben des Staates"],
         "c10_e": "Dieselben sieben Reihen wie in Grafik 9, preisbereinigt mit dem VPI und 1991 = 100.",
         "leg_svr": "Rezession/Schwäche (SVR)",
-        "leg_bip": "Reales BIP < 0 % gg. Vj. (2023/2024)",
+        "leg_bip": "Reales BIP < 0 % gg. Vj.",
     },
     "en": {
         "comma": False,
@@ -187,7 +187,7 @@ TXT = {
                   "Real exports", "Real imports", "Real government consumption expenditure"],
         "c10_e": "The same seven series as in chart 9, deflated by the CPI and indexed to 1991 = 100.",
         "leg_svr": "Recession/weakness (GCEE)",
-        "leg_bip": "Real GDP < 0% YoY (2023/2024)",
+        "leg_bip": "Real GDP < 0% YoY",
     },
 }
 
@@ -968,9 +968,9 @@ def write_excel(lang, cache, s, kind):
          "Data basis",
          "Original values only, neither seasonally nor calendar adjusted; annual values up to 2025, followed by a separation gap and the available quarters of 2026"],
         ["Schattierung / Shading",
-         "Grau: SVR-Rezessionen 1992/93, 2001–2003, 2008/09, 2020; hellblau: reales BIP < 0 % in 2023/2024 (Bundesbank, Monatsbericht August 2025)",
+         "Grau: SVR-Rezessionen 1992/93, 2001–2003, 2008/09, 2020; hellblau durchgängig alle Zeiträume mit realem BIP < 0 % gg. Vj., einschließlich 1993, 2002/2003, 2009, 2020 und 2023/2024 (Bundesbank, Monatsbericht August 2025)",
          "Shading",
-         "Grey: GCEE recessions 1992/93, 2001–2003, 2008/09, 2020; light blue: real GDP < 0% in 2023/2024 (Bundesbank, Monthly Report August 2025)"],
+         "Grey: GCEE recessions 1992/93, 2001–2003, 2008/09, 2020; light blue throughout all periods with real GDP < 0% YoY, including 1993, 2002/2003, 2009, 2020 and 2023/2024 (Bundesbank, Monthly Report August 2025)"],
         ["Maßstab 1 / Yardstick 1", "Arbeitsproduktivität je Erwerbstätigenstunde (Kostenneutralität)",
          "Yardstick 1", "Labour productivity per hour worked (cost neutrality)"],
         ["Maßstab 2 / Yardstick 2", "VPI-Teuerung bzw. 2-%-Ziel der EZB (Preisneutralität, stabilitätsorientierter Verteilungsspielraum)",
