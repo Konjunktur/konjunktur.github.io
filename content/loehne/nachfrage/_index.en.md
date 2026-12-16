@@ -1,55 +1,64 @@
 ---
 title: "Real Wages, Negotiated Wages, Minimum Wage and the Significance of Household Consumption, Investment and Exports for Aggregate Demand"
-description: "Real compensation, statutory minimum wage, real negotiated wages, expenditure shares of GDP and overall economic development in comparison since 1991."
+description: "Real wage trends, statutory minimum wage, real negotiated wages, expenditure shares of nominal GDP and nominal as well as real overall economic development since 1991."
 ---
 
 ### Table of contents
 
-- [Real Compensation per Hour](#chart-6)
-- [Statutory Minimum Wage, Nominal and Real](#chart-7)
-- [Real Negotiated Wages per Hour](#chart-8)
-- [Expenditure Shares of Nominal GDP in %](#chart-9)
-- [Overall Economic Development in Comparison](#chart-10)
+- [Real Wage Trends, 2019–Present](#chart-5)
+- [Real Trend of the Statutory Minimum Wage, 2019–Present](#chart-6)
+- [Real Trend of Negotiated Wages, 2019–Present](#chart-7)
+- [Significance of Private Consumption, Investment and Exports](#chart-8)
+- [Nominal Development: Wages, Consumption, Investment, Exports](#chart-9)
+- [Real Development: Wages, Consumption, Investment, Exports](#chart-10)
 
 ---
 
-## Real Compensation per Hour {#chart-6}
+## Real Wage Trends, 2019–Present {#chart-5}
 
-{{< plotly-iframe src="/loehne/06_reale_arbeitnehmerentgelte_en.html" height="465" title="Real Compensation per Hour" >}}
+{{< plotly-iframe src="/loehne/05_reale_lohnentwicklung_en.html" height="465" title="Real Wage Trends, 2019–Present" >}}
 
-- [View full screen](/loehne/06_reale_arbeitnehmerentgelte_en.png)
-
----
-
-## Statutory Minimum Wage, Nominal and Real {#chart-7}
-
-{{< plotly-iframe src="/loehne/07_mindestlohn_en.html" height="465" title="Statutory Minimum Wage, Nominal and Real" >}}
-
-- [View full screen](/loehne/07_mindestlohn_en.png)
+- [View full screen](/loehne/05_reale_lohnentwicklung_en.png)
 
 ---
 
-## Real Negotiated Wages per Hour {#chart-8}
+## Real Trend of the Statutory Minimum Wage, 2019–Present {#chart-6}
 
-{{< plotly-iframe src="/loehne/08_reale_tarifverdienste_en.html" height="465" title="Real Negotiated Wages per Hour" >}}
+{{< plotly-iframe src="/loehne/06_mindestlohn_real_en.html" height="465" title="Real Trend of the Statutory Minimum Wage, 2019–Present" >}}
 
-- [View full screen](/loehne/08_reale_tarifverdienste_en.png)
-
----
-
-## Expenditure Shares of Nominal GDP in % {#chart-9}
-
-{{< plotly-iframe src="/loehne/09_verwendungsanteile_en.html" height="465" title="Expenditure Shares of Nominal GDP in %" >}}
-
-- [View full screen](/loehne/09_verwendungsanteile_en.png)
+- [View full screen](/loehne/06_mindestlohn_real_en.png)
 
 ---
 
-## Overall Economic Development in Comparison {#chart-10}
+## Real Trend of Negotiated Wages, 2019–Present {#chart-7}
 
-{{< plotly-iframe src="/loehne/10_gesamtwirtschaftlicher_vergleich_en.html" height="465" title="Overall Economic Development in Comparison" >}}
+{{< plotly-iframe src="/loehne/07_tarifverdienste_real_en.html" height="465" title="Real Trend of Negotiated Wages, 2019–Present" >}}
 
-- [View full screen](/loehne/10_gesamtwirtschaftlicher_vergleich_en.png)
+- [View full screen](/loehne/07_tarifverdienste_real_en.png)
+
+---
+
+## Significance of Private Consumption, Investment and Exports {#chart-8}
+
+{{< plotly-iframe src="/loehne/08_verwendungsanteile_en.html" height="465" title="Significance of Private Consumption, Investment and Exports" >}}
+
+- [View full screen](/loehne/08_verwendungsanteile_en.png)
+
+---
+
+## Nominal Development: Wages, Consumption, Investment, Exports {#chart-9}
+
+{{< plotly-iframe src="/loehne/09_entwicklung_nominal_en.html" height="465" title="Nominal Development: Wages, Consumption, Investment, Exports" >}}
+
+- [View full screen](/loehne/09_entwicklung_nominal_en.png)
+
+---
+
+## Real Development: Wages, Consumption, Investment, Exports {#chart-10}
+
+{{< plotly-iframe src="/loehne/10_entwicklung_real_en.html" height="465" title="Real Development: Wages, Consumption, Investment, Exports" >}}
+
+- [View full screen](/loehne/10_entwicklung_real_en.png)
 
 ---
 

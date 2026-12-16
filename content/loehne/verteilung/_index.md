@@ -1,23 +1,22 @@
 ---
 title: "Lohnentwicklung und Verteilungsspielraum seit 1991"
-description: "Nominale Stundenlöhne, Verteilungsspielraum und Ausschöpfung des Verteilungsspielraums sowie zum Zusammenhang von Lohnentwicklung und Konsumausgaben der privaten Haushalte."
+description: "Löhne und Verteilungsspielraum, Ausschöpfung des Verteilungsspielraums, Lohnentwicklung seit Beginn der EWU sowie Löhne und Konsumausgaben der privaten Haushalte."
 ---
 
 ### Inhaltsverzeichnis
 
 - [Löhne und Verteilungsspielraum](#grafik-1)
 - [Ausschöpfung des Verteilungsspielraums](#grafik-2)
-- [Lohnentwicklung und Verteilungsspielraum seit 1991](#grafik-3)
-- [Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU](#grafik-4)
-- [Nominale Stundenlöhne und Konsumausgaben der privaten Haushalte](#grafik-5)
+- [Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU](#grafik-3)
+- [Löhne und Konsumausgaben der privaten Haushalte](#grafik-4)
 
 ---
 
 ## Löhne und Verteilungsspielraum {#grafik-1}
 
-{{< plotly-iframe src="/loehne/01_nominale_stundenloehne.html" height="465" title="Löhne und Verteilungsspielraum" >}}
+{{< plotly-iframe src="/loehne/01_loehne_verteilungsspielraum.html" height="465" title="Löhne und Verteilungsspielraum" >}}
 
-- [In Vollbild anzeigen](/loehne/01_nominale_stundenloehne.png)
+- [In Vollbild anzeigen](/loehne/01_loehne_verteilungsspielraum.png)
 
 ---
 
@@ -29,27 +28,19 @@ description: "Nominale Stundenlöhne, Verteilungsspielraum und Ausschöpfung des
 
 ---
 
-## Lohnentwicklung und Verteilungsspielraum seit 1991 {#grafik-3}
+## Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU {#grafik-3}
 
-{{< plotly-iframe src="/loehne/03_kumulierter_rueckstand_1991.html" height="465" title="Lohnentwicklung und Verteilungsspielraum seit 1991" >}}
+{{< plotly-iframe src="/loehne/03_lohnentwicklung_ewu.html" height="465" title="Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU" >}}
 
-- [In Vollbild anzeigen](/loehne/03_kumulierter_rueckstand_1991.png)
-
----
-
-## Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU {#grafik-4}
-
-{{< plotly-iframe src="/loehne/04_kumulierter_rueckstand_ewu.html" height="465" title="Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU" >}}
-
-- [In Vollbild anzeigen](/loehne/04_kumulierter_rueckstand_ewu.png)
+- [In Vollbild anzeigen](/loehne/03_lohnentwicklung_ewu.png)
 
 ---
 
-## Nominale Stundenlöhne und Konsumausgaben der privaten Haushalte {#grafik-5}
+## Löhne und Konsumausgaben der privaten Haushalte {#grafik-4}
 
-{{< plotly-iframe src="/loehne/05_stundenloehne_konsum.html" height="465" title="Nominale Stundenlöhne und Konsumausgaben der privaten Haushalte" >}}
+{{< plotly-iframe src="/loehne/04_loehne_konsum.html" height="465" title="Löhne und Konsumausgaben der privaten Haushalte" >}}
 
-- [In Vollbild anzeigen](/loehne/05_stundenloehne_konsum.png)
+- [In Vollbild anzeigen](/loehne/04_loehne_konsum.png)
 
 ---
 
