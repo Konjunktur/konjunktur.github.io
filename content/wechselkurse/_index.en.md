@@ -2,7 +2,8 @@
 title: "Exchange Rates"
 ---
 
-Exchange rates of major currencies against the Special Drawing Rights (SDR) of the International Monetary Fund, cross rates and nominal versus purchasing power parity exchange rates according to Gustav Cassel.
+Exchange rates of major currencies against the Special Drawing Rights (SDR) of the International Monetary Fund,<br>
+cross rates and nominal versus purchasing power parity exchange rates according to Gustav Cassel.
 
 ### Table of contents
 

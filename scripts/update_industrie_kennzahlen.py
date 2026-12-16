@@ -5,9 +5,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
-from chart_style import (
-    PNG_BOTTOM, RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_labels, month_tick_positions, apply_standard_layout,
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_labels, month_tick_positions, add_png_footer, legend_kwargs,
 )
 from plotly.subplots import make_subplots
 from excel_doc_utils import (
@@ -333,9 +333,10 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
 
     # 1. PNG-Grafik (ohne Y-Achsenbeschriftung über den vertikalen Achsen)
     fig, ax1 = plt.subplots(figsize=(8.2, 5.8), dpi=300, facecolor="white")
+    plt.subplots_adjust(left=0.11, right=0.88, top=0.74, bottom=PNG_BOTTOM)
     title_lines = textwrap.wrap(full_title, width=70, break_long_words=False, break_on_hyphens=False) or [full_title]
-    apply_standard_layout(fig, ax1, title="\n".join(title_lines),
-                          subtitle=t["title_sub"], left=0.11, right=0.88)
+    fig.suptitle("\n".join(title_lines), x=0.11, y=0.96, ha="left", va="top", fontsize=11.5, fontweight="bold", color="#0F172A")
+    fig.text(0.11, 0.915 if len(title_lines) == 1 else 0.865, t["title_sub"], ha="left", fontsize=8.3, color="#475569")
     ax1.set_facecolor("#F8FAFC")
     ax1.set_ylim(l_min, l_max)
     ax1.set_yticks(np.arange(l_min, l_max + l_step * 0.1, l_step))
@@ -385,12 +386,9 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         )
 
     draw_compact_month_ticks(ax1, months, t["m_short"], step=4)
-    apply_standard_layout(
-        fig, ax1, adjust=False, source=t["src"], now=now_str,
-        handles=[l1, l2, l3, l4], left=0.11, right=0.88,
-        legend={"ncol": 2, "fontsize": 7.4, "columnspacing": 1.2, "handlelength": 1.8},
-    )
-    tbl_months = list(s_emp.dropna().tail(13).index)
+    ax1.legend(handles=[l1, l2, l3, l4], **legend_kwargs(ncol=2, fontsize=7.4, columnspacing=1.2, handlelength=1.8))
+    add_png_footer(fig, t["src"], now_str, left=0.11, right=0.88)
+    tbl_months = list(s_emp.dropna().index[-13:])
     tbl_labels = compact_month_labels(tbl_months, t["m_short"])
     if lang == "de":
         tbl_rows = [
@@ -438,10 +436,10 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         legend=dict(orientation="h", x=0.0, y=1.03, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10, color="#1E293B")),
-        margin=dict(l=58, r=58, t=155, b=HTML_MARGIN_BOTTOM), height=530,
+        margin=dict(l=58, r=58, t=155, b=95), height=530,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-            dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.27, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=-0.27, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
         ]
     )
     fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=t_vals, ticktext=t_text, tickfont=dict(size=10.5, color="#475569"))
@@ -826,7 +824,7 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
             6, lang,
         )
         if is_de:
-            raw_headers = ["Zeitraum", "WZ-Code", "Wirtschaftszweig", "Umsatz (1.000 €)", "Geleistete Arbeitsstunden (1.000 Std.)",
+            raw_headers = ["Zeitraum", "WZ-Code", "Umsatz (1.000 €)", "Geleistete Arbeitsstunden (1.000 Std.)",
                            "Beschäftigte (Personen)", "Bruttolöhne und -gehälter insgesamt (1.000 €)"]
             result_headers = ["Zeitraum", "Bruttolöhne/-gehälter je Beschäftigten (1.000 € je Person)",
                               "Umsatz ggü. Vj. (%)", "Arbeitsstunden ggü. Vj. (%)",
@@ -845,7 +843,7 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                  "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Die Grafiken enthalten keine Rezessionsschattierung."],
             ]
         else:
-            raw_headers = ["Period", "WZ code", "Industry", "Turnover (EUR thousands)", "Hours worked (thousands of hours)",
+            raw_headers = ["Period", "WZ code", "Turnover (EUR thousands)", "Hours worked (thousands of hours)",
                            "Employees (persons)", "Gross wages and salaries, total (EUR thousands)"]
             result_headers = ["Period", "Gross wages and salaries per employee (EUR thousands per employee)",
                               "Turnover YoY (%)", "Hours worked YoY (%)",
@@ -899,15 +897,15 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                 def prior_source(column):
                     return pp_excel_number(raw_piv[column].loc[prior, code]) if prior_r is not None else None
 
-                wage = (f"=G{raw_r}/F{raw_r}"
+                wage = (f"=F{raw_r}/E{raw_r}"
                         if source("VST003") is not None and source("ERW012") else None)
-                ums_yoy = (f"=(D{raw_r}-D{prior_r})/D{prior_r}*100"
+                ums_yoy = (f"=(C{raw_r}-C{prior_r})/C{prior_r}*100"
                            if prior_r is not None and source("UMS002") is not None
                            and prior_source("UMS002") else None)
-                hrs_yoy = (f"=(E{raw_r}-E{prior_r})/E{prior_r}*100"
+                hrs_yoy = (f"=(D{raw_r}-D{prior_r})/D{prior_r}*100"
                            if prior_r is not None and source("ARBST1") is not None
                            and prior_source("ARBST1") else None)
-                emp_yoy = (f"=(F{raw_r}-F{prior_r})/F{prior_r}*100"
+                emp_yoy = (f"=(E{raw_r}-E{prior_r})/E{prior_r}*100"
                            if prior_r is not None and source("ERW012") is not None
                            and prior_source("ERW012") else None)
                 wage_yoy = (f"=(B{r}-B{r-12})/B{r-12}*100"
@@ -979,5 +977,3 @@ def main(cache=False):
 
 if __name__ == "__main__":
     main(cache="--cache" in sys.argv)
-    from fix_chart_layout import fix_all_charts
-    fix_all_charts()

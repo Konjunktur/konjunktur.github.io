@@ -45,12 +45,6 @@ jobs:
         uses: actions/checkout@v5
         with:
           submodules: recursive
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: HTML-Layout normalisieren
-        run: python scripts/fix_chart_layout.py
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v6

@@ -27,9 +27,7 @@ The IMF basket of SDR (Special Drawing Rights) combines the five major currencie
 {{< plotly-iframe src="/wechselkurse/szr_korb_en.html" height="500" title="IMF SDR currency basket" >}}
 
 - [Open in full screen](/wechselkurse/szr_korb_en.png)
-- *Explanation* – Value of 1 EUR, 1 USD, 1 CNY, 1 JPY and 1 GBP in SDR, indexed to 2010 = 100; annual averages from 2019 on the left, the latest 12 monthly values on the right. A rising index means appreciation against the SDR. The 100 line is the IMF SDR baseline.
-
-Against the IMF currency basket, the Chinese yuan stands clearly above the 100 and 110 lines, indicating a marked nominal appreciation since 2010. This underlines the finding of the purchasing power parity analysis against the US dollar and the euro that there can be no question of a lasting undervaluation of the yuan today.
+- *Explanation* – Value of 1 EUR, 1 USD, 1 CNY, 1 JPY and 1 GBP in SDR, indexed to 2010 = 100; annual averages from 2019 on the left, the latest 12 monthly values on the right. A rising index means appreciation against the SDR. The dashed 100 line is the IMF SDR baseline.
 
 ---
 

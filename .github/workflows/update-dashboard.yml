@@ -39,8 +39,6 @@ jobs:
           python scripts/update_charts.py
           python scripts/update_spannungszahl.py
 
-      - name: HTML-Layout normalisieren
-        run: python scripts/fix_chart_layout.py
       - name: Neue Grafiken speichern
         run: |
           git config --local user.email "github-actions[bot]@://github.com"

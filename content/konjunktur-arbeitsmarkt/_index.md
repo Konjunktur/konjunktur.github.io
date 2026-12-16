@@ -73,7 +73,7 @@ Echtzeit-Indikatoren zur Arbeitsmarktanspannung, Vollbeschäftigungsquote (FERU)
 
 - [In Vollbild anzeigen](/konjunktur-arbeitsmarkt/rec_ind.png)
 - **Konstruktion:** Minimum zweier Teilindikatoren: dem Anstieg des 3-Monats-Durchschnitts der Arbeitslosenquote über sein 12-Monats-Tief (Sahm-Komponente) und dem Rückgang des 3-Monats-Durchschnitts der Vakanzrate unter sein 12-Monats-Hoch (in Prozentpunkten).
-- **Erläuterung:** Der kombinierte Indikator schlägt nur dann an, wenn gleichzeitig die Arbeitslosigkeit steigt und die offenen Stellen sinken. Die beiden Schwellenwerte sind empirisch an den historischen deutschen Rezessionsphasen kalibriert.
+- **Erläuterung:** Der kombinierte Indikator schlägt nur dann an, wenn gleichzeitig die Arbeitslosigkeit steigt und die offenen Stellen sinken. Die beiden gestrichelten Schwellenwerte sind empirisch an den historischen deutschen Rezessionsphasen kalibriert.
 
 ### Rezessionswahrscheinlichkeit {#rezessionswahrscheinlichkeit}
 

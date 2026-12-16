@@ -4,9 +4,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
-from chart_style import (
-    RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_labels, fmt_num_1, apply_standard_layout,
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
@@ -492,6 +492,9 @@ def render_single(key, lang, exp, imp, bal):
     tick_labels = compact_month_labels([months[i] for i in tick_pos], lang)
 
     fig, ax = plt.subplots(figsize=(8.6, 5.2), dpi=300, facecolor="white")
+    plt.subplots_adjust(left=0.09, right=0.92, top=0.79, bottom=PNG_BOTTOM)
+    fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
+    fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.8, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -511,25 +514,21 @@ def render_single(key, lang, exp, imp, bal):
     ax.plot(x, ve, color="#1B3A6B", lw=2.1, label=t["exp"], zorder=5)
     ax.plot(x, vi, color="#DC2626", lw=2.1, label=t["imp"], zorder=5)
 
-    end_labels = [
-        {"x": x[-1], "value": ve[-1], "color": "#1B3A6B", "text": fmt_num(ve[-1], use_c)},
-        {"x": x[-1], "value": vi[-1], "color": "#DC2626", "text": fmt_num(vi[-1], use_c)},
-        {"x": x[-1], "value": vb[-1], "color": "#15803D" if vb[-1] >= 0 else "#B91C1C", "text": fmt_num(vb[-1], use_c)},
-    ]
+    end_items = sorted([(ve[-1], "#1B3A6B"), (vi[-1], "#DC2626"), (vb[-1], "#15803D" if vb[-1] >= 0 else "#B91C1C")], key=lambda z: z)
+    min_gap = (ymax - ymin) * 0.048
+    placed_y = []
+    for val_y, col in end_items:
+        y_pos = val_y
+        if placed_y and y_pos - placed_y[-1] < min_gap:
+            y_pos = placed_y[-1] + min_gap
+        placed_y.append(y_pos)
+        ax.scatter([x[-1]], [val_y], color=col, s=18, zorder=6)
+        ax.text(x[-1] + 0.6, y_pos, fmt_num(val_y, use_c), fontsize=7.3, fontweight="bold", color=col, va="center", ha="left", zorder=6)
+
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
-    apply_standard_layout(
-        fig, ax, title=ct["title"], subtitle=ct["sub"],
-        source=t["src"], now=now_str, right=0.92,
-        legend={"ncol": 3, "fontsize": 7.8, "columnspacing": 1.4},
-        end_labels=end_labels,
-        end_label_options={
-            "space": "data", "strategy": "stack",
-            "min_gap": (ymax - ymin) * 0.048, "fontsize": 7.3,
-            "ha": "left", "va": "center", "text_dx": 0.6,
-            "scatter_size": 18, "zorder": 6,
-        },
-    )
+    ax.legend(**legend_kwargs(ncol=3, fontsize=7.8, columnspacing=1.4))
+    add_png_footer(fig, t["src"], now_str, right=0.92)
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
     plt.close()
@@ -544,10 +543,10 @@ def render_single(key, lang, exp, imp, bal):
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10.5, color="#1E293B")),
-        margin=dict(l=52, r=24, t=92, b=HTML_MARGIN_BOTTOM), height=430,
+        margin=dict(l=52, r=24, t=92, b=105), height=430,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-            dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
         ]
     )
     fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=[months[i] for i in tick_pos], ticktext=tick_labels, tickfont=dict(size=10.5, color="#475569"))
@@ -578,6 +577,9 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     name_a, name_b = ct["lbl_a"], ct["lbl_b"]
 
     fig, ax = plt.subplots(figsize=(8.6, 5.7), dpi=300, facecolor="white")
+    plt.subplots_adjust(left=0.09, right=0.92, top=0.72, bottom=PNG_BOTTOM)
+    fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
+    fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.6, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -602,26 +604,21 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     ax.plot(x, via, color="#B91C1C", lw=2.0, label=f"{t['imp']} – {name_a}", zorder=5)
     ax.plot(x, vib, color="#F97316", lw=1.8, linestyle="--", label=f"{t['imp']} – {name_b}", zorder=5)
 
-    end_labels = [
-        {"x": x[-1], "value": vea[-1], "color": "#1B3A6B", "text": fmt_num(vea[-1], use_c)},
-        {"x": x[-1], "value": veb[-1], "color": "#3B82F6", "text": fmt_num(veb[-1], use_c)},
-        {"x": x[-1], "value": via[-1], "color": "#B91C1C", "text": fmt_num(via[-1], use_c)},
-        {"x": x[-1], "value": vib[-1], "color": "#F97316", "text": fmt_num(vib[-1], use_c)},
-    ]
+    end_items = sorted([(vea[-1], "#1B3A6B"), (veb[-1], "#3B82F6"), (via[-1], "#B91C1C"), (vib[-1], "#F97316")], key=lambda z: z)
+    min_gap = (ymax - ymin) * 0.045
+    placed_y = []
+    for val_y, col in end_items:
+        y_pos = val_y
+        if placed_y and y_pos - placed_y[-1] < min_gap:
+            y_pos = placed_y[-1] + min_gap
+        placed_y.append(y_pos)
+        ax.scatter([x[-1]], [val_y], color=col, s=15, zorder=6)
+        ax.text(x[-1] + 0.6, y_pos, fmt_num(val_y, use_c), fontsize=7.0, fontweight="bold", color=col, va="center", ha="left", zorder=6)
+
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
-    apply_standard_layout(
-        fig, ax, title=ct["title"], subtitle=ct["sub"],
-        source=t["src"], now=now_str, right=0.92,
-        legend={"ncol": 2, "fontsize": 7.1, "columnspacing": 1.2},
-        end_labels=end_labels,
-        end_label_options={
-            "space": "data", "strategy": "stack",
-            "min_gap": (ymax - ymin) * 0.045, "fontsize": 7.0,
-            "ha": "left", "va": "center", "text_dx": 0.6,
-            "scatter_size": 15, "zorder": 6,
-        },
-    )
+    ax.legend(**legend_kwargs(ncol=2, fontsize=7.1, columnspacing=1.2))
+    add_png_footer(fig, t["src"], now_str, right=0.92)
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
     plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
     plt.close()
@@ -650,10 +647,10 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False, barmode="group",
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=9.5, color="#1E293B")),
-        margin=dict(l=52, r=24, t=124, b=HTML_MARGIN_BOTTOM), height=465,
+        margin=dict(l=52, r=24, t=124, b=105), height=465,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-            dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
         ]
     )
     fp.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", tickmode="array", tickvals=[months[i] for i in tick_pos], ticktext=tick_labels, tickfont=dict(size=10.5, color="#475569"))
@@ -948,5 +945,3 @@ def main(cache=False):
 
 if __name__ == "__main__":
     main(cache="--cache" in sys.argv)
-    from fix_chart_layout import fix_all_charts
-    fix_all_charts()

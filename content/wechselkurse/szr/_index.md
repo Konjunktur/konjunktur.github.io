@@ -27,9 +27,7 @@ Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwäh
 {{< plotly-iframe src="/wechselkurse/szr_korb.html" height="500" title="IWF-SZR-Währungskorb" >}}
 
 - [In Vollbild anzeigen](/wechselkurse/szr_korb.png)
-- *Erläuterung* – Wert von 1 EUR, 1 USD, 1 CNY, 1 JPY bzw. 1 GBP in SZR, indexiert auf 2010 = 100; links Jahresdurchschnitte ab 2019, rechts die jüngsten 12 Monatswerte. Ein Anstieg bedeutet eine Aufwertung gegenüber dem SZR. Die 100-Linie ist die Basislinie des IWF-SZR.
-
-Der chinesische Yuan notiert gegenüber dem IWF-Währungskorb deutlich über der 100- bzw. 110-Linie und zeigt damit eine merkliche nominale Aufwertung seit 2010. Dies unterstreicht den Befund der Kaufkraftparitäten-Analyse gegenüber US-Dollar und Euro, wonach von einer dauerhaften Unterbewertung des Yuan heute keine Rede sein kann.
+- *Erläuterung* – Wert von 1 EUR, 1 USD, 1 CNY, 1 JPY bzw. 1 GBP in SZR, indexiert auf 2010 = 100; links Jahresdurchschnitte ab 2019, rechts die jüngsten 12 Monatswerte. Ein Anstieg bedeutet eine Aufwertung gegenüber dem SZR. Die gestrichelte 100-Linie ist die Basislinie des IWF-SZR.
 
 ---
 

@@ -29,8 +29,6 @@ jobs:
           GENESIS_TOKEN: ${{ secrets.GENESIS_TOKEN }}
         run: python scripts/dump_destatis_cache.py
 
-      - name: HTML-Layout normalisieren
-        run: python scripts/fix_chart_layout.py
       - name: Commit cached CSVs
         run: |
           git config user.name "github-actions[bot]"

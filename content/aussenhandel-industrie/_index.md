@@ -45,7 +45,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_stahl.html" height="480" >}}
 
 * [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_stahl.png)
-* *Erläuterung* – WAM2 Kapitel 72 (Eisen und Stahl) im Vergleich zu Kapitel 72+73 (einschließlich Waren daraus); die Balken zeigen die jeweiligen Salden in Mrd. € (Ursprungswerte).
+* *Erläuterung* – WAM2 Kapitel 72 (Eisen und Stahl) im Vergleich zu Kapitel 72+73 (einschließlich Waren daraus); durchgezogene Linien bezeichnen Kapitel 72, gestrichelte Linien Kapitel 72+73, die Balken zeigen die jeweiligen Salden in Mrd. € (Ursprungswerte).
 
 ---
 
@@ -54,7 +54,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_chemie.html" height="480" >}}
 
 * [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_chemie.png)
-* *Erläuterung* – WAM2 Kapitel 28–38 ohne Kapitel 30 (pharmazeutische Erzeugnisse) im Vergleich zu Kapitel 28–38 inklusive Kapitel 30; die Balken zeigen die Salden in Mrd. € (Ursprungswerte).
+* *Erläuterung* – WAM2 Kapitel 28–38 ohne Kapitel 30 (pharmazeutische Erzeugnisse) im Vergleich zu Kapitel 28–38 inklusive Kapitel 30; durchgezogene Linien bezeichnen die Variante ohne Pharma, gestrichelte Linien die Variante inklusive Pharma, die Balken zeigen die Salden in Mrd. € (Ursprungswerte).
 
 ---
 
@@ -83,7 +83,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 {{< plotly-iframe src="/aussenhandel-industrie/china_stahl.html" height="480" >}}
 
 * [In Vollbild anzeigen](/aussenhandel-industrie/china_stahl.png)
-* *Erläuterung* – Handel mit China (STLAH720), WAM2 Kapitel 72 (Eisen und Stahl) im Vergleich zu Kapitel 72+73 (einschließlich Waren daraus); die Balken zeigen die Salden in Mrd. € (Ursprungswerte).
+* *Erläuterung* – Handel mit China (STLAH720), WAM2 Kapitel 72 (Eisen und Stahl) im Vergleich zu Kapitel 72+73 (einschließlich Waren daraus); durchgezogene Linien bezeichnen Kapitel 72, gestrichelte Linien Kapitel 72+73, die Balken zeigen die Salden in Mrd. € (Ursprungswerte).
 
 ---
 
@@ -92,7 +92,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 {{< plotly-iframe src="/aussenhandel-industrie/china_chemie.html" height="480" >}}
 
 * [In Vollbild anzeigen](/aussenhandel-industrie/china_chemie.png)
-* *Erläuterung* – Handel mit China (STLAH720), WAM2 Kapitel 28–38 ohne Kapitel 30 (pharmazeutische Erzeugnisse) im Vergleich zu Kapitel 28–38 inklusive Kapitel 30; die Balken zeigen die Salden in Mrd. € (Ursprungswerte). Der extreme Import- und Defizitausschlag im Frühjahr/Sommer 2022 geht maßgeblich auf einmalig hohe Einfuhren von COVID-19-Diagnostika/Schnelltests und pharmazeutisch-chemischen Vorprodukten aus China zurück.
+* *Erläuterung* – Handel mit China (STLAH720), WAM2 Kapitel 28–38 ohne Kapitel 30 (pharmazeutische Erzeugnisse) im Vergleich zu Kapitel 28–38 inklusive Kapitel 30; durchgezogene Linien bezeichnen die Variante ohne Pharma, gestrichelte Linien die Variante inklusive Pharma, die Balken zeigen die Salden in Mrd. € (Ursprungswerte). Der extreme Import- und Defizitausschlag im Frühjahr/Sommer 2022 geht maßgeblich auf einmalig hohe Einfuhren von COVID-19-Diagnostika/Schnelltests und pharmazeutisch-chemischen Vorprodukten aus China zurück.
 
 ---
 

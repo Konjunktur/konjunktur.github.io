@@ -4,9 +4,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 from datetime import datetime
 import plotly.graph_objects as go
-from chart_style import (
-    RESPONSIVE_XAXIS_JS, HTML_MARGIN_BOTTOM, HTML_FOOTER_Y,
-    compact_period_label, fmt_num_1, apply_standard_layout,
+from chart_layout import (
+    PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
+    compact_period_label, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_quarter_label, pp_excel_title,
@@ -318,7 +318,9 @@ def render_caputil_charts(lang, ser):
 
     # 1. Statisches PNG
     fig, ax = plt.subplots(figsize=(8.2, 5.4), dpi=300, facecolor="white")
-    apply_standard_layout(fig, ax, title=t["title"], subtitle=t["sub"], right=0.94)
+    plt.subplots_adjust(left=0.10, right=0.94, top=0.82, bottom=PNG_BOTTOM)
+    fig.suptitle(t["title"], x=0.10, y=0.96, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
+    fig.text(0.10, 0.915, t["sub"], ha="left", fontsize=8.0, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -355,9 +357,8 @@ def render_caputil_charts(lang, ser):
     ax.set_xticklabels([quarter_label(quarters[i], lang) for i in tick_pos], ha="right")
 
     ax.text(-0.01, 1.02, t["ylabel"], transform=ax.transAxes, ha="right", va="bottom", fontsize=7.8, color="#475569")
-    apply_standard_layout(fig, ax, adjust=False, source=t["src"], now=now_str,
-                          right=0.94,
-                          legend={"ncol": 2, "fontsize": 7.8, "columnspacing": 1.5})
+    ax.legend(**legend_kwargs(ncol=2, fontsize=7.8, columnspacing=1.5))
+    add_png_footer(fig, t["src"], now_str, right=0.94)
     plt.savefig(f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.png", dpi=300)
     plt.close()
 
@@ -392,10 +393,10 @@ def render_caputil_charts(lang, ser):
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         legend=dict(orientation="h", x=0.0, y=1.01, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10.5, color="#1E293B")),
-        margin=dict(l=58, r=42, t=88, b=HTML_MARGIN_BOTTOM), height=425,
+        margin=dict(l=58, r=42, t=88, b=105), height=425,
         annotations=[
-            dict(text=f"{t['src']}{now_str}", x=0.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
-            dict(text="T.H.", x=1.0, y=HTML_FOOTER_Y, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right"),
+            dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
+            dict(text="T.H.", x=1.0, y=-0.31, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right"),
             dict(
                 text=fmt_val(mean_val, use_c),
                 x=0.78, y=mean_val, xref="paper", yref="y", showarrow=False,
@@ -610,5 +611,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    from fix_chart_layout import fix_all_charts
-    fix_all_charts()
