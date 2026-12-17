@@ -5,7 +5,7 @@ und ``save_standard_png``.  Sie erzeugen exakt dieselbe vierzonige Architektur:
 
     1. linksbuendiger Haupttitel (h3) + Untertitel (p) ausserhalb Plotly
     2. horizontale Legende oberhalb des Plots (y=1.02, yanchor=bottom)
-    3. Plot (xaxis type=category, autorange=True, voll breit)
+    3. Plot (kategoriale Achse fuer Text-/Zeitlabels, numerische Achse linear)
     4. schlanke Fusszeile (Quelle | Stand links, T.H. rechts)
 
 Das HTML meldet seine Gesamthoehe per ResizeObserver + postMessage an das
@@ -15,12 +15,15 @@ exakt - ohne Scrollbalken auf Desktop und Smartphone.
 
 import html as html_lib
 import math
+import numbers
 import os
 import re
 import textwrap
 
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
+from matplotlib.ticker import FuncFormatter
+from matplotlib.table import Table
 
 from chart_style import (
     PNG_AXES_TOP_MAX,
@@ -201,10 +204,72 @@ def _plain(text):
 
 
 def _is_footer_annotation(annotation):
-    if not isinstance(annotation, dict):
-        return False
-    value = _plain(annotation.get("text", ""))
-    return value == "T.H." or bool(FOOTER_RE.match(value))
+    value = annotation.get("text", "") if isinstance(annotation, dict) else getattr(annotation, "text", "")
+    value = _plain(value)
+    return any(token in value.casefold() for token in ("quelle:", "source:", "t.h."))
+
+
+def _without_line_style_note(text):
+    return re.sub(
+        r"\s*\((?:gestrichelt|gepunktet|dashed|dotted)\)",
+        "",
+        str(text or ""),
+        flags=re.IGNORECASE,
+    )
+
+
+def _plotly_yaxis_format(figure, axis_name):
+    axis = getattr(figure.layout, axis_name)
+    axis_range = axis.range
+    values = []
+    axis_ref = "y" + axis_name[5:]
+    for trace in figure.data:
+        if (getattr(trace, "yaxis", None) or "y") != axis_ref:
+            continue
+        trace_values = getattr(trace, "y", None)
+        if trace_values is None:
+            continue
+        for value in trace_values:
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(number):
+                values.append(number)
+    if axis_range and len(axis_range) == 2:
+        try:
+            span = abs(float(axis_range[1]) - float(axis_range[0]))
+        except (TypeError, ValueError):
+            span = max(values) - min(values) if values else math.inf
+    else:
+        span = max(values) - min(values) if values else math.inf
+    axis.tickformat = ".1f" if span < 5 else ".0f"
+
+
+def format_plotly_yaxes(figure):
+    axis_names = {"yaxis"}
+    axis_names.update(
+        "yaxis" + (trace.yaxis or "y")[1:]
+        for trace in figure.data
+        if hasattr(trace, "yaxis")
+    )
+    axis_names.update(
+        axis_name for axis_name in figure.layout.to_plotly_json()
+        if axis_name == "yaxis" or re.fullmatch(r"yaxis\d+", axis_name)
+    )
+    for axis_name in axis_names:
+        _plotly_yaxis_format(figure, axis_name)
+
+
+def _remove_embedded_tables(fig):
+    for axis in list(fig.axes):
+        tables = [artist for artist in axis.get_children() if isinstance(artist, Table)]
+        if not tables:
+            continue
+        for table in tables:
+            table.remove()
+        if not (axis.lines or axis.patches or axis.collections or axis.images or axis.has_data()):
+            axis.remove()
 
 
 def _source_prefix(source_text):
@@ -222,7 +287,7 @@ def _legend_items(fig):
     for trace in fig.data:
         if trace.showlegend is False:
             continue
-        name = str(trace.name or "").strip()
+        name = _without_line_style_note(trace.name).strip()
         if not name:
             continue
         if trace.type == "bar":
@@ -270,6 +335,11 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
     an das Elternfenster gemeldet.
     """
     figure = go.Figure(fig)
+    title = _without_line_style_note(title)
+    subtitle = _without_line_style_note(subtitle)
+    for trace in figure.data:
+        if trace.name:
+            trace.name = _without_line_style_note(trace.name)
     items = _legend_items(figure)
     columns = _legend_columns(len(items))
     rows = max(1, int(math.ceil(len(items) / float(columns)))) if items else 1
@@ -282,6 +352,7 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
         for annotation in (figure.layout.annotations or [])
         if not _is_footer_annotation(annotation)
     ]
+    figure.layout.annotations = annotations
     layout = {
         "title": None,
         "legend": {
@@ -295,10 +366,25 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
         },
         "margin": {"l": 48, "r": 20, "t": margin_top, "b": margin_bottom},
         "height": margin_top + plot_height + margin_bottom,
-        "annotations": annotations,
     }
     figure.update_layout(**layout)
-    figure.update_xaxes(type="category", autorange=True)
+    format_plotly_yaxes(figure)
+    xaxis_type = figure.layout.xaxis.type
+    has_numeric_x = False
+    for trace in figure.data:
+        trace_x = getattr(trace, "x", None)
+        if trace_x is not None and any(
+            isinstance(value, numbers.Real) and not isinstance(value, bool)
+            for value in trace_x
+        ):
+            has_numeric_x = True
+            break
+    if has_numeric_x:
+        figure.update_xaxes(type="linear", autorange=True)
+    elif xaxis_type in ("linear", "log", "date"):
+        figure.update_xaxes(autorange=True)
+    else:
+        figure.update_xaxes(type="category", autorange=True)
 
     figure.write_html(
         output_path,
@@ -350,6 +436,7 @@ def save_standard_png(
     left=None,
     right=None,
     dpi=300,
+    preserve_tables=False,
 ):
     """Schreibt eine Matplotlib-Grafik in derselben vierzonigen Architektur.
 
@@ -365,10 +452,14 @@ def save_standard_png(
         ax = fig_or_ax
         fig = ax.figure
 
+    if not preserve_tables:
+        _remove_embedded_tables(fig)
     left = PNG_LEFT if left is None else left
     right = PNG_RIGHT if right is None else right
     figure_height = fig.get_size_inches()[1] or PNG_FIG_HEIGHT_IN
     title_width = max(48, int(fig.get_size_inches()[0] * 10))
+    title = _without_line_style_note(title)
+    subtitle = _without_line_style_note(subtitle)
     title_lines = textwrap.wrap(str(title), width=title_width, break_long_words=False) or [str(title)]
     subtitle_lines = textwrap.wrap(str(subtitle), width=title_width + 24, break_long_words=False) or [str(subtitle)]
 
@@ -408,6 +499,17 @@ def save_standard_png(
             ax.legend(handles, labels, **kwargs)
         else:
             ax.legend(handles=handles, **kwargs)
+        legend_artist = ax.get_legend()
+        if legend_artist is not None:
+            for label in legend_artist.get_texts():
+                label.set_text(_without_line_style_note(label.get_text()))
+
+    for axis in fig.axes:
+        span = abs(axis.get_ylim()[1] - axis.get_ylim()[0])
+        decimals = 1 if span < 5 else 0
+        axis.yaxis.set_major_formatter(
+            FuncFormatter(lambda value, _position, digits=decimals: f"{value:.{digits}f}")
+        )
 
     if end_labels and ax is not None:
         options = {
@@ -491,4 +593,7 @@ def save_standard_table_png(
             cell.set_facecolor("#F8FAFC" if row % 2 == 0 else "white")
             cell.set_text_props(color="#1E293B", fontsize=fontsize)
 
-    save_standard_png(fig, output_path, title, subtitle, source_text, stand_date, dpi=dpi)
+    save_standard_png(
+        fig, output_path, title, subtitle, source_text, stand_date,
+        dpi=dpi, preserve_tables=True,
+    )

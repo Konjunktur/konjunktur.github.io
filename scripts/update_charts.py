@@ -10,6 +10,7 @@ from chart_layout import (
     MONTHS_SHORT, PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
+from chart_template import format_plotly_yaxes
 
 os.makedirs("static/dashboard", exist_ok=True)
 D_USER, D_PASS = os.environ.get("DESTATIS_USER", ""), os.environ.get("DESTATIS_PASS", "")
@@ -345,7 +346,10 @@ def style_panel(ax, title, sub, ymin, ymax, yticks, use_comma, z=True, title_y=1
     ax.text(0.0, title_y, title, transform=ax.transAxes, fontsize=11.5, fontweight="bold", color="#0F172A", va="top")
     ax.text(0.0, sub_y, sub, transform=ax.transAxes, fontsize=8.2, color="#64748B", va="top")
     ax.set_ylim(ymin, ymax); ax.set_yticks(yticks)
-    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, pos: fmt_clean(x, use_comma, 1)))
+    decimals = 1 if abs(ymax - ymin) < 5 else 0
+    ax.yaxis.set_major_formatter(
+        plt.FuncFormatter(lambda x, pos: fmt_clean(x, use_comma, decimals))
+    )
     ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
     ax.tick_params(axis="x", colors="#475569", labelsize=8, rotation=45, length=3, color="#CBD5E1")
     for lbl in ax.get_xticklabels(): lbl.set_ha("right")
@@ -767,6 +771,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         else:
             fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", zeroline=not hide_x_zeroline, tickfont=dict(size=10.5, color="#475569"))
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
+        format_plotly_yaxes(fig_p)
         mobile_tick_indices, mobile_tick_labels = [], []
         if x_tick_labels:
             if mobile_tick_mode == "months":

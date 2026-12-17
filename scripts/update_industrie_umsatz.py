@@ -32,7 +32,7 @@ from chart_layout import (
     compact_period_label, compact_period_labels, month_tick_positions, mobile_tick_positions,
     fmt_num_1, add_png_footer, legend_kwargs,
 )
-from chart_template import save_standard_html, save_standard_png
+from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
     pp_excel_formula_section, pp_excel_month_label, pp_recession_sources, pp_excel_stand,
@@ -899,6 +899,28 @@ def calc_yoy_bounds(series_list, step=10):
     return ymin, ymax, step
 
 
+def save_period_table(lang, fname, title, subtitle, source_text, months, rows):
+    t = TEXTS[lang]
+    periods = months[-13:]
+    labels = compact_month_labels(periods, t["m_short"])
+    table = pd.DataFrame(
+        [
+            [fmt_num(values[-len(periods) + index], t["comma"], 1) for index in range(len(periods))]
+            for _, values in rows
+        ],
+        columns=labels,
+    )
+    table.insert(0, "Kennzahl" if lang == "de" else "Measure", [label for label, _ in rows])
+    save_standard_table_png(
+        table,
+        f"{OUT_DIR}/{fname}_tabelle{t['sfx']}.png",
+        title,
+        subtitle,
+        re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0]),
+        datetime.now().strftime(t["date_fmt"]),
+    )
+
+
 def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_dict, bip_intervals, ymax, ystep):
     t = TEXTS[lang]
     use_c = t["comma"]
@@ -932,6 +954,10 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
         t[title_key], subtitle, source_text, now_str,
         handles=handles, legend={"ncol": 3, "fontsize": 7.4},
         left=0.08, right=0.96,
+    )
+    save_period_table(
+        lang, fname, t[title_key], subtitle, source_text, months,
+        [(l_tot, y_tot), (l_dom, y_dom), (l_for, y_for)],
     )
     plt.close()
 
@@ -1007,6 +1033,10 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
         t[title_key], subtitle, source_text, now_str,
         handles=handles, legend={"ncol": 3, "fontsize": 7.4},
         left=0.08, right=0.96,
+    )
+    save_period_table(
+        lang, fname, t[title_key], subtitle, source_text, months,
+        [(l_tot, y_tot), (l_dom, y_dom), (l_for, y_for)],
     )
     plt.close()
 
@@ -1096,6 +1126,11 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
         handles=handles, legend={"ncol": 3, "fontsize": 6.9},
         left=0.08, right=0.96,
     )
+    save_period_table(
+        lang, fname, t[title_key], subtitle, source_text, months,
+        [(l1_tot, y1_tot), (l1_dom, y1_dom), (l1_for, y1_for),
+         (l2_tot, y2_tot), (l2_dom, y2_dom), (l2_for, y2_for)],
+    )
     plt.close()
 
     fmt_arr = lambda seq: [fmt_num(v, use_c, 1) for v in seq]
@@ -1166,6 +1201,11 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
         t[title_key], subtitle, source_text, now_str,
         handles=handles, legend={"ncol": 3, "fontsize": 6.9},
         left=0.08, right=0.96,
+    )
+    save_period_table(
+        lang, fname, t[title_key], subtitle, source_text, months,
+        [(l1_tot, y1_tot), (l1_dom, y1_dom), (l1_for, y1_for),
+         (l2_tot, y2_tot), (l2_dom, y2_dom), (l2_for, y2_for)],
     )
     plt.close()
 

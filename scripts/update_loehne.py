@@ -9,6 +9,7 @@ import sys
 import time
 import zipfile
 from datetime import datetime
+from html.parser import HTMLParser
 
 import numpy as np
 import pandas as pd
@@ -24,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from chart_style import PNG_LEGEND_FONTSIZE, compact_period_label, fmt_num_1
-from chart_template import save_standard_html, save_standard_png
+from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
     pp_excel_title, pp_excel_section, pp_excel_formula_section,
     pp_recession_sources, pp_excel_stand,
@@ -35,9 +36,18 @@ RECESSION_CACHE_PATH = os.path.join(ROOT, "data", "cache", "produktionspotenzial
 OUT_DIR = os.path.join(ROOT, "static", "loehne")
 DOWN_DIR = os.path.join(ROOT, "static", "downloads")
 G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
-D_USER = os.environ.get("DESTATIS_USER", "")
-D_PASS = os.environ.get("DESTATIS_PASS", "")
-DESTATIS_TABLES = ["81000-0032", "61111-0001", "62221-0001"]
+D_USER = os.environ.get("DESTATIS_USER") or os.environ.get("GENESIS_USER", "")
+D_PASS = os.environ.get("DESTATIS_PASS") or os.environ.get("GENESIS_PASS", "")
+DESTATIS_TABLES = {
+    "81000-0019": "1991",
+    "81000-0020": "1991",
+    "61111-0001": "2020",
+    "62221-0001": "1991",
+}
+CPI_TABLE_URL = (
+    "https://www.destatis.de/DE/Themen/Wirtschaft/Preise/"
+    "Verbraucherpreisindex/Tabellen/Verbraucherpreise-12Kategorien.html"
+)
 
 NAVY = "#1B3A6B"
 TEAL = "#0E7490"
@@ -60,7 +70,7 @@ TXT = {
         "comma": True,
         "date_fmt": "%d.%m.%Y",
         "src": "Quelle: Statistisches Bundesamt (Destatis), eigene Berechnungen | Stand: ",
-        "src_mw": "Quelle: Statistisches Bundesamt (Destatis), Mindestlohnkommission/BMAS, eigene Berechnungen | Stand: ",
+        "src_mw": "Quelle: Statistisches Bundesamt (Destatis); keine verifizierte Mindestlohn-Zeitreihe | Stand: ",
         "sfx": "",
         "gap": "",
         "c1_t": "Löhne und Verteilungsspielraum",
@@ -90,19 +100,14 @@ TXT = {
         "c5_s": "Index 2019 = 100",
         "c5_l": ["Arbeitnehmerentgelt je Stunde", "Verbraucherpreisindex (VPI)", "Reallohn"],
         "c5_e": "Arbeitnehmerentgelt je Stunde, VPI und Reallohn, jeweils 2019 = 100. Nach den Kaufkraftverlusten 2021/2022 sind die realen Löhne deutlich gestiegen.",
-        "c6_t": "Reale Entwicklung des gesetzlichen Mindestlohns, 2019–aktuell",
+        "c6_t": "Gesetzlicher Mindestlohn, amtliche Quartalswerte",
         "c6_s": "Index 2019 = 100",
-        "c6_l": ["Gesetzlicher Mindestlohn je Stunde", "Verbraucherpreisindex (VPI)",
-                 "Realer gesetzlicher Mindestlohn"],
-        "c6_e": "Gesetzlicher Mindestlohn je Stunde, VPI und realer Mindestlohn, jeweils 2019 = 100. Für die Quartale des laufenden Jahres wird der zuletzt gültige Mindestlohnsatz fortgeschrieben.",
+        "c6_l": ["Verbraucherpreisindex (VPI)"],
+        "c6_e": "Die lokalen Mindestlohnsätze sind nicht als geprüfte amtliche Zeitreihe verifiziert und werden deshalb nicht dargestellt. Der VPI dient als Preisreferenz.",
         "c7_t": "Reale Entwicklung der Tarifverdienste, 2019–aktuell",
         "c7_s": "Index 2019 = 100",
-        "c7_l": ["Tarifverdienste ohne Sonderzahlungen",
-                 "Tarifverdienste einschl. Sonderzahlungen",
-                 "Verbraucherpreisindex (VPI)",
-                 "Reale Tarifverdienste ohne Sonderzahlungen",
-                 "Reale Tarifverdienste einschl. Sonderzahlungen"],
-        "c7_e": "Tarifliche Stundenverdienste ohne und einschließlich Sonderzahlungen sowie die realen Größen, jeweils 2019 = 100. Die Reihe ohne Sonderzahlungen ist aus den Jahreswerten geglättet; die Quartalswerte einschließlich Sonderzahlungen zeigen die Saisonspitzen.",
+        "c7_l": ["Tarifverdienste", "Verbraucherpreisindex (VPI)", "Reale Tarifverdienste"],
+        "c7_e": "Tarifliche Stundenverdienste, VPI und reale Tarifverdienste, jeweils 2019 = 100. Quartalswerte werden nur bei vorliegenden amtlichen Beobachtungen gezeigt.",
         "c8_t": "Bedeutung von privatem Konsum, Investitionen und Exporten",
         "c8_s": "Anteil am nominalen BIP in %",
         "c8_l": ["Konsumausgaben der privaten Haushalte", "Bruttoanlageinvestitionen",
@@ -129,7 +134,7 @@ TXT = {
         "comma": False,
         "date_fmt": "%Y-%m-%d",
         "src": "Source: Federal Statistical Office (Destatis), own calculations | As of: ",
-        "src_mw": "Source: Federal Statistical Office (Destatis), Minimum Wage Commission/BMAS, own calculations | As of: ",
+        "src_mw": "Source: Federal Statistical Office (Destatis); no verified minimum-wage time series | As of: ",
         "sfx": "_en",
         "gap": "",
         "c1_t": "Wages and Scope for Distribution",
@@ -159,19 +164,14 @@ TXT = {
         "c5_s": "Index 2019 = 100",
         "c5_l": ["Compensation per hour", "Consumer price index (CPI)", "Real wage"],
         "c5_e": "Compensation per hour, CPI and real wage, all 2019 = 100. After the purchasing-power losses of 2021/2022, real wages rose markedly.",
-        "c6_t": "Real Trend of the Statutory Minimum Wage, 2019–Present",
+        "c6_t": "Statutory Minimum Wage, Official Quarterly Rates",
         "c6_s": "Index 2019 = 100",
-        "c6_l": ["Statutory minimum wage per hour", "Consumer price index (CPI)",
-                 "Real statutory minimum wage"],
-        "c6_e": "Statutory minimum wage per hour, CPI and real minimum wage, all 2019 = 100. For the quarters of the current year the most recent statutory rate is carried forward.",
+        "c6_l": ["Consumer price index (CPI)"],
+        "c6_e": "The local minimum-wage rates have not been verified as an official time series and are therefore not plotted. The CPI is shown as a price reference.",
         "c7_t": "Real Trend of Negotiated Wages, 2019–Present",
         "c7_s": "Index 2019 = 100",
-        "c7_l": ["Negotiated wages excl. special payments",
-                 "Negotiated wages incl. special payments",
-                 "Consumer price index (CPI)",
-                 "Real negotiated wages excl. special payments",
-                 "Real negotiated wages incl. special payments"],
-        "c7_e": "Negotiated hourly wages excluding and including special payments and their real counterparts, all 2019 = 100. The series excluding special payments is smoothed from annual values; the quarterly figures including special payments show the seasonal peaks.",
+        "c7_l": ["Negotiated wages", "Consumer price index (CPI)", "Real negotiated wages"],
+        "c7_e": "Negotiated hourly wages, CPI and real negotiated wages, all 2019 = 100. Quarterly values are shown only when official observations are available.",
         "c8_t": "Significance of Private Consumption, Investment and Exports",
         "c8_s": "Share of nominal GDP in %",
         "c8_l": ["Private household consumption expenditure", "Gross fixed capital formation",
@@ -234,6 +234,18 @@ def get_destatis(table, startyear="1991"):
     return pd.DataFrame([row[:len(header)] for row in rows if len(row) >= len(header)], columns=header)
 
 
+def _genesis_number(value):
+    text = str(value).strip()
+    if not text or text in ("-", ".", "..."):
+        return np.nan
+    if "," in text:
+        text = text.replace(".", "").replace(",", ".")
+    try:
+        return float(text)
+    except ValueError:
+        return np.nan
+
+
 def load_cache():
     if not os.path.isfile(CACHE_PATH):
         raise FileNotFoundError(f"Lohn-Cache fehlt: {CACHE_PATH}")
@@ -244,14 +256,209 @@ def load_cache():
     return out
 
 
+class _DestatisTableParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.tables = []
+        self.rows = []
+        self.row = None
+        self.in_cell = False
+        self.cell_text = ""
+
+    def handle_starttag(self, tag, _attrs):
+        if tag == "table":
+            if self.depth == 0:
+                self.rows = []
+            self.depth += 1
+        elif self.depth and tag == "tr":
+            self.row = []
+        elif self.depth and tag in ("td", "th"):
+            self.in_cell = True
+            self.cell_text = ""
+
+    def handle_data(self, data):
+        if self.in_cell:
+            self.cell_text += data
+
+    def handle_endtag(self, tag):
+        if self.depth and tag in ("td", "th") and self.in_cell:
+            self.row.append(" ".join(self.cell_text.split()))
+            self.in_cell = False
+        elif self.depth and tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+        elif tag == "table" and self.depth:
+            self.depth -= 1
+            if self.depth == 0:
+                self.tables.append(self.rows)
+
+
+def fetch_official_monthly_vpi():
+    response = requests.get(CPI_TABLE_URL, timeout=60)
+    response.raise_for_status()
+    parser = _DestatisTableParser()
+    parser.feed(response.text)
+    month_numbers = {
+        "Jan": 1, "Feb": 2, "Mär": 3, "Mrz": 3, "Apr": 4,
+        "Mai": 5, "Jun": 6, "Jul": 7, "Aug": 8, "Sep": 9,
+        "Okt": 10, "Nov": 11, "Dez": 12,
+    }
+    for table in parser.tables:
+        if not table or not any("Jahr, Monat" in cell for cell in table[0]):
+            continue
+        monthly = {}
+        year = None
+        for row in table[1:]:
+            if len(row) < 2:
+                continue
+            first = row[0].strip()
+            if re.fullmatch(r"\d{4}", first):
+                year = int(first)
+                if len(row) < 3:
+                    continue
+                month, raw_value = row[1].strip(), row[2].strip()
+            else:
+                month, raw_value = first, row[1].strip()
+            if year is None or month not in month_numbers:
+                continue
+            try:
+                value = float(raw_value.replace(".", "").replace(",", "."))
+            except ValueError:
+                continue
+            monthly[f"{year}-{month_numbers[month]:02d}"] = value
+        if monthly:
+            return monthly
+    raise RuntimeError("Die offizielle Destatis-VPI-Monatstabelle wurde nicht erkannt.")
+
+
+def update_vpi_cache(cache):
+    monthly_vpi = fetch_official_monthly_vpi()
+    if not monthly_vpi:
+        raise RuntimeError("Destatis lieferte keine monatlichen VPI-Beobachtungen.")
+    legacy_base = cache.get("2020", {}).get("vpi", np.nan)
+    for period, value in monthly_vpi.items():
+        cache.setdefault(period, {})["vpi"] = value
+
+    grouped = {}
+    for period, value in monthly_vpi.items():
+        grouped.setdefault(period[:4], []).append(value)
+    for year, values in grouped.items():
+        if len(values) == 12:
+            cache.setdefault(year, {})["vpi"] = float(np.mean(values))
+    for period in list(cache):
+        if re.fullmatch(r"\d{4}", period) and int(period) >= 2021:
+            if len(grouped.get(period, [])) < 12:
+                cache[period].pop("vpi", None)
+                cache[period].pop("cpi_rate", None)
+    if np.isfinite(legacy_base) and legacy_base:
+        cache.setdefault("2020", {})["vpi"] = 100.0
+    base = cache.get("2020", {}).get("vpi", np.nan)
+    latest = cache.get("2025", {}).get("vpi", np.nan)
+    if not np.isfinite(base) or abs(base - 100.0) > 0.2:
+        raise RuntimeError(f"Destatis-VPI-Basis 2020 ist unplausibel: {base!r}")
+    if not np.isfinite(latest) or abs(latest - 121.9) > 0.5:
+        raise RuntimeError(f"Destatis-VPI-Anker 2025 ist unplausibel: {latest!r}")
+
+    quarterly = {}
+    for period in monthly_vpi:
+        year, month = period.split("-")
+        quarter = (int(month) - 1) // 3 + 1
+        quarterly.setdefault(f"{year}-Q{quarter}", []).append(monthly_vpi[period])
+    for period, values in cache.items():
+        if re.fullmatch(r"\d{4}-Q[1-4]", period):
+            values.pop("q_vpi", None)
+            values.pop("q_cpi_rate", None)
+    for period, values in quarterly.items():
+        if len(values) == 3:
+            cache.setdefault(period, {})["q_vpi"] = float(np.mean(values))
+
+    # Older observations in this cache use a 1991 reference; rebase them to the
+    # official 2020=100 scale using the source series' 2020 annual observation.
+    for period, values in cache.items():
+        if re.fullmatch(r"\d{4}", period) and int(period) < 2020:
+            old_value = values.get("vpi", np.nan)
+            if np.isfinite(old_value) and np.isfinite(legacy_base) and legacy_base:
+                values["vpi"] = float(old_value) / legacy_base * 100.0
+    for period, values in cache.items():
+        if re.fullmatch(r"\d{4}-Q[1-4]", period):
+            year, quarter = int(period[:4]), int(period[-1])
+            previous = cache.get(f"{year - 1}-Q{quarter}", {}).get("q_vpi", np.nan)
+            current = values.get("q_vpi", np.nan)
+            if np.isfinite(current) and np.isfinite(previous) and previous:
+                values["q_cpi_rate"] = (current / previous - 1.0) * 100.0
+
+
+def save_cache(cache):
+    rows = [
+        (period, series, value)
+        for period, series_values in cache.items()
+        for series, value in series_values.items()
+        if np.isfinite(value)
+    ]
+    pd.DataFrame(rows, columns=["period", "series", "value"]).sort_values(
+        ["period", "series"]
+    ).to_csv(CACHE_PATH, sep=";", index=False)
+
+
 def fetch_live_tables():
     tables = {}
-    for table in DESTATIS_TABLES:
-        try:
-            tables[table] = get_destatis(table)
-        except Exception as exc:
-            print(f"[WARN] Destatis {table} nicht abrufbar: {exc}")
+    cache_dir = os.path.join(ROOT, "data", "cache")
+    for table, startyear in DESTATIS_TABLES.items():
+        frame = get_destatis(table, startyear=startyear)
+        if frame.empty:
+            raise RuntimeError(f"GENESIS-Tabelle {table} wurde ohne Daten geliefert.")
+        frame.to_csv(os.path.join(cache_dir, f"{table}.csv"), sep=";", index=False)
+        tables[table] = frame
     return tables
+
+
+def refresh_vgr_cache(cache, tables):
+    series_codes = {
+        "VGR014": "gdp_nom",
+        "VGR026": "cons",
+        "VGR041": "gfc",
+        "VGR008": "equip",
+        "EXP001": "exp",
+        "IMP001": "imp",
+    }
+    specifications = (
+        ("81000-0019", r"\d{4}", {"1_variable_attribute_code": "DG",
+                                  "2_variable_attribute_code": "VGRJPM"}),
+        ("81000-0020", r"\d{4}-Q[1-4]", {"1_variable_attribute_code": None,
+                                         "2_variable_attribute_code": "DG",
+                                         "3_variable_attribute_code": "WERTORG",
+                                         "4_variable_attribute_code": "VGRJPM"}),
+    )
+    refreshed = 0
+    for table, period_pattern, dimensions in specifications:
+        frame = tables[table]
+        required_columns = {"ZEIT", "WERT", "value_variable_code", *dimensions}
+        missing_columns = required_columns.difference(frame.columns)
+        if missing_columns:
+            raise RuntimeError(
+                f"GENESIS-Tabelle {table} fehlt erforderliche Spalten: "
+                + ", ".join(sorted(missing_columns))
+            )
+        selected = frame[frame["value_variable_code"].isin(series_codes)].copy()
+        for column, expected in dimensions.items():
+            if expected is not None:
+                selected = selected[selected[column].astype(str).str.strip() == expected]
+        for _, row in selected.iterrows():
+            period = str(row["ZEIT"]).strip()
+            if not re.fullmatch(period_pattern, period):
+                continue
+            value = _genesis_number(row["WERT"])
+            if not np.isfinite(value):
+                continue
+            cache.setdefault(period, {})[series_codes[row["value_variable_code"]]] = value
+            refreshed += 1
+    print(f"[OK] {refreshed} nominale VGR-Beobachtungen aus GENESIS aktualisiert.")
+    if "62221-0001" in tables:
+        print(
+            "[WARN] Tarif-Tabelle 62221-0001 wurde im GENESIS-Rohcache gespeichert; "
+            "die Serienauswahl bleibt bis zur Prüfung ihrer Dimensionscodes unverändert."
+        )
 
 
 def series_value(cache, period, key, default=np.nan):
@@ -298,33 +505,15 @@ def build_series(cache, qtrs):
     q_prod = {}
     q_cons_growth = {}
     raw_tariff = {q: series_value(cache, q, "q_tariff", np.nan) for q in all_q}
-    finite_tariff = [v for v in raw_tariff.values() if np.isfinite(v)]
-    last_tariff = finite_tariff[-1] if finite_tariff else np.nan
-    q_tariff = {q: (raw_tariff[q] if np.isfinite(raw_tariff[q]) else last_tariff) for q in all_q}
-    prod_years = [y for y in annual_years if np.isfinite(series_value(cache, y, "prod_hour", np.nan))]
-    fallback_prod = np.nan
-    for y in reversed(prod_years):
-        a, b = series_value(cache, y, "prod_hour", np.nan), series_value(cache, y - 1, "prod_hour", np.nan)
-        if np.isfinite(a) and np.isfinite(b) and b:
-            fallback_prod = (a / b - 1.0) * 100.0
-            break
-    infl_years = [y for y in annual_years if np.isfinite(series_value(cache, y, "cpi_rate", np.nan))]
-    fallback_infl = series_value(cache, max(infl_years), "cpi_rate", np.nan) if infl_years else np.nan
+    q_tariff = {q: v for q, v in raw_tariff.items() if np.isfinite(v)}
     for q in all_q:
+        q_comp_value = series_value(cache, q, "q_comp_hour", np.nan)
+        if np.isfinite(q_comp_value):
+            q_comp[q] = q_comp_value
+        q_prod_value = series_value(cache, q, "q_prod_hour", np.nan)
+        if np.isfinite(q_prod_value):
+            q_prod[q] = q_prod_value
         year = q[:4]
-        tq = q_tariff[q]
-        base = [series_value(cache, f"{year}-Q{i}", "q_tariff", np.nan) for i in range(1, 5)]
-        base = [v if np.isfinite(v) else last_tariff for v in base]
-        base = [v for v in base if np.isfinite(v)]
-        comp_base = series_value(cache, year, "comp_hour", np.nan)
-        if not np.isfinite(comp_base):
-            comp_years = [y for y in annual_years if np.isfinite(series_value(cache, y, "comp_hour", np.nan))]
-            comp_base = series_value(cache, max(comp_years), "comp_hour", np.nan) if comp_years else np.nan
-        if np.isfinite(tq) and base and np.isfinite(comp_base):
-            q_comp[q] = comp_base * tq / float(np.mean(base))
-        prod_now, prod_prev = series_value(cache, year, "prod_hour", np.nan), series_value(cache, int(year) - 1, "prod_hour", np.nan)
-        q_prod[q] = ((prod_now / prod_prev - 1.0) * 100.0
-                     if np.isfinite(prod_now) and np.isfinite(prod_prev) and prod_prev else fallback_prod)
         prev = f"{int(year) - 1}-Q{q[-1]}"
         cq, cp = series_value(cache, q, "q_cons"), series_value(cache, prev, "q_cons")
         if np.isfinite(cq) and np.isfinite(cp) and cp:
@@ -342,12 +531,10 @@ def build_series(cache, qtrs):
     return {
         "comp": comp, "cons": cons, "gdp": gdp, "prod": q_prod,
         "q_comp_growth": q_comp, "q_cons_growth": q_cons_growth,
-        "q_infl": {q: (series_value(cache, q, "q_cpi_rate") if np.isfinite(series_value(cache, q, "q_cpi_rate", np.nan))
-                        else series_value(cache, q[:4], "cpi_rate", fallback_infl)) for q in all_q},
+        "q_infl": {q: series_value(cache, q, "q_cpi_rate", np.nan) for q in all_q},
         "infl": {str(y): series_value(cache, y, "cpi_rate") for y in annual_years},
         "tariff": {str(y): series_value(cache, y, "tariff") for y in annual_years},
         "q_tariff": q_tariff,
-        "minwage": {str(y): series_value(cache, y, "minwage") for y in annual_years},
     }
 
 
@@ -357,40 +544,54 @@ def combined(values, annual_years, qtrs):
     return np.array(arr, dtype=float)
 
 
-def effective_vpi(cache, year):
-    """VPI-Stand; für das laufende Jahr ohne Teuerungsrate mit der letzten Rate fortgeschrieben."""
-    value = series_value(cache, year, "vpi", np.nan)
-    rate = series_value(cache, year, "cpi_rate", np.nan)
-    if not np.isfinite(value) or np.isfinite(rate):
-        return value
-    prior = [series_value(cache, y, "cpi_rate", np.nan) for y in years(cache) if y < int(year)]
-    prior = [r for r in prior if np.isfinite(r)]
-    last_rate = prior[-1] if prior else 0.0
-    previous = series_value(cache, int(year) - 1, "vpi", np.nan)
-    return previous * (1.0 + last_rate / 100.0) if np.isfinite(previous) else value
+def quarterly_vpi(cache, quarter):
+    """Returns the quarterly CPI level only when all three monthly observations exist."""
+    year, quarter_number = quarter.split("-Q")
+    first_month = (int(quarter_number) - 1) * 3 + 1
+    monthly_values = [
+        series_value(cache, f"{year}-{month:02d}", "vpi", np.nan)
+        for month in range(first_month, first_month + 3)
+    ]
+    if all(np.isfinite(value) for value in monthly_values):
+        return float(np.mean(monthly_values))
+    return np.nan
 
 
 def cumulative_index(growth, periods, base):
     """Kumulierter Index eines Zuwachses in %; Basisjahr = 100.
 
-    Jahreswerte werden mit (1 + Zuwachs/100) fortgeschrieben, Quartalswerte
-    mit der vierten Wurzel des Jahreszuwachses. Fehlende Werte werden mit dem
-    zuletzt verfügbaren Zuwachs fortgeschrieben.
+    Jahreswerte werden mit (1 + Zuwachs/100) fortgeschrieben. Fehlende
+    Ursprungswerte werden nicht durch Fortschreibungen ersetzt.
     """
     base_year = int(base)
     annual_years = [int(p) for p in periods if re.fullmatch(r"\d{4}", p)]
     last_year = max(annual_years)
     annual = {}
     level = 100.0
-    last_g = np.nan
     for y in range(base_year, last_year + 1):
         if y > base_year:
             g = growth.get(str(y), np.nan)
             if np.isfinite(g):
-                last_g = g
-            if np.isfinite(last_g):
-                level *= 1.0 + last_g / 100.0
+                level *= 1.0 + g / 100.0
+            else:
+                level = np.nan
         annual[str(y)] = level
+
+    quarterly = {}
+    quarterly_periods = sorted(
+        p for p in growth if re.fullmatch(r"\d{4}-Q[1-4]", str(p))
+    )
+    for period in quarterly_periods:
+        year, quarter = int(period[:4]), period[-1]
+        if year < base_year:
+            continue
+        previous = annual.get(str(year - 1), np.nan)
+        change = growth.get(period, np.nan)
+        quarterly[period] = (
+            previous * (1.0 + change / 100.0)
+            if np.isfinite(previous) and np.isfinite(change)
+            else np.nan
+        )
 
     out = {}
     for p in periods:
@@ -399,22 +600,28 @@ def cumulative_index(growth, periods, base):
         if re.fullmatch(r"\d{4}", p):
             out[p] = annual.get(p, np.nan)
             continue
-        match = re.fullmatch(r"(\d{4})-Q([1-4])", p)
+        out[p] = quarterly.get(p, np.nan)
+    return out
+
+
+def chained_index(values, base):
+    """Index quarterly source values to the prior annual level using same-quarter growth."""
+    base_value = values.get(str(base), np.nan)
+    out = {}
+    for period, value in values.items():
+        if re.fullmatch(r"\d{4}", str(period)) and np.isfinite(value) and np.isfinite(base_value) and base_value:
+            out[period] = value / base_value * 100.0
+    for period in sorted(values):
+        match = re.fullmatch(r"(\d{4})-Q([1-4])", str(period))
         if not match:
             continue
-        y, q = int(match.group(1)), int(match.group(2))
-        value = annual.get(str(y - 1), np.nan)
-        if not np.isfinite(value):
-            value = annual.get(str(y), np.nan)
-        for k in range(1, q + 1):
-            g = growth.get(f"{y}-Q{k}", np.nan)
-            if not np.isfinite(g):
-                g = growth.get(str(y), np.nan)
-            if not np.isfinite(g):
-                g = last_g
-            if np.isfinite(g):
-                value *= (1.0 + g / 100.0) ** 0.25
-        out[p] = value
+        year, quarter = int(match.group(1)), match.group(2)
+        previous_value = values.get(f"{year - 1}-Q{quarter}", np.nan)
+        previous_index = out.get(str(year - 1), np.nan)
+        value = values[period]
+        if (np.isfinite(value) and np.isfinite(previous_value) and previous_value
+                and np.isfinite(previous_index)):
+            out[period] = previous_index * (value / previous_value)
     return out
 
 
@@ -442,29 +649,7 @@ def build_charts(cache, s):
     scope_2 = {p: prod_growth.get(p, np.nan) + 2.0 for p in periods if p}
     real_wage_growth = {p: wage_growth.get(p, np.nan) - infl.get(p, np.nan) for p in periods if p}
 
-    def idx_map(values, base):
-        b = values.get(str(base), np.nan)
-        out = {}
-        for p, v in values.items():
-            if not (np.isfinite(v) and np.isfinite(b) and b):
-                continue
-            m = re.fullmatch(r"(\d{4})-Q([1-4])", str(p))
-            if m:
-                q = m.group(2)
-                base_q = values.get(f"{base}-Q{q}", np.nan)
-                if np.isfinite(base_q) and base_q:
-                    out[p] = v / base_q * 100.0
-                    continue
-                py = f"{int(m.group(1)) - 1}-Q{q}"
-                pv = values.get(py, np.nan)
-                pb = out.get(py, np.nan)
-                if np.isfinite(pv) and pv and np.isfinite(pb):
-                    out[p] = pb * (v / pv)
-                    continue
-            out[p] = v / b * 100.0
-        return out
-
-    wage_91, wage_99 = idx_map(s["comp"], 1991), idx_map(s["comp"], 1999)
+    wage_91, wage_99 = chained_index(s["comp"], 1991), chained_index(s["comp"], 1999)
     vpi_91 = cumulative_index(scope_vpi, periods, 1991)
     ecb_91 = cumulative_index(scope_2, periods, 1991)
     vpi_99 = cumulative_index(scope_vpi, periods, 1999)
@@ -472,33 +657,29 @@ def build_charts(cache, s):
 
     def vpi_level(p):
         return (series_value(cache, p, "vpi", np.nan) if is_annual(p)
-                else effective_vpi(cache, int(p[:4])))
+                else quarterly_vpi(cache, p))
 
-    vpi_2019 = series_value(cache, 2019, "vpi", np.nan)
-    comp19 = idx_map(s["comp"], 2019)
-    vpi19 = {p: vpi_level(p) / vpi_2019 * 100.0 for p in periods if p}
-    real_comp19 = {p: comp19[p] / (vpi19[p] / 100.0) for p in comp19 if p in vpi19}
+    comp19 = chained_index(s["comp"], 2019)
+    vpi_values = {str(y): series_value(cache, y, "vpi", np.nan) for y in years(cache)}
+    for quarter in (p for p in cache if re.fullmatch(r"\d{4}-Q[1-4]", p)):
+        vpi_values[quarter] = quarterly_vpi(cache, quarter)
+    vpi19 = chained_index(vpi_values, 2019)
+    real_comp19 = {
+        p: comp19[p] / (vpi19[p] / 100.0)
+        for p in comp19 if p in vpi19 and np.isfinite(comp19[p])
+    }
 
-    # Gesetzliche Mindestlohn-Jahresdurchschnitte (exakte Vorgabe)
-    mw_nom = {"2019": 9.19, "2020": 9.35, "2021": 9.55, "2022": 10.76,
-              "2023": 12.00, "2024": 12.41, "2025": 12.82, "2026": 13.90}
-    latest_mw = mw_nom["2026"]
-    mw_level = {p: (mw_nom[p] if is_annual(p) and p in mw_nom else latest_mw) for p in periods if p}
-    mw_2019 = mw_nom["2019"]
-    mw19 = {p: v / mw_2019 * 100.0 for p, v in mw_level.items()}
-    real_mw19 = {p: v / vpi_level(p) / (mw_2019 / vpi_2019) * 100.0 for p, v in mw_level.items()}
 
-    tariff_years = [y for y in years(cache) if np.isfinite(s["tariff"].get(str(y), np.nan))]
-    last_tariff = s["tariff"][str(max(tariff_years))]
-    tariff_with = {p: (s["tariff"][p] if is_annual(p) and p in s["tariff"]
-                       else s["q_tariff"].get(p, last_tariff)) for p in periods if p}
-    tariff_without = {p: (s["tariff"][p] if is_annual(p) and p in s["tariff"]
-                          else s["tariff"].get(p[:4], last_tariff)) for p in periods if p}
-    tariff_2019 = s["tariff"]["2019"]
-    tar_with19 = idx_map(tariff_with, 2019)
-    tar_without19 = idx_map(tariff_without, 2019)
-    real_tar_with19 = {p: tariff_with[p] / vpi_level(p) / (tariff_2019 / vpi_2019) * 100.0 for p in tariff_with}
-    real_tar_without19 = {p: tariff_without[p] / vpi_level(p) / (tariff_2019 / vpi_2019) * 100.0 for p in tariff_without}
+
+    tariff_with = dict(s["tariff"])
+    tariff_with.update(s["q_tariff"])
+    tariff19 = chained_index(tariff_with, 2019)
+    real_tariff19 = {
+        p: tariff19[p] / vpi19[p] * 100.0
+        for p in tariff_with
+        if p in tariff19 and p in vpi19 and np.isfinite(tariff19[p])
+        and np.isfinite(vpi19[p]) and vpi19[p]
+    }
 
     def flow(p, key):
         return (series_value(cache, p, key, np.nan) if is_annual(p)
@@ -511,9 +692,11 @@ def build_charts(cache, s):
 
     def raw_values(key):
         out = {}
-        for p in periods:
-            if not p:
-                continue
+        raw_periods = [str(y) for y in years(cache)]
+        raw_periods.extend(sorted(
+            p for p in cache if re.fullmatch(r"\d{4}-Q[1-4]", p)
+        ))
+        for p in raw_periods:
             if key == "comp":
                 v = s["comp"].get(p, np.nan)
             elif key == "gov":
@@ -528,7 +711,7 @@ def build_charts(cache, s):
                     for p, v in raw[key].items()
                     if np.isfinite(v) and np.isfinite(flow(p, "gdp_nom")) and flow(p, "gdp_nom")}
               for key in ("cons", "gfc", "equip", "exp", "imp", "gov")}
-    nominal_idx = {key: idx_map(raw[key], 1991) for key in raw}
+    nominal_idx = {key: chained_index(raw[key], 1991) for key in raw}
     vpi_1991 = series_value(cache, 1991, "vpi", np.nan)
     real_idx = {key: {p: nominal_idx[key][p] / (vpi_level(p) / vpi_1991)
                       for p in nominal_idx[key] if np.isfinite(vpi_level(p)) and vpi_level(p)}
@@ -553,14 +736,10 @@ def build_charts(cache, s):
     c5 = [series(TXT["de"]["c5_l"][0], comp19, NAVY),
           series(TXT["de"]["c5_l"][1], vpi19, AMBER, "dash"),
           series(TXT["de"]["c5_l"][2], real_comp19, TEAL, "dot", 1.8)]
-    c6 = [series(TXT["de"]["c6_l"][0], mw19, NAVY),
-          series(TXT["de"]["c6_l"][1], vpi19, AMBER, "dash"),
-          series(TXT["de"]["c6_l"][2], real_mw19, TEAL, "dot", 1.8)]
-    c7 = [series(TXT["de"]["c7_l"][0], tar_without19, NAVY),
-          series(TXT["de"]["c7_l"][1], tar_with19, AMBER, "dash"),
-          series(TXT["de"]["c7_l"][2], vpi19, GREEN, "dot", 1.8),
-          series(TXT["de"]["c7_l"][3], real_tar_without19, TEAL),
-          series(TXT["de"]["c7_l"][4], real_tar_with19, RED, "dash")]
+    c6 = [series(TXT["de"]["c6_l"][0], vpi19, AMBER, "dash")]
+    c7 = [series(TXT["de"]["c7_l"][0], tariff19, NAVY),
+          series(TXT["de"]["c7_l"][1], vpi19, AMBER, "dash"),
+          series(TXT["de"]["c7_l"][2], real_tariff19, TEAL, "dot", 1.8)]
     share_keys = ("cons", "gfc", "equip", "exp", "imp", "gov")
     share_colors = (NAVY, AMBER, VIOLET, TEAL, RED, GREEN)
     c8 = [series(TXT["de"]["c8_l"][i], shares[k], col,
@@ -916,6 +1095,25 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
         },
     )
 
+    table_periods = annual_part[-10:] + list(qtrs)
+    table_columns = [plot_labels([period], lang, None)[0] for period in table_periods]
+    table_rows = []
+    for item in series:
+        table_rows.append([
+            fmt_num_1(item["values"].get(period, np.nan), comma)
+            for period in table_periods
+        ])
+    table_df = pd.DataFrame(table_rows, columns=table_columns)
+    table_df.insert(0, "Reihe" if lang == "de" else "Series", [item["label"] for item in series])
+    save_standard_table_png(
+        table_df,
+        os.path.join(OUT_DIR, f"{chart['key']}_tabelle{t['sfx']}.png"),
+        title_main,
+        title_sub,
+        source_text,
+        now_str,
+    )
+
     fp = go.Figure()
     for item in series:
         values = values_for(item)
@@ -1023,9 +1221,9 @@ def write_excel(lang, cache, s, kind):
         ["Maßstab 2 / Yardstick 2", "VPI-Teuerung bzw. 2-%-Ziel der EZB (Preisneutralität, stabilitätsorientierter Verteilungsspielraum)",
          "Yardstick 2", "CPI inflation or ECB 2% target (price neutrality, stability-oriented scope for distribution)"],
         ["Ableitungen / Derivatives",
-         "Konsumausgaben des Staates als Residual der VGR-Verwendungsgleichung; Quartalswerte der Flussgrößen auf Jahresrate hochgerechnet (× 4); Tarifreihe ohne Sonderzahlungen aus Jahreswerten geglättet",
+         "Konsumausgaben des Staates als Residual der VGR-Verwendungsgleichung; Quartalswerte der Flussgrößen in den Grafiken auf Jahresrate hochgerechnet (× 4); Quartalsindizes über die Vorjahresrate desselben Quartals an das letzte Jahresniveau gekettet",
          "Derivatives",
-         "Government consumption as a residual of the national-accounts expenditure identity; quarterly flows annualised (× 4); negotiated wages excluding special payments smoothed from annual values"],
+         "Government consumption as a residual of the national-accounts expenditure identity; quarterly flows annualised (× 4) in charts; quarterly indices chained to the latest annual level using same-quarter year-on-year growth"],
         ["Wirkungskanäle / Channels", "Privater Konsum, Kapazitätsauslastung, Steuerausfälle und Sozialausgaben, Investitionsanreiz, reale Abwertung",
          "Channels", "Private consumption, capacity utilisation, tax revenue and social spending, investment incentives, real depreciation"],
         ["Formeln / Formulas", "Alle abgeleiteten Reihen sind Excel-Formeln; Kum. VPI und Kum. EZB mit IFERROR abgesichert",
@@ -1071,17 +1269,17 @@ def write_excel(lang, cache, s, kind):
         return [no_label, "Destatis", table, "", desc_de if is_de else desc_en, stand]
 
     sources = [
-        src_row("81000-0032",
-                "VGR: BIP, Arbeitsvolumen, Arbeitnehmerentgelt, Konsum, Exporte, Importe, Investitionen (Ursprungswerte)",
-                "National accounts: GDP, hours worked, compensation, consumption, exports, imports, investment (original values)"),
+        src_row("81000-0019/0020",
+                "VGR: nominale jährliche und vierteljährliche Verwendungsreihen (Ursprungswerte)",
+                "National accounts: annual and quarterly nominal expenditure series (original values)"),
         src_row("61111-0001", "Verbraucherpreisindex", "Consumer price index"),
         src_row("62221-0001", "Tarifliche Stundenverdienste", "Negotiated hourly wages"),
-        src_row("VGR 81000-0019/0020", "Nominale Verwendungsreihen ab 2018", "Nominal expenditure series from 2018"),
     ]
     if kind == "nachfrage":
         sources.append([
             no_label, "Mindestlohnkommission / BMAS" if is_de else "Minimum Wage Commission / BMAS",
-            "Mindestlohnbekanntermachung", "",
+            "Mindestlohngesetz (MiLoG) / Mindestlohnanpassungsverordnungen (MiLoV)"
+            if is_de else "Minimum Wage Act (MiLoG) / Minimum Wage Adjustment Ordinances (MiLoV)", "",
             "Gesetzliche Mindestlohnsätze ab 2015" if is_de else "Statutory minimum wage rates from 2015", stand,
         ])
     sources += pp_recession_sources("1–10" if is_de else "1-10", is_de, stand)
@@ -1097,74 +1295,165 @@ def write_excel(lang, cache, s, kind):
 
     ws3 = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
     ws3.sheet_properties.tabColor = "0284C7"
-    headers = (["Jahr", "Stundenlohn", "VPI", "Produktivität", "Tarif", "Konsum", "BIP", "Exporte",
-                "Importe", "Anlageinv.", "Ausrüstung", "Staatskonsum"] if is_de else
-               ["Year", "Hourly wage", "CPI", "Productivity", "Negotiated", "Consumption", "GDP",
-                "Exports", "Imports", "GFCF", "Equipment", "Government consumption"])
+    headers = (["Periode", "Stundenentgelt (€)", "VPI (2020=100)", "Produktivität",
+                "Tarifindex", "Privater Konsum (Mrd. €)", "Nominales BIP (Mrd. €)",
+                "Exporte (Mrd. €)", "Importe (Mrd. €)", "Bruttoanlageinvestitionen (Mrd. €)",
+                "Ausrüstungsinvestitionen (Mrd. €)"] if is_de else
+               ["Period", "Hourly compensation (€)", "CPI (2020=100)", "Productivity",
+                "Negotiated wage index", "Private consumption (EUR bn)", "Nominal GDP (EUR bn)",
+                "Exports (EUR bn)", "Imports (EUR bn)", "GFCF (EUR bn)",
+                "Equipment investment (EUR bn)"])
     rows = []
-    data_years = years_all[:]
-    if 2026 not in data_years and np.isfinite(series_value(cache, 2026, "minwage", np.nan)):
-        data_years = data_years + [2026]
-    for y in data_years:
-        gov = (series_value(cache, y, "gdp_nom", np.nan) - series_value(cache, y, "cons", np.nan)
-               - series_value(cache, y, "gfc", np.nan) - series_value(cache, y, "exp", np.nan)
-               + series_value(cache, y, "imp", np.nan))
-        rows.append([y] + [series_value(cache, y, k) for k in
-                           ("comp_hour", "vpi", "prod_hour", "tariff", "cons", "gdp_nom", "exp", "imp", "gfc", "equip")]
-                    + [gov])
+    current_quarters = {period[-1] for period in qtrs}
+    previous_quarter_support = sorted(
+        period for period in cache
+        if qtrs
+        and period.startswith(f"{int(qtrs[0][:4]) - 1}-Q")
+        and period[-1] in current_quarters
+    )
+    data_periods = [str(year) for year in years_all] + previous_quarter_support + qtrs
+    data_row_by_period = {period: index + 7 for index, period in enumerate(data_periods)}
+    for period in data_periods:
+        annual = bool(re.fullmatch(r"\d{4}", period))
+        value = lambda annual_key, quarter_key: (
+            series_value(cache, period, annual_key) if annual
+            else series_value(cache, period, quarter_key)
+        )
+        rows.append([
+            int(period) if annual else period,
+            value("comp_hour", "q_comp_hour"),
+            value("vpi", "q_vpi") if annual else quarterly_vpi(cache, period),
+            value("prod_hour", "q_prod_hour"),
+            value("tariff", "q_tariff"),
+            value("cons", "q_cons"),
+            value("gdp_nom", "q_gdp_nom"),
+            value("exp", "q_exp"),
+            value("imp", "q_imp"),
+            value("gfc", "q_gfc"),
+            value("equip", "q_equip"),
+        ])
     row = pp_excel_section(
-        ws3, 4, "Ausgangsdaten" if is_de else "Source data", headers, rows, lang, decimals=2,
+        ws3, 4, "Unskalierte Ausgangsdaten" if is_de else "Unscaled source data", headers, rows, lang,
+        decimals=2,
+        note=("Jahreswerte und rohe Quartalswerte; Quartals-VPI = Mittelwert der drei monatlichen Destatis-Beobachtungen. "
+              "Fehlende Quellbeobachtungen bleiben leer."
+              if is_de else
+              "Annual values and raw quarterly values; quarterly CPI is the mean of the three monthly Destatis observations. "
+              "Missing source observations are left blank."),
     )
     formula_headers = (
-        ["Jahr", "Lohnzuwachs", "Produktivität", "Inflation", "Spielraum VPI", "Spielraum EZB",
-         "Lohnlücke (Ppkt.)", "Kum. Lohn (1991=100)", "Kum. VPI (1991=100)", "Kum. EZB (1991=100)"]
+        ["Periode", "Lohnzuwachs", "Produktivität", "Inflation", "Spielraum VPI", "Spielraum EZB",
+         "Lohnlücke VPI (Ppkt.)", "Lohnlücke EZB (Ppkt.)", "Lohnindex (1991=100)",
+         "VPI (2019=100)", "Reallohn (2019=100)", "Tarifindex (2019=100)",
+         "Realer Tarifindex (2019=100)", "Privater Konsum/BIP", "Anlageinvestitionen/BIP",
+         "Ausrüstung/BIP", "Exporte/BIP", "Importe/BIP", "Staatskonsum (Mrd. €)",
+         "Staatskonsum/BIP"]
         if is_de else
-        ["Year", "Wage growth", "Productivity", "Inflation", "Scope CPI", "Scope ECB",
-         "Wage gap (pp)", "Cum. wages (1991=100)", "Cum. CPI scope (1991=100)", "Cum. ECB scope (1991=100)"]
+        ["Period", "Wage growth", "Productivity", "Inflation", "Scope CPI", "Scope ECB",
+         "Wage gap CPI (pp)", "Wage gap ECB (pp)", "Wage index (1991=100)",
+         "CPI (2019=100)", "Real wage (2019=100)", "Negotiated wage index (2019=100)",
+         "Real negotiated wage index (2019=100)", "Private consumption/GDP",
+         "GFCF/GDP", "Equipment/GDP", "Exports/GDP", "Imports/GDP",
+         "Government consumption (EUR bn)", "Government consumption/GDP"]
     )
     formula_start = row + 3
     frows = []
-    for i, y in enumerate(years_all):
-        sr, fr = 5 + i, formula_start + i
-        if i == 0:
-            frows.append([y, "", "", "", "", "", "", "=B6/$B$6*100", 100, 100])
-        else:
-            frows.append([
-                y,
-                f'=IFERROR(B{sr+1}/B{sr}-1,"")',
-                f'=IFERROR(D{sr+1}/D{sr}-1,"")',
-                f'=IFERROR(C{sr+1}/C{sr}-1,"")',
-                f'=IFERROR(C{fr}+D{fr},"")',
-                f'=IFERROR(C{fr}+0.02,"")',
-                f'=IFERROR((B{fr}-E{fr})*100,"")',
-                f'=IFERROR(B{sr+1}/$B$6*100,"")',
-                f'=IFERROR(I{fr-1}*(1+IFERROR(E{fr},0)),I{fr-1})',
-                f'=IFERROR(J{fr-1}*(1+IFERROR(F{fr},0)),J{fr-1})',
-            ])
+    annual_base = data_row_by_period.get("1991")
+    cpi_base = data_row_by_period.get("2019")
+    if annual_base is None or cpi_base is None:
+        raise ValueError("Die Ausgangsdaten benötigen die Basisperioden 1991 und 2019.")
+    formula_row_by_period = {
+        period: formula_start + index for index, period in enumerate(data_periods)
+    }
+    for index, period in enumerate(data_periods):
+        source_row = data_row_by_period[period]
+        year = int(period[:4])
+        previous_period = f"{year - 1}{period[4:]}"
+        previous_row = data_row_by_period.get(previous_period)
+        previous_annual_formula = formula_row_by_period.get(str(year - 1))
+        fr = formula_start + index
+        previous_ref = previous_row if previous_row is not None else source_row
+        quarterly = bool(re.fullmatch(r"\d{4}-Q[1-4]", period))
+        wage_index_formula = (
+            f'=IFERROR(I{previous_annual_formula}*(B{source_row}/B{previous_ref}),"")'
+            if quarterly and previous_row and previous_annual_formula else
+            f'=IFERROR(B{source_row}/$B${annual_base}*100,"")'
+            if not quarterly else ""
+        )
+        cpi_index_formula = (
+            f'=IFERROR(J{previous_annual_formula}*(C{source_row}/C{previous_ref}),"")'
+            if quarterly and previous_row and previous_annual_formula else
+            f'=IFERROR(C{source_row}/$C${cpi_base}*100,"")'
+            if not quarterly else ""
+        )
+        real_wage_formula = (
+            f'=IFERROR(K{previous_annual_formula}*((B{source_row}/B{previous_ref})/'
+            f'(C{source_row}/C{previous_ref})),"")'
+            if quarterly and previous_row and previous_annual_formula else
+            f'=IFERROR((B{source_row}/C{source_row})/($B${cpi_base}/$C${cpi_base})*100,"")'
+            if not quarterly else ""
+        )
+        tariff_index_formula = (
+            f'=IFERROR(L{previous_annual_formula}*(E{source_row}/E{previous_ref}),"")'
+            if quarterly and previous_row and previous_annual_formula else
+            f'=IFERROR(E{source_row}/$E${cpi_base}*100,"")'
+            if not quarterly else ""
+        )
+        real_tariff_formula = (
+            f'=IFERROR(M{previous_annual_formula}*((E{source_row}/E{previous_ref})/'
+            f'(C{source_row}/C{previous_ref})),"")'
+            if quarterly and previous_row and previous_annual_formula else
+            f'=IFERROR((E{source_row}/C{source_row})/($E${cpi_base}/$C${cpi_base})*100,"")'
+            if not quarterly else ""
+        )
+        frows.append([
+            int(period) if re.fullmatch(r"\d{4}", period) else period,
+            f'=IFERROR(B{source_row}/B{previous_ref}-1,"")' if previous_row else "",
+            f'=IFERROR(D{source_row}/D{previous_ref}-1,"")' if previous_row else "",
+            f'=IFERROR(C{source_row}/C{previous_ref}-1,"")' if previous_row else "",
+            f'=IFERROR(C{fr}+D{fr},"")',
+            f'=IFERROR(C{fr}+2%,"")',
+            f'=IFERROR((B{fr}-E{fr})*100,"")',
+            f'=IFERROR((B{fr}-F{fr})*100,"")',
+            wage_index_formula,
+            cpi_index_formula,
+            real_wage_formula,
+            tariff_index_formula,
+            real_tariff_formula,
+            f'=IFERROR(F{source_row}/G{source_row},"")',
+            f'=IFERROR(J{source_row}/G{source_row},"")',
+            f'=IFERROR(K{source_row}/G{source_row},"")',
+            f'=IFERROR(H{source_row}/G{source_row},"")',
+            f'=IFERROR(I{source_row}/G{source_row},"")',
+            f'=IFERROR(G{source_row}-F{source_row}-J{source_row}-H{source_row}+I{source_row},"")',
+            f'=IFERROR(S{fr}/G{source_row},"")',
+        ])
     pp_excel_formula_section(
         ws3, row, "Formeln" if is_de else "Formulas", formula_headers, frows, lang, decimals=None,
-        note=("Prozentspalten sind als Anteile (z. B. 0,06 = 6,0 %) gespeichert und als Prozent formatiert; "
-              "kumulierte Spielräume: Fortschreibung mit (1 + Zuwachs), Basis 1991 = 100."
+        note=("Prozentformeln liefern Dezimalbrüche und sind als Prozent formatiert. Indexe, Reallohn und BIP-Anteile "
+              "werden aus den unskalierten Ausgangsdaten berechnet."
               if is_de else
-              "Percentage columns are stored as fractions (e.g. 0.06 = 6.0%) and formatted as percentages; "
-              "cumulative scopes: compounded with (1 + growth), base 1991 = 100."),
+              "Percentage formulas return fractions and are formatted as percentages. Indices, real wages and GDP shares "
+              "are calculated from the unscaled source data."),
     )
     pct_fmt = "0.0%"
     num_fmt = "0.0"
     for i in range(len(frows)):
         fr = formula_start + i
-        for column in range(2, 7):
+        for column in (2, 3, 4, 5, 6, 14, 15, 16, 17, 18, 20):
             ws3.cell(fr, column).number_format = pct_fmt
-        ws3.cell(fr, 7).number_format = num_fmt
-        for column in range(8, 11):
+        for column in (7, 8, 9, 10, 11, 12, 13, 19):
             ws3.cell(fr, column).number_format = num_fmt
-    for data_row in range(6, 42):
-        ws3.cell(data_row, 1).number_format = "0"
-    for i in range(len(frows)):
-        ws3.cell(formula_start + i, 1).number_format = "0"
+        ws3.cell(fr, 1).number_format = "@"
+    for data_row in range(7, 7 + len(data_periods)):
+        if isinstance(ws3.cell(data_row, 1).value, int):
+            ws3.cell(data_row, 1).number_format = "0"
+        else:
+            ws3.cell(data_row, 1).number_format = "@"
     for column, width in (("A", 28), ("B", 18), ("C", 18), ("D", 18), ("E", 18),
-                          ("F", 18), ("G", 18), ("H", 18), ("I", 18), ("J", 18),
-                          ("K", 18), ("L", 18)):
+                          ("F", 22), ("G", 22), ("H", 18), ("I", 18), ("J", 18),
+                          ("K", 18), ("L", 20), ("M", 20), ("N", 20), ("O", 18),
+                          ("P", 18), ("Q", 18), ("R", 18), ("S", 22), ("T", 18)):
         ws3.column_dimensions[column].width = width
 
     name = "dokumentation_loehne_verteilung_de.xlsx" if kind == "verteilung" and is_de else \
@@ -1178,8 +1467,6 @@ def write_excel(lang, cache, s, kind):
 def main(cache=False):
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(DOWN_DIR, exist_ok=True)
-    if not cache and D_USER and D_PASS:
-        fetch_live_tables()
     with open(RECESSION_CACHE_PATH, encoding="utf-8") as file:
         recession_snapshot = json.load(file)
     bip_chain_yoy = pd.Series(
@@ -1190,6 +1477,17 @@ def main(cache=False):
         dtype=float,
     )
     data = load_cache()
+    if not cache:
+        if bool(D_USER) != bool(D_PASS):
+            raise RuntimeError("DESTATIS_USER/DESTATIS_PASS müssen gemeinsam gesetzt sein.")
+        live_tables = {}
+        if D_USER and D_PASS:
+            live_tables = fetch_live_tables()
+            refresh_vgr_cache(data, live_tables)
+        else:
+            print("[WARN] GENESIS-Zugangsdaten fehlen; VGR- und Tarif-Rohdaten werden nicht aktualisiert.")
+        update_vpi_cache(data)
+        save_cache(data)
     s = build_series(data, quarters(data))
     charts, periods, years_all, qtrs = build_charts(data, s)
     for no, chart in enumerate(charts, 1):

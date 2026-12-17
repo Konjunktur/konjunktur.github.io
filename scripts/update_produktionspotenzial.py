@@ -2701,6 +2701,15 @@ def pp_excel_row(ws, row, values, lang, decimals=1):
     return row + 1
 
 
+def pp_excel_percent_columns(headers):
+    markers = ("%", "ppkt", "(pp)", "percentage point", "quote", "rate", "anteil", "veränderung", "change")
+    return {
+        column
+        for column, header in enumerate(headers, 1)
+        if any(marker in str(header).casefold() for marker in markers)
+    }
+
+
 def pp_excel_section(ws, row, title, headers, rows, lang, decimals=1, note=None):
     columns = len(headers)
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
@@ -2719,8 +2728,14 @@ def pp_excel_section(ws, row, title, headers, rows, lang, decimals=1, note=None)
         row += 1
     pp_excel_header(ws, row, headers, lang)
     row += 1
+    percent_columns = pp_excel_percent_columns(headers)
     for values in rows:
+        data_row = row
         row = pp_excel_row(ws, row, values, lang, decimals)
+        for column in percent_columns:
+            cell = ws.cell(data_row, column)
+            if isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool):
+                cell.number_format = pp_excel_number_format(lang, 1)
     return row + 2
 
 
@@ -2756,8 +2771,16 @@ def pp_excel_formula_section(ws, row, title, headers, rows, lang, decimals=1, no
         row += 1
     pp_excel_header(ws, row, headers, lang)
     row += 1
+    percent_columns = pp_excel_percent_columns(headers)
     for values in rows:
+        data_row = row
         row = pp_excel_formula_row(ws, row, values, lang, decimals)
+        for column in percent_columns:
+            cell = ws.cell(data_row, column)
+            if (
+                isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool)
+            ) or (isinstance(cell.value, str) and cell.value.startswith("=")):
+                cell.number_format = pp_excel_number_format(lang, 1)
     return row + 2
 
 
@@ -3492,8 +3515,9 @@ def main():
         for kind, key in keys_long:
             if kind == "Y" and key in df_y.index:
                 pot_long.append(float(df_y.loc[key, "pot"]))
-            elif kind == "Q" and key in pot_q_roll4.index:
-                pot_long.append(float(pot_q_roll4.loc[key]))
+            elif kind == "Q" and key in df_q.index:
+                # Keep the latest official quarter observations unscaled.
+                pot_long.append(float(df_q.loc[key, "pot"]))
             else:
                 pot_long.append(np.nan)
         period_h = "Zeitraum" if lang == "de" else "Period"

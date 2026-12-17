@@ -197,28 +197,27 @@ def nice_ticks(lo, hi, target=6):
     return np.round(ticks, 6)
 
 
-def fetch_csv(url, cache_path):
-    try:
-        response = requests.get(url, timeout=90)
-        response.raise_for_status()
-        text = response.text
-        first = text.splitlines()[0] if text else ""
-        if "DATAFLOW" not in first:
-            raise RuntimeError(f"unexpected CSV header: {first[:80]}")
-        with open(cache_path, "w", encoding="utf-8") as handle:
-            handle.write(text)
-        print(f"[OK] OECD-SDMX heruntergeladen: {os.path.basename(cache_path)} ({len(text)} Zeichen)")
-        return text
-    except Exception as exc:
-        print(f"[WARN] Download fehlgeschlagen ({exc}); verwende Cache {cache_path}")
+def fetch_csv(url, cache_path, offline=False):
+    if offline:
         if not os.path.isfile(cache_path):
-            raise
+            raise FileNotFoundError(f"OECD-Cache fehlt: {cache_path}")
         with open(cache_path, "r", encoding="utf-8") as handle:
             return handle.read()
 
+    response = requests.get(url, timeout=90)
+    response.raise_for_status()
+    text = response.text
+    first = text.splitlines()[0] if text else ""
+    if "DATAFLOW" not in first:
+        raise RuntimeError(f"Unerwarteter OECD-SDMX-CSV-Header: {first[:80]}")
+    with open(cache_path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    print(f"[OK] OECD-SDMX heruntergeladen: {os.path.basename(cache_path)} ({len(text)} Zeichen)")
+    return text
 
-def load_prices():
-    frame = pd.read_csv(io.StringIO(fetch_csv(PRICES_URL, PRICES_CACHE)))
+
+def load_prices(offline=False):
+    frame = pd.read_csv(io.StringIO(fetch_csv(PRICES_URL, PRICES_CACHE, offline)))
     frame = frame[frame["FREQ"] == "M"]
     index = frame[
         (frame["MEASURE"] == "CPI")
@@ -245,8 +244,8 @@ def load_prices():
     return cpi, rebased, infl
 
 
-def load_fx():
-    frame = pd.read_csv(io.StringIO(fetch_csv(FX_URL, FX_CACHE)))
+def load_fx(offline=False):
+    frame = pd.read_csv(io.StringIO(fetch_csv(FX_URL, FX_CACHE, offline)))
     frame = frame[
         (frame["FREQ"] == "M")
         & (frame["MEASURE"] == "CC")
@@ -750,8 +749,8 @@ def render_ppp(cpi, rebased, infl, data, lang):
     primary_ticks = raw_ticks[::tick_step]
 
     title = "Verbraucherpreisindizes im Vergleich" if lang == "de" else "Consumer price indices in comparison"
-    sub = ("Januar 1999 = 100 · China, USA, EWU und Deutschland (gestrichelt)"
-           if lang == "de" else "January 1999 = 100 · China, USA, Euro area and Germany (dashed)")
+    sub = ("Januar 1999 = 100 · China, USA, EWU und Deutschland"
+           if lang == "de" else "January 1999 = 100 · China, USA, Euro area and Germany")
     items = [
         {"label": "China" if lang == "de" else "China", "color": COLORS["CHN"], "values": rebased["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": rebased["USA"].values},
@@ -763,8 +762,8 @@ def render_ppp(cpi, rebased, infl, data, lang):
     save_chart(lang, "ppp_cpi", title, sub, items, labels, y_ticks=ticks, x_tick_positions=primary_ticks, y_label="Index (Jan 1999 = 100)")
 
     title = "Inflationsraten im Vergleich" if lang == "de" else "Inflation rates in comparison"
-    sub = ("Veränderung gegenüber Vorjahr in % · 2 %-Zielmarke gestrichelt"
-           if lang == "de" else "Year-on-year change in % · dashed 2% target")
+    sub = ("Veränderung gegenüber Vorjahr in % · 2 %-Zielmarke"
+           if lang == "de" else "Year-on-year change in % · 2% target")
     items = [
         {"label": "China", "color": COLORS["CHN"], "values": infl["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": infl["USA"].values},
@@ -823,9 +822,9 @@ def render_ppp(cpi, rebased, infl, data, lang):
         )
 
     title = "Preisniveau Deutschland vs. EWU (Jan 1999 = 100)" if lang == "de" else "Price level Germany vs. Euro area (Jan 1999 = 100)"
-    sub = ("Deutscher Verbraucherpreisindex (gestrichelt) vs. EWU-Durchschnitt (durchgezogene Linie), ab Januar 1999"
+    sub = ("Deutscher Verbraucherpreisindex vs. EWU-Durchschnitt, ab Januar 1999"
            if lang == "de" else
-           "German consumer price index (dashed) vs. Euro-area average (solid line), from January 1999")
+           "German consumer price index vs. euro-area average, from January 1999")
     items = [
         {"label": "Deutschland (DEU)" if lang == "de" else "Germany (DEU)", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
         {"label": "EWU (21 Mitgliedstaaten)" if lang == "de" else "Euro area (21 member states)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
@@ -1116,12 +1115,8 @@ def main():
     args = parser.parse_args()
     for directory in (OUT_DIR, DOWNLOADS_DIR, CACHE_DIR):
         os.makedirs(directory, exist_ok=True)
-    if args.cache:
-        global PRICES_URL, FX_URL
-        PRICES_URL = PRICES_CACHE
-        FX_URL = FX_CACHE
-    cpi, rebased, infl = load_prices()
-    fx = load_fx()
+    cpi, rebased, infl = load_prices(offline=args.cache)
+    fx = load_fx(offline=args.cache)
     data = build_derived(fx, rebased)
     print(f"[OK] Abgeleitete Reihen: {len(data)} Monate, SZR 2010-Basis geprüft")
     update_index_texts(data)

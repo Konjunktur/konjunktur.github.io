@@ -978,6 +978,15 @@ def ms_excel_row(ws, row, values, lang, decimals=2, integer_columns=()):
     return row + 1
 
 
+def ms_excel_percent_columns(headers):
+    markers = ("%", "ppkt", "(pp)", "percentage point", "quote", "rate", "anteil", "veränderung", "change")
+    return {
+        column
+        for column, header in enumerate(headers, 1)
+        if any(marker in str(header).casefold() for marker in markers)
+    }
+
+
 def ms_excel_section(ws, row, title, headers, rows, lang, decimals=2, integer_columns=(), note=None):
     columns = len(headers)
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
@@ -1002,8 +1011,14 @@ def ms_excel_section(ws, row, title, headers, rows, lang, decimals=2, integer_co
         cell.border = Border(bottom=Side(style="thin", color="94A3B8"))
     ws.row_dimensions[row].height = 30
     row += 1
+    percent_columns = ms_excel_percent_columns(headers)
     for values in rows:
+        data_row = row
         row = ms_excel_row(ws, row, values, lang, decimals, integer_columns)
+        for column in percent_columns:
+            cell = ws.cell(data_row, column)
+            if isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool):
+                cell.number_format = ms_number_format(lang, decimals=1)
     return row + 2
 
 
@@ -1045,8 +1060,16 @@ def ms_excel_formula_section(ws, row, title, headers, rows, lang, decimals=2, in
         cell.border = Border(bottom=Side(style="thin", color="94A3B8"))
     ws.row_dimensions[row].height = 30
     row += 1
+    percent_columns = ms_excel_percent_columns(headers)
     for values in rows:
+        data_row = row
         row = ms_excel_formula_row(ws, row, values, lang, decimals, integer_columns)
+        for column in percent_columns:
+            cell = ws.cell(data_row, column)
+            if (
+                isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool)
+            ) or (isinstance(cell.value, str) and cell.value.startswith("=")):
+                cell.number_format = ms_number_format(lang, decimals=1)
     return row + 2
 
 
