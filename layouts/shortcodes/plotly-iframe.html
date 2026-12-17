@@ -2,5 +2,25 @@
 {{- $height := .Get "height" | default "500" -}}
 {{- $title := .Get "title" | default "Diagramm" -}}
 <div class="plotly-frame">
-  <iframe class="plotly-chart" src="{{ $src }}" title="{{ $title }}" style="height:{{ $height }}px;" scrolling="no" loading="lazy"></iframe>
+  <iframe class="plotly-chart" src="{{ $src }}" title="{{ $title }}" style="height:{{ $height }}px;overflow:hidden;" scrolling="no" loading="lazy" data-initial-height="{{ $height }}"></iframe>
 </div>
+<script>
+(function () {
+  if (window.__plotlyChartResizeListener) return;
+  window.__plotlyChartResizeListener = true;
+  window.addEventListener("message", function (event) {
+    var data = event.data;
+    if (!data || data.type !== "chart-resize" || typeof data.height !== "number") return;
+    var frames = document.querySelectorAll("iframe.plotly-chart");
+    for (var i = 0; i < frames.length; i += 1) {
+      var frame = frames[i];
+      try {
+        if (frame.contentWindow === event.source) {
+          frame.style.height = Math.ceil(data.height) + "px";
+          break;
+        }
+      } catch (e) {}
+    }
+  });
+})();
+</script>

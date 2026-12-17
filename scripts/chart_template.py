@@ -1,0 +1,390 @@
+"""Zentrales, unveraenderliches Layout-System fuer alle Charts (HTML und PNG).
+
+Die beiden einzigen oeffentlichen Einstiegspunkte sind ``save_standard_html``
+und ``save_standard_png``.  Sie erzeugen exakt dieselbe vierzonige Architektur:
+
+    1. linksbuendiger Haupttitel (h3) + Untertitel (p) ausserhalb Plotly
+    2. horizontale Legende oberhalb des Plots (y=1.02, yanchor=bottom)
+    3. Plot (xaxis type=category, autorange=True, voll breit)
+    4. schlanke Fusszeile (Quelle | Stand links, T.H. rechts)
+
+Das HTML meldet seine Gesamthoehe per ResizeObserver + postMessage an das
+Elternfenster; der Hugo-Shortcode hoert darauf und setzt die Iframe-Hoehe
+exakt - ohne Scrollbalken auf Desktop und Smartphone.
+"""
+
+import html as html_lib
+import math
+import os
+import re
+import textwrap
+
+import plotly.graph_objects as go
+
+from chart_style import (
+    PNG_AXES_TOP_MAX,
+    PNG_AXES_TOP_MIN,
+    PNG_BOTTOM,
+    PNG_FIG_HEIGHT_IN,
+    PNG_LEGEND_FIG_Y,
+    PNG_LEGEND_FONTSIZE,
+    PNG_LEFT,
+    PNG_RIGHT,
+    PNG_SUBTITLE_FONTSIZE,
+    PNG_TITLE_FONTSIZE,
+    PNG_TITLE_Y,
+    RESPONSIVE_XAXIS_JS,
+    add_png_footer,
+    legend_kwargs,
+    place_end_labels,
+    png_axes_top,
+    png_subtitle_top,
+)
+
+MARKER = 'data-chart-template="standard"'
+
+CHART_CSS = (
+    "<style>"
+    ".chart-shell{width:100%;box-sizing:border-box;overflow:hidden;"
+    "font-family:Arial,'DejaVu Sans',sans-serif;}"
+    ".chart-header{margin:0;padding:2px 4px 0 0;text-align:left;line-height:1.25;}"
+    ".chart-header h3{margin:0;color:#0F172A;font-size:15px;font-weight:700;}"
+    ".chart-header p{margin:3px 0 0;color:#475569;font-size:11.5px;}"
+    ".chart-legend{display:none;flex-wrap:wrap;gap:2px 16px;padding:7px 4px 2px 0;"
+    "color:#1E293B;font-size:10px;line-height:1.25;}"
+    ".chart-legend .item{display:inline-flex;align-items:center;gap:5px;white-space:normal;}"
+    ".chart-legend .swatch{display:inline-block;flex:0 0 14px;width:14px;"
+    "border-top:2px solid currentColor;}"
+    ".chart-shell .plotly-graph-div{width:100%!important;}"
+    ".chart-footer{display:flex;justify-content:space-between;align-items:center;"
+    "gap:12px;box-sizing:border-box;padding:2px 4px 4px 0;color:#64748B;"
+    "font-size:10px;line-height:1.25;}"
+    ".chart-footer .chart-source{min-width:0;}"
+    ".chart-footer .chart-signature{color:#94A3B8;font-size:10.5px;white-space:nowrap;}"
+    "@media(max-width:679px){.chart-shell g.legend{display:none!important;}"
+    ".chart-legend{display:flex;}}"
+    "</style>"
+)
+
+CHART_JS = r"""
+(function() {
+  var gd = document.getElementById("{plot_id}");
+  if (!gd) return;
+  var shell = gd.closest(".chart-shell") || gd.parentElement;
+  var lastHeight = 0;
+  var mobileMode = null;
+  var baseMarginTop = (gd.layout && gd.layout.margin && gd.layout.margin.t) || 20;
+
+  function report() {
+    if (!shell) return;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    var height = Math.max(1, Math.ceil(shell.getBoundingClientRect().height));
+    if (height === lastHeight) return;
+    lastHeight = height;
+    if (window.frameElement) window.frameElement.style.height = height + "px";
+    try {
+      window.parent.postMessage({ type: "chart-resize", height: height }, "*");
+    } catch (e) {}
+  }
+
+  function fit() {
+    var mobile = window.innerWidth < 680;
+    if (mobile === mobileMode) { report(); return; }
+    mobileMode = mobile;
+    var legend = shell ? shell.querySelector(".chart-legend") : null;
+    var marginTop = mobile ? 12 : baseMarginTop;
+    if (legend) legend.style.display = mobile ? "flex" : "none";
+    Plotly.relayout(gd, { "margin.t": marginTop }).then(function() {
+      lastHeight = 0;
+      report();
+    });
+    report();
+  }
+
+  if (window.ResizeObserver && shell) {
+    new ResizeObserver(function() { report(); }).observe(shell);
+  }
+  window.addEventListener("load", function() { lastHeight = 0; report(); });
+  window.addEventListener("resize", fit);
+  gd.on("plotly_afterplot", function() { window.setTimeout(report, 0); });
+  fit();
+  report();
+})();
+"""
+
+FOOTER_RE = re.compile(r"^(quelle|source)\s*:", re.IGNORECASE)
+
+
+def _plain(text):
+    return re.sub(r"<[^>]*>", "", str(text or "")).strip()
+
+
+def _is_footer_annotation(annotation):
+    if not isinstance(annotation, dict):
+        return False
+    value = _plain(annotation.get("text", ""))
+    return value == "T.H." or bool(FOOTER_RE.match(value))
+
+
+def _source_prefix(source_text):
+    source = str(source_text or "").strip()
+    source = re.sub(r"^(quelle|source)\s*:\s*", "", source, flags=re.IGNORECASE)
+    return f"Quelle: {source}"
+
+
+def _source_line(source_text, stand_date):
+    return f"{_source_prefix(source_text)} | Stand: {stand_date}"
+
+
+def _legend_items(fig):
+    items = []
+    for trace in fig.data:
+        if trace.showlegend is False:
+            continue
+        name = str(trace.name or "").strip()
+        if not name:
+            continue
+        if trace.type == "bar":
+            color = trace.marker.color if trace.marker else "#1B3A6B"
+            dash = "solid"
+        else:
+            color = trace.line.color if trace.line else "#1B3A6B"
+            dash = {"dash": "dashed", "dot": "dotted", "dashdot": "dotted"}.get(trace.line.dash, "solid")
+        items.append({"name": name, "color": color or "#1B3A6B", "dash": dash})
+    return items
+
+
+def _wrap_label(text, max_chars=32):
+    words = str(text).split()
+    lines = []
+    current = ""
+    for word in words:
+        if not current:
+            current = word
+        elif len(current) + 1 + len(word) <= max_chars:
+            current += " " + word
+        else:
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return "<br>".join(html_lib.escape(line) for line in lines)
+
+
+def _header_html(title, subtitle):
+    return (
+        '<div class="chart-header">'
+        f"<h3>{html_lib.escape(str(title))}</h3>"
+        f"<p>{html_lib.escape(str(subtitle))}</p>"
+        "</div>"
+    )
+
+
+def _legend_html(items):
+    if not items:
+        return ""
+    parts = ['<div class="chart-legend">']
+    for item in items:
+        swatch = (
+            f'<span class="swatch" style="color:{html_lib.escape(str(item["color"]))};'
+            f'border-top-style:{item["dash"]};"></span>'
+        )
+        parts.append(f'<span class="item">{swatch}<span>{_wrap_label(item["name"])}</span></span>')
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def _footer_html(source_text, stand_date):
+    return (
+        '<div class="chart-footer">'
+        f'<span class="chart-source">{html_lib.escape(_source_line(source_text, stand_date))}</span>'
+        '<span class="chart-signature">T.H.</span>'
+        "</div>"
+    )
+
+
+def _legend_columns(count):
+    if count <= 4:
+        return 2
+    if count <= 9:
+        return 3
+    return 4
+
+
+def save_standard_html(fig, output_path, title, subtitle, source_text, stand_date):
+    """Schreibt eine Plotly-Grafik im verbindlichen Standard-Layout.
+
+    Titel und Untertitel stehen als echte HTML-Bloecke oberhalb des Plotly-
+    Containers.  Die Legende liegt horizontal ueber dem Plot, die Fusszeile
+    direkt darunter.  Die Gesamthoehe wird via ResizeObserver/postMessage
+    an das Elternfenster gemeldet.
+    """
+    figure = go.Figure(fig)
+    items = _legend_items(figure)
+    columns = _legend_columns(len(items))
+    rows = max(1, int(math.ceil(len(items) / float(columns)))) if items else 1
+    margin_top = 16 + rows * 22
+    margin_bottom = 64
+    plot_height = 360
+
+    annotations = [
+        annotation
+        for annotation in (figure.layout.annotations or [])
+        if not _is_footer_annotation(annotation)
+    ]
+    layout = {
+        "title": None,
+        "legend": {
+            "orientation": "h",
+            "x": 0.0,
+            "y": 1.02,
+            "xanchor": "left",
+            "yanchor": "bottom",
+            "bgcolor": "rgba(255,255,255,0)",
+            "font": {"size": 10.0, "color": "#1E293B"},
+        },
+        "margin": {"l": 48, "r": 20, "t": margin_top, "b": margin_bottom},
+        "height": margin_top + plot_height + margin_bottom,
+        "annotations": annotations,
+    }
+    figure.update_layout(**layout)
+    figure.update_xaxes(type="category", autorange=True)
+
+    figure.write_html(
+        output_path,
+        include_plotlyjs="cdn",
+        config={"displayModeBar": False, "responsive": True},
+        post_script=[CHART_JS, RESPONSIVE_XAXIS_JS],
+    )
+
+    with open(output_path, "r", encoding="utf-8") as handle:
+        text = handle.read()
+
+    pattern = re.compile(r'(<div id="[^"]+" class="plotly-graph-div"[^>]*></div>)')
+    match = pattern.search(text)
+    if match:
+        shell = (
+            f'<div class="chart-shell" {MARKER}>'
+            + _header_html(title, subtitle)
+            + _legend_html(items)
+            + match.group(1)
+            + _footer_html(source_text, stand_date)
+            + "</div>"
+        )
+        text = text[: match.start()] + shell + text[match.end() :]
+
+    if CHART_CSS not in text:
+        if "</head>" in text:
+            text = text.replace("</head>", CHART_CSS + "</head>", 1)
+        else:
+            text = CHART_CSS + text
+    text = text.replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">', 1)
+    text = "\n".join(line.rstrip() for line in text.splitlines()) + "\n"
+
+    with open(output_path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    print(f"[OK] {os.path.basename(output_path)}")
+
+
+def save_standard_png(
+    fig_or_ax,
+    output_path,
+    title,
+    subtitle,
+    source_text,
+    stand_date,
+    *,
+    handles=None,
+    legend=None,
+    end_labels=None,
+    end_label_options=None,
+    left=None,
+    right=None,
+    dpi=300,
+):
+    """Schreibt eine Matplotlib-Grafik in derselben vierzonigen Architektur.
+
+    ``fig_or_ax`` darf eine Figure oder ein Axes-Objekt sein.  Optionen von
+    ``legend`` werden an ``legend_kwargs`` weitergereicht, ``end_labels`` an
+    ``place_end_labels`` (space="display": exakte Endpunkt-Hoehe, minimale
+    Entzerrung nur bei Kollision, kein Leerraum rechts).
+    """
+    if hasattr(fig_or_ax, "savefig"):
+        fig = fig_or_ax
+        ax = fig.axes[0] if fig.axes else None
+    else:
+        ax = fig_or_ax
+        fig = ax.figure
+
+    left = PNG_LEFT if left is None else left
+    right = PNG_RIGHT if right is None else right
+    figure_height = fig.get_size_inches()[1] or PNG_FIG_HEIGHT_IN
+    title_width = max(48, int(fig.get_size_inches()[0] * 10))
+    title_lines = textwrap.wrap(str(title), width=title_width, break_long_words=False) or [str(title)]
+    subtitle_lines = textwrap.wrap(str(subtitle), width=title_width + 24, break_long_words=False) or [str(subtitle)]
+
+    legend_options = dict(legend or {})
+    ncol = int(legend_options.pop("ncol", 2))
+    fontsize = legend_options.pop("fontsize", PNG_LEGEND_FONTSIZE)
+    if handles is None and ax is not None:
+        handles, labels = ax.get_legend_handles_labels()
+    else:
+        handles = list(handles or [])
+        labels = legend_options.pop("labels", None)
+    handle_count = len(handles)
+
+    sub_top = png_subtitle_top(len(title_lines), figure_height)
+    axes_top = png_axes_top(
+        len(title_lines), len(subtitle_lines), handle_count,
+        ncol=ncol, fig_height_in=figure_height,
+    )
+    axes_top = min(PNG_AXES_TOP_MAX, max(PNG_AXES_TOP_MIN, axes_top))
+    fig.subplots_adjust(left=left, right=right, top=axes_top, bottom=PNG_BOTTOM)
+
+    fig.text(
+        left, PNG_TITLE_Y, "\n".join(title_lines),
+        fontsize=PNG_TITLE_FONTSIZE, fontweight="bold", color="#0F172A", va="top",
+    )
+    fig.text(
+        left, sub_top, "\n".join(subtitle_lines),
+        fontsize=PNG_SUBTITLE_FONTSIZE, color="#475569", va="top",
+    )
+
+    if handle_count and ax is not None:
+        kwargs = legend_kwargs(ncol=ncol, fontsize=fontsize, **legend_options)
+        kwargs["loc"] = "upper left"
+        kwargs["bbox_to_anchor"] = (left, PNG_LEGEND_FIG_Y)
+        kwargs["bbox_transform"] = fig.transFigure
+        if labels is not None:
+            ax.legend(handles, labels, **kwargs)
+        else:
+            ax.legend(handles=handles, **kwargs)
+
+    if end_labels and ax is not None:
+        options = {
+            "fig": fig,
+            "space": "display",
+            "min_gap": 11,
+            "above": 10,
+            "below": 18,
+            "fontsize": 7.2,
+            "fontweight": "bold",
+            "zorder": 6,
+            "bbox": {"facecolor": "white", "alpha": 0.88, "edgecolor": "none", "pad": 0.6},
+        }
+        options.update(end_label_options or {})
+        place_end_labels(ax, end_labels, **options)
+
+    add_png_footer(
+        fig,
+        f"{_source_prefix(source_text)} | Stand: ",
+        stand_date,
+        left=left,
+        right=right,
+    )
+    fig.savefig(output_path, dpi=dpi)
+    import matplotlib.pyplot as plt
+
+    plt.close(fig)
+    print(f"[OK] {os.path.basename(output_path)}")

@@ -166,6 +166,9 @@ def fix_html(path):
     with open(path, "r", encoding="utf-8") as handle:
         text = handle.read()
 
+    if 'data-chart-template="standard"' in text:
+        return False
+
     parts = _newplot_arguments(text)
     if parts is None or len(parts) < 3:
         return False

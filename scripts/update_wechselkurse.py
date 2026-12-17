@@ -3,11 +3,9 @@
 
 import argparse
 import io
-import json
 import os
 import re
 import sys
-import textwrap
 from datetime import datetime
 
 import matplotlib
@@ -24,16 +22,12 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 from chart_layout import (
-    PNG_BOTTOM,
-    RESPONSIVE_XAXIS_JS,
-    add_png_footer,
     compact_period_label,
     compact_period_labels,
     fmt_num_1,
-    legend_kwargs,
-    mobile_tick_positions,
     month_tick_positions,
 )
+from chart_template import save_standard_html, save_standard_png
 from excel_doc_utils import (
     pp_excel_formula_section,
     pp_excel_month_label,
@@ -41,7 +35,6 @@ from excel_doc_utils import (
     pp_excel_stand,
     pp_excel_title,
 )
-from update_industrie_umsatz import _MOBILE_POST_SCRIPT
 
 OUT_DIR = os.path.join(ROOT, "static", "wechselkurse")
 DOWNLOADS_DIR = os.path.join(ROOT, "static", "downloads")
@@ -446,18 +439,7 @@ def plotly_dash(style):
     return {"--": "dash", ":": "dot", "-.": "dashdot"}.get(style, "solid")
 
 
-def wrap_figure_text(text, width=104):
-    return "\n".join(
-        textwrap.wrap(
-            str(text),
-            width=width,
-            break_long_words=False,
-            break_on_hyphens=False,
-        )
-    )
-
-
-def mark_ends(ax, x_values, items, use_comma, fig=None):
+def end_label_candidates(x_values, items, use_comma):
     candidates = []
     for item in items:
         values = np.asarray(item["values"], dtype=float)
@@ -477,44 +459,7 @@ def mark_ends(ax, x_values, items, use_comma, fig=None):
                 or label.startswith("Euro area"),
             }
         )
-    if not candidates:
-        return
-    dpi = float((fig or ax.figure).dpi)
-    points = ax.transData.transform([(c["x"], c["value"]) for c in candidates])
-    above_offset = 12.0 * dpi / 72.0
-    below_offset = 24.0 * dpi / 72.0
-    min_gap = 16.0 * dpi / 72.0
-    preferred = [
-        point[1] + (-below_offset if candidate["below"] else above_offset)
-        for candidate, point in zip(candidates, points)
-    ]
-    placed = [0.0] * len(candidates)
-    previous = -np.inf
-    for position in sorted(range(len(candidates)), key=lambda i: preferred[i]):
-        placed[position] = max(preferred[position], previous + min_gap)
-        previous = placed[position]
-    top_limit = ax.bbox.y1 - 4.0
-    bottom_limit = ax.bbox.y0 + 4.0
-    overflow = max(placed) - top_limit
-    if overflow > 0:
-        shift = min(overflow, max(0.0, min(placed) - bottom_limit))
-        placed = [value - shift for value in placed]
-    underflow = bottom_limit - min(placed)
-    if underflow > 0:
-        shift = min(underflow, max(0.0, top_limit - max(placed)))
-        placed = [value + shift for value in placed]
-    for candidate, point, label_y in zip(candidates, points, placed):
-        ax.annotate(
-            candidate["text"],
-            xy=(candidate["x"], candidate["value"]),
-            xytext=(0, (label_y - point[1]) * 72.0 / dpi),
-            textcoords="offset points",
-            ha="center",
-            va="top" if candidate["below"] else "bottom",
-            fontsize=7.0,
-            color=candidate["color"],
-            fontweight="bold",
-        )
+    return candidates
 
 
 def save_chart(
@@ -535,8 +480,8 @@ def save_chart(
 ):
     text = TEXTS[lang]
     use_comma = text["comma"]
-    now_str = text["stand_prefix"] + datetime.now().strftime(text["date_fmt"])
-    source_line = text["src"] + now_str
+    stand_date = datetime.now().strftime(text["date_fmt"])
+    source_text = text["src_short"]
     x_values = np.arange(len(x_labels), dtype=float)
     tick_positions_list = x_tick_positions
     if tick_positions_list is None and gap_index is not None:
@@ -592,14 +537,6 @@ def save_chart(
         ax2.set_yticklabels([fmt_axis(v, use_comma) for v in secondary["ticks"]], fontsize=8.5, color="#475569")
     if y_label:
         ax.set_ylabel(y_label, fontsize=8.5, color="#475569")
-    png_title_lines = wrap_figure_text(title, width=72).splitlines() or [str(title)]
-    png_sub_lines = wrap_figure_text(subtitle).splitlines() or [str(subtitle)]
-    png_pt = 1.0 / (72.0 * 5.2)
-    title_height = len(png_title_lines) * 10.6 * 1.18 * png_pt
-    sub_top = min(0.905, 0.965 - title_height - 0.012)
-    sub_height = len(png_sub_lines) * 7.8 * 1.18 * png_pt
-    fig.text(0.09, 0.965, "\n".join(png_title_lines), fontsize=10.6, fontweight="bold", color="#0F172A", va="top")
-    fig.text(0.09, sub_top, "\n".join(png_sub_lines), fontsize=7.8, color="#475569", va="top")
     ax.set_xlim(-0.5, len(x_labels) - 0.5)
     ax.margins(y=0.12)
     ax.set_facecolor("#F8FAFC")
@@ -613,18 +550,19 @@ def save_chart(
         handles2, labels2 = ax2.get_legend_handles_labels()
         handles += handles2
         labels += labels2
-    ax.legend(handles, labels, **legend_kwargs(ncol=2, fontsize=7.4))
-    legend_rows = max(1, int(np.ceil(len(handles) / 2.0)))
-    legend_height = legend_rows * 7.4 * 1.18 * 1.25 * png_pt
-    axes_top = (sub_top - sub_height - 0.012 - legend_height + 0.02 * PNG_BOTTOM) / 1.02
-    axes_top = float(np.clip(axes_top, 0.58, 0.80))
-    fig.subplots_adjust(left=0.09, right=0.95, bottom=PNG_BOTTOM, top=axes_top)
-    if end_labels:
-        mark_ends(ax, x_values, items, use_comma, fig)
-    add_png_footer(fig, text["src_short"], now_str)
     png_path = os.path.join(OUT_DIR, f"{filename}{text['sfx']}.png")
-    fig.savefig(png_path, dpi=300)
-    plt.close(fig)
+    save_standard_png(
+        fig,
+        png_path,
+        title,
+        subtitle,
+        source_text,
+        stand_date,
+        handles=handles,
+        legend={"ncol": 2, "fontsize": 7.4, "labels": labels},
+        end_labels=end_label_candidates(x_values, items, use_comma) if end_labels else None,
+        end_label_options={"min_gap": 12, "fontsize": 7.0, "above": 12, "below": 24},
+    )
 
     figure = go.Figure()
     for item in items:
@@ -682,34 +620,12 @@ def save_chart(
             line={"color": "#94A3B8", "width": 1, "dash": "dash"},
         )
     figure.update_layout(
-        title={
-            "text": f"<b>{title}</b><br><span style='font-size:11.5px;color:#334155;font-weight:normal'>{subtitle}</span>",
-            "x": 0.02,
-            "y": 0.97,
-            "yanchor": "top",
-            "font": {"size": 14.5, "color": "#0F172A", "family": "DejaVu Sans, sans-serif"},
-        },
         paper_bgcolor="white",
         plot_bgcolor="#F8FAFC",
         hovermode="x unified",
         dragmode=False,
         hoverlabel={"bgcolor": "white", "bordercolor": "#CBD5E1", "font": {"size": 10.5, "color": "#0F172A"}, "namelength": 0},
-        legend={
-            "orientation": "h",
-            "x": 0.0,
-            "y": 1.01,
-            "xanchor": "left",
-            "yanchor": "bottom",
-            "bgcolor": "rgba(255,255,255,0)",
-            "font": {"size": 10.0, "color": "#1E293B"},
-        },
-        margin={"l": 48, "r": 20, "t": 135, "b": 105},
-        height=height,
         separators=",." if use_comma else ".,",
-        annotations=[
-            {"text": source_line, "x": 0.0, "y": -0.27, "xref": "paper", "yref": "paper", "showarrow": False, "font": {"size": 9.8, "color": "#64748B"}, "xanchor": "left", "align": "left"},
-            {"text": "T.H.", "x": 1.0, "y": -0.27, "xref": "paper", "yref": "paper", "showarrow": False, "font": {"size": 10.2, "color": "#94A3B8"}, "xanchor": "right", "align": "right"},
-        ],
     )
     if secondary is not None:
         figure.update_layout(
@@ -728,15 +644,6 @@ def save_chart(
         primary = [p for p in month_tick_positions(x_labels) if 0 <= p < len(x_labels)]
     else:
         primary = [p for p in tick_positions_list if 0 <= p < len(x_labels)]
-    mobile = [p for p in mobile_tick_positions(primary) if 0 <= p < len(x_labels)]
-    mobile_axis = {
-        "xaxis.tickvals": [x_labels[p] for p in mobile],
-        "xaxis.ticktext": [x_labels[p] for p in mobile],
-        "xaxis.tickangle": 0,
-        "xaxis.ticks": "outside",
-        "xaxis.ticklen": 9,
-        "xaxis.tickwidth": 0,
-    }
     figure.update_xaxes(
         type="category",
         fixedrange=True,
@@ -765,20 +672,7 @@ def save_chart(
     figure.update_yaxes(**yaxis_kwargs)
 
     html_path = os.path.join(OUT_DIR, f"{filename}{text['sfx']}.html")
-    post_script = _MOBILE_POST_SCRIPT.replace(
-        "__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False)
-    ) + "\n" + RESPONSIVE_XAXIS_JS
-    figure.write_html(
-        html_path,
-        include_plotlyjs="cdn",
-        config={"displayModeBar": False, "responsive": True},
-        post_script=post_script,
-    )
-    with open(html_path, "r", encoding="utf-8") as handle:
-        html = handle.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-    with open(html_path, "w", encoding="utf-8") as handle:
-        handle.write(html)
-    print(f"[OK] {os.path.basename(png_path)} / {os.path.basename(html_path)}")
+    save_standard_html(figure, html_path, title, subtitle, source_text, stand_date)
 
 
 def render_szr(data, lang):

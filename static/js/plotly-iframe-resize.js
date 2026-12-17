@@ -43,6 +43,21 @@
     retry(iframe, MAX_RETRIES);
   }
 
+  function applyHeight(event) {
+    var data = event.data;
+    if (!data || data.type !== "chart-resize" || typeof data.height !== "number") return;
+    var frames = document.querySelectorAll("iframe.plotly-chart");
+    for (var i = 0; i < frames.length; i += 1) {
+      var frame = frames[i];
+      try {
+        if (frame.contentWindow === event.source) {
+          frame.style.height = Math.ceil(data.height) + "px";
+          break;
+        }
+      } catch (e) {}
+    }
+  }
+
   function init() {
     var frames = document.querySelectorAll("iframe.plotly-chart");
     Array.prototype.forEach.call(frames, register);
@@ -50,6 +65,10 @@
     window.addEventListener("resize", function () {
       Array.prototype.forEach.call(document.querySelectorAll("iframe.plotly-chart"), resizeFrame);
     });
+    if (!window.__plotlyChartResizeListener) {
+      window.__plotlyChartResizeListener = true;
+      window.addEventListener("message", applyHeight);
+    }
   }
 
   if (document.readyState === "loading") {

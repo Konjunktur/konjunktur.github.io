@@ -20,10 +20,8 @@ from openpyxl import Workbook
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from chart_style import (
-    PNG_LEGEND_FONTSIZE, HTML_MARGIN_BOTTOM,
-    RESPONSIVE_XAXIS_JS, compact_period_label, fmt_num_1, apply_standard_layout,
-)
+from chart_style import PNG_LEGEND_FONTSIZE, compact_period_label, fmt_num_1
+from chart_template import save_standard_html, save_standard_png
 from excel_doc_utils import (
     pp_excel_title, pp_excel_section, pp_excel_formula_section,
     pp_recession_sources, pp_excel_stand,
@@ -808,185 +806,7 @@ def _add_separator_plotly(fp, labels):
         return
 
 
-_MOBILE_POST_SCRIPT = """(function(gd) {
-    const srcKey = "annotations[0].";
-    const thKey = "annotations[1].";
-    const desktopHeight = gd.layout.height;
-    const desktopDivHeight = gd.style.height;
-    const setContainerHeight = h => {
-        if (window.frameElement) window.frameElement.style.height = h + "px";
-        if (gd.parentElement) gd.parentElement.style.height = h + "px";
-    };
-    setContainerHeight(desktopHeight);
-    const desktopLayout = {
-        "legend.y": gd.layout.legend.y,
-        "legend.yanchor": gd.layout.legend.yanchor,
-        "legend.font.size": gd.layout.legend.font.size,
-        "margin.t": gd.layout.margin.t,
-        "margin.b": gd.layout.margin.b,
-        "margin.l": gd.layout.margin.l,
-        "margin.r": gd.layout.margin.r,
-        "margin.autoexpand": gd._fullLayout.margin.autoexpand,
-        "height": desktopHeight,
-        "title.text": gd.layout.title.text,
-        "title.y": gd._fullLayout.title.y,
-        "title.font.size": gd.layout.title.font.size,
-        "xaxis.tickangle": gd.layout.xaxis.tickangle,
-        "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
-        [srcKey + "y"]: gd._fullLayout.annotations[0].y,
-        [srcKey + "yanchor"]: gd._fullLayout.annotations[0].yanchor,
-        [srcKey + "align"]: gd.layout.annotations[0].align,
-        [srcKey + "font.size"]: gd.layout.annotations[0].font.size,
-        [thKey + "y"]: gd._fullLayout.annotations[1].y,
-        [thKey + "yanchor"]: gd._fullLayout.annotations[1].yanchor,
-        [thKey + "align"]: gd.layout.annotations[1].align,
-        [thKey + "font.size"]: gd.layout.annotations[1].font.size
-    };
-    const mobileBase = {
-        "legend.y": 1.02,
-        "legend.yanchor": "top",
-        "legend.font.size": 9,
-        "margin.t": 120,
-        "margin.b": 60,
-        "margin.l": 36,
-        "margin.r": 12,
-        "margin.autoexpand": false,
-        "height": 420,
-        "title.y": 0.95,
-        "xaxis.tickangle": -45,
-        "xaxis.tickfont.size": 9,
-        [srcKey + "y"]: -0.1,
-        [srcKey + "yanchor"]: "top",
-        [srcKey + "align"]: "left",
-        [srcKey + "font.size"]: 8.5,
-        [thKey + "y"]: -0.1,
-        [thKey + "yanchor"]: "top",
-        [thKey + "align"]: "right",
-        [thKey + "font.size"]: 9
-    };
-    const desktopTitle = gd.layout.title.text;
-    const wrapLines = (text, maxChars) => {
-        const lines = [];
-        let line = "";
-        String(text).split(/\\s+/).filter(Boolean).forEach(word => {
-            if (!line) { line = word; return; }
-            if ((line + " " + word).length > maxChars) { lines.push(line); line = word; }
-            else { line += " " + word; }
-        });
-        if (line) lines.push(line);
-        return lines;
-    };
-    const buildMobileTitle = () => {
-        const parts = desktopTitle.match(/^(<b>.*?<\\/b>)(?:<br><span[^>]*>(.*)<\\/span>)?$/);
-        const titleChars = Math.max(20, Math.floor((window.innerWidth - 72) / 6.4));
-        const subChars = 40;
-        if (!parts) {
-            const lines = wrapLines(desktopTitle.replace(/<[^>]*>/g, ""), subChars);
-            return { html: lines.join("<br>"), titleRows: 0, subRows: lines.length };
-        }
-        const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
-        const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
-        return {
-            html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
-            titleRows: titleLines.length,
-            subRows: subLines.length
-        };
-    };
-    let mobileMode = null;
-    let layoutToken = 0;
-    const applyLayout = () => {
-        const isMobile = window.innerWidth < 680;
-        if (isMobile === mobileMode) return;
-        mobileMode = isMobile;
-        const token = ++layoutToken;
-        if (!isMobile) {
-            gd.style.height = desktopDivHeight;
-            setContainerHeight(desktopHeight);
-            Plotly.relayout(gd, desktopLayout);
-            return;
-        }
-        const mobileTitle = buildMobileTitle();
-        const fitMobileLayout = () => {
-            if (token !== layoutToken) return Promise.resolve();
-            const svg = gd.querySelector(".main-svg");
-            const size = gd._fullLayout._size;
-            const svgTop = svg.getBoundingClientRect().top;
-            const plotBottom = size.t + size.h;
-            let ticksBottom = plotBottom;
-            gd.querySelectorAll(".xaxislayer-above .xtick").forEach(tick => {
-                const rect = tick.getBoundingClientRect();
-                if (rect.height > 0) ticksBottom = Math.max(ticksBottom, rect.bottom - svgTop);
-            });
-            const ticksGap = Math.max(6, Math.ceil(ticksBottom - plotBottom) + 4);
-            const titleNode = svg.querySelector(".gtitle");
-            const titleRect = titleNode ? titleNode.getBoundingClientRect() : null;
-            const titleTop = 4;
-            const titleYNow = Number(gd._fullLayout.title.y);
-            const titleOffset = (1 - titleYNow) * gd._fullLayout.height - (titleRect ? titleRect.top - svgTop : titleTop);
-            const titleHeight = Math.max(20, (mobileTitle.titleRows + mobileTitle.subRows) * 20);
-            const legend = gd.querySelector(".legend");
-            const legendRect = legend ? legend.getBoundingClientRect() : null;
-            const groupTops = legend ? Array.from(legend.querySelectorAll(".traces"))
-                .map(group => group.getBoundingClientRect())
-                .filter(rect => rect.height > 0)
-                .map(rect => rect.top).sort((a, b) => a - b) : [];
-            let legendRows = 0;
-            let lastTop = -Infinity;
-            groupTops.forEach(top => {
-                if (top - lastTop > 4) { legendRows += 1; lastTop = top; }
-            });
-            legendRows = Math.max(1, legendRows);
-            const rowHeight = legendRect && legendRect.height > 0 ? legendRect.height / legendRows : 16;
-            const legendHeight = Math.ceil(legendRows * rowHeight);
-            const legendTop = titleTop + Math.ceil(titleHeight) + 16;
-            const marginT = Math.ceil(legendTop + legendHeight + 10);
-            const sourceOffset = ticksGap + 10;
-            const marginB = Math.ceil(sourceOffset + 16 + 8);
-            const plotHeight = Math.max(220, size.h);
-            const height = Math.ceil(marginT + plotHeight + marginB);
-            gd.style.height = height + "px";
-            setContainerHeight(height);
-            return Plotly.relayout(gd, {
-                "height": height,
-                "margin.t": marginT,
-                "margin.b": marginB,
-                "title.y": Math.min(1, Math.max(0, 1 - (titleTop + titleOffset) / height)),
-                "legend.y": 1 + (marginT - legendTop) / plotHeight,
-                [srcKey + "y"]: -sourceOffset / plotHeight,
-                [thKey + "y"]: -sourceOffset / plotHeight
-            });
-        };
-        Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html })
-            .then(fitMobileLayout)
-            .then(fitMobileLayout);
-    };
-    window.addEventListener("resize", applyLayout);
-    applyLayout();
-})(document.getElementById("{plot_id}"));"""
-
-
-def _write_clean_html(fp, out_html):
-    fp.write_html(
-        out_html,
-        include_plotlyjs="cdn",
-        config={
-            "displayModeBar": False,
-            "responsive": True,
-        },
-        post_script=_MOBILE_POST_SCRIPT + "\n" + RESPONSIVE_XAXIS_JS,
-    )
-    with open(out_html, "r", encoding="utf-8") as file:
-        html = file.read().replace(
-            "<body>",
-            '<body style="margin:0;padding:0;overflow:hidden;">',
-        )
-    with open(out_html, "w", encoding="utf-8") as file:
-        file.write(html)
-
-
 def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
-    import math
-
     t = TXT[lang]
     now_str = datetime.now().strftime(t["date_fmt"])
     no = cfg["no"]
@@ -1010,9 +830,13 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     ticks = [i for i, p in enumerate(annual_part) if int(p) % 4 == 0 and int(p) >= 1992]
     ticks += list(range(quarter_start, len(plot_periods)))
     comma = t["comma"]
-    origin = ("Ursprungswerte, nicht saison- oder kalenderbereinigt" if lang == "de"
-              else "Original values, not seasonally or calendar adjusted")
-    source = t[chart.get("src_key", "src")].replace(" | Stand: ", f" | {origin} | Stand: ")
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t[chart.get("src_key", "src")].split(" | Stand: ")[0])
+    if chart.get("src_key") == "src_mw":
+        source_text = (
+            "Statistisches Bundesamt (Destatis), Bundesregierung / Mindestlohnkommission, eigene Berechnungen"
+            if lang == "de"
+            else "Federal Statistical Office (Destatis), Federal Government / Minimum Wage Commission, own calculations"
+        )
 
     def values_for(item):
         return np.array([item["values"].get(p, np.nan) for p in plot_periods], dtype=float)
@@ -1025,8 +849,6 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     ]
     svr_spans, bip_spans = get_recession_spans(keys, bip_chain_yoy)
     ncol = chart.get("ncol", 2)
-    n_entries = len(series) + bool(svr_spans) + bool(bip_spans)
-    legend_rows = max(1, math.ceil(n_entries / ncol)) + (1 if n_entries >= 7 else 0)
 
     fig, ax = plt.subplots(figsize=(9.4, 5.4), dpi=300, facecolor="white")
     ax.set_facecolor("#F8FAFC")
@@ -1066,7 +888,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
             if len(finite):
                 last = finite[-1]
                 ax.scatter([x[last]], [values[last]], color=item["color"], s=16, zorder=5)
-                end_labels.append({"x": x[last] + 1.0, "value": values[last],
+                end_labels.append({"x": x[last], "value": values[last],
                                    "text": fmt_num_1(values[last], comma), "color": item["color"]})
         handles.append(handle)
     ax.set_xticks([x[i] for i in ticks])
@@ -1076,12 +898,13 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
             tick_label.set_rotation(60)
             tick_label.set_ha("right")
             tick_label.set_fontsize(6.6)
-    ax.set_xlim(-0.9 if bars else -1.5, len(plot_periods) - 0.2 if bars else len(plot_periods) + 6)
+    ax.set_xlim(-0.9 if bars else -1.5, len(plot_periods) - 0.5)
     handles.extend(shade_patches)
-    apply_standard_layout(
-        fig, ax, title=title_main, subtitle=title_sub,
-        source=source, now=now_str,
-        handles=handles, legend={"ncol": ncol, "fontsize": PNG_LEGEND_FONTSIZE},
+    png = os.path.join(OUT_DIR, f"{chart['key']}{t['sfx']}.png")
+    save_standard_png(
+        ax, png, title_main, title_sub, source_text, now_str,
+        handles=handles,
+        legend={"ncol": ncol, "fontsize": PNG_LEGEND_FONTSIZE},
         end_labels=end_labels if not bars else None,
         end_label_options={
             "min_gap": 11, "fontsize": 7.2, "fontweight": "bold",
@@ -1089,9 +912,6 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
             "bbox": {"facecolor": "white", "alpha": 0.88, "edgecolor": "none", "pad": 0.6},
         },
     )
-    png = os.path.join(OUT_DIR, f"{chart['key']}{t['sfx']}.png")
-    fig.savefig(png, dpi=300)
-    plt.close(fig)
 
     fp = go.Figure()
     for item in series:
@@ -1121,30 +941,11 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
         fp.add_hline(y=chart["hline"], line_color="#64748B", line_width=1.0)
     add_shades_plotly(fp, svr_spans, bip_spans, t)
     _add_separator_plotly(fp, plot_periods)
-    margin_t = 120 + legend_rows * 22
-    plot_height = 465 - margin_t - HTML_MARGIN_BOTTOM
-    legend_y = 1 + (margin_t - 82) / plot_height
-    footer_y = -0.22
     fp.update_layout(
-        title={
-            "text": f"<b>{title_main}</b><br><span style='font-size:11.5px;color:#475569;'>{title_sub}</span>",
-            "x": 0.02, "y": 0.96, "yanchor": "top",
-            "font": {"size": 15, "color": "#0F172A"},
-        },
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
         hoverlabel={"bgcolor": "white", "bordercolor": "#CBD5E1", "font": {"size": 10.5}, "namelength": 0},
-        legend={"orientation": "h", "x": 0.02, "y": legend_y, "xanchor": "left", "yanchor": "top",
-                "bgcolor": "rgba(255,255,255,0)", "font": {"size": 9.8, "color": "#1E293B"}},
         barmode="group", bargap=0.22,
-        margin={"l": 52, "r": 24, "t": margin_t, "b": HTML_MARGIN_BOTTOM}, height=465,
         separators=",." if comma else ".,",
-        annotations=[
-            {"text": f"{source}{now_str}", "x": 0.0, "y": footer_y,
-             "xref": "paper", "yref": "paper", "showarrow": False,
-             "font": {"size": 10, "color": "#64748B"}, "xanchor": "left", "align": "left"},
-            {"text": "T.H.", "x": 1.0, "y": footer_y, "xref": "paper", "yref": "paper",
-             "showarrow": False, "font": {"size": 10.5, "color": "#94A3B8"}, "xanchor": "right"},
-        ],
     )
     fp.update_xaxes(type="category", autorange=True, categoryorder="array", categoryarray=plotly_x,
                     fixedrange=True, showgrid=False, linecolor="#94A3B8",
@@ -1153,7 +954,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     fp.update_yaxes(fixedrange=True, gridcolor="#E2E8F0", zeroline="hline" in chart,
                     zerolinecolor="#64748B", tickfont={"size": 10, "color": "#475569"})
     html = os.path.join(OUT_DIR, f"{chart['key']}{t['sfx']}.html")
-    _write_clean_html(fp, html)
+    save_standard_html(fp, html, title_main, title_sub, source_text, now_str)
 
 
 def write_excel(lang, cache, s, kind):
