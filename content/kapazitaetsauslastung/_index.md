@@ -8,6 +8,7 @@ Basierend auf Daten der Europäischen Kommission – Generaldirektion für Wirts
 {{< plotly-iframe src="/kapazitaetsauslastung/kapazitaetsauslastung.html" height="430" >}}
 
 - [In Vollbild anzeigen](/kapazitaetsauslastung/kapazitaetsauslastung.png)
+- [Tabelle als PNG](/kapazitaetsauslastung/kapazitaetsauslastung_tabelle.png)
 - *Erläuterung* – Quartalswerte der Kapazitätsauslastung ab 2019 im Vergleich zum langfristigen Mittelwert 1991–2019; beschriftet sind Startpunkt, Haupttief, Zwischenhoch, das jüngste lokale Minimum danach und der aktuelle Wert.
 
 ---

@@ -24,6 +24,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 <iframe src="/konjunktur-arbeitsmarkt/u_en.html" style="width:100%; height:455px; border:none; overflow:hidden;" scrolling="no"></iframe>
 
 - [View full screen](/konjunktur-arbeitsmarkt/u_en.png)
+- [Table as PNG](/konjunktur-arbeitsmarkt/u_tabelle_en.png)
 - **Construction:** The unemployment rate (<i>u</i>) is the number of registered unemployed divided by the civilian labor force (in %).
 - **Explanation:** The unemployment rate indicates the relative underutilization of labor supply by relating the (registered) unemployed to the labor force (employed + unemployed).
 
@@ -32,6 +33,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 <iframe src="/konjunktur-arbeitsmarkt/v_en.html" style="width:100%; height:455px; border:none; overflow:hidden;" scrolling="no"></iframe>
 
 - [View full screen](/konjunktur-arbeitsmarkt/v_en.png)
+- [Table as PNG](/konjunktur-arbeitsmarkt/v_tabelle_en.png)
 - **Construction:** The vacancy rate (<i>v</i>) is the number of job openings registered with the Federal Employment Agency divided by the civilian labor force (in %). Using the identical denominator ensures consistency between <i>u</i> and <i>v</i>.
 - **Explanation:** The vacancy rate indicates the relative demand for labor by relating the (registered) job openings to the labor force (employed + unemployed).
 
@@ -40,6 +42,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 <iframe src="/konjunktur-arbeitsmarkt/theta_en.html" style="width:100%; height:455px; border:none; overflow:hidden;" scrolling="no"></iframe>
 
 - [View full screen](/konjunktur-arbeitsmarkt/theta_en.png)
+- [Table as PNG](/konjunktur-arbeitsmarkt/theta_tabelle_en.png)
 - **Construction:** Labor market tightness (<i>θ</i> = <i>v</i> / <i>u</i>) is the ratio of the vacancy rate to the unemployment rate.
 - **Explanation:** It indicates the number of registered job openings per unemployed person. Values of <i>θ</i> below 1 indicate labor market slack; values above 1 indicate a tight labor market. Calculated following the methodology of Michaillat and Saez (2024).
 
@@ -56,6 +59,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 <iframe src="/konjunktur-arbeitsmarkt/feru_en.html" style="width:100%; height:455px; border:none; overflow:hidden;" scrolling="no"></iframe>
 
 - [View full screen](/konjunktur-arbeitsmarkt/feru_en.png)
+- [Table as PNG](/konjunktur-arbeitsmarkt/feru_tabelle_en.png)
 - **Construction:** The full-employment rate of unemployment (<i>u</i>*) is calculated as the geometric average of the unemployment rate and the vacancy rate: <i>u</i>* = √(<i>u</i> × <i>v</i>).
 - **Explanation:** Following Michaillat and Saez, <i>u</i>* marks the socially efficient unemployment rate that minimizes unproductive job-seeking and recruiting costs. On the Beveridge diagram, <i>u</i>* corresponds to the intersection with the 45° ray.
 
@@ -64,6 +68,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 <iframe src="/konjunktur-arbeitsmarkt/gap_en.html" style="width:100%; height:455px; border:none; overflow:hidden;" scrolling="no"></iframe>
 
 - [View full screen](/konjunktur-arbeitsmarkt/gap_en.png)
+- [Table as PNG](/konjunktur-arbeitsmarkt/gap_tabelle_en.png)
 - **Construction:** The unemployment gap (<i>u</i> − <i>u</i>*) is the difference between the actual unemployment rate and the full-employment rate of unemployment (FERU) in percentage points.
 - **Explanation:** A positive value indicates labor market slack (recession or downturn); a negative value signals a tight labor market above full employment.
 
@@ -72,6 +77,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 <iframe src="/konjunktur-arbeitsmarkt/rec_ind_en.html" style="width:100%; height:455px; border:none; overflow:hidden;" scrolling="no"></iframe>
 
 - [View full screen](/konjunktur-arbeitsmarkt/rec_ind_en.png)
+- [Table as PNG](/konjunktur-arbeitsmarkt/rec_ind_tabelle_en.png)
 - **Construction:** Minimum of two sub-indicators: the increase in the 3-month moving average of the unemployment rate above its 12-month low (Sahm component) and the decrease in the 3-month moving average of the vacancy rate below its 12-month high (in percentage points).
 - **Explanation:** The combined indicator rises only when unemployment increases and job openings decline simultaneously. The two dashed thresholds are calibrated empirically to historical German recession phases.
 
@@ -80,6 +86,7 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 <iframe src="/konjunktur-arbeitsmarkt/rec_prob_en.html" style="width:100%; height:455px; border:none; overflow:hidden;" scrolling="no"></iframe>
 
 - [View full screen](/konjunktur-arbeitsmarkt/rec_prob_en.png)
+- [Table as PNG](/konjunktur-arbeitsmarkt/rec_prob_tabelle_en.png)
 - **Construction:** Recession probability translates the value of the recession indicator into a percentage between 0 % and 100 %. The lower threshold marks the range with no recession signal (0 %), and the upper threshold marks the level at which historical recessions were clearly reached (100 %).
 - **Explanation:** When the indicator is below the lower threshold, the probability is 0 %. Once it rises above the lower threshold, the probability increases proportionally up to 100 % at the upper threshold, providing an ongoing real-time assessment of recession risk in Germany.
 

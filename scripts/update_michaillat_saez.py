@@ -12,6 +12,7 @@ from chart_layout import (
     compact_period_labels, fmt_num_1, fmt_r2,
     add_png_footer, add_png_xlabel, legend_kwargs,
 )
+from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 
 
 def compact_year_labels(periods):
@@ -659,16 +660,14 @@ def _save_plotly(fig_p, months, title_p, sub_p, src_text, now_str, out_path, tic
         [months[i] for i in mobile_tick_indices if 0 <= i < len(months)]
         if mobile_tick_indices is not None and months else []
     )
-    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=_mobile_post_script(src_index, th_index, year_tick_indices is not None, mobile_vals, tickangle) + "\n" + RESPONSIVE_XAXIS_JS)
-    with open(out_path, "r", encoding="utf-8") as fh:
-        html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-    with open(out_path, "w", encoding="utf-8") as fh:
-        fh.write(html_s)
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", str(src_text).split(" | Stand: ")[0])
+    save_standard_html(fig_p, out_path, title_p, sub_p, source_text, now_str)
 
 def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, dec=2, zero_line=False, y_range=None):
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     title_t = t[f"{key}_title"]
     sub_t = t[f"{key}_sub"]
     x = np.arange(len(months))
@@ -678,8 +677,6 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.09, right=0.92, top=0.77, bottom=PNG_BOTTOM)
-    fig.suptitle(title_t, x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.09, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
     ax.set_facecolor("#F8FAFC")
     _add_rec_bands_ax(ax, months, gdp_bands)
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
@@ -717,10 +714,24 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     ax.set_xlim(-2, len(months) + 18)
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(compact_year_labels([months[i] for i in tick_pos]), ha="center")
-    ax.legend(handles=handles, **legend_kwargs(ncol=3 if len(handles) <= 3 else 2, fontsize=7.3, columnspacing=0.9))
-    add_png_footer(fig, t["src"], now_str, right=0.92)
-    plt.savefig(f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.png", dpi=300)
-    plt.close()
+    save_standard_png(
+        fig, f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.png",
+        title_t, sub_t, source_text, now_str,
+        handles=handles,
+        legend={"ncol": 3 if len(handles) <= 3 else 2, "fontsize": 7.3, "columnspacing": 0.9},
+        right=0.92,
+    )
+
+    table_data = {
+        str(lbl): [fmt_num(v, use_c, 1) for v in vals[-13:]]
+        for vals, lbl, _, _ in series_list
+    }
+    table_df = pd.DataFrame(table_data)
+    table_df.insert(0, ("Monat" if lang == "de" else "Month"), list(months[-13:]))
+    save_standard_table_png(
+        table_df, f"static/konjunktur-arbeitsmarkt/{key}_tabelle{t['sfx']}.png",
+        title_t, sub_t, source_text, now_str,
+    )
 
     fp = go.Figure()
     for vals, lbl, col, ls in series_list:
@@ -771,6 +782,7 @@ def render_beveridge(lang, df):
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     title_t = t["bev_title"]
     sub_t = t["bev_sub"]
     lbl_h = t["bev_hist"]
@@ -809,8 +821,6 @@ def render_beveridge(lang, df):
 
     fig, ax = plt.subplots(figsize=(8.6, 5.4), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.10, right=0.93, top=0.77, bottom=PNG_BOTTOM)
-    fig.suptitle(title_t, x=0.10, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.10, 0.905, sub_t, ha="left", va="top", fontsize=7.8, color="#334155")
     ax.set_facecolor("#F8FAFC")
     ax.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     for s in ("top", "right"):
@@ -860,10 +870,13 @@ def render_beveridge(lang, df):
     ]
     for handle, label in zip(handles, (lbl_45, lbl_h, lbl_r, lbl_prev, lbl_last)):
         handle.set_label(label)
-    ax.legend(handles=handles, **legend_kwargs(ncol=2, fontsize=7.4, columnspacing=0.9))
-    add_png_footer(fig, t["src"], now_str, right=0.93)
-    plt.savefig(f"static/konjunktur-arbeitsmarkt/bev{t['sfx']}.png", dpi=300)
-    plt.close()
+    save_standard_png(
+        fig, f"static/konjunktur-arbeitsmarkt/bev{t['sfx']}.png",
+        title_t, sub_t, source_text, now_str,
+        handles=handles,
+        legend={"ncol": 2, "fontsize": 7.4, "columnspacing": 0.9},
+        right=0.93,
+    )
 
     fp = go.Figure()
     fp.add_trace(go.Scatter(x=[0, lim], y=[0, lim], name=lbl_45, mode="lines", line=dict(color="#D97706", width=1.6, dash="dash"), hoverinfo="skip"))

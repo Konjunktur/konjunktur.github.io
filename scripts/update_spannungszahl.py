@@ -13,6 +13,7 @@ from chart_layout import (
     PNG_BOTTOM, LEGEND_ANCHOR, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, add_png_xlabel, legend_kwargs,
 )
+from chart_template import save_standard_html, save_standard_png
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BA_DIR = os.path.join(ROOT, "data", "ba")
@@ -497,7 +498,6 @@ def add_recession_shading_plotly(fp, months, bip_intervals, t):
 
 
 def style_sz_ax(fig, ax, title, ymin, ymax, yticks, xlabel_text, xlabel_y=-0.31, x_rotation=90):
-    fig.suptitle(title, x=0.09, y=0.96, ha="left", fontsize=12.5, fontweight="bold", color="#0F172A")
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
     ax.set_yticks(yticks)
@@ -798,11 +798,8 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
         applyLayout();
     })(document.getElementById("{plot_id}"));"""
     out_path = f"static/spannungszahl/{fname_p}{sfx}.html"
-    fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script + "\n" + RESPONSIVE_XAXIS_JS)
-    with open(out_path, "r", encoding="utf-8") as fh:
-        html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-    with open(out_path, "w", encoding="utf-8") as fh:
-        fh.write(html_s)
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", str(src_text).split(" | Stand: ")[0])
+    save_standard_html(fig_p, out_path, title_p, "", source_text, now_str)
 
 
 def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
@@ -820,10 +817,13 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     y_erw = [float(sz_erw.loc[ym]) if ym in sz_erw.index else np.nan for ym in months_all]
     bip_int_all = get_bip_neg_intervals(bip_q, months_all)
 
-    def save_fig(fig, src_text, fname):
-        add_png_footer(fig, src_text, now_str)
-        plt.savefig(f"static/spannungszahl/{fname}{t['sfx']}.png", dpi=300)
-        plt.close()
+    def save_fig(fig, src_text, fname, title, handles, legend_fontsize=7.4):
+        source_text = re.sub(r"^(Quelle|Source):\s*", "", str(src_text).split(" | Stand: ")[0])
+        save_standard_png(
+            fig, f"static/spannungszahl/{fname}{t['sfx']}.png",
+            title, "", source_text, now_str,
+            handles=handles, legend={"ncol": 2, "fontsize": legend_fontsize},
+        )
 
     # 1. Einfache Spannungszahl (Gesamtzeitraum ab 2005, ohne Trendlinien)
     fig, ax = plt.subplots(figsize=(8.4, 5.5), dpi=300, facecolor="white")
@@ -834,8 +834,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     sh1 = add_recession_shading_mpl(ax, months_all, bip_int_all, t)
     l1_line, = ax.plot(x_all, y_einf, color="#1B3A6B", lw=2.1, label=t["p1_l"], zorder=3)
     draw_year_ticks(ax, months_all, step=2)
-    ax.legend(handles=[l1_line] + sh1, **legend_kwargs(ncol=2, fontsize=7.4))
-    save_fig(fig, t["src_ba"], "01_einfache_spannungszahl")
+    save_fig(fig, t["src_ba"], "01_einfache_spannungszahl", t["p1_t"], [l1_line] + sh1, 7.4)
 
     fp1 = go.Figure()
     fp1.add_trace(
@@ -910,8 +909,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
 
     add_recession_shading_plotly(fp2, months_z, bip_int_z, t)
     draw_compact_month_ticks(ax, months_z, lang)
-    ax.legend(handles=[l2_main] + extra_handles + sh2, **legend_kwargs(ncol=2, fontsize=6.8))
-    save_fig(fig, t["src_ba"], "02_einfache_spannungszahl_zoom")
+    save_fig(fig, t["src_ba"], "02_einfache_spannungszahl_zoom", t["p2_t"], [l2_main] + extra_handles + sh2, 6.8)
     save_sz_plotly(fp2, t["p2_t"], t["src_ba"], now_str, "02_einfache_spannungszahl_zoom", t["sfx"], height_p=550, top_m=165, tick_labels=compact_month_labels(months_z, lang))
 
     # 3. Erweiterte Spannungszahl (Gesamtzeitraum ab 2005, ohne Trendlinien)
@@ -930,8 +928,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     sh3 = add_recession_shading_mpl(ax, months_erw, bip_int_erw, t)
     l3_line, = ax.plot(x_erw, y_erw_v, color="#D97706", lw=2.1, label=t["p3_l"], zorder=3)
     draw_year_ticks(ax, months_erw, step=2)
-    ax.legend(handles=[l3_line] + sh3, **legend_kwargs(ncol=2, fontsize=7.4))
-    save_fig(fig, t["src_ba"], "03_erweiterte_spannungszahl")
+    save_fig(fig, t["src_ba"], "03_erweiterte_spannungszahl", t["p3_t"], [l3_line] + sh3, 7.4)
 
     fp3 = go.Figure()
     fp3.add_trace(
@@ -996,8 +993,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
         )
     add_recession_shading_plotly(fp4, months_ez, bip_int_ez, t)
     draw_compact_month_ticks(ax, months_ez, lang)
-    ax.legend(handles=ez_handles + sh4, **legend_kwargs(ncol=2, fontsize=7.2))
-    save_fig(fig, t["src_ba"], "04_erweiterte_spannungszahl_zoom")
+    save_fig(fig, t["src_ba"], "04_erweiterte_spannungszahl_zoom", t["p4_t"], ez_handles + sh4, 7.2)
     save_sz_plotly(fp4, t["p4_t"], t["src_ba"], now_str, "04_erweiterte_spannungszahl_zoom", t["sfx"], height_p=505, top_m=120, tick_labels=compact_month_labels(months_ez, lang))
 
     # 5. Spannungszahl und reales BIP (Gesamtzeitraum ab 2005, Dual-Achse)
@@ -1031,8 +1027,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     p_erw = ax2.plot(x_all, y_erw, color="#D97706", lw=1.9, label=l5_erw, zorder=3)
     draw_year_ticks(ax1, months_all, step=2)
     handles5 = p_bip + p_einf + p_erw + sh5
-    ax1.legend(handles=handles5, **legend_kwargs(ncol=2, fontsize=7.0))
-    save_fig(fig, t["src_all"], "05_spannungszahl_bip")
+    save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)
 
     y_bip_full = [bip_map.get(ym, None) for ym in months_all]
     fp5 = make_subplots(specs=[[{"secondary_y": True}]])

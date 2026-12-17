@@ -8,6 +8,7 @@ from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_label, fmt_num_1, add_png_footer, legend_kwargs,
 )
+from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_quarter_label, pp_excel_title,
     pp_excel_section, pp_excel_formula_section, pp_recession_sources, pp_excel_stand,
@@ -270,17 +271,8 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
 })(document.getElementById("{plot_id}"));"""
 
 
-def _write_clean_html(fp, out_html):
-    fp.write_html(
-        out_html,
-        include_plotlyjs="cdn",
-        config={"displayModeBar": False, "responsive": True},
-        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(MOBILE_AXIS, ensure_ascii=False)) + "\n" + RESPONSIVE_XAXIS_JS,
-    )
-    with open(out_html, "r", encoding="utf-8") as fh:
-        html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-    with open(out_html, "w", encoding="utf-8") as fh:
-        fh.write(html_s)
+def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):
+    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)
 
 
 def render_caputil_charts(lang, ser):
@@ -289,6 +281,7 @@ def render_caputil_charts(lang, ser):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
 
     mean_ser = ser[(ser.index >= "1991-Q1") & (ser.index <= "2019-Q4")].dropna()
     mean_val = float(mean_ser.mean())
@@ -319,8 +312,6 @@ def render_caputil_charts(lang, ser):
     # 1. Statisches PNG
     fig, ax = plt.subplots(figsize=(8.2, 5.4), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.10, right=0.94, top=0.82, bottom=PNG_BOTTOM)
-    fig.suptitle(t["title"], x=0.10, y=0.96, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
-    fig.text(0.10, 0.915, t["sub"], ha="left", fontsize=8.0, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -357,10 +348,23 @@ def render_caputil_charts(lang, ser):
     ax.set_xticklabels([quarter_label(quarters[i], lang) for i in tick_pos], ha="right")
 
     ax.text(-0.01, 1.02, t["ylabel"], transform=ax.transAxes, ha="right", va="bottom", fontsize=7.8, color="#475569")
-    ax.legend(**legend_kwargs(ncol=2, fontsize=7.8, columnspacing=1.5))
-    add_png_footer(fig, t["src"], now_str, right=0.94)
-    plt.savefig(f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.png", dpi=300)
-    plt.close()
+    save_standard_png(
+        fig, f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.png",
+        t["title"], t["sub"], source_text, now_str,
+        legend={"ncol": 2, "fontsize": 7.8, "columnspacing": 1.5},
+        left=0.10, right=0.94,
+    )
+
+    table_df = pd.DataFrame({
+        ("Quartal" if lang == "de" else "Quarter"): list(plot_ser.index[-13:]),
+        ("Auslastung in %" if lang == "de" else "Utilisation in %"): [
+            fmt_val(v, use_c) for v in plot_ser.values[-13:]
+        ],
+    })
+    save_standard_table_png(
+        table_df, f"static/kapazitaetsauslastung/kapazitaetsauslastung_tabelle{t['sfx']}.png",
+        t["title"], t["sub"], source_text, now_str,
+    )
 
     # 2. Interaktives HTML (ohne Einzelpunkt-Labels)
     fp = go.Figure()
@@ -408,7 +412,10 @@ def render_caputil_charts(lang, ser):
     fp.update_yaxes(range=[ymin, ymax], dtick=step, fixedrange=True, gridcolor="#E2E8F0", tickfont=dict(size=10.5, color="#475569"))
     if use_c:
         fp.update_layout(separators=",.")
-    _write_clean_html(fp, f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.html")
+    _write_clean_html(
+        fp, f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.html",
+        t["title"], t["sub"], source_text, now_str,
+    )
 
 
 def write_kapazitaetsauslastung_documentation(ser):

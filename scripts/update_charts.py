@@ -869,7 +869,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
                     return { html: lines.join("<br>"), titleRows: 0, subRows: lines.length };
                 }
                 const titleLines = wrapLines(parts[1].replace(/^<b>(.*)<\\/b>$/, "$1"), titleChars);
-                const subLines = parts[2] === undefined ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
+                const subLines = !parts[2] ? [] : wrapLines(parts[2].replace(/<br\\s*\\/?>/gi, " "), subChars);
                 return {
                     html: "<b>" + titleLines.join("<br>") + "</b>" + (subLines.length ? "<br><span style='font-size:11.5px;color:#475569;'>" + subLines.join("<br>") + "</span>" : ""),
                     titleRows: titleLines.length,

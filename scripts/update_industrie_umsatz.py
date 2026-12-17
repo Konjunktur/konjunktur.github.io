@@ -32,6 +32,7 @@ from chart_layout import (
     compact_period_label, compact_period_labels, month_tick_positions, mobile_tick_positions,
     fmt_num_1, add_png_footer, legend_kwargs,
 )
+from chart_template import save_standard_html, save_standard_png
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
     pp_excel_formula_section, pp_excel_month_label, pp_recession_sources, pp_excel_stand,
@@ -605,8 +606,6 @@ def add_recession_shading_plotly(fig_p, months, bip_intervals, t):
 
 
 def style_mpl_ax(fig, ax, title, subtitle, ymin, ymax, ystep, zero_line=False, use_comma=True):
-    fig.suptitle(title, x=0.08, y=0.965, ha="left", fontsize=11.5, fontweight="bold", color="#0F172A")
-    fig.text(0.08, 0.922, subtitle, ha="left", fontsize=8.4, color="#334155")
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
     ax.set_yticks(np.arange(ymin, ymax + ystep * 0.5, ystep))
@@ -789,6 +788,7 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
 
 
 def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, height_p=500, top_m=135, tozero=True, use_comma=True, y_ticks=None):
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", str(src_text).split(" | Stand: ")[0])
     fig_p.update_layout(
         title=dict(
             text=f"<b>{title_p}</b><br><span style='font-size:11.5px;color:#334155;font-weight:normal'>{sub_p}</span>",
@@ -880,16 +880,7 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
         yaxis_kwargs["rangemode"] = "tozero"
     fig_p.update_yaxes(**yaxis_kwargs)
     out_path = f"{OUT_DIR}/{fname_p}{sfx}.html"
-    fig_p.write_html(
-        out_path,
-        include_plotlyjs="cdn",
-        config={"displayModeBar": False, "responsive": True},
-        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False)) + "\n" + RESPONSIVE_XAXIS_JS,
-    )
-    with open(out_path, "r", encoding="utf-8") as fh:
-        html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-    with open(out_path, "w", encoding="utf-8") as fh:
-        fh.write(html_s)
+    save_standard_html(fig_p, out_path, title_p, sub_p, source_text, now_str)
 
 
 def calc_yoy_bounds(series_list, step=10):
@@ -912,6 +903,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     months = list(data_dict["tot"].index)
     x = np.arange(len(months))
     y_tot = [float(data_dict["tot"].loc[ym]) for ym in months]
@@ -935,9 +927,12 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + shade_patches
-    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=7.4))
-    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
-    plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
+    save_standard_png(
+        fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
+        t[title_key], subtitle, source_text, now_str,
+        handles=handles, legend={"ncol": 3, "fontsize": 7.4},
+        left=0.08, right=0.96,
+    )
     plt.close()
 
     fmt_arr = lambda seq: [fmt_num(v, use_c, 1) for v in seq]
@@ -984,6 +979,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     months = list(data_dict["tot_yoy"].index)
     x = np.arange(len(months))
     y_tot = [float(data_dict["tot_yoy"].loc[ym]) for ym in months]
@@ -1006,9 +1002,12 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + shade_patches
-    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=7.4))
-    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
-    plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
+    save_standard_png(
+        fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
+        t[title_key], subtitle, source_text, now_str,
+        handles=handles, legend={"ncol": 3, "fontsize": 7.4},
+        left=0.08, right=0.96,
+    )
     plt.close()
 
     fmt_arr = lambda seq: [fmt_signed(v, use_c, 1) for v in seq]
@@ -1054,6 +1053,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     months = list(d_narrow["tot"].index.intersection(d_broad["tot"].index).sort_values())
     x = np.arange(len(months))
 
@@ -1090,9 +1090,12 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
-    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=6.9))
-    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
-    plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
+    save_standard_png(
+        fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
+        t[title_key], subtitle, source_text, now_str,
+        handles=handles, legend={"ncol": 3, "fontsize": 6.9},
+        left=0.08, right=0.96,
+    )
     plt.close()
 
     fmt_arr = lambda seq: [fmt_num(v, use_c, 1) for v in seq]
@@ -1126,6 +1129,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     months = list(d_narrow["tot_yoy"].index.intersection(d_broad["tot_yoy"].index).sort_values())
     x = np.arange(len(months))
 
@@ -1157,9 +1161,12 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
-    ax.legend(handles=handles, **legend_kwargs(ncol=3, fontsize=6.9))
-    add_png_footer(fig, t["src"], now_str, left=0.08, right=0.96)
-    plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
+    save_standard_png(
+        fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
+        t[title_key], subtitle, source_text, now_str,
+        handles=handles, legend={"ncol": 3, "fontsize": 6.9},
+        left=0.08, right=0.96,
+    )
     plt.close()
 
     fmt_arr = lambda seq: [fmt_signed(v, use_c, 1) for v in seq]

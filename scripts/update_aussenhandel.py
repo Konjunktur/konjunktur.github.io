@@ -8,6 +8,7 @@ from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
+from chart_template import save_standard_html, save_standard_png
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
     pp_excel_formula_section, pp_excel_month_label, pp_excel_stand,
@@ -447,17 +448,8 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
 })(document.getElementById("{plot_id}"));"""
 
 
-def _write_clean_html(fp, out_html):
-    fp.write_html(
-        out_html,
-        include_plotlyjs="cdn",
-        config={"displayModeBar": False, "responsive": True},
-        post_script=_MOBILE_POST_SCRIPT.replace("__MOBILE_AXIS__", json.dumps(MOBILE_AXIS, ensure_ascii=False)) + "\n" + RESPONSIVE_XAXIS_JS,
-    )
-    with open(out_html, "r", encoding="utf-8") as fh:
-        html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-    with open(out_html, "w", encoding="utf-8") as fh:
-        fh.write(html_s)
+def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):
+    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)
 
 
 def _set_mobile_axis(months, tick_pos, lang):
@@ -479,6 +471,7 @@ def render_single(key, lang, exp, imp, bal):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     months = list(exp.index)
     x = np.arange(len(months))
     ve, vi, vb = exp.values, imp.values, bal.values
@@ -493,8 +486,6 @@ def render_single(key, lang, exp, imp, bal):
 
     fig, ax = plt.subplots(figsize=(8.6, 5.2), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.09, right=0.92, top=0.79, bottom=PNG_BOTTOM)
-    fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.8, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -527,11 +518,13 @@ def render_single(key, lang, exp, imp, bal):
 
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
-    ax.legend(**legend_kwargs(ncol=3, fontsize=7.8, columnspacing=1.4))
-    add_png_footer(fig, t["src"], now_str, right=0.92)
+    save_standard_png(
+        fig, os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"),
+        ct["title"], ct["sub"], source_text, now_str,
+        legend={"ncol": 3, "fontsize": 7.8, "columnspacing": 1.4},
+        right=0.92,
+    )
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
-    plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
-    plt.close()
 
     _set_mobile_axis(months, tick_pos, lang)
     fp = go.Figure()
@@ -553,7 +546,10 @@ def render_single(key, lang, exp, imp, bal):
     fp.update_yaxes(range=[ymin, ymax], fixedrange=True, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#94A3B8", tickvals=y_ticks, ticktext=[fmt_axis_tick(v, use_c) for v in y_ticks], tickfont=dict(size=10.5, color="#475569"))
     if use_c:
         fp.update_layout(separators=",.")
-    _write_clean_html(fp, os.path.join(OUT_DIR, f"{key}{t['sfx']}.html"))
+    _write_clean_html(
+        fp, os.path.join(OUT_DIR, f"{key}{t['sfx']}.html"),
+        ct["title"], ct["sub"], source_text, now_str,
+    )
 
 
 def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
@@ -562,6 +558,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     months = list(exp_a.index)
     x = np.arange(len(months))
     vea, via, vba = exp_a.values, imp_a.values, bal_a.values
@@ -578,8 +575,6 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
 
     fig, ax = plt.subplots(figsize=(8.6, 5.7), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.09, right=0.92, top=0.72, bottom=PNG_BOTTOM)
-    fig.suptitle(ct["title"], x=0.09, y=0.96, ha="left", fontsize=11.0, fontweight="bold", color="#0F172A")
-    fig.text(0.09, 0.915, ct["sub"], ha="left", fontsize=7.6, color="#64748B")
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -617,11 +612,13 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
 
     ax.set_xticks(tick_pos)
     ax.set_xticklabels(tick_labels, rotation=45, ha="right")
-    ax.legend(**legend_kwargs(ncol=2, fontsize=7.1, columnspacing=1.2))
-    add_png_footer(fig, t["src"], now_str, right=0.92)
+    save_standard_png(
+        fig, os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"),
+        ct["title"], ct["sub"], source_text, now_str,
+        legend={"ncol": 2, "fontsize": 7.1, "columnspacing": 1.2},
+        right=0.92,
+    )
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
-    plt.savefig(os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"), dpi=300)
-    plt.close()
 
     _set_mobile_axis(months, tick_pos, lang)
     fp = go.Figure()
@@ -657,7 +654,10 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     fp.update_yaxes(range=[ymin, ymax], fixedrange=True, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#94A3B8", tickvals=y_ticks, ticktext=[fmt_axis_tick(v, use_c) for v in y_ticks], tickfont=dict(size=10.5, color="#475569"))
     if use_c:
         fp.update_layout(separators=",.")
-    _write_clean_html(fp, os.path.join(OUT_DIR, f"{key}{t['sfx']}.html"))
+    _write_clean_html(
+        fp, os.path.join(OUT_DIR, f"{key}{t['sfx']}.html"),
+        ct["title"], ct["sub"], source_text, now_str,
+    )
 
 
 def write_aussenhandel_documentation(singles, duals):

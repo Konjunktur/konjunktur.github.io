@@ -32,6 +32,7 @@ from chart_layout import (
     compact_period_label, compact_period_labels,
     add_png_footer, add_png_xlabel, legend_kwargs,
 )
+from chart_template import save_standard_html, save_standard_png
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
@@ -1774,23 +1775,8 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
 
 
 
-def _write_clean_html(fp, out_html):
-    fp.write_html(
-        out_html,
-        include_plotlyjs="cdn",
-        config={
-            "displayModeBar": False,
-            "responsive": True,
-        },
-        post_script=_MOBILE_POST_SCRIPT + "\n" + RESPONSIVE_XAXIS_JS,
-    )
-    with open(out_html, "r", encoding="utf-8") as file:
-        html = file.read().replace(
-            "<body>",
-            '<body style="margin:0;padding:0;overflow:hidden;">',
-        )
-    with open(out_html, "w", encoding="utf-8") as file:
-        file.write(html)
+def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):
+    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)
 
 
 def compute_necessary_growth(d, df_y, completed_years, mode="year"):
@@ -1920,6 +1906,7 @@ def save_dual_chart(
     t = TXT[lang]
     use_c = t["comma"]
     now_s = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     x = np.arange(len(labels))
     axis_labels = _axis_labels(labels, lang)
     pp_unit = "Ppkt." if lang == "de" else "pp"
@@ -1944,25 +1931,6 @@ def save_dual_chart(
     plt.subplots_adjust(left=0.09, right=0.90, top=0.77, bottom=PNG_BOTTOM)
     ax2 = ax1.twinx()
 
-
-    fig.suptitle(
-        title,
-        x=0.09,
-        y=0.96,
-        ha="left",
-        fontsize=10.6,
-        fontweight="bold",
-        color="#0F172A",
-    )
-    fig.text(
-        0.09,
-        0.905,
-        _wrap_plt(sub),
-        ha="left",
-        va="top",
-        fontsize=7.8,
-        color="#334155",
-    )
 
     ax1.set_facecolor("#F8FAFC")
     shade_patches = add_shades_mpl(ax1, svr_spans, bip_spans, t)
@@ -2033,11 +2001,14 @@ def save_dual_chart(
             axis.spines[spine].set_visible(False)
     ax1.spines["bottom"].set_color("#94A3B8")
 
-    ax1.legend(handles=[lines[0], bars] + shade_patches, **legend_kwargs(ncol=2, fontsize=7.4))
     add_png_xlabel(fig, t["xlabel"])
-    add_png_footer(fig, t["src"], now_s, right=0.90)
-    plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
-    plt.close()
+    save_standard_png(
+        fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
+        title, sub, source_text, now_s,
+        handles=[lines[0], bars] + shade_patches,
+        legend={"ncol": 2, "fontsize": 7.4},
+        right=0.90,
+    )
 
     fig_plotly = make_subplots(specs=[[{"secondary_y": True}]])
     fig_plotly.add_trace(
@@ -2157,6 +2128,7 @@ def save_dual_chart(
     _write_clean_html(
         fig_plotly,
         f"{OUT_DIR}/{fname}{t['sfx']}.html",
+        title, sub, source_text, now_s,
     )
 
 
@@ -2184,6 +2156,7 @@ def save_single_series_chart(
     t = TXT[lang]
     use_c = t["comma"]
     now_s = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     x = np.arange(len(labels))
     axis_labels = _axis_labels(labels, lang)
 
@@ -2193,24 +2166,6 @@ def save_single_series_chart(
         facecolor="white",
     )
     plt.subplots_adjust(left=0.09, right=0.96, top=0.77, bottom=PNG_BOTTOM)
-    fig.suptitle(
-        title,
-        x=0.09,
-        y=0.96,
-        ha="left",
-        fontsize=10.8,
-        fontweight="bold",
-        color="#0F172A",
-    )
-    fig.text(
-        0.09,
-        0.905,
-        _wrap_plt(sub),
-        ha="left",
-        va="top",
-        fontsize=7.8,
-        color="#334155",
-    )
     ax.set_facecolor("#F8FAFC")
     shade_patches = add_shades_mpl(ax, svr_spans, bip_spans, t)
     for index, label in enumerate(labels):
@@ -2298,11 +2253,14 @@ def save_single_series_chart(
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
 
-    ax.legend(handles=chart_handles + shade_patches, **legend_kwargs(ncol=2, fontsize=7.4))
     add_png_xlabel(fig, t["xlabel"])
-    add_png_footer(fig, t["src"], now_s)
-    plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
-    plt.close()
+    save_standard_png(
+        fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
+        title, sub, source_text, now_s,
+        handles=chart_handles + shade_patches,
+        legend={"ncol": 2, "fontsize": 7.4},
+        right=0.96,
+    )
 
     fig_plotly = go.Figure()
     for vals, lbl, col in series_list:
@@ -2452,6 +2410,7 @@ def save_single_series_chart(
     _write_clean_html(
         fig_plotly,
         f"{OUT_DIR}/{fname}{t['sfx']}.html",
+        title, sub, source_text, now_s,
     )
 
 
@@ -2471,6 +2430,7 @@ def save_necessary_chart(
     t = TXT[lang]
     use_c = t["comma"]
     now_s = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     if is_quarter:
         quarter = (int(start_ym[5:7]) - 1) // 3 + 1
         start_label = compact_period_label(f"{start_ym[:4]}-Q{quarter}", lang)
@@ -2497,24 +2457,6 @@ def save_necessary_chart(
         facecolor="white",
     )
     plt.subplots_adjust(left=0.09, right=0.96, top=0.77, bottom=PNG_BOTTOM)
-    fig.suptitle(
-        title,
-        x=0.09,
-        y=0.96,
-        ha="left",
-        fontsize=10.6,
-        fontweight="bold",
-        color="#0F172A",
-    )
-    fig.text(
-        0.09,
-        0.905,
-        _wrap_plt(subtitle),
-        ha="left",
-        va="top",
-        fontsize=7.8,
-        color="#334155",
-    )
     ax.set_facecolor("#F8FAFC")
 
     bars = ax.bar(
@@ -2576,11 +2518,14 @@ def save_necessary_chart(
     for spine in ("top", "left", "right"):
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
-    ax.legend(handles=[bars, line[0]], **legend_kwargs(ncol=2, fontsize=7.8))
     add_png_xlabel(fig, t["xlabel"])
-    add_png_footer(fig, t["src"], now_s)
-    plt.savefig(f"{OUT_DIR}/{fname}{t['sfx']}.png", dpi=300)
-    plt.close()
+    save_standard_png(
+        fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
+        title, subtitle, source_text, now_s,
+        handles=[bars, line[0]],
+        legend={"ncol": 2, "fontsize": 7.8},
+        right=0.96,
+    )
 
     fig_plotly = go.Figure()
     fig_plotly.add_trace(
@@ -2687,6 +2632,7 @@ def save_necessary_chart(
     _write_clean_html(
         fig_plotly,
         f"{OUT_DIR}/{fname}{t['sfx']}.html",
+        title, subtitle, source_text, now_s,
     )
 
 

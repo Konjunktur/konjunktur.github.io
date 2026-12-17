@@ -40,6 +40,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/00_wz08_c_gesamt_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/00_wz08_c_gesamt_en.png)
+- [Table as PNG](/beschaeftigte/00_wz08_c_gesamt_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -49,6 +50,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/01_wz08_28_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/01_wz08_28_en.png)
+- [Table as PNG](/beschaeftigte/01_wz08_28_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -58,6 +60,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/02_wz08_29_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/02_wz08_29_en.png)
+- [Table as PNG](/beschaeftigte/02_wz08_29_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -67,6 +70,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/03_wz08_10_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/03_wz08_10_en.png)
+- [Table as PNG](/beschaeftigte/03_wz08_10_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -76,6 +80,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/04_wz08_25_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/04_wz08_25_en.png)
+- [Table as PNG](/beschaeftigte/04_wz08_25_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -85,6 +90,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/05_wz08_27_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/05_wz08_27_en.png)
+- [Table as PNG](/beschaeftigte/05_wz08_27_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -94,6 +100,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/06_wz08_22_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/06_wz08_22_en.png)
+- [Table as PNG](/beschaeftigte/06_wz08_22_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -103,6 +110,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/07_wz08_20_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/07_wz08_20_en.png)
+- [Table as PNG](/beschaeftigte/07_wz08_20_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -112,6 +120,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/08_wz08_26_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/08_wz08_26_en.png)
+- [Table as PNG](/beschaeftigte/08_wz08_26_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -121,6 +130,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/09_wz08_24_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/09_wz08_24_en.png)
+- [Table as PNG](/beschaeftigte/09_wz08_24_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -130,6 +140,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/10_wz08_33_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/10_wz08_33_en.png)
+- [Table as PNG](/beschaeftigte/10_wz08_33_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -139,6 +150,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/11_wz08_30_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/11_wz08_30_en.png)
+- [Table as PNG](/beschaeftigte/11_wz08_30_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -148,6 +160,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/12_wz08_32_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/12_wz08_32_en.png)
+- [Table as PNG](/beschaeftigte/12_wz08_32_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -157,6 +170,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/13_wz08_23_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/13_wz08_23_en.png)
+- [Table as PNG](/beschaeftigte/13_wz08_23_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -166,6 +180,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/14_wz08_21_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/14_wz08_21_en.png)
+- [Table as PNG](/beschaeftigte/14_wz08_21_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -175,6 +190,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/15_wz08_17_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/15_wz08_17_en.png)
+- [Table as PNG](/beschaeftigte/15_wz08_17_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -184,6 +200,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/16_wz08_31_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/16_wz08_31_en.png)
+- [Table as PNG](/beschaeftigte/16_wz08_31_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -193,6 +210,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/17_wz08_16_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/17_wz08_16_en.png)
+- [Table as PNG](/beschaeftigte/17_wz08_16_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -202,6 +220,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/18_wz08_11_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/18_wz08_11_en.png)
+- [Table as PNG](/beschaeftigte/18_wz08_11_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -211,6 +230,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/19_wz08_18_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/19_wz08_18_en.png)
+- [Table as PNG](/beschaeftigte/19_wz08_18_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -220,6 +240,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/20_wz08_13_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/20_wz08_13_en.png)
+- [Table as PNG](/beschaeftigte/20_wz08_13_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -229,6 +250,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/21_wz08_14_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/21_wz08_14_en.png)
+- [Table as PNG](/beschaeftigte/21_wz08_14_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -238,6 +260,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/22_wz08_19_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/22_wz08_19_en.png)
+- [Table as PNG](/beschaeftigte/22_wz08_19_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -247,6 +270,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/23_wz08_15_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/23_wz08_15_en.png)
+- [Table as PNG](/beschaeftigte/23_wz08_15_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---
@@ -256,6 +280,7 @@ Background: Layoffs in German industry have gained increasing prominence in medi
 {{< plotly-iframe src="/beschaeftigte/24_wz08_12_en.html" height="500" >}}
 
 - [Open in full screen](/beschaeftigte/24_wz08_12_en.png)
+- [Table as PNG](/beschaeftigte/24_wz08_12_tabelle_en.png)
 - *Explanation* – Monthly number of persons employed in local units with 20 or more persons employed (unadjusted data) since January 2019; the displayed change refers to the same month of 2019.
 
 ---

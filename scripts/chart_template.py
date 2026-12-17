@@ -19,6 +19,7 @@ import os
 import re
 import textwrap
 
+import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 
 from chart_style import (
@@ -33,7 +34,6 @@ from chart_style import (
     PNG_SUBTITLE_FONTSIZE,
     PNG_TITLE_FONTSIZE,
     PNG_TITLE_Y,
-    RESPONSIVE_XAXIS_JS,
     add_png_footer,
     legend_kwargs,
     place_end_labels,
@@ -50,19 +50,12 @@ CHART_CSS = (
     ".chart-header{margin:0;padding:2px 4px 0 0;text-align:left;line-height:1.25;}"
     ".chart-header h3{margin:0;color:#0F172A;font-size:15px;font-weight:700;}"
     ".chart-header p{margin:3px 0 0;color:#475569;font-size:11.5px;}"
-    ".chart-legend{display:none;flex-wrap:wrap;gap:2px 16px;padding:7px 4px 2px 0;"
-    "color:#1E293B;font-size:10px;line-height:1.25;}"
-    ".chart-legend .item{display:inline-flex;align-items:center;gap:5px;white-space:normal;}"
-    ".chart-legend .swatch{display:inline-block;flex:0 0 14px;width:14px;"
-    "border-top:2px solid currentColor;}"
     ".chart-shell .plotly-graph-div{width:100%!important;}"
     ".chart-footer{display:flex;justify-content:space-between;align-items:center;"
     "gap:12px;box-sizing:border-box;padding:2px 4px 4px 0;color:#64748B;"
     "font-size:10px;line-height:1.25;}"
     ".chart-footer .chart-source{min-width:0;}"
     ".chart-footer .chart-signature{color:#94A3B8;font-size:10.5px;white-space:nowrap;}"
-    "@media(max-width:679px){.chart-shell g.legend{display:none!important;}"
-    ".chart-legend{display:flex;}}"
     "</style>"
 )
 
@@ -73,7 +66,7 @@ CHART_JS = r"""
   var shell = gd.closest(".chart-shell") || gd.parentElement;
   var lastHeight = 0;
   var mobileMode = null;
-  var baseMarginTop = (gd.layout && gd.layout.margin && gd.layout.margin.t) || 20;
+  var originalNames = null;
 
   function report() {
     if (!shell) return;
@@ -88,17 +81,39 @@ CHART_JS = r"""
     } catch (e) {}
   }
 
+  function wrapName(name, maxChars) {
+    var words = String(name).split(/\s+/).filter(Boolean);
+    var lines = [];
+    var current = "";
+    words.forEach(function(word) {
+      while (word.length > maxChars) {
+        if (current) { lines.push(current); current = ""; }
+        lines.push(word.slice(0, maxChars));
+        word = word.slice(maxChars);
+      }
+      if (!current) current = word;
+      else if ((current + " " + word).length <= maxChars) current += " " + word;
+      else { lines.push(current); current = word; }
+    });
+    if (current) lines.push(current);
+    return lines.join("<br>");
+  }
+
   function fit() {
     var mobile = window.innerWidth < 680;
     if (mobile === mobileMode) { report(); return; }
     mobileMode = mobile;
-    var legend = shell ? shell.querySelector(".chart-legend") : null;
-    var marginTop = mobile ? 12 : baseMarginTop;
-    if (legend) legend.style.display = mobile ? "flex" : "none";
-    Plotly.relayout(gd, { "margin.t": marginTop }).then(function() {
-      lastHeight = 0;
-      report();
-    });
+    if (gd.data && gd.data.length) {
+      if (originalNames === null) {
+        originalNames = gd.data.map(function(trace) { return trace.name; });
+      }
+      var maxChars = mobile ? Math.max(16, Math.floor((window.innerWidth - 60) / 7)) : 0;
+      var names = originalNames.map(function(name) {
+        if (!mobile || typeof name !== "string" || name.length <= maxChars) return name;
+        return wrapName(name, maxChars);
+      });
+      Plotly.restyle(gd, { "name": names }).then(function() { lastHeight = 0; report(); });
+    }
     report();
   }
 
@@ -110,6 +125,71 @@ CHART_JS = r"""
   gd.on("plotly_afterplot", function() { window.setTimeout(report, 0); });
   fit();
   report();
+})();
+"""
+
+RESPONSIVE_XAXIS_JS = r"""
+(function() {
+  var MIN_GAP = 10;
+  var MAX_TICKS = 8;
+  var MOBILE_BREAKPOINT = 680;
+  var JAN_RE = /^Jan/;
+
+  function isNumericX(gd) {
+    var axis = gd && gd._fullLayout && gd._fullLayout.xaxis;
+    return !!(axis && axis.type === "linear" && (!axis.ticktext || !axis.ticktext.length));
+  }
+
+  function thin(gd) {
+    if (!gd || !gd._fullLayout) return;
+    var layer = gd.querySelector('.xaxislayer-above');
+    if (!layer) return;
+    var ticks = Array.prototype.slice.call(layer.querySelectorAll('text.xtick'));
+    if (!ticks.length) return;
+    ticks.forEach(function(t) { t.style.visibility = 'visible'; });
+    if (window.innerWidth >= MOBILE_BREAKPOINT) return;
+    if (isNumericX(gd)) return;
+    var rects = ticks.map(function(t) { return t.getBoundingClientRect(); });
+    var labels = ticks.map(function(t) { return (t.textContent || '').trim(); });
+    var keep = {};
+    var januaries = [];
+    labels.forEach(function(label, index) { if (JAN_RE.test(label)) januaries.push(index); });
+    if (januaries.length >= 2) {
+      var yearStep = Math.ceil(januaries.length / MAX_TICKS);
+      for (var y = 0; y < januaries.length; y += yearStep) keep[januaries[y]] = true;
+      if (januaries.length % yearStep !== 0) keep[januaries[januaries.length - 1]] = true;
+    } else {
+      var step = Math.max(1, Math.ceil(ticks.length / MAX_TICKS));
+      for (var i = 0; i < ticks.length; i += step) keep[i] = true;
+      keep[ticks.length - 1] = true;
+    }
+    var lastRight = -Infinity;
+    ticks.forEach(function(t, index) {
+      if (!keep[index] || rects[index].left < lastRight + MIN_GAP) {
+        t.style.visibility = 'hidden';
+      } else {
+        lastRight = rects[index].right;
+      }
+    });
+  }
+
+  function install(gd) {
+    if (!gd || gd._xAxisSpacingGuard) return;
+    gd._xAxisSpacingGuard = true;
+    gd.on('plotly_afterplot', function() { window.setTimeout(function() { thin(gd); }, 0); });
+    window.addEventListener('resize', function() { thin(gd); });
+    thin(gd);
+  }
+
+  function bootstrap() {
+    Array.prototype.forEach.call(document.querySelectorAll('.js-plotly-plot'), install);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootstrap);
+  } else {
+    bootstrap();
+  }
+  window.PlotlyXAxisSpacingGuard = bootstrap;
 })();
 """
 
@@ -155,23 +235,6 @@ def _legend_items(fig):
     return items
 
 
-def _wrap_label(text, max_chars=32):
-    words = str(text).split()
-    lines = []
-    current = ""
-    for word in words:
-        if not current:
-            current = word
-        elif len(current) + 1 + len(word) <= max_chars:
-            current += " " + word
-        else:
-            lines.append(current)
-            current = word
-    if current:
-        lines.append(current)
-    return "<br>".join(html_lib.escape(line) for line in lines)
-
-
 def _header_html(title, subtitle):
     return (
         '<div class="chart-header">'
@@ -179,20 +242,6 @@ def _header_html(title, subtitle):
         f"<p>{html_lib.escape(str(subtitle))}</p>"
         "</div>"
     )
-
-
-def _legend_html(items):
-    if not items:
-        return ""
-    parts = ['<div class="chart-legend">']
-    for item in items:
-        swatch = (
-            f'<span class="swatch" style="color:{html_lib.escape(str(item["color"]))};'
-            f'border-top-style:{item["dash"]};"></span>'
-        )
-        parts.append(f'<span class="item">{swatch}<span>{_wrap_label(item["name"])}</span></span>')
-    parts.append("</div>")
-    return "".join(parts)
 
 
 def _footer_html(source_text, stand_date):
@@ -267,7 +316,6 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
         shell = (
             f'<div class="chart-shell" {MARKER}>'
             + _header_html(title, subtitle)
-            + _legend_html(items)
             + match.group(1)
             + _footer_html(source_text, stand_date)
             + "</div>"
@@ -384,7 +432,63 @@ def save_standard_png(
         right=right,
     )
     fig.savefig(output_path, dpi=dpi)
-    import matplotlib.pyplot as plt
-
     plt.close(fig)
     print(f"[OK] {os.path.basename(output_path)}")
+
+
+def save_standard_table_png(
+    df,
+    output_path,
+    title,
+    subtitle,
+    source_text,
+    stand_date,
+    *,
+    fontsize=8.0,
+    dpi=300,
+):
+    """Schreibt eine eigenstaendige, gestochen scharfe Tabelle im Standard-Design.
+
+    Vier Zonen wie bei ``save_standard_png``: Titel, Untertitel, Zebrastreifen-
+    Tabelle und Fusszeile mit Quelle/Stand und T.H.  Die Tabelle liegt als
+    eigenes Axes-Objekt in fester Position, damit die Zonen nicht kollidieren.
+    """
+    columns = [str(column) for column in df.columns]
+    cell_text = []
+    for row in df.itertuples(index=False, name=None):
+        cell_text.append([
+            "" if value is None or (isinstance(value, float) and math.isnan(value)) else str(value)
+            for value in row
+        ])
+    row_count = len(cell_text)
+    column_count = len(columns)
+    width = max(9.0, min(22.0, 4.0 + column_count * 1.8))
+    height = max(3.4, PNG_BOTTOM + 0.84 + (row_count + 1) * 0.24)
+
+    fig = plt.figure(figsize=(width, height))
+    ax = fig.add_axes(
+        [PNG_LEFT, PNG_BOTTOM + 0.03, PNG_RIGHT - PNG_LEFT, 0.80 - PNG_BOTTOM]
+    )
+    ax.axis("off")
+    table = ax.table(
+        cellText=cell_text,
+        colLabels=columns,
+        cellLoc="left",
+        colLoc="left",
+        loc="upper left",
+        bbox=[0, 0, 1, 1],
+    )
+    table.auto_set_font_size(False)
+    table.set_fontsize(fontsize)
+    table.scale(1, 1.0)
+    for (row, column), cell in table.get_celld().items():
+        cell.set_edgecolor("#E2E8F0")
+        cell.set_linewidth(0.5)
+        if row == 0:
+            cell.set_facecolor("#1E3A8A")
+            cell.set_text_props(color="white", weight="bold", fontsize=fontsize)
+        else:
+            cell.set_facecolor("#F8FAFC" if row % 2 == 0 else "white")
+            cell.set_text_props(color="#1E293B", fontsize=fontsize)
+
+    save_standard_png(fig, output_path, title, subtitle, source_text, stand_date, dpi=dpi)

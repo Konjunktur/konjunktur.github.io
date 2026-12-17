@@ -2,6 +2,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -16,6 +17,8 @@ import matplotlib.patches as mpatches
 import plotly.graph_objects as go
 import requests
 from openpyxl import Workbook
+from openpyxl.styles import Alignment
+from openpyxl.utils import get_column_letter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -957,6 +960,34 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     save_standard_html(fp, html, title_main, title_sub, source_text, now_str)
 
 
+def _polish_excel_layout(wb):
+    for ws in wb.worksheets:
+        ws.sheet_view.showGridLines = False
+        merged_widths = {}
+        for area in ws.merged_cells.ranges:
+            merged_widths[(area.min_row, area.min_col)] = sum(
+                ws.column_dimensions[get_column_letter(column)].width or 18
+                for column in range(area.min_col, area.max_col + 1)
+            )
+        for row in range(1, ws.max_row + 1):
+            lines = 1
+            for column in range(1, ws.max_column + 1):
+                cell = ws.cell(row, column)
+                if cell.value is None:
+                    continue
+                cell.alignment = Alignment(
+                    horizontal=cell.alignment.horizontal or "left",
+                    vertical="top",
+                    wrap_text=True,
+                )
+                if isinstance(cell.value, str):
+                    width = merged_widths.get((row, column)) or ws.column_dimensions[
+                        get_column_letter(column)
+                    ].width or 18
+                    lines = max(lines, math.ceil(len(cell.value) / max(8, int(width * 0.95))))
+            ws.row_dimensions[row].height = max(18, min(240, lines * 14))
+
+
 def write_excel(lang, cache, s, kind):
     is_de = lang == "de"
     wb = Workbook()
@@ -965,7 +996,7 @@ def write_excel(lang, cache, s, kind):
     ws = wb.active
     ws.title = "Methodik & Übersicht" if is_de else "Methodology & Overview"
     pp_excel_title(ws, "Löhne in Deutschland – Berechnungen" if is_de else "Wages in Germany – Calculations",
-                   "Berechnungen / Calculations", 4, lang)
+                   "Berechnungen" if is_de else "Calculations", 2, lang)
     qtrs = quarters(cache)
     years_all = [y for y in years(cache) if 1991 <= y <= 2025]
     period_de = f"{min(years_all)}–{max(years_all)} + Quartale {qtrs[0][:4]} bis {qtrs[-1][:4]}" if qtrs else f"{min(years_all)}–{max(years_all)}"
@@ -1000,8 +1031,13 @@ def write_excel(lang, cache, s, kind):
         ["Formeln / Formulas", "Alle abgeleiteten Reihen sind Excel-Formeln; Kum. VPI und Kum. EZB mit IFERROR abgesichert",
          "Formulas", "All derived series are Excel formulas; cumulative CPI and ECB scopes protected by IFERROR"],
     ]
-    pp_excel_section(ws, 4, "Berechnungen / Calculations" if is_de else "Calculations / Calculations",
-                     ["Größe", "Beschreibung", "Item", "Description"], overview, lang)
+    overview = [[row[0], row[1]] if is_de else [row[2], row[3]] for row in overview]
+    pp_excel_section(
+        ws, 4, "Berechnungen" if is_de else "Calculations",
+        ["Größe", "Beschreibung"] if is_de else ["Item", "Description"], overview, lang,
+    )
+    ws.column_dimensions["A"].width = 28
+    ws.column_dimensions["B"].width = 60
 
     ws_g = wb.create_sheet("Grafiken & Erläuterungen" if is_de else "Charts & Explanations")
     ws_g.sheet_properties.tabColor = "1D4ED8"
@@ -1017,10 +1053,13 @@ def write_excel(lang, cache, s, kind):
             TXT[lang][src_key] + ("Ursprungswerte, nicht saison- oder kalenderbereinigt | Stand: "
                                   if is_de else "Original values, not seasonally or calendar adjusted | As of: "),
         ])
-    pp_excel_section(ws_g, 4, "Grafiken und Einordnung" if is_de else "Charts and interpretation",
-                     ["Nr.", "Titel / Title", "Untertitel / Subtitle", "Erläuterung / Explanation", "Quelle / Source"],
-                     chart_rows, lang)
-    for column, width in (("A", 11), ("B", 42), ("C", 58), ("D", 105), ("E", 70)):
+    pp_excel_section(
+        ws_g, 4, "Grafiken und Einordnung" if is_de else "Charts and interpretation",
+        ["Nr.", "Titel", "Untertitel", "Erläuterung", "Quelle"] if is_de
+        else ["No.", "Title", "Subtitle", "Explanation", "Source"],
+        chart_rows, lang,
+    )
+    for column, width in (("A", 28), ("B", 45), ("C", 45), ("D", 75), ("E", 45)):
         ws_g.column_dimensions[column].width = width
 
     ws2 = wb.create_sheet("Amtliche Quellen" if is_de else "Official Sources")
@@ -1046,10 +1085,14 @@ def write_excel(lang, cache, s, kind):
             "Gesetzliche Mindestlohnsätze ab 2015" if is_de else "Statutory minimum wage rates from 2015", stand,
         ])
     sources += pp_recession_sources("1–10" if is_de else "1-10", is_de, stand)
+    for source in sources:
+        if isinstance(source[4], str):
+            source[4] = source[4].replace("(hellblau schattiert)", "(grau schattiert)")
+            source[4] = source[4].replace("(light blue shading)", "(grey shading)")
     source_headers = (["Grafik", "Quelle", "Tabellennummer", "Link", "Beschreibung", "Stand"] if is_de else
                       ["Chart", "Source", "Table number", "Link", "Description", "Retrieved"])
-    pp_excel_section(ws2, 4, "Quellen / Sources", source_headers, sources, lang)
-    for column, width in (("A", 10), ("B", 26), ("C", 24), ("D", 42), ("E", 75), ("F", 14)):
+    pp_excel_section(ws2, 4, "Quellen" if is_de else "Sources", source_headers, sources, lang)
+    for column, width in (("A", 28), ("B", 45), ("C", 45), ("D", 45), ("E", 75), ("F", 28)):
         ws2.column_dimensions[column].width = width
 
     ws3 = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
@@ -1069,7 +1112,9 @@ def write_excel(lang, cache, s, kind):
         rows.append([y] + [series_value(cache, y, k) for k in
                            ("comp_hour", "vpi", "prod_hour", "tariff", "cons", "gdp_nom", "exp", "imp", "gfc", "equip")]
                     + [gov])
-    row = pp_excel_section(ws3, 4, "Ausgangsdaten / Source data", headers, rows, lang, decimals=2)
+    row = pp_excel_section(
+        ws3, 4, "Ausgangsdaten" if is_de else "Source data", headers, rows, lang, decimals=2,
+    )
     formula_headers = (
         ["Jahr", "Lohnzuwachs", "Produktivität", "Inflation", "Spielraum VPI", "Spielraum EZB",
          "Lohnlücke (Ppkt.)", "Kum. Lohn (1991=100)", "Kum. VPI (1991=100)", "Kum. EZB (1991=100)"]
@@ -1097,30 +1142,35 @@ def write_excel(lang, cache, s, kind):
                 f'=IFERROR(J{fr-1}*(1+IFERROR(F{fr},0)),J{fr-1})',
             ])
     pp_excel_formula_section(
-        ws3, row, "Formeln / Formulas", formula_headers, frows, lang, decimals=None,
+        ws3, row, "Formeln" if is_de else "Formulas", formula_headers, frows, lang, decimals=None,
         note=("Prozentspalten sind als Anteile (z. B. 0,06 = 6,0 %) gespeichert und als Prozent formatiert; "
               "kumulierte Spielräume: Fortschreibung mit (1 + Zuwachs), Basis 1991 = 100."
               if is_de else
               "Percentage columns are stored as fractions (e.g. 0.06 = 6.0%) and formatted as percentages; "
               "cumulative scopes: compounded with (1 + growth), base 1991 = 100."),
     )
-    pct_fmt = "0,0%" if is_de else "0.0%"
-    pp_fmt = "0,0" if is_de else "0.0"
-    num_fmt = "0,00" if is_de else "0.00"
+    pct_fmt = "0.0%"
+    num_fmt = "0.0"
     for i in range(len(frows)):
         fr = formula_start + i
         for column in range(2, 7):
             ws3.cell(fr, column).number_format = pct_fmt
-        ws3.cell(fr, 7).number_format = pp_fmt
+        ws3.cell(fr, 7).number_format = num_fmt
         for column in range(8, 11):
             ws3.cell(fr, column).number_format = num_fmt
-    for column, width in (("A", 10), ("B", 16), ("C", 16), ("D", 16), ("E", 17),
-                          ("F", 17), ("G", 17), ("H", 22), ("I", 24), ("J", 24)):
+    for data_row in range(6, 42):
+        ws3.cell(data_row, 1).number_format = "0"
+    for i in range(len(frows)):
+        ws3.cell(formula_start + i, 1).number_format = "0"
+    for column, width in (("A", 28), ("B", 18), ("C", 18), ("D", 18), ("E", 18),
+                          ("F", 18), ("G", 18), ("H", 18), ("I", 18), ("J", 18),
+                          ("K", 18), ("L", 18)):
         ws3.column_dimensions[column].width = width
 
     name = "dokumentation_loehne_verteilung_de.xlsx" if kind == "verteilung" and is_de else \
            "documentation_wages_distribution_en.xlsx" if kind == "verteilung" else \
            "dokumentation_loehne_nachfrage_de.xlsx" if is_de else "documentation_wages_demand_en.xlsx"
+    _polish_excel_layout(wb)
     wb.save(os.path.join(DOWN_DIR, name))
     print(f"Excel-Dokumentation erstellt: static/downloads/{name}")
 

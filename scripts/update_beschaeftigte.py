@@ -9,6 +9,7 @@ from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, month_tick_positions, add_png_footer,
 )
+from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
     pp_excel_section, pp_excel_formula_section, pp_recession_sources, pp_excel_stand,
@@ -228,6 +229,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
 
     s_clean = ser.dropna()
     months = list(s_clean.index)
@@ -266,13 +268,8 @@ def render_series_charts(lang, slug, code, title_name, ser):
     }[corner]
 
     # 1. Statisches PNG (kompakt ohne Legende)
-    title_lines = textwrap.wrap(full_title, width=72, break_long_words=False, break_on_hyphens=False)
-    title_rows = max(1, len(title_lines))
-    sub_y = 0.905 if title_rows == 1 else 0.905 - (title_rows - 1) * 0.045
     fig, ax = plt.subplots(figsize=(8.2, 5.2), dpi=300, facecolor="white")
-    plt.subplots_adjust(left=0.09, right=0.95, top=0.86 - (title_rows - 1) * 0.055, bottom=PNG_BOTTOM)
-    fig.suptitle("\n".join(title_lines), x=0.09, y=0.96, ha="left", va="top", linespacing=1.0, fontsize=12.5, fontweight="bold", color="#0F172A")
-    fig.text(0.09, sub_y, t["sub"], ha="left", fontsize=8.0, color="#64748B")
+    plt.subplots_adjust(left=0.09, right=0.95, top=0.86, bottom=PNG_BOTTOM)
 
     ax.set_facecolor("#F8FAFC")
     ax.set_ylim(ymin, ymax)
@@ -315,9 +312,22 @@ def render_series_charts(lang, slug, code, title_name, ser):
     )
 
     draw_compact_month_ticks(ax, months, t["m_short"], step=4)
-    add_png_footer(fig, t["src"], now_str)
-    plt.savefig(f"static/beschaeftigte/{slug}{t['sfx']}.png", dpi=300)
-    plt.close()
+    save_standard_png(
+        fig, f"static/beschaeftigte/{slug}{t['sfx']}.png",
+        full_title, t["sub"], source_text, now_str,
+        legend={"ncol": 1}, handles=[], left=0.09, right=0.95,
+    )
+
+    table_df = pd.DataFrame({
+        ("Monat" if lang == "de" else "Month"): list(s_clean.index[-13:]),
+        (t["diff_unit"].capitalize() if lang == "de" else "Employees"): [
+            fmt_int(v, use_c) for v in s_clean.values[-13:]
+        ],
+    })
+    save_standard_table_png(
+        table_df, f"static/beschaeftigte/{slug}_tabelle{t['sfx']}.png",
+        full_title, t["sub"], source_text, now_str,
+    )
 
     # 2. Interaktives HTML (kompakt ohne Legende & ohne Scrollbalken)
     fp = go.Figure()
@@ -520,19 +530,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     applyLayout();
 })(document.getElementById("{plot_id}"));"""
     out_html = f"static/beschaeftigte/{slug}{t['sfx']}.html"
-    post_script = post_script.replace("__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False))
-    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script + "\n" + RESPONSIVE_XAXIS_JS)
-    with open(out_html, "r", encoding="utf-8") as fh:
-        html_s = fh.read()
-    html_s = html_s.replace("<html>", "<!doctype html>\n<html>", 1)
-    html_s = html_s.replace(
-        "<head>", "<head>\n    <style>html, body {height:100%;}</style>", 1
-    )
-    html_s = html_s.replace(
-        "<body>", '<body style="margin:0;padding:0;overflow:hidden;">', 1
-    )
-    with open(out_html, "w", encoding="utf-8") as fh:
-        fh.write(html_s)
+    save_standard_html(fp, out_html, full_title, t["sub"], source_text, now_str)
 
 def write_beschaeftigte_documentation(piv, ordered_items):
     os.makedirs("static/downloads", exist_ok=True)

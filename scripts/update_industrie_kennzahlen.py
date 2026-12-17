@@ -9,6 +9,7 @@ from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, month_tick_positions, add_png_footer, legend_kwargs,
 )
+from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from plotly.subplots import make_subplots
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
@@ -320,6 +321,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
     months = list(s_emp.dropna().index)
     v_ums = [float(s_ums.get(m, np.nan)) for m in months]
     v_hrs = [float(s_hrs.get(m, np.nan)) for m in months]
@@ -334,9 +336,6 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     # 1. PNG-Grafik (ohne Y-Achsenbeschriftung über den vertikalen Achsen)
     fig, ax1 = plt.subplots(figsize=(8.2, 5.8), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.11, right=0.88, top=0.74, bottom=PNG_BOTTOM)
-    title_lines = textwrap.wrap(full_title, width=70, break_long_words=False, break_on_hyphens=False) or [full_title]
-    fig.suptitle("\n".join(title_lines), x=0.11, y=0.96, ha="left", va="top", fontsize=11.5, fontweight="bold", color="#0F172A")
-    fig.text(0.11, 0.915 if len(title_lines) == 1 else 0.865, t["title_sub"], ha="left", fontsize=8.3, color="#475569")
     ax1.set_facecolor("#F8FAFC")
     ax1.set_ylim(l_min, l_max)
     ax1.set_yticks(np.arange(l_min, l_max + l_step * 0.1, l_step))
@@ -386,8 +385,14 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         )
 
     draw_compact_month_ticks(ax1, months, t["m_short"], step=4)
-    ax1.legend(handles=[l1, l2, l3, l4], **legend_kwargs(ncol=2, fontsize=7.4, columnspacing=1.2, handlelength=1.8))
-    add_png_footer(fig, t["src"], now_str, left=0.11, right=0.88)
+    save_standard_png(
+        fig, f"static/industrie/{slug}{t['sfx']}.png",
+        full_title, t["title_sub"], source_text, now_str,
+        handles=[l1, l2, l3, l4],
+        legend={"ncol": 2, "fontsize": 7.4, "columnspacing": 1.2, "handlelength": 1.8},
+        left=0.11, right=0.88,
+    )
+
     tbl_months = list(s_emp.dropna().index[-13:])
     tbl_labels = compact_month_labels(tbl_months, t["m_short"])
     if lang == "de":
@@ -404,9 +409,16 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             ("Wages per employee", v_wag[-len(tbl_months):]),
             ("Employees", v_emp[-len(tbl_months):]),
         ]
-    add_png_data_table(fig, tbl_labels, tbl_rows, t["table_header"], use_c)
-    plt.savefig(f"static/industrie/{slug}{t['sfx']}.png", dpi=300)
-    plt.close()
+    table_df = pd.DataFrame(
+        [[fmt_rate(value, use_c) for value in values] for _, values in tbl_rows],
+        index=[name for name, _ in tbl_rows],
+        columns=tbl_labels,
+    )
+    table_df.insert(0, t["table_header"], table_df.index)
+    save_standard_table_png(
+        table_df, f"static/industrie/{slug}_tabelle{t['sfx']}.png",
+        full_title, t["title_sub"], source_text, now_str,
+    )
 
     # 2. Interaktive Plotly-HTML-Grafik
     fp = make_subplots(specs=[[{"secondary_y": True}]])
@@ -693,12 +705,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         applyLayout();
     })(document.getElementById("{plot_id}"));"""
     out_html = f"static/industrie/{slug}{t['sfx']}.html"
-    post_script = post_script.replace("__MOBILE_AXIS__", json.dumps(mobile_axis, ensure_ascii=False))
-    fp.write_html(out_html, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script + "\n" + RESPONSIVE_XAXIS_JS)
-    with open(out_html, "r", encoding="utf-8") as fh:
-        html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-    with open(out_html, "w", encoding="utf-8") as fh:
-        fh.write(html_s)
+    save_standard_html(fp, out_html, full_title, t["title_sub"], source_text, now_str)
 
 
 def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, ordered_items):
