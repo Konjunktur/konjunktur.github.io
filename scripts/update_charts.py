@@ -10,7 +10,7 @@ from chart_layout import (
     MONTHS_SHORT, PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
-from chart_template import format_plotly_yaxes
+from chart_template import format_plotly_yaxes, save_standard_table_png
 
 os.makedirs("static/dashboard", exist_ok=True)
 D_USER, D_PASS = os.environ.get("DESTATIS_USER", ""), os.environ.get("DESTATIS_PASS", "")
@@ -745,7 +745,29 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             table_labels = list(compact_month_labels(data["al_periods"], lang))
         else:
             table_labels = data["bip_table_labels"]
-        save_single(fn, t, data, nm, sk, tp, png_table_rows.get(nm), table_labels, monthly_table)
+        table_rows = png_table_rows.get(nm)
+        save_single(fn, t, data, nm, sk, tp, table_rows, table_labels, monthly_table)
+        if table_rows:
+            row_labels = [label for label, _values in table_rows]
+            table_df = pd.DataFrame(
+                [
+                    [fmt_num(value, use_c) for value in values]
+                    for _label, values in table_rows
+                ],
+                index=row_labels,
+                columns=table_labels,
+            )
+            table_df.insert(0, "Indikator" if lang == "de" else "Indicator", row_labels)
+            chart_number = int(nm[:2])
+            source_text = re.sub(r"^(Quelle|Source):\s*", "", t[sk].split(" | ")[0])
+            save_standard_table_png(
+                table_df,
+                f"static/dashboard/{nm}_tabelle{t['sfx']}.png",
+                t[f"p{chart_number}_t"],
+                t.get(f"p{chart_number}_overview_s", t[f"p{chart_number}_s"]),
+                source_text,
+                datetime.now().strftime(t["date_fmt"]),
+            )
     update_dashboard_content(lang, data)
     now_str_p, fmt_arr = datetime.now().strftime(t["date_fmt"]), lambda seq: [fmt_num(v, use_c) for v in seq]
 

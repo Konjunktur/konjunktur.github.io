@@ -582,8 +582,32 @@ def save_standard_table_png(
         ])
     row_count = len(cell_text)
     column_count = len(columns)
-    width = max(9.0, min(22.0, 4.0 + column_count * 1.8))
-    height = max(3.4, PNG_BOTTOM + 0.84 + (row_count + 1) * 0.24)
+    char_width = fontsize * 0.52 / 72
+    longest_label = max((len(row[0]) for row in cell_text if row), default=0)
+    first_column_width = max(2.6, min(5.8, 0.45 + min(longest_label, 52) * char_width))
+    wrap_width = max(28, min(52, int((first_column_width - 0.35) / char_width)))
+    for row in cell_text:
+        if row:
+            row[0] = textwrap.fill(row[0], width=wrap_width, break_long_words=True)
+
+    column_widths = [first_column_width]
+    for column in range(1, column_count):
+        longest_value = max(
+            [len(columns[column])]
+            + [len(row[column]) for row in cell_text if len(row) > column]
+        )
+        column_widths.append(max(0.85, min(1.65, 0.35 + longest_value * char_width)))
+
+    total_width = sum(column_widths)
+    width = max(9.0, total_width / (PNG_RIGHT - PNG_LEFT))
+    row_lines = [
+        max(1, cell_text_row[0].count("\n") + 1) if cell_text_row else 1
+        for cell_text_row in cell_text
+    ]
+    height = max(
+        3.4,
+        PNG_BOTTOM + 0.84 + (1 + sum(row_lines)) * 0.24,
+    )
 
     fig = plt.figure(figsize=(width, height))
     ax = fig.add_axes(
@@ -597,13 +621,16 @@ def save_standard_table_png(
         colLoc="left",
         loc="upper left",
         bbox=[0, 0, 1, 1],
+        colWidths=[column_width / total_width for column_width in column_widths],
     )
     table.auto_set_font_size(False)
     table.set_fontsize(fontsize)
-    table.scale(1, 1.0)
+    row_heights = [1] + row_lines
     for (row, column), cell in table.get_celld().items():
+        cell.set_height(row_heights[row])
         cell.set_edgecolor("#E2E8F0")
         cell.set_linewidth(0.5)
+        cell.get_text().set_wrap(True)
         if row == 0:
             cell.set_facecolor("#1E3A8A")
             cell.set_text_props(color="white", weight="bold", fontsize=fontsize)
