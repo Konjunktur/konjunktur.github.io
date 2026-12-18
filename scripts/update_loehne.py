@@ -6,7 +6,6 @@ import math
 import os
 import re
 import sys
-import time
 import zipfile
 from datetime import datetime
 from html.parser import HTMLParser
@@ -30,11 +29,23 @@ from excel_doc_utils import (
     pp_excel_title, pp_excel_section, pp_excel_formula_section,
     pp_recession_sources, pp_excel_stand,
 )
+from update_produktionspotenzial import _destatis_ffcsv
 
 CACHE_PATH = os.path.join(ROOT, "data", "cache", "loehne_serien.csv")
 RECESSION_CACHE_PATH = os.path.join(ROOT, "data", "cache", "produktionspotenzial_snapshot.json")
+VGR_QUARTER_CACHE = os.path.join(ROOT, "data", "cache", "81000-0020.csv")
 OUT_DIR = os.path.join(ROOT, "static", "loehne")
 DOWN_DIR = os.path.join(ROOT, "static", "downloads")
+INDEX_PATHS = {
+    "de": (
+        os.path.join(ROOT, "content", "de", "loehne", "_index.md"),
+        os.path.join(ROOT, "content", "loehne", "_index.md"),
+    ),
+    "en": (
+        os.path.join(ROOT, "content", "en", "wages", "_index.md"),
+        os.path.join(ROOT, "content", "loehne", "_index.en.md"),
+    ),
+}
 G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
 D_USER = os.environ.get("DESTATIS_USER") or os.environ.get("GENESIS_USER", "")
 D_PASS = os.environ.get("DESTATIS_PASS") or os.environ.get("GENESIS_PASS", "")
@@ -253,31 +264,9 @@ def normalize_genesis_columns(frame):
 def get_destatis(table, startyear="1991"):
     if not D_USER or not D_PASS:
         raise RuntimeError("DESTATIS_USER oder DESTATIS_PASS fehlt.")
-    headers = {"username": D_USER, "password": D_PASS, "Content-Type": "application/x-www-form-urlencoded"}
-    data = {"name": table, "area": "all", "compress": "false", "format": "ffcsv", "language": "de", "startyear": startyear}
-    r = requests.post(f"{G_BASE}/tablefile", headers=headers, data=data, timeout=90)
-    r.raise_for_status()
-    raw = _extract_payload(r)
-    if raw.lstrip().startswith("{"):
-        job = requests.post(f"{G_BASE}/tablefile", headers=headers, data={**data, "job": "true"}, timeout=90)
-        match = re.search(r"([0-9A-Z\-]+_[0-9]+)", str(job.json().get("Status", {}).get("Content", "")))
-        if not match:
-            raise RuntimeError(f"Destatis-Job-ID nicht gefunden für {table}")
-        raw = ""
-        for _ in range(36):
-            time.sleep(2.5)
-            txt = _extract_payload(requests.post(
-                f"{G_BASE}/resultfile", headers=headers,
-                data={"name": match.group(1), "area": "all", "compress": "false", "language": "de"}, timeout=90,
-            ))
-            if not txt.lstrip().startswith("{"):
-                raw = txt
-                break
-        if not raw:
-            raise RuntimeError(f"Destatis-Job für {table} nicht rechtzeitig fertig.")
-    rows = [row for row in csv.reader(io.StringIO(raw), delimiter=";", quotechar='"') if len(row) >= 5]
-    header = [str(h).strip() for h in rows.pop(0)]
-    frame = pd.DataFrame([row[:len(header)] for row in rows if len(row) >= len(header)], columns=header)
+    frame = _destatis_ffcsv(table, startyear=startyear)
+    if frame.empty:
+        raise RuntimeError(f"GENESIS-Tabelle {table} wurde ohne Daten geliefert.")
     return normalize_genesis_columns(frame)
 
 
@@ -515,6 +504,107 @@ def refresh_vgr_cache(cache, tables):
         )
 
 
+PP_VGR_SERIES = {
+    "VGR014": "q_gdp_nom",
+    "VGR026": "q_cons",
+    "VGR041": "q_gfc",
+    "VGR008": "q_equip",
+    "EXP001": "q_exp",
+    "IMP001": "q_imp",
+}
+
+
+def refresh_vgr_quarters_from_pp_cache(cache, snapshot=None):
+    """Übernimmt die VGR-Quartalswerte aus dem Cache von update_produktionspotenzial.py.
+
+    Verwendet wird dieselbe ffcsv-GENESIS-Abfrage und derselbe Snapshot-Cache wie
+    im Produktionspotenzial-Skript, in dem die Quartale 2026-Q1 bis 2026-Q3
+    bereits vorliegen. Werte ohne amtliche Beobachtung bleiben leer.
+    """
+    if snapshot is None:
+        with open(RECESSION_CACHE_PATH, encoding="utf-8") as handle:
+            snapshot = json.load(handle)
+    available = sorted(
+        period for period in cache if re.fullmatch(r"\d{4}-Q[1-4]", period)
+    )
+    current_year = available[-1][:4] if available else str(datetime.now().year)
+
+    def fill(period, key, number):
+        if period[:4] != current_year or not np.isfinite(number):
+            return False
+        if np.isfinite(series_value(cache, period, key)):
+            return False
+        cache.setdefault(period, {})[key] = float(number)
+        return True
+
+    refreshed = 0
+    snapshot_map = (
+        (("d", "bip_nom_q"), "q_gdp_nom"),
+        (("df_q", "bip_real"), "q_gdp_real"),
+        (("df_q", "et"), "q_emp"),
+        (("df_q", "prod"), "q_prod_job"),
+    )
+    for (section, name), key in snapshot_map:
+        for period, value in snapshot.get(section, {}).get(name, {}).items():
+            if not re.fullmatch(r"\d{4}-Q[1-4]", period) or value is None:
+                continue
+            refreshed += fill(period, key, float(value))
+
+    frame = None
+    if os.path.isfile(VGR_QUARTER_CACHE):
+        frame = pd.read_csv(VGR_QUARTER_CACHE, sep=";", dtype=str)
+    else:
+        try:
+            frame = _destatis_ffcsv("81000-0020", startyear="1991")
+            if not frame.empty:
+                frame.to_csv(VGR_QUARTER_CACHE, sep=";", index=False)
+        except Exception as exc:
+            print(f"[WARN] GENESIS-Quartalsabfrage 81000-0020 nicht verfügbar: {exc}")
+    if frame is not None and not frame.empty and "value_variable_code" in frame.columns:
+        frame = normalize_genesis_columns(frame.copy())
+        periods = frame["time"].astype(str).str.strip()
+        for column in frame.columns:
+            if column in ("ZEIT", "WERT") or "label" in column.lower():
+                continue
+            codes = frame[column].astype(str).str.strip()
+            if codes.str.match(r"^QUART[1-4]$", case=False).any():
+                quarter = codes.str.extract(r"([1-4])", expand=False)
+                mask = quarter.notna() & periods.str.fullmatch(r"\d{4}")
+                periods = periods.mask(mask, periods + "-Q" + quarter)
+                break
+        selected = frame.assign(ZEIT=periods)
+        selected = selected[
+            selected["ZEIT"].astype(str).str.fullmatch(r"\d{4}-Q[1-4]", na=False)
+            & selected["value_variable_code"].isin(PP_VGR_SERIES)
+            & (selected["2_variable_attribute_code"].astype(str).str.strip() == "DG")
+            & (selected["3_variable_attribute_code"].astype(str).str.strip() == "WERTORG")
+            & (selected["4_variable_attribute_code"].astype(str).str.strip() == "VGRJPM")
+        ]
+        for _, row in selected.iterrows():
+            key = PP_VGR_SERIES[row["value_variable_code"]]
+            refreshed += fill(str(row["ZEIT"]).strip(), key, _genesis_number(row.get("WERT")))
+    print(f"[OK] {refreshed} VGR-Quartalswerte aus dem Produktionspotenzial-Cache übernommen.")
+    return refreshed
+
+
+def require_current_quarters(cache, periods):
+    required = (
+        "q_comp_hour", "q_prod_hour", "q_gdp_nom", "q_cons", "q_gfc",
+        "q_equip", "q_exp", "q_imp", "q_tariff", "q_vpi",
+    )
+    missing = [
+        f"{period}:{key}"
+        for period in periods
+        for key in required
+        if not np.isfinite(series_value(cache, period, key))
+    ]
+    if missing:
+        raise RuntimeError(
+            "Die Quartalswerte des laufenden Jahres sind unvollständig: "
+            + ", ".join(missing)
+        )
+
+
 def _records_from_genesis_frame(table, frame):
     """Überführt die ffcsv-Antwort in dieselbe Reihenform wie der CSV-Download."""
     if frame is None or frame.empty or "WERT" not in frame.columns:
@@ -697,19 +787,7 @@ def refresh_current_quarters(cache, snapshot=None, live_tables=None):
     if snapshot is None and os.path.isfile(RECESSION_CACHE_PATH):
         with open(RECESSION_CACHE_PATH, encoding="utf-8") as handle:
             snapshot = json.load(handle)
-    if snapshot:
-        for period, value in snapshot.get("d", {}).get("bip_nom_q", {}).items():
-            if re.fullmatch(r"\d{4}-Q[1-4]", period) and value is not None:
-                cache.setdefault(period, {})["q_gdp_nom"] = float(value)
-        for period, value in snapshot.get("df_q", {}).get("bip_real", {}).items():
-            if re.fullmatch(r"\d{4}-Q[1-4]", period) and value is not None:
-                cache.setdefault(period, {})["q_gdp_real"] = float(value)
-        for period, value in snapshot.get("df_q", {}).get("et", {}).items():
-            if re.fullmatch(r"\d{4}-Q[1-4]", period) and value is not None:
-                cache.setdefault(period, {})["q_emp"] = float(value)
-        for period, value in snapshot.get("df_q", {}).get("prod", {}).items():
-            if re.fullmatch(r"\d{4}-Q[1-4]", period) and value is not None:
-                cache.setdefault(period, {})["q_prod_job"] = float(value)
+    refresh_vgr_quarters_from_pp_cache(cache, snapshot)
 
     vgr = tables["81000-0016"]
     productivity = tables["81000-0018"]
@@ -1787,6 +1865,35 @@ def write_excel(lang, cache, s, kind):
     print(f"Excel-Dokumentation erstellt: static/downloads/{name}")
 
 
+def sync_index_markdown():
+    for lang, candidates in INDEX_PATHS.items():
+        path = next((item for item in candidates if os.path.isfile(item)), None)
+        if path is None:
+            raise FileNotFoundError(f"Index-Datei für {lang} fehlt: {candidates[0]}")
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+        text = re.sub(r"(?m)^description:.*\r?\n", "", text)
+        text = re.sub(r"(?m)^(#{1,6}[^\n]*?)[ \t]+#+[ \t]*$", r"\1", text)
+        intro = "Einführung" if lang == "de" else "Introduction"
+        anchor = "einfuehrung" if lang == "de" else "introduction"
+        toc = "### Inhaltsverzeichnis" if lang == "de" else "### Table of contents"
+        text = re.sub(
+            rf"(?m)^## {re.escape(intro)}(?: \{{#{anchor}\}})?[ \t]*$",
+            f"## {intro} {{#{anchor}}}",
+            text,
+        )
+        item = f"- [{intro}](#{anchor})"
+        if item not in text:
+            text = re.sub(
+                rf"(?m)(^{re.escape(toc)}[ \t]*\r?\n)\r?\n",
+                lambda match: f"{match.group(1)}\n{item}\n",
+                text,
+                count=1,
+            )
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+
 def main(cache=False):
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(DOWN_DIR, exist_ok=True)
@@ -1812,6 +1919,10 @@ def main(cache=False):
         monthly_vpi = refresh_current_quarters(data, recession_snapshot, live_tables)
         update_vpi_cache(data, monthly_vpi)
         save_cache(data)
+    require_current_quarters(data, quarters(data))
+    sync_index_markdown()
+    current = [period for period in quarters(data) if period.startswith("2026-Q")]
+    print(f"[OK] Quartalswerte des laufenden Jahres aktiv: {', '.join(current)}")
     s = build_series(data, quarters(data))
     charts, periods, years_all, qtrs = build_charts(data, s)
     for no, chart in enumerate(charts, 1):

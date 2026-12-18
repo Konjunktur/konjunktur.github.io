@@ -1,12 +1,12 @@
 ---
 title: "Schwerpunkt: Löhne"
-description: "Lohnentwicklung, Verteilungsspielraum, Reallöhne, Tarifverdienste, Mindestlohn und gesamtwirtschaftliche Nachfrage in Deutschland seit 1991."
 ---
 
 Deutschland verzeichnete über viele Jahre eine schwache Lohnentwicklung, begleitet von geringem privaten Konsum und einer schwachen Investitionstätigkeit – den Hauptursachen der schwachen Binnennachfrage. Die Löhne sind in jenen Jahren hinter die Produktivitäts- und Preisentwicklung bzw. das 2-%-Inflationsziel der EZB zurückgefallen. Der Verteilungsspielraum wurde nicht ausgeschöpft. Die darüber beeinflussten niedrigen Inflationsraten haben zu einer realen Abwertung gegenüber den Handelspartnern sowie zu hohen Export- und Leistungsbilanzüberschüssen geführt. Die aktuelle internationale Debatte um außenwirtschaftliche Ungleichgewichte Chinas – schwacher Binnenkonsum, hohe Exportüberschüsse und die im Fall Chinas unterstellte reale Unterbewertung der Währung (vgl. dazu die Rubrik [Wechselkurse](/wechselkurse/)) – beschreibt damit im Kern ein Problem, das Deutschland seit Jahrzehnten selbst prägt. Dieser Schwerpunkt analysiert die Löhne in Deutschland seit 1991 auf Basis amtlicher Daten des Statistischen Bundesamtes (Destatis).
 
 ### Inhaltsverzeichnis
 
+- [Einführung](#einfuehrung)
 - [**Unterrubrik 1: Lohnentwicklung und Verteilungsspielraum seit 1991**](/loehne/verteilung/)<br>
   Löhne und Verteilungsspielraum, Ausschöpfung des Verteilungsspielraums, Lohnentwicklung seit Beginn der EWU sowie Löhne und Konsumausgaben der privaten Haushalte.
 
@@ -15,7 +15,7 @@ Deutschland verzeichnete über viele Jahre eine schwache Lohnentwicklung, beglei
 
 ---
 
-## Einführung
+## Einführung {#einfuehrung}
 
 Zum Themenschwerpunkt vgl. a.:
 - Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day
