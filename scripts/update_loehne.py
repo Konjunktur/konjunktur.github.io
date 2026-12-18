@@ -1034,7 +1034,12 @@ def build_charts(cache, s):
     for y in annual_years:
         a, b = series_value(cache, y, "prod_hour", np.nan), series_value(cache, y - 1, "prod_hour", np.nan)
         prod_growth[str(y)] = (a / b - 1.0) * 100.0 if np.isfinite(a) and np.isfinite(b) and b else np.nan
-    prod_growth.update(s["prod"])
+    quarterly_prod_periods = sorted(s["prod"])
+    quarterly_prod_growth = dict(zip(
+        quarterly_prod_periods,
+        yoy(s["prod"], quarterly_prod_periods),
+    ))
+    prod_growth.update({p: quarterly_prod_growth.get(p, np.nan) for p in qtrs})
 
     wage_arr, cons_arr = yoy(s["comp"], periods), yoy(s["cons"], periods)
     wage_growth = {p: v for p, v in zip(periods, wage_arr) if p}
