@@ -1872,7 +1872,7 @@ def sync_index_markdown():
             raise FileNotFoundError(f"Index-Datei für {lang} fehlt: {candidates[0]}")
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
-        text = re.sub(r"(?m)^description:.*\r?\n", "", text)
+        text = re.sub(r"(?m)^(?:description|summary):.*\r?\n", "", text)
         text = re.sub(r"(?m)^(#{1,6}[^\n]*?)[ \t]+#+[ \t]*$", r"\1", text)
         intro = "Einführung" if lang == "de" else "Introduction"
         anchor = "einfuehrung" if lang == "de" else "introduction"
