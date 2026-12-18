@@ -13,6 +13,7 @@ Elternfenster; der Hugo-Shortcode hoert darauf und setzt die Iframe-Hoehe
 exakt - ohne Scrollbalken auf Desktop und Smartphone.
 """
 
+import datetime
 import html as html_lib
 import math
 import numbers
@@ -326,6 +327,39 @@ def _legend_columns(count):
     return 4
 
 
+def _is_time_value(value):
+    return isinstance(value, (datetime.datetime, datetime.date)) or type(value).__name__ in (
+        "datetime64", "NaTType",
+    )
+
+
+def _format_time_value(value):
+    if isinstance(value, (datetime.datetime, datetime.date)):
+        return value.strftime("%b %y")
+    if type(value).__name__ == "NaTType":
+        return None
+    if type(value).__name__ == "datetime64":
+        match = re.match(r"(\d{4})-(\d{2})", str(value))
+        if match:
+            return datetime.date(int(match.group(1)), int(match.group(2)), 1).strftime("%b %y")
+        return str(value)[:10]
+    return value
+
+
+def _normalize_time_x(figure):
+    for trace in figure.data:
+        trace_x = getattr(trace, "x", None)
+        if trace_x is None or not any(_is_time_value(value) for value in trace_x):
+            continue
+        trace.x = [_format_time_value(value) for value in trace_x]
+    axis = figure.layout.xaxis
+    for attribute in ("tickvals", "categoryarray"):
+        values = getattr(axis, attribute, None)
+        if values is None or not any(_is_time_value(value) for value in values):
+            continue
+        setattr(axis, attribute, [_format_time_value(value) for value in values])
+
+
 def save_standard_html(fig, output_path, title, subtitle, source_text, stand_date):
     """Schreibt eine Plotly-Grafik im verbindlichen Standard-Layout.
 
@@ -371,17 +405,24 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
     format_plotly_yaxes(figure)
     xaxis_type = figure.layout.xaxis.type
     has_numeric_x = False
+    has_time_x = False
     for trace in figure.data:
         trace_x = getattr(trace, "x", None)
-        if trace_x is not None and any(
-            isinstance(value, numbers.Real) and not isinstance(value, bool)
-            for value in trace_x
-        ):
-            has_numeric_x = True
-            break
+        if trace_x is None:
+            continue
+        for value in trace_x:
+            if _is_time_value(value):
+                has_time_x = True
+            elif isinstance(value, numbers.Real) and not isinstance(value, bool):
+                has_numeric_x = True
     if has_numeric_x:
         figure.update_xaxes(type="linear", autorange=True)
-    elif xaxis_type in ("linear", "log", "date"):
+    elif has_time_x and xaxis_type != "date":
+        _normalize_time_x(figure)
+        figure.update_xaxes(type="category", autorange=True)
+    elif xaxis_type == "date":
+        figure.update_xaxes(type="date", tickformat="%b %y", autorange=True)
+    elif xaxis_type in ("linear", "log"):
         figure.update_xaxes(autorange=True)
     else:
         figure.update_xaxes(type="category", autorange=True)
