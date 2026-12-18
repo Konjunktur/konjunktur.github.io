@@ -44,6 +44,18 @@ DESTATIS_TABLES = {
     "61111-0001": "2020",
     "62221-0001": "1991",
 }
+QUARTER_TABLES = {
+    "81000-0016": "1991",
+    "81000-0018": "1991",
+    "61111-0002": "1991",
+    "62221-0002": "1991",
+}
+GENESIS_PUBLIC_BASE = "https://genesis.destatis.de/genesisWS/downloads/00/tables"
+MONTH_NAMES = {
+    "Januar": 1, "Februar": 2, "März": 3, "April": 4, "Mai": 5, "Juni": 6,
+    "Juli": 7, "August": 8, "September": 9, "Oktober": 10, "November": 11,
+    "Dezember": 12,
+}
 CPI_TABLE_URL = (
     "https://www.destatis.de/DE/Themen/Wirtschaft/Preise/"
     "Verbraucherpreisindex/Tabellen/Verbraucherpreise-12Kategorien.html"
@@ -367,8 +379,15 @@ def fetch_official_monthly_vpi():
     raise RuntimeError("Die offizielle Destatis-VPI-Monatstabelle wurde nicht erkannt.")
 
 
-def update_vpi_cache(cache):
-    monthly_vpi = fetch_official_monthly_vpi()
+def update_vpi_cache(cache, monthly_vpi=None):
+    monthly = {
+        period: float(values["vpi"])
+        for period, values in cache.items()
+        if re.fullmatch(r"\d{4}-\d{2}", period) and "vpi" in values
+    }
+    if monthly_vpi:
+        monthly.update(monthly_vpi)
+    monthly_vpi = monthly or fetch_official_monthly_vpi()
     if not monthly_vpi:
         raise RuntimeError("Destatis lieferte keine monatlichen VPI-Beobachtungen.")
     legacy_base = cache.get("2020", {}).get("vpi", np.nan)
@@ -494,6 +513,270 @@ def refresh_vgr_cache(cache, tables):
             "[WARN] Tarif-Tabelle 62221-0001 wurde im GENESIS-Rohcache gespeichert; "
             "die Serienauswahl bleibt bis zur Prüfung ihrer Dimensionscodes unverändert."
         )
+
+
+def _records_from_genesis_frame(table, frame):
+    """Überführt die ffcsv-Antwort in dieselbe Reihenform wie der CSV-Download."""
+    if frame is None or frame.empty or "WERT" not in frame.columns:
+        return []
+    normalized = normalize_genesis_columns(frame.copy())
+    label_columns = [c for c in normalized.columns if "label" in c.lower()]
+    labels = (
+        normalized[label_columns].fillna("").astype(str).agg(" | ".join, axis=1)
+        if label_columns
+        else pd.Series("", index=normalized.index)
+    )
+    if table == "61111-0002":
+        labels_out = "vpi"
+        mask = labels.str.contains("verbraucherpreisindex", case=False, na=False)
+    elif table == "62221-0002":
+        labels_out = "tariff"
+        mask = labels.str.contains(
+            "stundenverdienste mit sonderzahl", case=False, na=False
+        ) & labels.str.contains("gesamtwirtschaft", case=False, na=False)
+    else:
+        mask = labels.str.contains("insgesamt", case=False, na=False) & \
+            labels.str.contains("originalwerte", case=False, na=False)
+        mapping = {
+            "arbeitnehmerentgelt (im inland)": "Arbeitnehmerentgelt (im Inland)",
+            "arbeitsstunden der arbeitnehmer (im inland)":
+                "Arbeitsstunden der Arbeitnehmer (im Inland)",
+            "arbeitsproduktiv. je erwerbst.stunde (im inland)":
+                "Arbeitsproduktiv. je Erwerbst.stunde (im Inland)",
+            "arbeitsproduktivität je erwerbst.stunde":
+                "Arbeitsproduktiv. je Erwerbst.stunde (im Inland)",
+        }
+    records = []
+    for index, row in normalized.loc[mask].iterrows():
+        period = str(row.get("ZEIT", "")).strip()
+        if table == "61111-0002":
+            if not re.fullmatch(r"\d{4}-\d{2}", period):
+                continue
+            series = labels_out
+        else:
+            if not re.fullmatch(r"\d{4}-Q[1-4]", period):
+                continue
+            if table == "62221-0002":
+                series = labels_out
+            else:
+                text = labels.loc[index].casefold()
+                series = next(
+                    (name for key, name in mapping.items() if key in text), None
+                )
+                if series is None:
+                    continue
+        value = _genesis_number(row.get("WERT"))
+        records.append((period, series, value))
+    return records
+
+
+def fetch_quarter_table_text(table):
+    """Lädt eine Quartalstabelle über den öffentlichen GENESIS-Download.
+
+    Der REST-Zugriff benötigt Zugangsdaten; der Download-Endpunkt liefert
+    dieselben amtlichen Tabellen ohne Authentifizierung.  Der Text wird im
+    Cache-Verzeichnis gespeichert, damit ein späterer Offline-Lauf die
+    Quartalswerte reproduzieren kann.
+    """
+    path = os.path.join(ROOT, "data", "cache", f"{table}_public.csv")
+    try:
+        response = requests.get(f"{GENESIS_PUBLIC_BASE}/{table}_00.csv", timeout=90)
+        response.raise_for_status()
+        text = response.content.decode("utf-8", errors="replace")
+        if "\ufffd" in text:
+            text = response.content.decode("cp1252", errors="replace")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        return text
+    except Exception as exc:
+        if not os.path.isfile(path):
+            raise RuntimeError(f"GENESIS-Tabelle {table} nicht abrufbar: {exc}") from exc
+        print(f"[WARN] GENESIS-Download {table} nicht erreichbar, nutze {path}.")
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            return handle.read()
+
+
+def parse_quarter_table(table, text):
+    """Normalisiert die öffentlichen GENESIS-CSVs zu (Zeitraum, Reihe, Wert)."""
+    rows = [row for row in csv.reader(io.StringIO(text), delimiter=";")]
+    records = []
+    if table == "61111-0002":
+        for row in rows:
+            if len(row) < 3 or not re.fullmatch(r"\d{4}", row[0].strip()):
+                continue
+            month = MONTH_NAMES.get(row[1].strip())
+            if month:
+                records.append(
+                    (f"{row[0].strip()}-{month:02d}", "vpi", _genesis_number(row[2]))
+                )
+        return records
+
+    if table == "62221-0002":
+        for row in rows:
+            if len(row) < 6 or "Gesamtwirtschaft" not in row[1]:
+                continue
+            match = re.search(r"([1-4])\.\s*Quartal", row[3])
+            if not match or not re.fullmatch(r"\d{4}", row[2].strip()):
+                continue
+            period = f"{row[2].strip()}-Q{match.group(1)}"
+            records.append((period, "tariff", _genesis_number(row[5])))
+        return records
+
+    year_row = next(
+        (
+            index
+            for index, row in enumerate(rows[:12])
+            if any(re.fullmatch(r"\d{4}", cell.strip()) for cell in row)
+        ),
+        None,
+    )
+    if year_row is None or year_row + 1 >= len(rows):
+        return records
+    first = next(
+        index
+        for index, cell in enumerate(rows[year_row])
+        if re.fullmatch(r"\d{4}", cell.strip())
+    )
+    years = [cell.strip() for cell in rows[year_row][first:]]
+    quarters = []
+    for cell in rows[year_row + 1][first:]:
+        match = re.search(r"([1-4])\.\s*Quartal", cell)
+        quarters.append(match.group(1) if match else None)
+    for row in rows[year_row + 2:]:
+        if (len(row) <= first or row[0].strip() != "Originalwerte"
+                or row[1].strip() != "Insgesamt"):
+            continue
+        labels = [cell.strip() for cell in row[1:first] if cell.strip()]
+        label = labels[-2] if len(labels) >= 2 else (labels[-1] if labels else "")
+        if not label:
+            continue
+        for year, quarter, raw in zip(years, quarters, row[first:]):
+            if quarter:
+                records.append((f"{year}-Q{quarter}", label, _genesis_number(raw)))
+    return records
+
+
+def _quarter_mean(records, label, year):
+    values = [
+        value
+        for period, series, value in records
+        if series == label and period.startswith(f"{year}-Q")
+    ]
+    return float(np.mean(values)) if len(values) == 4 and all(np.isfinite(values)) else np.nan
+
+
+def refresh_current_quarters(cache, snapshot=None, live_tables=None):
+    """Ergänzt die Quartalswerte des laufenden Jahres im Lohn-Cache.
+
+    Die VGR-Quartalsreihen werden über dieselbe ffcsv-GENESIS-Abfrage und
+    denselben Cache wie ``update_produktionspotenzial.py`` eingelesen. Für den
+    VPI und die Tarifverdienste liefern die amtlichen Tabellen 61111-0002 bzw.
+    62221-0002 die Monats- bzw. Quartalswerte. Ohne Zugangsdaten greift der
+    öffentliche GENESIS-Tabellendownload auf dieselben amtlichen Reihen zurück.
+    """
+    tables = {}
+    for table, startyear in QUARTER_TABLES.items():
+        records = []
+        frame = (live_tables or {}).get(table)
+        if frame is None and D_USER and D_PASS:
+            try:
+                frame = get_destatis(table, startyear=startyear)
+                if not frame.empty:
+                    frame.to_csv(
+                        os.path.join(ROOT, "data", "cache", f"{table}.csv"),
+                        sep=";", index=False,
+                    )
+            except Exception as exc:
+                print(f"[WARN] GENESIS-REST {table} nicht verfügbar: {exc}")
+        if frame is not None:
+            records = _records_from_genesis_frame(table, frame)
+        if not records:
+            records = parse_quarter_table(table, fetch_quarter_table_text(table))
+        tables[table] = records
+
+    if snapshot is None and os.path.isfile(RECESSION_CACHE_PATH):
+        with open(RECESSION_CACHE_PATH, encoding="utf-8") as handle:
+            snapshot = json.load(handle)
+    if snapshot:
+        for period, value in snapshot.get("d", {}).get("bip_nom_q", {}).items():
+            if re.fullmatch(r"\d{4}-Q[1-4]", period) and value is not None:
+                cache.setdefault(period, {})["q_gdp_nom"] = float(value)
+        for period, value in snapshot.get("df_q", {}).get("bip_real", {}).items():
+            if re.fullmatch(r"\d{4}-Q[1-4]", period) and value is not None:
+                cache.setdefault(period, {})["q_gdp_real"] = float(value)
+        for period, value in snapshot.get("df_q", {}).get("et", {}).items():
+            if re.fullmatch(r"\d{4}-Q[1-4]", period) and value is not None:
+                cache.setdefault(period, {})["q_emp"] = float(value)
+        for period, value in snapshot.get("df_q", {}).get("prod", {}).items():
+            if re.fullmatch(r"\d{4}-Q[1-4]", period) and value is not None:
+                cache.setdefault(period, {})["q_prod_job"] = float(value)
+
+    vgr = tables["81000-0016"]
+    productivity = tables["81000-0018"]
+    tariff = tables["62221-0002"]
+
+    comp_total = {
+        period: value
+        for period, label, value in vgr
+        if label == "Arbeitnehmerentgelt (im Inland)"
+    }
+    comp_hours = {
+        period: value
+        for period, label, value in vgr
+        if label == "Arbeitsstunden der Arbeitnehmer (im Inland)"
+    }
+    prod_index = {
+        period: value
+        for period, label, value in productivity
+        if label == "Arbeitsproduktiv. je Erwerbst.stunde (im Inland)"
+    }
+    tariff_raw = {
+        period: value for period, label, value in tariff if label == "tariff"
+    }
+
+    comp_scale = np.nan
+    for year in sorted({period[:4] for period in comp_total}, reverse=True):
+        annual = series_value(cache, year, "comp_hour", np.nan)
+        mean = _quarter_mean(
+            [(p, "comp", comp_total[p] / comp_hours[p] * 1000.0)
+             for p in comp_total if p in comp_hours],
+            "comp",
+            year,
+        )
+        if np.isfinite(annual) and np.isfinite(mean) and mean:
+            comp_scale = annual / mean
+            break
+    prod_scale = series_value(cache, "2020", "prod_hour", np.nan) / 100.0
+    tariff_scale = np.nan
+    for year in sorted({period[:4] for period in tariff_raw}, reverse=True):
+        annual = series_value(cache, year, "tariff", np.nan)
+        mean = _quarter_mean(
+            [(p, "tariff", value) for p, value in tariff_raw.items()],
+            "tariff",
+            year,
+        )
+        if np.isfinite(annual) and np.isfinite(mean) and mean:
+            tariff_scale = annual / mean
+            break
+
+    for period, value in comp_total.items():
+        if period not in comp_hours:
+            continue
+        hourly = value / comp_hours[period] * 1000.0
+        if np.isfinite(hourly) and np.isfinite(comp_scale):
+            cache.setdefault(period, {})["q_comp_hour"] = hourly * comp_scale
+    for period, value in prod_index.items():
+        if np.isfinite(value) and np.isfinite(prod_scale):
+            cache.setdefault(period, {})["q_prod_hour"] = value * prod_scale
+    for period, value in tariff_raw.items():
+        if np.isfinite(value) and np.isfinite(tariff_scale):
+            cache.setdefault(period, {})["q_tariff"] = value * tariff_scale
+
+    monthly = {}
+    for period, label, value in tables["61111-0002"]:
+        if label == "vpi" and np.isfinite(value):
+            monthly[period] = value
+    return monthly
 
 
 def series_value(cache, period, key, default=np.nan):
@@ -1307,8 +1590,13 @@ def write_excel(lang, cache, s, kind):
         src_row("81000-0019/0020",
                 "VGR: nominale jährliche und vierteljährliche Verwendungsreihen (Ursprungswerte)",
                 "National accounts: annual and quarterly nominal expenditure series (original values)"),
-        src_row("61111-0001", "Verbraucherpreisindex", "Consumer price index"),
-        src_row("62221-0001", "Tarifliche Stundenverdienste", "Negotiated hourly wages"),
+        src_row("81000-0016/0018",
+                "VGR: Arbeitnehmerentgelt, Arbeitsstunden und Arbeitsproduktivität je Stunde (Quartalswerte)",
+                "National accounts: compensation, hours worked and hourly productivity (quarterly)"),
+        src_row("61111-0002", "Verbraucherpreisindex, Monatswerte; Quartalsdurchschnitt",
+                "Consumer price index, monthly; quarterly average"),
+        src_row("62221-0002", "Tarifliche Stundenverdienste, amtliche Quartalswerte",
+                "Negotiated hourly wages, official quarterly values"),
     ]
     if kind == "nachfrage":
         sources.append([
@@ -1521,7 +1809,8 @@ def main(cache=False):
             refresh_vgr_cache(data, live_tables)
         else:
             print("[WARN] GENESIS-Zugangsdaten fehlen; VGR- und Tarif-Rohdaten werden nicht aktualisiert.")
-        update_vpi_cache(data)
+        monthly_vpi = refresh_current_quarters(data, recession_snapshot, live_tables)
+        update_vpi_cache(data, monthly_vpi)
         save_cache(data)
     s = build_series(data, quarters(data))
     charts, periods, years_all, qtrs = build_charts(data, s)
