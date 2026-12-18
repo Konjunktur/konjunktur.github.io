@@ -28,8 +28,9 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_gesamt_en.html" height="490" >}}
 
-* [View full screen](/umsatz-industrie/umsatz_gesamt_en.png)
-* [Table as PNG](/umsatz-industrie/umsatz_gesamt_tabelle_en.png)
+- [View fullscreen](/umsatz-industrie/umsatz_gesamt_en.png)
+- [Table as PNG](/umsatz-industrie/umsatz_gesamt_tabelle_en.png)
+
 * *Explanation* – Monthly total, domestic and foreign turnover of manufacturing establishments (WZ 2008, divisions 10 to 33) in EUR bn; the subtitle shows the shares of foreign and domestic turnover in total turnover for the latest reporting month. Grey areas mark recession and weakness phases according to the German Council of Economic Experts / Bundesbank, light blue areas quarters with negative real GDP growth year on year.
 
 ---
@@ -38,8 +39,9 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_gesamt_yoy_en.html" height="490" >}}
 
-* [View full screen](/umsatz-industrie/umsatz_gesamt_yoy_en.png)
-* [Table as PNG](/umsatz-industrie/umsatz_gesamt_yoy_tabelle_en.png)
+- [View fullscreen](/umsatz-industrie/umsatz_gesamt_yoy_en.png)
+- [Table as PNG](/umsatz-industrie/umsatz_gesamt_yoy_tabelle_en.png)
+
 * *Explanation* – Year-on-year change in total, domestic and foreign turnover in manufacturing in %; shaded areas mark recession and weakness phases and quarters with negative real GDP growth, respectively.
 
 ---
@@ -50,8 +52,9 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_autos_en.html" height="490" >}}
 
-* [View full screen](/umsatz-industrie/umsatz_autos_en.png)
-* [Table as PNG](/umsatz-industrie/umsatz_autos_tabelle_en.png)
+- [View fullscreen](/umsatz-industrie/umsatz_autos_en.png)
+- [Table as PNG](/umsatz-industrie/umsatz_autos_tabelle_en.png)
+
 * *Explanation* – Total, domestic and foreign turnover in the manufacture of motor vehicles, trailers and semi-trailers (WZ 29) in EUR bn; the subtitle shows the shares of foreign and domestic turnover in total turnover for the latest reporting month. Comparable with WAM2 Chapter 87 in the foreign trade subsection.
 
 ---
@@ -60,8 +63,9 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_autos_yoy_en.html" height="490" >}}
 
-* [View full screen](/umsatz-industrie/umsatz_autos_yoy_en.png)
-* [Table as PNG](/umsatz-industrie/umsatz_autos_yoy_tabelle_en.png)
+- [View fullscreen](/umsatz-industrie/umsatz_autos_yoy_en.png)
+- [Table as PNG](/umsatz-industrie/umsatz_autos_yoy_tabelle_en.png)
+
 * *Explanation* – Year-on-year change in total, domestic and foreign turnover in the manufacture of motor vehicles, trailers and semi-trailers (WZ 29) in %; shaded areas mark recession and weakness phases and quarters with negative real GDP growth, respectively.
 
 ---
@@ -72,8 +76,9 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl_en.html" height="525" >}}
 
-* [View full screen](/umsatz-industrie/umsatz_stahl_en.png)
-* [Table as PNG](/umsatz-industrie/umsatz_stahl_tabelle_en.png)
+- [View fullscreen](/umsatz-industrie/umsatz_stahl_en.png)
+- [Table as PNG](/umsatz-industrie/umsatz_stahl_tabelle_en.png)
+
 * *Explanation* – Manufacture of basic metals (WZ 24, dashed lines; comparable with WAM2 Chapter 72) compared with the broader definition including fabricated metal products (WZ 24+25, solid lines; comparable with WAM2 Chapters 72+73), each as total, domestic and foreign turnover in EUR bn.
 
 ---
@@ -82,8 +87,9 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl_yoy_en.html" height="525" >}}
 
-* [View full screen](/umsatz-industrie/umsatz_stahl_yoy_en.png)
-* [Table as PNG](/umsatz-industrie/umsatz_stahl_yoy_tabelle_en.png)
+- [View fullscreen](/umsatz-industrie/umsatz_stahl_yoy_en.png)
+- [Table as PNG](/umsatz-industrie/umsatz_stahl_yoy_tabelle_en.png)
+
 * *Explanation* – Year-on-year change in total, domestic and foreign turnover for WZ 24 (dashed) and WZ 24+25 (solid) in %; shaded areas mark recession and weakness phases and quarters with negative real GDP growth, respectively.
 
 ---
@@ -94,8 +100,9 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie_en.html" height="525" >}}
 
-* [View full screen](/umsatz-industrie/umsatz_chemie_en.png)
-* [Table as PNG](/umsatz-industrie/umsatz_chemie_tabelle_en.png)
+- [View fullscreen](/umsatz-industrie/umsatz_chemie_en.png)
+- [Table as PNG](/umsatz-industrie/umsatz_chemie_tabelle_en.png)
+
 * *Explanation* – Manufacture of chemicals excluding pharmaceuticals (WZ 20, dashed lines; comparable with WAM2 Chapters 28–38 excluding Chapter 30) compared with chemicals including pharmaceutical products (WZ 20+21, solid lines; comparable with WAM2 Chapters 28–38 including Chapter 30), each as total, domestic and foreign turnover in EUR bn.
 
 ---
@@ -104,8 +111,9 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie_yoy_en.html" height="525" >}}
 
-* [View full screen](/umsatz-industrie/umsatz_chemie_yoy_en.png)
-* [Table as PNG](/umsatz-industrie/umsatz_chemie_yoy_tabelle_en.png)
+- [View fullscreen](/umsatz-industrie/umsatz_chemie_yoy_en.png)
+- [Table as PNG](/umsatz-industrie/umsatz_chemie_yoy_tabelle_en.png)
+
 * *Explanation* – Year-on-year change in total, domestic and foreign turnover for WZ 20 (dashed) and WZ 20+21 (solid) in %; shaded areas mark recession and weakness phases and quarters with negative real GDP growth, respectively.
 
 ---

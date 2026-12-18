@@ -41,6 +41,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/00_wz08_c_gesamt.png)
 - [Tabelle als PNG](/industrie/00_wz08_c_gesamt_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -51,6 +52,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/01_wz08_28.png)
 - [Tabelle als PNG](/industrie/01_wz08_28_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -61,6 +63,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/02_wz08_29.png)
 - [Tabelle als PNG](/industrie/02_wz08_29_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -71,6 +74,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/03_wz08_10.png)
 - [Tabelle als PNG](/industrie/03_wz08_10_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -81,6 +85,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/04_wz08_25.png)
 - [Tabelle als PNG](/industrie/04_wz08_25_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -91,6 +96,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/05_wz08_27.png)
 - [Tabelle als PNG](/industrie/05_wz08_27_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -101,6 +107,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/06_wz08_22.png)
 - [Tabelle als PNG](/industrie/06_wz08_22_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -111,6 +118,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/07_wz08_20.png)
 - [Tabelle als PNG](/industrie/07_wz08_20_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -121,6 +129,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/08_wz08_26.png)
 - [Tabelle als PNG](/industrie/08_wz08_26_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -131,6 +140,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/09_wz08_24.png)
 - [Tabelle als PNG](/industrie/09_wz08_24_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -141,6 +151,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/10_wz08_33.png)
 - [Tabelle als PNG](/industrie/10_wz08_33_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -151,6 +162,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/11_wz08_30.png)
 - [Tabelle als PNG](/industrie/11_wz08_30_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -161,6 +173,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/12_wz08_32.png)
 - [Tabelle als PNG](/industrie/12_wz08_32_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -171,6 +184,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/13_wz08_23.png)
 - [Tabelle als PNG](/industrie/13_wz08_23_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -181,6 +195,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/14_wz08_21.png)
 - [Tabelle als PNG](/industrie/14_wz08_21_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -191,6 +206,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/15_wz08_17.png)
 - [Tabelle als PNG](/industrie/15_wz08_17_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -201,6 +217,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/16_wz08_31.png)
 - [Tabelle als PNG](/industrie/16_wz08_31_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -211,6 +228,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/17_wz08_16.png)
 - [Tabelle als PNG](/industrie/17_wz08_16_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -221,6 +239,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/18_wz08_11.png)
 - [Tabelle als PNG](/industrie/18_wz08_11_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -231,6 +250,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/19_wz08_18.png)
 - [Tabelle als PNG](/industrie/19_wz08_18_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -241,6 +261,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/20_wz08_13.png)
 - [Tabelle als PNG](/industrie/20_wz08_13_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -251,6 +272,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/21_wz08_14.png)
 - [Tabelle als PNG](/industrie/21_wz08_14_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -261,6 +283,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/22_wz08_19.png)
 - [Tabelle als PNG](/industrie/22_wz08_19_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -271,6 +294,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/23_wz08_15.png)
 - [Tabelle als PNG](/industrie/23_wz08_15_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---
@@ -281,6 +305,7 @@ Die folgenden Grafiken stellen – monatlich automatisch aktualisiert – die Ve
 
 - [In Vollbild anzeigen](/industrie/24_wz08_12.png)
 - [Tabelle als PNG](/industrie/24_wz08_12_tabelle.png)
+
 - *Erläuterung* – Veränderung gegenüber dem Vorjahresmonat in %: Umsatz, geleistete Arbeitsstunden, Bruttolöhne/-gehälter je Beschäftigten und Zahl der Beschäftigten.
 
 ---

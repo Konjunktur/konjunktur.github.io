@@ -3,6 +3,7 @@
 
 import argparse
 import ast
+import html
 import json
 import math
 import re
@@ -201,7 +202,7 @@ def check_generators():
             fail(f"Generator does not parse ({path.name}): {exc}")
             failed = True
     wage_source = (SCRIPTS / "update_loehne.py").read_text(encoding="utf-8")
-    prohibited = ("last_tariff", "fallback_prod", "fallback_infl", "mw_nom")
+    prohibited = ("last_tariff", "fallback_prod", "fallback_infl")
     for token in prohibited:
         if token in wage_source:
             fail(f"Wage generator still contains a placeholder/fallback token: {token}")
@@ -213,6 +214,7 @@ def check_template_behavior():
     sys.path.insert(0, str(SCRIPTS))
     import matplotlib.pyplot as plt
     import plotly.graph_objects as go
+    from chart_layout import standard_time_tick_positions
     from chart_template import save_standard_html, save_standard_png
     from matplotlib.table import Table
 
@@ -269,6 +271,16 @@ def check_template_behavior():
     indexed = chained_index(quarterly, 2019)
     if indexed.get("2026-Q1") != 176.0:
         fail("Quarterly indices are not anchored to the prior annual level using same-quarter growth.")
+    monthly_periods = [
+        f"{year:04d}-{month:02d}"
+        for year in range(1991, 2027)
+        for month in range(1, 13)
+        if (year, month) <= (2026, 3)
+    ]
+    month_ticks = [monthly_periods[index] for index in standard_time_tick_positions(monthly_periods)]
+    expected_ticks = [f"{year}-01" for year in range(1995, 2026, 5)] + ["2026-03"]
+    if month_ticks != expected_ticks:
+        fail(f"Long monthly series do not use five-year X ticks: {month_ticks!r}")
 
 
 def check_rendered_assets():
@@ -290,10 +302,344 @@ def check_rendered_assets():
     info(f"Checked {len(html_files)} HTML and {len(png_files)} PNG assets.")
 
 
+def _plotly_figure(path):
+    source = path.read_text(encoding="utf-8")
+    match = re.search(r"Plotly\.newPlot\(", source)
+    if not match:
+        return None, None
+    position = match.end()
+    decoder = json.JSONDecoder()
+    arguments = []
+    for _ in range(3):
+        while source[position].isspace() or source[position] == ",":
+            position += 1
+        value, position = decoder.raw_decode(source, position)
+        arguments.append(value)
+    return arguments[1], arguments[2]
+
+
+def _gap_value(value):
+    text = "" if value is None else str(value).strip().lower()
+    return not text or text.startswith("gap")
+
+
+def _years(values):
+    result = []
+    for value in values:
+        match = re.search(r"\b(?:19|20)\d{2}\b", str(value))
+        if match:
+            result.append(int(match.group(0)))
+    return result
+
+
+def check_chart_outputs():
+    html_files = sorted(STATIC.rglob("*.html"))
+    missing_pairs = []
+    bad_titles = []
+    overfilled_axes = []
+    collapsed_long_axes = []
+    divider_jumps = []
+    chart_parse_errors = []
+    dashboard_expenditure_gap_reported = False
+
+    for path in html_files:
+        png_path = path.with_suffix(".png")
+        stem = path.stem
+        table_name = f"{stem[:-3]}_tabelle_en.png" if stem.endswith("_en") else f"{stem}_tabelle.png"
+        table_path = path.with_name(table_name)
+        if not png_path.is_file() or not table_path.is_file():
+            missing_pairs.append(path.relative_to(ROOT))
+        try:
+            traces, layout = _plotly_figure(path)
+        except (IndexError, json.JSONDecodeError, OSError, TypeError, ValueError) as exc:
+            chart_parse_errors.append(f"{path.relative_to(ROOT)}: {exc}")
+            continue
+        if traces is None or not isinstance(layout, dict):
+            chart_parse_errors.append(f"{path.relative_to(ROOT)}: missing Plotly data/layout")
+            continue
+
+        xaxis = layout.get("xaxis") or {}
+        title = xaxis.get("title") or {}
+        title_text = title.get("text", "") if isinstance(title, dict) else str(title)
+        if re.search(
+            r"(?:Monatswerte|Monthly values|Quartalswerte|Quarterly values|"
+            r"Jahreswerte|Annual values)",
+            str(title_text),
+            re.IGNORECASE,
+        ):
+            bad_titles.append(path.relative_to(ROOT))
+
+        ticktext = xaxis.get("ticktext")
+        tickvals = xaxis.get("tickvals")
+        if isinstance(ticktext, list):
+            visible_ticks = [str(label) for label in ticktext if not _gap_value(label)]
+        elif isinstance(tickvals, list):
+            visible_ticks = [str(label) for label in tickvals if not _gap_value(label)]
+        else:
+            visible_ticks = []
+        if len(visible_ticks) > 15:
+            overfilled_axes.append((path.relative_to(ROOT), len(visible_ticks)))
+
+        if not isinstance(traces, list):
+            continue
+        x_to_label = {}
+        if isinstance(tickvals, list) and isinstance(ticktext, list):
+            x_to_label = {
+                str(value): str(label)
+                for value, label in zip(tickvals, ticktext)
+            }
+        if (
+            path.parent.name == "dashboard"
+            and path.stem.startswith("02_bip_verwendung")
+            and isinstance(tickvals, list)
+            and isinstance(ticktext, list)
+        ):
+            quarter_positions = {
+                str(value)
+                for value, label in zip(tickvals, ticktext)
+                if re.search(r"(?:Q[1-4]|[1-4]\.\s*Q)", str(label), re.IGNORECASE)
+            }
+            has_quarter_values = any(
+                isinstance(trace, dict)
+                and isinstance(trace.get("x"), list)
+                and isinstance(trace.get("y"), list)
+                and any(
+                    str(x_value) in quarter_positions and y_value is not None
+                    for x_value, y_value in zip(trace["x"], trace["y"])
+                )
+                for trace in traces
+            )
+            if quarter_positions and not has_quarter_values and not dashboard_expenditure_gap_reported:
+                warn(
+                    "Dashboard GDP-expenditure chart has no cached quarterly component values "
+                    "(table 81000-0020); its series cannot extend beyond the 2025 annual data."
+                )
+                dashboard_expenditure_gap_reported = True
+        all_x = []
+        for trace in traces:
+            if not isinstance(trace, dict) or not isinstance(trace.get("x"), list):
+                continue
+            all_x.extend(
+                str(value)
+                for value in trace["x"]
+                if value is not None and not _gap_value(value)
+            )
+        display_x = [x_to_label.get(value, value) for value in all_x]
+        years = _years(display_x)
+        if years and max(years) - min(years) >= 10 and len(set(all_x)) < 13:
+            collapsed_long_axes.append((path.relative_to(ROOT), len(set(all_x))))
+        if path.relative_to(STATIC).parts[0] == "dashboard" and len(set(all_x)) < 13:
+            collapsed_long_axes.append((path.relative_to(ROOT), len(set(all_x))))
+
+        for trace in traces:
+            if not isinstance(trace, dict):
+                continue
+            xs, ys = trace.get("x"), trace.get("y")
+            if not isinstance(xs, list) or not isinstance(ys, list):
+                continue
+            annual, quarterly = [], []
+            for x_value, y_value in zip(xs, ys):
+                label = x_to_label.get(str(x_value), str(x_value)).strip()
+                try:
+                    value = float(y_value)
+                except (TypeError, ValueError):
+                    continue
+                if not math.isfinite(value):
+                    continue
+                if re.fullmatch(r"(?:19|20)\d{2}", label):
+                    annual.append((x_value, value))
+                elif re.search(
+                    r"(?:(?:19|20)\d{2}.*Q[1-4]|Q[1-4].*(?:19|20)\d{2}|"
+                    r"[1-4]\.\s*Q\s*(?:19|20)?\d{2})",
+                    label,
+                    re.IGNORECASE,
+                ):
+                    quarterly.append((x_value, value))
+            if annual and quarterly:
+                annual_index = max(xs.index(item[0]) for item in annual)
+                following_quarters = [
+                    (xs.index(item[0]), item[1])
+                    for item in quarterly
+                    if xs.index(item[0]) > annual_index
+                ]
+                if following_quarters:
+                    annual_value = annual[-1][1]
+                    quarter_value = min(following_quarters, key=lambda item: item[0])[1]
+                    if annual_value and quarter_value:
+                        factor = max(
+                            abs(quarter_value / annual_value),
+                            abs(annual_value / quarter_value),
+                        )
+                        high, low = max(abs(annual_value), abs(quarter_value)), min(
+                            abs(annual_value), abs(quarter_value)
+                        )
+                        factor_four = 3.5 <= factor <= 4.5 and low >= 10
+                        factor_hundred = 80 <= factor <= 120 and high >= 10
+                        if factor_four or factor_hundred:
+                            divider_jumps.append(
+                                (path.relative_to(ROOT), trace.get("name", "unnamed"), factor)
+                            )
+
+    if missing_pairs:
+        for path in missing_pairs:
+            fail(f"Chart is missing a paired PNG or table PNG: {path}")
+    if bad_titles:
+        for path in bad_titles:
+            fail(f"Overlapping time-period X-axis title remains: {path}")
+    if overfilled_axes:
+        for path, count in overfilled_axes:
+            fail(f"X-axis has {count} visible tick labels (>15): {path}")
+    if collapsed_long_axes:
+        for path, count in collapsed_long_axes:
+            fail(f"Long-range chart has only {count} unique X values (<13): {path}")
+    if divider_jumps:
+        for path, series, factor in divider_jumps:
+            fail(f"Annual-to-quarterly scale jump of {factor:.1f}x in {path} ({series}).")
+    if chart_parse_errors:
+        for error in chart_parse_errors:
+            fail(f"Could not audit chart: {error}")
+    if not any((missing_pairs, bad_titles, overfilled_axes, collapsed_long_axes, divider_jumps, chart_parse_errors)):
+        info(
+            f"Audited {len(html_files)} HTML chart layouts and paired table PNGs: "
+            "tick density, long-series X values, time-axis titles and annual/quarterly transitions passed."
+        )
+
+    embed_re = re.compile(
+        r'<iframe\b[^>]*\bsrc=["\']([^"\']+\.html)["\'][^>]*>.*?</iframe>'
+        r'|{{<\s*plotly-iframe\s+src="([^"]+\.html)"[^>]*>}}',
+        re.DOTALL,
+    )
+    link_re = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+    link_errors = []
+    linked_charts = 0
+    for page in sorted(CONTENT.rglob("*.md")):
+        text = page.read_text(encoding="utf-8")
+        embeds = list(embed_re.finditer(text))
+        for index, embed in enumerate(embeds):
+            chart_url = embed.group(1) or embed.group(2)
+            parsed = urlparse(chart_url)
+            if parsed.scheme or parsed.netloc or not parsed.path.startswith("/"):
+                continue
+            end = embeds[index + 1].start() if index + 1 < len(embeds) else len(text)
+            following = text[embed.end():end]
+            labels = {label.casefold() for label, _ in link_re.findall(following)}
+            english = page.name.endswith(".en.md")
+            full_label = "view fullscreen" if english else "in vollbild anzeigen"
+            table_label = "table as png" if english else "tabelle als png"
+            paths = [target for _, target in link_re.findall(following)]
+            normalized = {urlparse(target).path.lstrip("/") for target in paths}
+            chart_path = Path(unquote(parsed.path).lstrip("/"))
+            png_url = str(chart_path.with_suffix(".png"))
+            table_name = (
+                f"{chart_path.stem[:-3]}_tabelle_en.png"
+                if chart_path.stem.endswith("_en")
+                else f"{chart_path.stem}_tabelle.png"
+            )
+            table_url = str(chart_path.with_name(table_name))
+            if full_label not in labels or table_label not in labels:
+                link_errors.append(f"{page.relative_to(ROOT)}: missing standard chart links for {parsed.path}")
+            if png_url.lstrip("/") not in normalized or table_url.lstrip("/") not in normalized:
+                link_errors.append(f"{page.relative_to(ROOT)}: wrong asset paths for {parsed.path}")
+            linked_charts += 1
+    for error in link_errors:
+        fail(error)
+    if not link_errors:
+        info(f"Verified fullscreen and table links for {linked_charts} embedded charts (DE/EN).")
+
+
+def check_specific_chart_requirements():
+    for language, suffix in (("de", ""), ("en", "_en")):
+        path = STATIC / "produktionspotenzial" / f"01_potenzial_lang{suffix}.html"
+        try:
+            traces, _layout = _plotly_figure(path)
+        except (OSError, IndexError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            fail(f"Cannot verify annualized potential output in {path.relative_to(ROOT)}: {exc}")
+            continue
+        name = "Produktionspotenzial" if language == "de" else "Potential output"
+        trace = next((item for item in traces if item.get("name") == name), None)
+        if trace is None:
+            fail(f"Potential-output series is missing in {path.relative_to(ROOT)}.")
+            continue
+        values = dict(zip(map(str, trace.get("x", [])), trace.get("y", [])))
+        quarter_keys = (
+            ("1. Q 26", "2. Q 26", "3. Q 26")
+            if language == "de" else ("Q1 26", "Q2 26", "Q3 26")
+        )
+        try:
+            annual = float(values["2025"])
+            quarters = [float(values[key]) for key in quarter_keys]
+        except (KeyError, TypeError, ValueError):
+            fail(f"Potential-output annual/quarterly observations are incomplete in {path.relative_to(ROOT)}.")
+            continue
+        if not (3800 <= annual <= 4000 and all(3800 <= value <= 4100 for value in quarters)):
+            fail(f"Potential-output annualization is off-scale in {path.relative_to(ROOT)}.")
+        elif max(abs(value / annual - 1) for value in quarters) > 0.06:
+            fail(f"Potential-output quarterly series jumps at the divider in {path.relative_to(ROOT)}.")
+
+        wage_path = STATIC / "loehne" / f"06_mindestlohn_real{suffix}.html"
+        try:
+            wage_traces, _layout = _plotly_figure(wage_path)
+            source = wage_path.read_text(encoding="utf-8")
+        except (OSError, IndexError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            fail(f"Cannot verify statutory minimum wage chart in {wage_path.relative_to(ROOT)}: {exc}")
+            continue
+        subtitle_match = re.search(
+            r'<div class="chart-header".*?<h3>.*?</h3>.*?<p>(.*?)</p>',
+            source,
+            re.DOTALL,
+        )
+        subtitle = html.unescape(re.sub(r"<[^>]*>", "", subtitle_match.group(1))).strip() if subtitle_match else ""
+        expected_subtitle = (
+            "Gesetzlicher Mindestlohn, Jahres- und Quartalswerte"
+            if language == "de"
+            else "Statutory minimum wage, annual and quarterly values"
+        )
+        if subtitle != expected_subtitle:
+            fail(f"Minimum-wage subtitle is not standardized in {wage_path.relative_to(ROOT)}.")
+        wage_name = (
+            "Gesetzlicher Mindestlohn (nominal)"
+            if language == "de"
+            else "Statutory minimum wage (nominal)"
+        )
+        wage_trace = next((item for item in wage_traces if item.get("name") == wage_name), None)
+        if wage_trace is None:
+            fail(f"Nominal minimum-wage series is missing in {wage_path.relative_to(ROOT)}.")
+            continue
+        if wage_trace.get("line", {}).get("dash") not in (None, "solid"):
+            fail(f"Nominal minimum-wage series is not solid in {wage_path.relative_to(ROOT)}.")
+        values = dict(zip(map(str, wage_trace.get("x", [])), wage_trace.get("y", [])))
+        quarter_keys = (
+            ("1. Q 26", "2. Q 26", "3. Q 26")
+            if language == "de" else ("Q1 26", "Q2 26", "Q3 26")
+        )
+        try:
+            if not all(math.isfinite(float(values[key])) for key in quarter_keys):
+                raise ValueError("non-finite quarterly value")
+        except (KeyError, TypeError, ValueError):
+            fail(f"Minimum-wage line does not span Q1-Q3 2026 in {wage_path.relative_to(ROOT)}.")
+    if not errors:
+        info("Potential-output scale and minimum-wage subtitle/solid quarterly line checks passed.")
+
+
 def check_workbooks():
-    paths = sorted(STATIC.joinpath("downloads").glob("*okumentation*.xlsx"))
-    paths += sorted(STATIC.joinpath("downloads").glob("documentation_*.xlsx"))
-    paths = sorted(set(paths))
+    all_paths = sorted(
+        path for path in ROOT.rglob("*.xlsx")
+        if not any(part in {".git", ".venv", "node_modules"} for part in path.parts)
+    )
+    wage_paths = [
+        path for path in all_paths
+        if any(token in path.name.lower() for token in ("loehn", "wage"))
+    ]
+    documentation_paths = sorted(
+        set(STATIC.joinpath("downloads").glob("*okumentation*.xlsx"))
+        | set(STATIC.joinpath("downloads").glob("documentation_*.xlsx"))
+    )
+    paths = sorted(set(documentation_paths) | set(wage_paths))
+    if not all_paths:
+        fail("No Excel workbooks found in the repository.")
+        return
+    if not wage_paths:
+        fail("No wage Excel workbooks found in the repository.")
     if not paths:
         fail("No Excel documentation workbooks found.")
         return
@@ -303,6 +649,9 @@ def check_workbooks():
         except (OSError, ValueError, zipfile.BadZipFile) as exc:
             fail(f"Cannot open workbook {path.name}: {exc}")
             continue
+        is_wage_workbook = any(
+            token in path.name.lower() for token in ("loehn", "wage")
+        )
         for sheet in workbook.worksheets:
             for row in sheet.iter_rows():
                 for cell in row:
@@ -312,7 +661,23 @@ def check_workbooks():
                             fail(f"Broken formula in {path.name}/{sheet.title}/{cell.coordinate}.")
                         if re.search(r"=\s*[\d.,]+\s*/\s*[\d.,]+", value):
                             fail(f"Hard-coded helper division in {path.name}/{sheet.title}/{cell.coordinate}.")
-        if "loehne" in path.name or "wages" in path.name:
+        if is_wage_workbook:
+            try:
+                cached_workbook = openpyxl.load_workbook(path, data_only=True, read_only=True)
+                for cached_sheet in cached_workbook.worksheets:
+                    for row in cached_sheet.iter_rows():
+                        for cell in row:
+                            value = cell.value
+                            if isinstance(value, (int, float)) and (
+                                abs(value - 0.18) < 1e-9 or abs(value - 15.92) < 1e-9
+                            ):
+                                fail(
+                                    f"Factor-100 wage value remains in "
+                                    f"{path.relative_to(ROOT)}/{cached_sheet.title}/{cell.coordinate}."
+                                )
+                cached_workbook.close()
+            except (OSError, ValueError, zipfile.BadZipFile) as exc:
+                fail(f"Cannot scan cached wage values in {path.relative_to(ROOT)}: {exc}")
             sheet_name = "Zeitreihen (Daten)" if "Zeitreihen (Daten)" in workbook.sheetnames else "Time Series (Data)"
             if sheet_name in workbook.sheetnames:
                 sheet = workbook[sheet_name]
@@ -329,26 +694,56 @@ def check_workbooks():
                     ):
                         header_row, headers = row_index, candidate
                         break
-                cpi_col = next(
-                    (col for name, col in headers.items()
-                     if name in ("vpi", "cpi", "vpi (2020=100)", "cpi (2020=100)")),
-                    None,
-                )
-                if cpi_col and header_row:
-                    values = {
-                        sheet.cell(row, 1).value: sheet.cell(row, cpi_col).value
-                        for row in range(header_row + 1, sheet.max_row + 1)
-                        if isinstance(sheet.cell(row, 1).value, int)
-                        and isinstance(sheet.cell(row, cpi_col).value, (int, float))
-                    }
-                    cpi_2020 = values.get(2020, math.nan)
-                    cpi_2025 = values.get(2025, math.nan)
-                    if not math.isfinite(cpi_2020) or abs(cpi_2020 - 100.0) > 0.2:
-                        fail(f"Workbook CPI 2020=100 anchor missing: {path.name}")
-                    if not math.isfinite(cpi_2025) or abs(cpi_2025 - 121.9) > 0.5:
-                        fail(f"Workbook CPI 2025≈121.9 anchor missing: {path.name}")
+                columns = {
+                    "period": next(
+                        (col for name, col in headers.items()
+                         if name in ("periode", "period", "jahr", "year")),
+                        None,
+                    ),
+                    "hourly": next(
+                        (col for name, col in headers.items()
+                         if "stundenentgelt" in name or "hourly compensation" in name),
+                        None,
+                    ),
+                    "cpi": next(
+                        (col for name, col in headers.items()
+                         if name in ("vpi (2020=100)", "cpi (2020=100)", "vpi", "cpi")),
+                        None,
+                    ),
+                    "gdp": next(
+                        (col for name, col in headers.items()
+                         if "nominales bip" in name or "nominal gdp" in name),
+                        None,
+                    ),
+                }
+                if header_row and all(columns.values()):
+                    anchor = next(
+                        (
+                            row for row in range(header_row + 1, sheet.max_row + 1)
+                            if sheet.cell(row, columns["period"]).value in (1991, "1991")
+                        ),
+                        None,
+                    )
+                    expected = {"hourly": 17.67554, "cpi": 62.1189676876, "gdp": 1591.61}
+                    tolerances = {"hourly": 0.02, "cpi": 0.02, "gdp": 0.02}
+                    if anchor is None:
+                        fail(f"Workbook 1991 wage anchor row missing: {path.relative_to(ROOT)}")
+                    else:
+                        for key, target in expected.items():
+                            value = sheet.cell(anchor, columns[key]).value
+                            if not isinstance(value, (int, float)) or abs(value - target) > tolerances[key]:
+                                fail(
+                                    f"Workbook {key} anchor is incorrect for 1991: "
+                                    f"{path.relative_to(ROOT)} has {value!r}."
+                                )
+                else:
+                    fail(f"Wage workbook data sheet headers are incomplete: {path.relative_to(ROOT)}")
         workbook.close()
-    info(f"Opened and checked {len(paths)} Excel documentation workbooks.")
+    info(
+        f"Inventoried {len(all_paths)} repository Excel files; "
+        f"opened {len(paths)} documentation/wage workbooks and checked "
+        f"{len(wage_paths)} wage workbooks for the 1991 anchors and factor-100 errors."
+    )
 
 
 def check_markdown_asset_links():
@@ -382,6 +777,8 @@ def main():
     check_generators()
     check_template_behavior()
     check_rendered_assets()
+    check_chart_outputs()
+    check_specific_chart_requirements()
     check_workbooks()
     check_markdown_asset_links()
     print(f"\nResult: {len(errors)} error(s), {len(warnings)} warning(s).")

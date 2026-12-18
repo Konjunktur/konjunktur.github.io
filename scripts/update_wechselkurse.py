@@ -26,6 +26,7 @@ from chart_layout import (
     compact_period_labels,
     fmt_num_1,
     month_tick_positions,
+    standard_time_tick_positions,
 )
 from chart_template import save_standard_html, save_standard_png
 from excel_doc_utils import (
@@ -167,6 +168,22 @@ plt.rcParams["axes.unicode_minus"] = False
 def fmt_axis(value, use_comma):
     text = f"{float(value):.1f}".rstrip("0").rstrip(".")
     return text.replace(".", ",") if use_comma else text
+
+
+def hybrid_tick_positions(labels, gap_index):
+    gap_position = int(round(gap_index + 0.5))
+    annual_positions = [
+        index for index, label in enumerate(labels[:gap_position])
+        if re.fullmatch(r"(?:19|20)\d{2}", str(label))
+        and int(label) % 5 == 0
+    ]
+    if not annual_positions:
+        annual_positions = [gap_position - 1] if gap_position else []
+    current_period_positions = [
+        index for index in range(gap_position + 1, len(labels))
+        if str(labels[index]).strip()
+    ]
+    return annual_positions + current_period_positions
 
 
 def bounds(*arrays):
@@ -484,7 +501,7 @@ def save_chart(
     x_values = np.arange(len(x_labels), dtype=float)
     tick_positions_list = x_tick_positions
     if tick_positions_list is None and gap_index is not None:
-        tick_positions_list = list(range(len(x_labels)))
+        tick_positions_list = hybrid_tick_positions(x_labels, gap_index)
     if tick_positions_list is not None:
         tick_positions_list = [p for p in tick_positions_list if 0 <= p < len(x_labels) and x_labels[p] != ""]
 
@@ -744,9 +761,7 @@ def render_szr(data, lang):
 def render_ppp(cpi, rebased, infl, data, lang):
     periods = list(rebased.index)
     labels = compact_period_labels(periods, lang)
-    raw_ticks = month_tick_positions(periods)
-    tick_step = max(1, int(np.ceil(len(raw_ticks) / 14.0)))
-    primary_ticks = raw_ticks[::tick_step]
+    primary_ticks = standard_time_tick_positions(periods)
 
     title = "Verbraucherpreisindizes im Vergleich" if lang == "de" else "Consumer price indices in comparison"
     sub = ("Januar 1999 = 100 · China, USA, EWU und Deutschland"

@@ -7,7 +7,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
-    compact_period_labels, month_tick_positions, add_png_footer, legend_kwargs,
+    compact_period_labels, standard_time_tick_positions, add_png_footer, legend_kwargs,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from plotly.subplots import make_subplots
@@ -114,8 +114,8 @@ def compact_month_labels(months, m_short):
     return compact_period_labels(months, "de" if m_short[0] == "Jan" and m_short[2] == "Mrz" else "en")
 
 
-def draw_compact_month_ticks(ax, months, m_short, step=4):
-    ticks = month_tick_positions(months) if step != 1 else list(range(len(months)))
+def draw_compact_month_ticks(ax, months, m_short):
+    ticks = standard_time_tick_positions(months)
     ax.set_xticks(ticks)
     ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=45, ha="right")
 
@@ -384,7 +384,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             color=col, ha="left", va="center", zorder=6
         )
 
-    draw_compact_month_ticks(ax1, months, t["m_short"], step=4)
+    draw_compact_month_ticks(ax1, months, t["m_short"])
     save_standard_png(
         fig, f"static/industrie/{slug}{t['sfx']}.png",
         full_title, t["title_sub"], source_text, now_str,
@@ -437,7 +437,8 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             ),
             secondary_y=sec_y
         )
-    t_vals = [m for m in months if int(m[5:7]) in (1, 5, 9)]
+    t_pos = standard_time_tick_positions(months)
+    t_vals = [months[i] for i in t_pos]
     t_text = compact_month_labels(t_vals, t["m_short"])
     m_vals = [m for m in t_vals if m.endswith("-01")]
     m_text = compact_month_labels(m_vals, t["m_short"])

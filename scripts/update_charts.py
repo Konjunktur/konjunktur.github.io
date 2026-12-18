@@ -10,7 +10,7 @@ from chart_layout import (
     MONTHS_SHORT, PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
-from chart_template import format_plotly_yaxes, save_standard_table_png
+from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 
 os.makedirs("static/dashboard", exist_ok=True)
 D_USER, D_PASS = os.environ.get("DESTATIS_USER", ""), os.environ.get("DESTATIS_PASS", "")
@@ -453,9 +453,13 @@ def build_chart_embed(lang, chart_key, height):
     chart_url = f"/dashboard/{stem}.html"
     fullscreen_label = "View fullscreen" if is_english else "In Vollbild anzeigen"
     png_url = f"/dashboard/{stem}.png"
+    table_label = "Table as PNG" if is_english else "Tabelle als PNG"
+    table_stem = f"{chart_key}_tabelle{suffix}"
+    table_url = f"/dashboard/{table_stem}.png"
     return "\n".join((
         f'<iframe src="{chart_url}" style="width:100%; height:{height}px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>',
         f'<p><a href="{png_url}" target="_blank" rel="noopener">{fullscreen_label}</a></p>',
+        f'<p><a href="{table_url}" target="_blank" rel="noopener">{table_label}</a></p>',
     ))
 
 
@@ -467,8 +471,10 @@ def update_dashboard_content(lang, data):
     chart_specs = (
         ("BIP_ENTSTEHUNG", "01_bip_entstehung", 510),
         ("BIP_VERWENDUNG", "02_bip_verwendung", 530),
-    ("AUFTRAGSEINGAENGE", "03_auftragseingaenge", 525),
-    ("PRODUKTION_EINZELHANDEL", "04_produktion_einzelhandel", 525),
+        ("AUFTRAGSEINGAENGE", "03_auftragseingaenge", 525),
+        ("PRODUKTION_EINZELHANDEL", "04_produktion_einzelhandel", 525),
+        ("LEISTUNGSBILANZ", "05_leistungsbilanz", 475),
+        ("ARBEITSLOSIGKEIT_INFLATION", "06_arbeitslosigkeit_inflation", 517),
     )
     for name, chart_key, height in chart_specs:
         start_marker, end_marker = f"<!-- {name}_CHART_START -->", f"<!-- {name}_CHART_END -->"
@@ -650,23 +656,24 @@ def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, pl
         )
 
 
-def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68, table_rows=None, table_period_labels=None, plain_table=False):
-    fig_width = 9.0 if plain_table else 7.4
-    fig, ax = plt.subplots(figsize=(fig_width, 4.9), dpi=300, facecolor="white"); plt.subplots_adjust(left=0.09, right=0.93, top=top_adj, bottom=PNG_BOTTOM); draw_fn(ax, t, data)
+def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68):
+    fig, ax = plt.subplots(figsize=(7.4, 4.9), dpi=300, facecolor="white"); plt.subplots_adjust(left=0.09, right=0.93, top=top_adj, bottom=PNG_BOTTOM); draw_fn(ax, t, data)
     for txt in list(ax.texts):
-        if txt.get_text() == "T.H.": txt.remove()
-    if table_rows is not None:
-        add_png_data_table(
-            fig,
-            table_period_labels or data["bip_table_labels"],
-            table_rows,
-            "Indicator" if t["sfx"] else "Indikator",
-            t["comma"],
-            plain=plain_table,
-            separator_after=7 if fname in ("01_bip_entstehung", "02_bip_verwendung") else None,
-        )
-    add_png_footer(fig, t[src_key], datetime.now().strftime(t["date_fmt"]), right=0.93)
-    plt.savefig(f"static/dashboard/{fname}{t['sfx']}.png", dpi=300); plt.close()
+        if txt.get_text() == "T.H." or (
+            txt.get_transform() == ax.transAxes and txt.get_position()[1] > 1
+        ):
+            txt.remove()
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t[src_key])
+    save_standard_png(
+        ax,
+        f"static/dashboard/{fname}{t['sfx']}.png",
+        t[f"p{int(fname[:2])}_t"],
+        t[f"p{int(fname[:2])}_s"],
+        source_text,
+        datetime.now().strftime(t["date_fmt"]),
+        legend={"ncol": 2, "fontsize": 7.4},
+        right=0.93,
+    )
 
 def build_for_lang(lang, data, bip_only=False, cache=False):
     t, use_c = TEXTS[lang], TEXTS[lang]["comma"]; plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
@@ -734,7 +741,6 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             )),
         })
     for fn, nm, sk, tp in singles:
-        monthly_table = nm in ("03_auftragseingaenge", "04_produktion_einzelhandel", "05_leistungsbilanz", "06_arbeitslosigkeit_inflation")
         if nm == "03_auftragseingaenge":
             table_labels = data["ae_table_labels"]
         elif nm == "04_produktion_einzelhandel":
@@ -746,7 +752,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         else:
             table_labels = data["bip_table_labels"]
         table_rows = png_table_rows.get(nm)
-        save_single(fn, t, data, nm, sk, tp, table_rows, table_labels, monthly_table)
+        save_single(fn, t, data, nm, sk, tp)
         if table_rows:
             row_labels = [label for label, _values in table_rows]
             table_df = pd.DataFrame(
@@ -793,7 +799,6 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         else:
             fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", zeroline=not hide_x_zeroline, tickfont=dict(size=10.5, color="#475569"))
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
-        format_plotly_yaxes(fig_p)
         mobile_tick_indices, mobile_tick_labels = [], []
         if x_tick_labels:
             if mobile_tick_mode == "months":
@@ -975,9 +980,10 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             applyLayout();
         })(document.getElementById("{plot_id}"));"""
         post_script = post_script.replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index)).replace("{mobile_tick_angle}", str(-45 if mobile_tick_mode == "bip" else 0))
-        fig_p.write_html(out_path, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True}, post_script=post_script + "\n" + RESPONSIVE_XAXIS_JS)
-        with open(out_path, "r", encoding="utf-8") as fh: html_s = fh.read().replace("<body>", '<body style="margin:0;padding:0;overflow:hidden;">')
-        with open(out_path, "w", encoding="utf-8") as fh: fh.write(html_s)
+        source_text = re.sub(r"^(Quelle|Source):\s*", "", t[src_key])
+        save_standard_html(
+            fig_p, out_path, title_p, sub_p, source_text, now_str_p,
+        )
 
     xq_p = [" " if x == "" else str(x) for x in data["xl_bip"]]
     fp1 = go.Figure(); l1_0, l1_1, l1_2, l1_3 = t["p1_l"]; h1_0, h1_1, h1_2, h1_3 = t["p1_h"]; y1_0 = [None if np.isnan(v) else float(v) for v in data["bip_r"]]
@@ -1573,7 +1579,7 @@ def main(bip_only=False, cache=False):
     qtrs = tuple(sorted(set(
         valid_times(df_q1, ["DG", "WERTORG", "VGR014", "VGRPKM"], r"^\d{4}-Q[1-4]$") +
         valid_times(df_q2, ["DG", "WERTORG", "VGR014", "VGRJPM"], r"^\d{4}-Q[1-4]$")
-    ))[-5:])
+    ))[-6:])
     xl_bip, xi = yrs + ("",) + tuple(f"{q[-1]}. Q {q[2:4]}" for q in qtrs), np.arange(len(yrs) + 1 + len(qtrs))
 
     def get_bip_series(df_y, df_q, codes_y, codes_q, is_rate=False):

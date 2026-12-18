@@ -7,7 +7,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
-    compact_period_labels, month_tick_positions, add_png_footer,
+    compact_period_labels, standard_time_tick_positions, add_png_footer,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
@@ -202,8 +202,8 @@ def compact_month_labels(months, m_short):
     return compact_period_labels(months, "de" if m_short == MONATE_KURZ_DE else "en")
 
 
-def draw_compact_month_ticks(ax, months, m_short, step=4):
-    ticks = month_tick_positions(months) if step != 1 else list(range(len(months)))
+def draw_compact_month_ticks(ax, months, m_short):
+    ticks = standard_time_tick_positions(months)
     labels = compact_period_labels([months[i] for i in ticks], "de" if m_short == MONATE_KURZ_DE else "en")
     ax.set_xticks(ticks)
     ax.set_xticklabels(labels, rotation=45, ha="right")
@@ -311,7 +311,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         bbox=dict(boxstyle="round,pad=0.45", facecolor="white", edgecolor="#CBD5E1", linewidth=1.0), zorder=6
     )
 
-    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
+    draw_compact_month_ticks(ax, months, t["m_short"])
     save_standard_png(
         fig, f"static/beschaeftigte/{slug}{t['sfx']}.png",
         full_title, t["sub"], source_text, now_str,
@@ -337,7 +337,8 @@ def render_series_charts(lang, slug, code, title_name, ser):
         name=t["title_prefix"], mode="lines", line=dict(color="#1B3A6B", width=2.4), showlegend=False,
         hovertemplate=f"{t['title_prefix']}: <b>%{{customdata}}</b><extra></extra>"
     ))
-    t_vals = [m for m in months if int(m[5:7]) in (1, 5, 9)]
+    t_pos = standard_time_tick_positions(months)
+    t_vals = [months[i] for i in t_pos]
     t_text = compact_month_labels(t_vals, t["m_short"])
     m_vals = [m for m in t_vals if m.endswith("-01")]
     m_text = compact_month_labels(m_vals, t["m_short"])

@@ -6,7 +6,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
-    compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
+    compact_period_labels, standard_time_tick_positions, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
@@ -518,7 +518,7 @@ def render_single(key, lang, exp, imp, bal):
     span = max(hi_raw - lo_raw, 0.2)
     ymin = lo_raw - span * 0.12
     ymax = hi_raw + span * 0.14
-    tick_pos = [i for i, ym in enumerate(months) if ym.endswith("-01") or ym.endswith("-07")]
+    tick_pos = standard_time_tick_positions(months)
     tick_labels = compact_month_labels([months[i] for i in tick_pos], lang)
 
     fig, ax = plt.subplots(figsize=(8.6, 5.2), dpi=300, facecolor="white")
@@ -609,7 +609,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     span = max(hi_raw - lo_raw, 0.2)
     ymin = lo_raw - span * 0.12
     ymax = hi_raw + span * 0.14
-    tick_pos = [i for i, ym in enumerate(months) if ym.endswith("-01") or ym.endswith("-07")]
+    tick_pos = standard_time_tick_positions(months)
     tick_labels = compact_month_labels([months[i] for i in tick_pos], lang)
     name_a, name_b = ct["lbl_a"], ct["lbl_b"]
 

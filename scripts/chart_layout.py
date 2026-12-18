@@ -61,6 +61,34 @@ def month_tick_positions(periods, months=(1, 5, 9)):
     return positions or [0]
 
 
+def standard_time_tick_positions(periods):
+    """Return annual or five-year ticks and the latest observation."""
+    parsed = []
+    for index, period in enumerate(periods):
+        text = str(period)
+        month = re.fullmatch(r"(\d{4})-(\d{2})", text)
+        quarter = re.fullmatch(r"(\d{4})-Q([1-4])", text, flags=re.IGNORECASE)
+        if month:
+            year, first_period = int(month.group(1)), month.group(2) == "01"
+        elif quarter:
+            year, first_period = int(quarter.group(1)), quarter.group(2) == "1"
+        else:
+            continue
+        parsed.append((index, year, first_period))
+
+    if not parsed:
+        return []
+    interval = 5 if parsed[-1][1] - parsed[0][1] >= 10 else 1
+    positions = [
+        index for index, year, first_period in parsed
+        if first_period and year % interval == 0
+    ]
+    latest = parsed[-1][0]
+    if latest not in positions:
+        positions.append(latest)
+    return positions
+
+
 def mobile_tick_positions(positions, max_ticks=6):
     if len(positions) <= max_ticks:
         step = 2

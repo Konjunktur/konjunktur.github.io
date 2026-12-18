@@ -1593,6 +1593,19 @@ def _axis_labels(labels, lang):
     return compact_period_labels(labels, lang)
 
 
+def _hybrid_tick_positions(labels, is_q):
+    return [
+        index
+        for index, (label, quarter) in enumerate(zip(labels, is_q))
+        if quarter
+        or (
+            re.fullmatch(r"\d{4}", str(label))
+            and int(label) >= 1995
+            and int(label) % 5 == 0
+        )
+    ]
+
+
 def _add_separator_plotly(fp, labels):
     for index, label in enumerate(labels):
         if str(label).strip():
@@ -1981,14 +1994,11 @@ def save_dual_chart(
         plt.FuncFormatter(lambda value, _: fmt_axis_tick(value, use_c))
     )
 
-    ax1.set_xticks(x)
-    label_step = 1 if is_short else 2
+    tick_positions = _hybrid_tick_positions(labels, is_q)
+    ax1.set_xticks(tick_positions)
     ax1.set_xticklabels(
-        [
-            label if (i % label_step == 0 or is_q[i]) else ""
-            for i, label in enumerate(axis_labels)
-        ],
-        rotation=90,
+        [axis_labels[i] for i in tick_positions],
+        rotation=45,
         fontsize=8.5,
         color="#475569",
     )
@@ -2001,7 +2011,6 @@ def save_dual_chart(
             axis.spines[spine].set_visible(False)
     ax1.spines["bottom"].set_color("#94A3B8")
 
-    add_png_xlabel(fig, t["xlabel"])
     save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
         title, sub, source_text, now_s,
@@ -2098,6 +2107,9 @@ def save_dual_chart(
         tickangle=-45,
         showgrid=False,
         linecolor="#94A3B8",
+        tickmode="array",
+        tickvals=[axis_labels[i] for i in tick_positions],
+        ticktext=[axis_labels[i] for i in tick_positions],
         tickfont=dict(size=10.5, color="#475569"),
     )
     fig_plotly.update_yaxes(
@@ -2236,14 +2248,11 @@ def save_single_series_chart(
         )
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
 
-    ax.set_xticks(x)
-    step_lbl = 1 if is_short else 2
+    tick_positions = _hybrid_tick_positions(labels, is_q)
+    ax.set_xticks(tick_positions)
     ax.set_xticklabels(
-        [
-            lbl if (i % step_lbl == 0 or is_q[i]) else ""
-            for i, lbl in enumerate(axis_labels)
-        ],
-        rotation=90,
+        [axis_labels[i] for i in tick_positions],
+        rotation=45,
         fontsize=8.5,
         color="#475569",
     )
@@ -2253,7 +2262,6 @@ def save_single_series_chart(
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
 
-    add_png_xlabel(fig, t["xlabel"])
     save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
         title, sub, source_text, now_s,
@@ -2376,6 +2384,9 @@ def save_single_series_chart(
         tickangle=-45,
         showgrid=False,
         linecolor="#94A3B8",
+        tickmode="array",
+        tickvals=[axis_labels[i] for i in tick_positions],
+        ticktext=[axis_labels[i] for i in tick_positions],
         tickfont=dict(size=10.5, color="#475569"),
     )
     if as_bar:
@@ -2518,7 +2529,6 @@ def save_necessary_chart(
     for spine in ("top", "left", "right"):
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
-    add_png_xlabel(fig, t["xlabel"])
     save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
         title, subtitle, source_text, now_s,
@@ -3510,14 +3520,15 @@ def main():
         use_c = t["comma"]
         long_labels = _axis_labels(lbl_long, lang)
         short_labels = _axis_labels(lbl_short, lang)
-        pot_q_roll4 = df_q["pot"].rolling(4, min_periods=4).sum()
+        quarterly_potential = pd.to_numeric(df_q["pot"], errors="coerce")
+        pot_q_roll4 = quarterly_potential.rolling(4, min_periods=4).sum()
+        pot_q_annualized = pot_q_roll4.combine_first(quarterly_potential * 4.0)
         pot_long = []
         for kind, key in keys_long:
             if kind == "Y" and key in df_y.index:
                 pot_long.append(float(df_y.loc[key, "pot"]))
-            elif kind == "Q" and key in df_q.index:
-                # Keep the latest official quarter observations unscaled.
-                pot_long.append(float(df_q.loc[key, "pot"]))
+            elif kind == "Q" and key in pot_q_annualized.index and pd.notna(pot_q_annualized.loc[key]):
+                pot_long.append(float(pot_q_annualized.loc[key]))
             else:
                 pot_long.append(np.nan)
         period_h = "Zeitraum" if lang == "de" else "Period"

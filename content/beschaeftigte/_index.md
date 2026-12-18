@@ -41,6 +41,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/00_wz08_c_gesamt.png)
 - [Tabelle als PNG](/beschaeftigte/00_wz08_c_gesamt_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -51,6 +52,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/01_wz08_28.png)
 - [Tabelle als PNG](/beschaeftigte/01_wz08_28_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -61,6 +63,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/02_wz08_29.png)
 - [Tabelle als PNG](/beschaeftigte/02_wz08_29_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -71,6 +74,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/03_wz08_10.png)
 - [Tabelle als PNG](/beschaeftigte/03_wz08_10_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -81,6 +85,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/04_wz08_25.png)
 - [Tabelle als PNG](/beschaeftigte/04_wz08_25_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -91,6 +96,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/05_wz08_27.png)
 - [Tabelle als PNG](/beschaeftigte/05_wz08_27_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -101,6 +107,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/06_wz08_22.png)
 - [Tabelle als PNG](/beschaeftigte/06_wz08_22_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -111,6 +118,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/07_wz08_20.png)
 - [Tabelle als PNG](/beschaeftigte/07_wz08_20_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -121,6 +129,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/08_wz08_26.png)
 - [Tabelle als PNG](/beschaeftigte/08_wz08_26_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -131,6 +140,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/09_wz08_24.png)
 - [Tabelle als PNG](/beschaeftigte/09_wz08_24_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -141,6 +151,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/10_wz08_33.png)
 - [Tabelle als PNG](/beschaeftigte/10_wz08_33_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -151,6 +162,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/11_wz08_30.png)
 - [Tabelle als PNG](/beschaeftigte/11_wz08_30_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -161,6 +173,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/12_wz08_32.png)
 - [Tabelle als PNG](/beschaeftigte/12_wz08_32_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -171,6 +184,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/13_wz08_23.png)
 - [Tabelle als PNG](/beschaeftigte/13_wz08_23_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -181,6 +195,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/14_wz08_21.png)
 - [Tabelle als PNG](/beschaeftigte/14_wz08_21_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -191,6 +206,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/15_wz08_17.png)
 - [Tabelle als PNG](/beschaeftigte/15_wz08_17_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -201,6 +217,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/16_wz08_31.png)
 - [Tabelle als PNG](/beschaeftigte/16_wz08_31_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -211,6 +228,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/17_wz08_16.png)
 - [Tabelle als PNG](/beschaeftigte/17_wz08_16_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -221,6 +239,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/18_wz08_11.png)
 - [Tabelle als PNG](/beschaeftigte/18_wz08_11_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -231,6 +250,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/19_wz08_18.png)
 - [Tabelle als PNG](/beschaeftigte/19_wz08_18_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -241,6 +261,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/20_wz08_13.png)
 - [Tabelle als PNG](/beschaeftigte/20_wz08_13_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -251,6 +272,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/21_wz08_14.png)
 - [Tabelle als PNG](/beschaeftigte/21_wz08_14_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -261,6 +283,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/22_wz08_19.png)
 - [Tabelle als PNG](/beschaeftigte/22_wz08_19_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -271,6 +294,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/23_wz08_15.png)
 - [Tabelle als PNG](/beschaeftigte/23_wz08_15_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---
@@ -281,6 +305,7 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [In Vollbild anzeigen](/beschaeftigte/24_wz08_12.png)
 - [Tabelle als PNG](/beschaeftigte/24_wz08_12_tabelle.png)
+
 - *Erläuterung* – Monatliche Zahl tätiger Personen in Betrieben mit 20 und mehr tätigen Personen (Ursprungswerte) seit Januar 2019; eingeblendet die Veränderung gegenüber demselben Monat 2019.
 
 ---

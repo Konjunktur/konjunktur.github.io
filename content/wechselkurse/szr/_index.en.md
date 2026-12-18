@@ -26,7 +26,9 @@ The IMF basket of SDR (Special Drawing Rights) combines the five major currencie
 
 {{< plotly-iframe src="/wechselkurse/szr_korb_en.html" height="500" title="IMF SDR currency basket" >}}
 
-- [Open in full screen](/wechselkurse/szr_korb_en.png)
+- [View fullscreen](/wechselkurse/szr_korb_en.png)
+- [Table as PNG](/wechselkurse/szr_korb_tabelle_en.png)
+
 - *Explanation* – Value of 1 EUR, 1 USD, 1 CNY, 1 JPY and 1 GBP in SDR, indexed to 2010 = 100; annual averages from 2019 on the left, the latest 12 monthly values on the right. A rising index means appreciation against the SDR. The dashed 100 line is the IMF SDR baseline.
 
 ---
@@ -35,7 +37,9 @@ The IMF basket of SDR (Special Drawing Rights) combines the five major currencie
 
 {{< plotly-iframe src="/wechselkurse/szr_7laender_en.html" height="500" title="Seven-country group against the IMF SDR" >}}
 
-- [Open in full screen](/wechselkurse/szr_7laender_en.png)
+- [View fullscreen](/wechselkurse/szr_7laender_en.png)
+- [Table as PNG](/wechselkurse/szr_7laender_tabelle_en.png)
+
 - *Explanation* – USA, Euro area, China, Japan, Brazil, Mexico and Russia in the multilateral comparison following Claus Köhler (2019, pp. 77 ff.), indexed to 2010 = 100. The Brazilian real, Mexican peso and Russian ruble are converted into SDR via cross rates derived from their exchange rates against the US dollar. Annual averages from 2019 on the left, the latest 12 monthly values on the right.
 
 ---

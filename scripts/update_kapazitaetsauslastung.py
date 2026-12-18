@@ -6,7 +6,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
-    compact_period_label, fmt_num_1, add_png_footer, legend_kwargs,
+    compact_period_label, standard_time_tick_positions, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
@@ -306,7 +306,7 @@ def render_caputil_charts(lang, ser):
     ymax = np.ceil((ymax_raw + 2.5) / 2.0) * 2.0
     step = 2.0 if (ymax - ymin) <= 24 else 4.0
 
-    tick_pos = [i for i in range(len(quarters)) if i % 2 == 0]
+    tick_pos = standard_time_tick_positions(quarters)
     mobile_pos = list(range(0, len(quarters), 4)) or [0]
 
     # 1. Statisches PNG

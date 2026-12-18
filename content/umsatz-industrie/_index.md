@@ -28,8 +28,9 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_gesamt.html" height="490" >}}
 
-* [In Vollbild anzeigen](/umsatz-industrie/umsatz_gesamt.png)
-* [Tabelle als PNG](/umsatz-industrie/umsatz_gesamt_tabelle.png)
+- [In Vollbild anzeigen](/umsatz-industrie/umsatz_gesamt.png)
+- [Tabelle als PNG](/umsatz-industrie/umsatz_gesamt_tabelle.png)
+
 * *Erläuterung* – Monatlicher Gesamtumsatz, Inlandsumsatz und Auslandsumsatz der Betriebe des Verarbeitenden Gewerbes (WZ 2008, Abteilungen 10 bis 33) in Mrd. €; in der Unterzeile werden für den aktuellsten Berichtsmonat die prozentualen Anteile des Auslands- und Inlandsumsatzes am Gesamtumsatz ausgewiesen. Graue Flächen markieren Rezessions- und Schwächephasen nach Sachverständigenrat / Deutscher Bundesbank, hellblaue Flächen Quartale mit negativem realem BIP-Wachstum gegenüber dem Vorjahr.
 
 ---
@@ -38,8 +39,9 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_gesamt_yoy.html" height="490" >}}
 
-* [In Vollbild anzeigen](/umsatz-industrie/umsatz_gesamt_yoy.png)
-* [Tabelle als PNG](/umsatz-industrie/umsatz_gesamt_yoy_tabelle.png)
+- [In Vollbild anzeigen](/umsatz-industrie/umsatz_gesamt_yoy.png)
+- [Tabelle als PNG](/umsatz-industrie/umsatz_gesamt_yoy_tabelle.png)
+
 * *Erläuterung* – Veränderung des Gesamt-, Inlands- und Auslandsumsatzes im Verarbeitenden Gewerbe gegenüber dem Vorjahresmonat in %; graue und hellblaue Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
 
 ---
@@ -50,8 +52,9 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_autos.html" height="490" >}}
 
-* [In Vollbild anzeigen](/umsatz-industrie/umsatz_autos.png)
-* [Tabelle als PNG](/umsatz-industrie/umsatz_autos_tabelle.png)
+- [In Vollbild anzeigen](/umsatz-industrie/umsatz_autos.png)
+- [Tabelle als PNG](/umsatz-industrie/umsatz_autos_tabelle.png)
+
 * *Erläuterung* – Gesamt-, Inlands- und Auslandsumsatz der Herstellung von Kraftwagen und Kraftwagenteilen (WZ 29) in Mrd. €; in der Unterzeile werden die Anteile des Auslands- und Inlandsumsatzes am Gesamtumsatz im aktuellsten Berichtsmonat ausgewiesen. Vergleichbar mit WAM2 Kapitel 87 der Außenhandels-Unterrubrik.
 
 ---
@@ -60,8 +63,9 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_autos_yoy.html" height="490" >}}
 
-* [In Vollbild anzeigen](/umsatz-industrie/umsatz_autos_yoy.png)
-* [Tabelle als PNG](/umsatz-industrie/umsatz_autos_yoy_tabelle.png)
+- [In Vollbild anzeigen](/umsatz-industrie/umsatz_autos_yoy.png)
+- [Tabelle als PNG](/umsatz-industrie/umsatz_autos_yoy_tabelle.png)
+
 * *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes in der Herstellung von Kraftwagen und Kraftwagenteilen (WZ 29) in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
 
 ---
@@ -72,8 +76,9 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl.html" height="525" >}}
 
-* [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl.png)
-* [Tabelle als PNG](/umsatz-industrie/umsatz_stahl_tabelle.png)
+- [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl.png)
+- [Tabelle als PNG](/umsatz-industrie/umsatz_stahl_tabelle.png)
+
 * *Erläuterung* – Metallerzeugung und -bearbeitung (WZ 24, gestrichelte Linien; vergleichbar mit WAM2 Kapitel 72) im Vergleich zur erweiterten Abgrenzung inklusive Herstellung von Metallerzeugnissen (WZ 24+25, durchgezogene Linien; vergleichbar mit WAM2 Kapitel 72+73), jeweils als Gesamt-, Inlands- und Auslandsumsatz in Mrd. €.
 
 ---
@@ -82,8 +87,9 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl_yoy.html" height="525" >}}
 
-* [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl_yoy.png)
-* [Tabelle als PNG](/umsatz-industrie/umsatz_stahl_yoy_tabelle.png)
+- [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl_yoy.png)
+- [Tabelle als PNG](/umsatz-industrie/umsatz_stahl_yoy_tabelle.png)
+
 * *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes für WZ 24 (gestrichelt) und WZ 24+25 (durchgezogen) in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
 
 ---
@@ -94,8 +100,9 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie.html" height="525" >}}
 
-* [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie.png)
-* [Tabelle als PNG](/umsatz-industrie/umsatz_chemie_tabelle.png)
+- [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie.png)
+- [Tabelle als PNG](/umsatz-industrie/umsatz_chemie_tabelle.png)
+
 * *Erläuterung* – Herstellung von chemischen Erzeugnissen ohne Pharmazeutika (WZ 20, gestrichelte Linien; vergleichbar mit WAM2 Kapitel 28–38 ohne Kapitel 30) im Vergleich zu Chemie inklusive pharmazeutischer Erzeugnisse (WZ 20+21, durchgezogene Linien; vergleichbar mit WAM2 Kapitel 28–38 inkl. Kapitel 30), jeweils als Gesamt-, Inlands- und Auslandsumsatz in Mrd. €.
 
 ---
@@ -104,8 +111,9 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie_yoy.html" height="525" >}}
 
-* [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie_yoy.png)
-* [Tabelle als PNG](/umsatz-industrie/umsatz_chemie_yoy_tabelle.png)
+- [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie_yoy.png)
+- [Tabelle als PNG](/umsatz-industrie/umsatz_chemie_yoy_tabelle.png)
+
 * *Erläuterung* – Vorjahresveränderung des Gesamt-, Inlands- und Auslandsumsatzes für WZ 20 (gestrichelt) und WZ 20+21 (durchgezogen) in %; schattierte Flächen markieren Rezessions- und Schwächephasen bzw. Quartale mit negativem realem BIP-Wachstum.
 
 ---

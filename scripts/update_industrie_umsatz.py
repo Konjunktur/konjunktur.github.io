@@ -29,7 +29,7 @@ import matplotlib.patches as mpatches
 import plotly.graph_objects as go
 from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
-    compact_period_label, compact_period_labels, month_tick_positions, mobile_tick_positions,
+    compact_period_label, compact_period_labels, standard_time_tick_positions, mobile_tick_positions,
     fmt_num_1, add_png_footer, legend_kwargs,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
@@ -174,8 +174,8 @@ def compact_month_labels(months, m_short):
     return compact_period_labels(months, "de" if m_short[2] == "Mrz" else "en")
 
 
-def draw_compact_month_ticks(ax, months, m_short, step=4):
-    ticks = month_tick_positions(months) if step != 1 else list(range(len(months)))
+def draw_compact_month_ticks(ax, months, m_short):
+    ticks = standard_time_tick_positions(months)
     ax.set_xticks(ticks)
     ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=45, ha="right")
 
@@ -841,7 +841,7 @@ def save_plotly_chart(fig_p, title_p, sub_p, src_text, now_str, fname_p, sfx, he
     )
     all_x = list(fig_p.data[0].x) if fig_p.data and fig_p.data[0].x is not None else []
     m_short = TEXTS["de" if use_comma else "en"]["m_short"]
-    t_pos = [i for i, x in enumerate(all_x) if int(x[5:7]) in (1, 5, 9)]
+    t_pos = standard_time_tick_positions(all_x)
     t_vals = [all_x[i] for i in t_pos]
     m_vals = [all_x[i] for i in mobile_tick_positions(t_pos)]
     mobile_axis = {
@@ -947,7 +947,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     p2 = ax.plot(x, y_dom, color="#059669", lw=2.0, label=l_dom, zorder=3)
     p3 = ax.plot(x, y_for, color="#D97706", lw=2.0, label=l_for, zorder=3)
 
-    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
+    draw_compact_month_ticks(ax, months, t["m_short"])
     handles = p1 + p2 + p3 + shade_patches
     save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
@@ -1026,7 +1026,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     p2 = ax.plot(x, y_dom, color="#059669", lw=2.0, label=l_dom, zorder=3)
     p3 = ax.plot(x, y_for, color="#D97706", lw=2.0, label=l_for, zorder=3)
 
-    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
+    draw_compact_month_ticks(ax, months, t["m_short"])
     handles = p1 + p2 + p3 + shade_patches
     save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
@@ -1118,7 +1118,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
     p5 = ax.plot(x, y2_dom, color="#059669", lw=2.0, ls="-", label=l2_dom, zorder=4)
     p6 = ax.plot(x, y2_for, color="#D97706", lw=2.0, ls="-", label=l2_for, zorder=4)
 
-    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
+    draw_compact_month_ticks(ax, months, t["m_short"])
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
     save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
@@ -1194,7 +1194,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
     p5 = ax.plot(x, y2_dom, color="#059669", lw=2.0, ls="-", label=l2_dom, zorder=4)
     p6 = ax.plot(x, y2_for, color="#D97706", lw=2.0, ls="-", label=l2_for, zorder=4)
 
-    draw_compact_month_ticks(ax, months, t["m_short"], step=4)
+    draw_compact_month_ticks(ax, months, t["m_short"])
     handles = p1 + p2 + p3 + p4 + p5 + p6 + shade_patches
     save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",

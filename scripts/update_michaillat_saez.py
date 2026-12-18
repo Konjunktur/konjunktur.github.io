@@ -445,7 +445,7 @@ def _add_rec_shapes_plotly(months, gdp_bands):
             shapes.append(dict(type="rect", xref="x", yref="paper", x0=vis[0], x1=vis[-1], y0=0, y1=1, fillcolor="#93C5FD", opacity=0.30, line_width=0, layer="below"))
     return shapes
 
-def _year_tick_positions(months, step=2):
+def _year_tick_positions(months, step=5):
     years = sorted({str(ym)[:4] for ym in months})
     shown = set(years[::step])
     return [
@@ -696,7 +696,6 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
     ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=0, length=3, color="#CBD5E1")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_clean(v, use_c, 1)))
-    add_png_xlabel(fig, t["x_m"])
 
     handles = []
     for vals, lbl, col, ls in series_list:
@@ -741,7 +740,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
         fp.add_trace(go.Scatter(x=months, y=[float(r_val)] * len(months), customdata=[fmt_num(r_val, use_c, 1)] * len(months), name=f"{r_lbl} ({fmt_clean(r_val, use_c, 2)})", mode="lines", line=dict(color=r_col, width=1.6, dash="dash"), hovertemplate=f"{r_lbl}: <b>%{{customdata}}</b><extra></extra>"))
     fp.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(size=10, color="#CBD5E1", symbol="square"), name=t["rec_grey_lbl"], hoverinfo="skip"))
     fp.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(size=10, color="#93C5FD", symbol="square"), name=t["rec_blue_lbl"], hoverinfo="skip"))
-    _save_plotly(fp, months, title_t, sub_t, t["src"], now_str, f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.html", tick_step=step, shapes=_add_rec_shapes_plotly(months, gdp_bands), zero_line=zero_line, y_range=y_range, use_c=use_c, xlabel=t["x_m"], year_tick_indices=tick_pos, mobile_tick_indices=mobile_tick_pos)
+    _save_plotly(fp, months, title_t, sub_t, t["src"], now_str, f"static/konjunktur-arbeitsmarkt/{key}{t['sfx']}.html", tick_step=step, shapes=_add_rec_shapes_plotly(months, gdp_bands), zero_line=zero_line, y_range=y_range, use_c=use_c, year_tick_indices=tick_pos, mobile_tick_indices=mobile_tick_pos)
 
 def _fit_hyperbola_r2(u_vals, v_vals):
     inv_u = 1.0 / np.asarray(u_vals, dtype=float)

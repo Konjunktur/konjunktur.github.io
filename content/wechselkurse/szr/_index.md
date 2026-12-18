@@ -27,6 +27,8 @@ Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwäh
 {{< plotly-iframe src="/wechselkurse/szr_korb.html" height="500" title="IWF-SZR-Währungskorb" >}}
 
 - [In Vollbild anzeigen](/wechselkurse/szr_korb.png)
+- [Tabelle als PNG](/wechselkurse/szr_korb_tabelle.png)
+
 - *Erläuterung* – Wert von 1 EUR, 1 USD, 1 CNY, 1 JPY bzw. 1 GBP in SZR, indexiert auf 2010 = 100; links Jahresdurchschnitte ab 2019, rechts die jüngsten 12 Monatswerte. Ein Anstieg bedeutet eine Aufwertung gegenüber dem SZR. Die gestrichelte 100-Linie ist die Basislinie des IWF-SZR.
 
 ---
@@ -36,6 +38,8 @@ Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwäh
 {{< plotly-iframe src="/wechselkurse/szr_7laender.html" height="500" title="Sieben-Länder-Kreis gegenüber dem IWF-SZR" >}}
 
 - [In Vollbild anzeigen](/wechselkurse/szr_7laender.png)
+- [Tabelle als PNG](/wechselkurse/szr_7laender_tabelle.png)
+
 - *Erläuterung* – USA, EWU, China, Japan, Brasilien, Mexiko und Russland im multilateralen Vergleich nach Claus Köhler (2019, S. 77 ff.), indexiert auf 2010 = 100. Brasilianischer Real, mexikanischer Peso und russischer Rubel werden über Cross-Rates aus ihren Kursen gegenüber dem US-Dollar in SZR umgerechnet. Links Jahresdurchschnitte ab 2019, rechts die jüngsten 12 Monatswerte.
 
 ---

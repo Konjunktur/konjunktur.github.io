@@ -124,7 +124,7 @@ TXT = {
         "c5_l": ["Arbeitnehmerentgelt je Stunde", "Verbraucherpreisindex (VPI)", "Reallohn"],
         "c5_e": "Arbeitnehmerentgelt je Stunde, VPI und Reallohn, jeweils 2019 = 100. Nach den Kaufkraftverlusten 2021/2022 sind die realen Löhne deutlich gestiegen.",
         "c6_t": "Reale Entwicklung des gesetzlichen Mindestlohns, 2019–aktuell",
-        "c6_s": "Index 2019 = 100",
+        "c6_s": "Gesetzlicher Mindestlohn, Jahres- und Quartalswerte",
         "c6_l": ["Gesetzlicher Mindestlohn (nominal)", "Gesetzlicher Mindestlohn (real)",
                  "Verbraucherpreisindex (VPI)"],
         "c6_e": "Nominaler und preisbereinigter gesetzlicher Mindestlohn sowie VPI, jeweils Index 2019 = 100. Jahreswerte sind Monatsdurchschnitte der gesetzlichen Stundensätze; Quartalswerte reichen bis Q3 2026.",
@@ -189,7 +189,7 @@ TXT = {
         "c5_l": ["Compensation per hour", "Consumer price index (CPI)", "Real wage"],
         "c5_e": "Compensation per hour, CPI and real wage, all 2019 = 100. After the purchasing-power losses of 2021/2022, real wages rose markedly.",
         "c6_t": "Real Trend of the Statutory Minimum Wage, 2019–Present",
-        "c6_s": "Index 2019 = 100",
+        "c6_s": "Statutory minimum wage, annual and quarterly values",
         "c6_l": ["Statutory minimum wage (nominal)", "Statutory minimum wage (real)",
                  "Consumer price index (CPI)"],
         "c6_e": "Nominal and inflation-adjusted statutory minimum wages and the CPI, all indexed to 2019 = 100. Annual values are monthly averages of statutory hourly rates; quarterly values run through Q3 2026.",
@@ -1471,7 +1471,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     labels = plot_labels(plot_periods, lang, None)
     x = np.arange(len(plot_periods), dtype=float)
     plotly_x = [label if label else f"gap{i}" for i, label in enumerate(labels)]
-    ticks = [i for i, p in enumerate(annual_part) if int(p) % 4 == 0 and int(p) >= 1992]
+    ticks = [i for i, p in enumerate(annual_part) if int(p) % 5 == 0 and int(p) >= 1995]
     ticks += list(range(quarter_start, len(plot_periods)))
     comma = t["comma"]
     source_text = re.sub(r"^(Quelle|Source):\s*", "", t[chart.get("src_key", "src")].split(" | Stand: ")[0])
