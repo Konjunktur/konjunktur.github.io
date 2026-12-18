@@ -23,3 +23,12 @@ This dashboard displays current economic indicators. All charts update automatic
     </ul>
   </section>
 </div>
+
+### Tables as PNG
+
+- [Table as PNG: Gross Domestic Product: Production](/dashboard/01_bip_entstehung_tabelle_en.png)
+- [Table as PNG: Gross Domestic Product: Expenditure](/dashboard/02_bip_verwendung_tabelle_en.png)
+- [Table as PNG: New Orders](/dashboard/03_auftragseingaenge_tabelle_en.png)
+- [Table as PNG: Production and Retail Sales](/dashboard/04_produktion_einzelhandel_tabelle_en.png)
+- [Table as PNG: Current Account Balance](/dashboard/05_leistungsbilanz_tabelle_en.png)
+- [Table as PNG: Unemployment and Inflation](/dashboard/06_arbeitslosigkeit_inflation_tabelle_en.png)

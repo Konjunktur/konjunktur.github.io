@@ -1865,33 +1865,92 @@ def write_excel(lang, cache, s, kind):
     print(f"Excel-Dokumentation erstellt: static/downloads/{name}")
 
 
+INDEX_TEMPLATES = {
+    "de": """---
+title: "Schwerpunkt: Löhne"
+---
+
+Deutschland verzeichnete über viele Jahre eine schwache Lohnentwicklung, begleitet von geringem privaten Konsum und einer schwachen Investitionstätigkeit – den Hauptursachen der schwachen Binnennachfrage. Die Löhne sind in jenen Jahren hinter die Produktivitäts- und Preisentwicklung bzw. das 2-%-Inflationsziel der EZB zurückgefallen. Der Verteilungsspielraum wurde nicht ausgeschöpft. Die darüber beeinflussten niedrigen Inflationsraten haben zu einer realen Abwertung gegenüber den Handelspartnern sowie zu hohen Export- und Leistungsbilanzüberschüssen geführt. Die aktuelle internationale Debatte um außenwirtschaftliche Ungleichgewichte Chinas – schwacher Binnenkonsum, hohe Exportüberschüsse und die im Fall Chinas unterstellte reale Unterbewertung der Währung (vgl. dazu die Rubrik [Wechselkurse](/wechselkurse/)) – beschreibt damit im Kern ein Problem, das Deutschland seit Jahrzehnten selbst prägt. Dieser Schwerpunkt analysiert die Löhne in Deutschland seit 1991 auf Basis amtlicher Daten des Statistischen Bundesamtes (Destatis).
+
+### Inhaltsverzeichnis
+
+- [Einführung](#einfuehrung)
+- [**Unterrubrik 1: Lohnentwicklung und Verteilungsspielraum seit 1991**](/loehne/verteilung/)<br>
+  Löhne und Verteilungsspielraum, Ausschöpfung des Verteilungsspielraums, Lohnentwicklung seit Beginn der EWU sowie Löhne und Konsumausgaben der privaten Haushalte.
+
+- [**Unterrubrik 2: Reallöhne, Tarifverdienste, Mindestlohn und gesamtwirtschaftliche Nachfrage**](/loehne/nachfrage/)<br>
+  Reale Lohnentwicklung, gesetzlicher Mindestlohn, reale Tarifverdienste, Verwendungsanteile am nominalen BIP und nominale sowie reale gesamtwirtschaftliche Entwicklung seit 1991.
+
+---
+
+## Einführung {#einfuehrung}
+
+Zum Themenschwerpunkt vgl. a.:
+- Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day
+- Thorsten Hild, [Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann](https://x.com/ThorstenHild/status/1885768953596948617)
+
+## Zur Methodik und gesamtwirtschaftlichen Bedeutung
+
+Ob eine Lohnentwicklung angemessen ist, bemisst sich an zwei Maßstäben:
+
+1. Die Arbeitsproduktivität je Erwerbstätigenstunde. Wachsen die Löhne im selben Tempo wie die Produktivität, bleiben die Lohnstückkosten konstant; die Lohnentwicklung ist kostenneutral.
+2. Die Inflationsrate, gemessen am Verbraucherpreisindex (VPI), bzw. das 2-%-Ziel der EZB. Würden die Löhne nur mit der Produktivität steigen, trügen die Beschäftigten die gesamte Inflationslast. Der preisneutrale, stabilitätsorientierte Verteilungspielraum berücksichtigt daher die Teuerung bzw. das Inflationsziel, damit weder Lohn-Preis- noch Deflationsspiralen entstehen.
+
+Bleibt die Lohnentwicklung dauerhaft hinter diesem Spielraum zurück, wirkt das über mehrere Kanäle: Der private Konsum wird geschwächt und das Produktionspotenzial unterausgelastet; dem Staat entgehen Einnahmen, während die Sozialausgaben steigen; Fehlt der „Stachel“ des Lohns, verlieren Unternehmen den Anreiz, in den arbeitssparenden technischen Fortschritt, in Prozess- und Produktinnovationen zu investieren; über niedrige, unter dem Inflationsziel liegende Inflationsraten kommt es zur realen Abwertung sowie zu außenwirtschaftlichen Ungleichgewichten.
+""",
+    "en": """---
+title: "Focus: Wages"
+---
+
+For many years, Germany experienced weak wage growth, accompanied by low private consumption and weak investment activity—the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB's 2% inflation target. The scope for distribution was not exhausted. The low inflation rates influenced by this led to a real depreciation against trading partners as well as high export and current account surpluses. The current international debate about China's external imbalances—weak domestic consumption, high export surpluses and the real undervaluation of the currency alleged in China's case (see the [Exchange Rates](/en/wechselkurse/) section)—thus describes, at its core, a problem that has shaped Germany itself for decades. This focus analyses wages in Germany since 1991 on the basis of official data from the Federal Statistical Office (Destatis).
+
+### Table of contents
+
+- [Introduction](#introduction)
+- [**Subsection 1: Wage Trends and Scope for Distribution since 1991**](/en/loehne/verteilung/)<br>
+  Wages and scope for distribution, utilisation of the scope for distribution, wage trends since the start of EMU, and wages and private household consumption expenditure.
+
+- [**Subsection 2: Real Wages, Negotiated Wages, Minimum Wage and Aggregate Demand**](/en/loehne/nachfrage/)<br>
+  Real wage trends, statutory minimum wage, real negotiated wages, expenditure shares of nominal GDP and nominal as well as real overall economic development since 1991.
+
+---
+
+## Introduction {#introduction}
+
+For more on this topic, see:
+- Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day
+- Thorsten Hild, [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com/ThorstenHild/status/1885785315383648512)
+
+## On methodology and macroeconomic significance
+
+Whether wage development is appropriate is measured against two benchmarks:
+
+1. Labour productivity per hour worked. If wages grow at the same pace as productivity, unit labour costs remain constant; wage development is cost-neutral.
+2. The inflation rate, measured by the consumer price index (CPI), or the ECB's 2% target. If wages rose only in line with productivity, employees would bear the entire burden of inflation. The price-neutral, stability-oriented scope for distribution therefore accounts for inflation or the inflation target so that neither wage-price nor deflationary spirals emerge.
+
+If wage development persistently falls short of this scope, it affects the economy through several channels: private consumption is weakened and production potential underutilised; the state loses revenue while social spending rises; without the “spur” of wages, companies lose the incentive to invest in labour-saving technical progress and in process and product innovation; and low inflation rates below the inflation target lead to a real depreciation and external imbalances.
+""",
+}
+
+
 def sync_index_markdown():
+    """Schreibt die im Skript verankerte Markdown-Vorlage in alle Index-Dateien.
+
+    Damit kann kein nachgelagerter Generator die Struktur wieder überschreiben:
+    Einführung/Introduction steht zuerst im Inhaltsverzeichnis, das Frontmatter
+    enthält keine doppelte description/summary und Überschriften enden nicht mit
+    sichtbaren ``#``-Zeichen.
+    """
     for lang, candidates in INDEX_PATHS.items():
-        path = next((item for item in candidates if os.path.isfile(item)), None)
-        if path is None:
+        template = INDEX_TEMPLATES[lang]
+        written = False
+        for path in candidates:
+            if os.path.isfile(path):
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write(template)
+                written = True
+        if not written:
             raise FileNotFoundError(f"Index-Datei für {lang} fehlt: {candidates[0]}")
-        with open(path, encoding="utf-8") as handle:
-            text = handle.read()
-        text = re.sub(r"(?m)^(?:description|summary):.*\r?\n", "", text)
-        text = re.sub(r"(?m)^(#{1,6}[^\n]*?)[ \t]+#+[ \t]*$", r"\1", text)
-        intro = "Einführung" if lang == "de" else "Introduction"
-        anchor = "einfuehrung" if lang == "de" else "introduction"
-        toc = "### Inhaltsverzeichnis" if lang == "de" else "### Table of contents"
-        text = re.sub(
-            rf"(?m)^## {re.escape(intro)}(?: \{{#{anchor}\}})?[ \t]*$",
-            f"## {intro} {{#{anchor}}}",
-            text,
-        )
-        item = f"- [{intro}](#{anchor})"
-        if item not in text:
-            text = re.sub(
-                rf"(?m)(^{re.escape(toc)}[ \t]*\r?\n)\r?\n",
-                lambda match: f"{match.group(1)}\n{item}\n",
-                text,
-                count=1,
-            )
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write(text)
 
 
 def main(cache=False):

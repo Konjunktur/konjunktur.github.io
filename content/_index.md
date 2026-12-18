@@ -23,3 +23,12 @@ Dieses Dashboard zeigt aktuelle Wirtschaftsindikatoren. Alle Grafiken aktualisie
     </ul>
   </section>
 </div>
+
+### Tabellen als PNG
+
+- [Tabelle als PNG: Bruttoinlandsprodukt: Entstehung](/dashboard/01_bip_entstehung_tabelle.png)
+- [Tabelle als PNG: Bruttoinlandsprodukt: Verwendung](/dashboard/02_bip_verwendung_tabelle.png)
+- [Tabelle als PNG: Auftragseingänge](/dashboard/03_auftragseingaenge_tabelle.png)
+- [Tabelle als PNG: Produktion & Einzelhandelsumsätze](/dashboard/04_produktion_einzelhandel_tabelle.png)
+- [Tabelle als PNG: Leistungsbilanzsaldo](/dashboard/05_leistungsbilanz_tabelle.png)
+- [Tabelle als PNG: Arbeitslosigkeit und Inflation](/dashboard/06_arbeitslosigkeit_inflation_tabelle.png)
