@@ -1866,8 +1866,10 @@ def write_excel(lang, cache, s, kind):
            "documentation_wages_distribution_en.xlsx" if kind == "verteilung" else \
            "dokumentation_loehne_nachfrage_de.xlsx" if is_de else "documentation_wages_demand_en.xlsx"
     _polish_excel_layout(wb)
-    wb.save(os.path.join(DOWN_DIR, name))
-    print(f"Excel-Dokumentation erstellt: static/downloads/{name}")
+    for output_dir in (DOWN_DIR, OUT_DIR):
+        os.makedirs(output_dir, exist_ok=True)
+        wb.save(os.path.join(output_dir, name))
+        print(f"Excel-Dokumentation erstellt: {os.path.relpath(output_dir, ROOT)}/{name}")
 
 
 INDEX_TEMPLATES = {
