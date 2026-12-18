@@ -491,6 +491,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2024-10;WZ08-32;VST003;605315.0;Bruttolohn- und -gehaltssumme
 2024-10;WZ08-32;ERW012;145750.0;Beschäftigte
 2024-10;WZ08-32;UMS002;3096256.0;Umsatz
+2026-10;WZ08-30;ARBST1;22049.0;Geleistete Arbeitsstunden
+2026-10;WZ08-30;VST003;1045229.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-30;ERW012;167773.0;Beschäftigte
+2026-10;WZ08-30;UMS002;6162634.0;Umsatz
 2021-02;WZ08-20;ARBST1;42287.0;Geleistete Arbeitsstunden
 2021-02;WZ08-20;VST003;1608222.0;Bruttolohn- und -gehaltssumme
 2021-02;WZ08-20;ERW012;330006.0;Beschäftigte
@@ -1027,6 +1031,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2019-10;WZ08-25;VST003;1958671.0;Bruttolohn- und -gehaltssumme
 2019-10;WZ08-25;ERW012;545471.0;Beschäftigte
 2019-10;WZ08-25;UMS002;8648200.0;Umsatz
+2026-10;WZ08-18;ARBST1;6447.0;Geleistete Arbeitsstunden
+2026-10;WZ08-18;VST003;181838.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-18;ERW012;55588.0;Beschäftigte
+2026-10;WZ08-18;UMS002;874077.0;Umsatz
 2023-07;WZ08-21;ARBST1;15744.0;Geleistete Arbeitsstunden
 2023-07;WZ08-21;VST003;678128.0;Bruttolohn- und -gehaltssumme
 2023-07;WZ08-21;ERW012;127818.0;Beschäftigte
@@ -1315,6 +1323,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2018-04;WZ08-17;VST003;453872.0;Bruttolohn- und -gehaltssumme
 2018-04;WZ08-17;ERW012;123963.0;Beschäftigte
 2018-04;WZ08-17;UMS002;3202368.0;Umsatz
+2026-10;WZ08-13;ARBST1;5184.0;Geleistete Arbeitsstunden
+2026-10;WZ08-13;VST003;153638.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-13;ERW012;40149.0;Beschäftigte
+2026-10;WZ08-13;UMS002;912983.0;Umsatz
 2022-08;WZ08-14;ARBST1;2147.0;Geleistete Arbeitsstunden
 2022-08;WZ08-14;VST003;70078.0;Bruttolohn- und -gehaltssumme
 2022-08;WZ08-14;ERW012;21357.0;Beschäftigte
@@ -2259,6 +2271,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2019-10;WZ08-15;VST003;32635.0;Bruttolohn- und -gehaltssumme
 2019-10;WZ08-15;ERW012;11377.0;Beschäftigte
 2019-10;WZ08-15;UMS002;178093.0;Umsatz
+2026-10;WZ08-08;ARBST1;1465.0;Geleistete Arbeitsstunden
+2026-10;WZ08-08;VST003;50506.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-08;ERW012;10989.0;Beschäftigte
+2026-10;WZ08-08;UMS002;245173.0;Umsatz
 2021-02;WZ08-25;ARBST1;64894.0;Geleistete Arbeitsstunden
 2021-02;WZ08-25;VST003;1789650.0;Bruttolohn- und -gehaltssumme
 2021-02;WZ08-25;ERW012;510252.0;Beschäftigte
@@ -2391,6 +2407,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2018-07;WZ08-10;VST003;1188261.0;Bruttolohn- und -gehaltssumme
 2018-07;WZ08-10;ERW012;450157.0;Beschäftigte
 2018-07;WZ08-10;UMS002;11385297.0;Umsatz
+2026-10;WZ08-24;ARBST1;24764.0;Geleistete Arbeitsstunden
+2026-10;WZ08-24;VST003;1149779.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-24;ERW012;206020.0;Beschäftigte
+2026-10;WZ08-24;UMS002;12409240.0;Umsatz
 2022-10;WZ08-28;ARBST1;114045.0;Geleistete Arbeitsstunden
 2022-10;WZ08-28;VST003;4387161.0;Bruttolohn- und -gehaltssumme
 2022-10;WZ08-28;ERW012;951884.0;Beschäftigte
@@ -2503,6 +2523,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2025-11;WZ08-24;VST003;1234050.0;Bruttolohn- und -gehaltssumme
 2025-11;WZ08-24;ERW012;212541.0;Beschäftigte
 2025-11;WZ08-24;UMS002;10797521.0;Umsatz
+2026-10;WZ08-29;ARBST1;84601.0;Geleistete Arbeitsstunden
+2026-10;WZ08-29;VST003;4008783.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-29;ERW012;687654.0;Beschäftigte
+2026-10;WZ08-29;UMS002;46674668.0;Umsatz
 2018-09;WZ08-08;ARBST1;1417.0;Geleistete Arbeitsstunden
 2018-09;WZ08-08;VST003;38845.0;Bruttolohn- und -gehaltssumme
 2018-09;WZ08-08;ERW012;10762.0;Beschäftigte
@@ -2975,6 +2999,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2020-02;WZ08-08;VST003;39070.0;Bruttolohn- und -gehaltssumme
 2020-02;WZ08-08;ERW012;10709.0;Beschäftigte
 2020-02;WZ08-08;UMS002;144535.0;Umsatz
+2026-10;WZ08-12;ARBST1;846.0;Geleistete Arbeitsstunden
+2026-10;WZ08-12;VST003;44641.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-12;ERW012;6380.0;Beschäftigte
+2026-10;WZ08-12;UMS002;245639.0;Umsatz
 2020-02;WZ08-20;ARBST1;41346.0;Geleistete Arbeitsstunden
 2020-02;WZ08-20;VST003;1598584.0;Bruttolohn- und -gehaltssumme
 2020-02;WZ08-20;ERW012;327831.0;Beschäftigte
@@ -3351,6 +3379,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2019-06;WZ08-11;VST003;211452.0;Bruttolohn- und -gehaltssumme
 2019-06;WZ08-11;ERW012;54256.0;Beschäftigte
 2019-06;WZ08-11;UMS002;1788639.0;Umsatz
+2026-10;WZ08-25;ARBST1;61766.0;Geleistete Arbeitsstunden
+2026-10;WZ08-25;VST003;2037645.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-25;ERW012;470575.0;Beschäftigte
+2026-10;WZ08-25;UMS002;9860447.0;Umsatz
 2024-02;WZ08-06;ARBST1;180.0;Geleistete Arbeitsstunden
 2024-02;WZ08-06;VST003;10920.0;Bruttolohn- und -gehaltssumme
 2024-02;WZ08-06;ERW012;1252.0;Beschäftigte
@@ -3603,6 +3635,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2024-11;WZ08-21;VST003;1089848.0;Bruttolohn- und -gehaltssumme
 2024-11;WZ08-21;ERW012;129796.0;Beschäftigte
 2024-11;WZ08-21;UMS002;5442968.0;Umsatz
+2026-10;WZ08-33;ARBST1;24088.0;Geleistete Arbeitsstunden
+2026-10;WZ08-33;VST003;930369.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-33;ERW012;177741.0;Beschäftigte
+2026-10;WZ08-33;UMS002;4233657.0;Umsatz
 2026-09;WZ08-16;ARBST1;8304.0;Geleistete Arbeitsstunden
 2026-09;WZ08-16;VST003;237046.0;Bruttolohn- und -gehaltssumme
 2026-09;WZ08-16;ERW012;62350.0;Beschäftigte
@@ -3663,6 +3699,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2020-10;WZ08-30;VST003;680045.0;Bruttolohn- und -gehaltssumme
 2020-10;WZ08-30;ERW012;138374.0;Beschäftigte
 2020-10;WZ08-30;UMS002;4726553.0;Umsatz
+2026-10;WZ08-20;ARBST1;39807.0;Geleistete Arbeitsstunden
+2026-10;WZ08-20;VST003;1774326.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-20;ERW012;309320.0;Beschäftigte
+2026-10;WZ08-20;UMS002;13270576.0;Umsatz
 2026-02;WZ08-10;ARBST1;61174.0;Geleistete Arbeitsstunden
 2026-02;WZ08-10;VST003;1675761.0;Bruttolohn- und -gehaltssumme
 2026-02;WZ08-10;ERW012;500130.0;Beschäftigte
@@ -4391,6 +4431,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2026-03;WZ08-22;VST003;1341951.0;Bruttolohn- und -gehaltssumme
 2026-03;WZ08-22;ERW012;313783.0;Beschäftigte
 2026-03;WZ08-22;UMS002;7148407.0;Umsatz
+2026-10;WZ08-21;ARBST1;16308.0;Geleistete Arbeitsstunden
+2026-10;WZ08-21;VST003;722947.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-21;ERW012;128668.0;Beschäftigte
+2026-10;WZ08-21;UMS002;5066105.0;Umsatz
 2023-11;WZ08-21;ARBST1;16998.0;Geleistete Arbeitsstunden
 2023-11;WZ08-21;VST003;1046592.0;Bruttolohn- und -gehaltssumme
 2023-11;WZ08-21;ERW012;129009.0;Beschäftigte
@@ -4579,6 +4623,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2021-05;WZ08-27;VST003;1739131.0;Bruttolohn- und -gehaltssumme
 2021-05;WZ08-27;ERW012;377789.0;Beschäftigte
 2021-05;WZ08-27;UMS002;7458993.0;Umsatz
+2026-10;WZ08-17;ARBST1;13899.0;Geleistete Arbeitsstunden
+2026-10;WZ08-17;VST003;467738.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-17;ERW012;107150.0;Beschäftigte
+2026-10;WZ08-17;UMS002;3402975.0;Umsatz
 2021-12;WZ08-26;ARBST1;34520.0;Geleistete Arbeitsstunden
 2021-12;WZ08-26;VST003;1593432.0;Bruttolohn- und -gehaltssumme
 2021-12;WZ08-26;ERW012;295315.0;Beschäftigte
@@ -5207,6 +5255,7 @@ ZEIT;WZ;VAR;V;value_variable_label
 2026-01;WZ08-28;VST003;5731054.0;Bruttolohn- und -gehaltssumme
 2026-01;WZ08-28;ERW012;920470.0;Beschäftigte
 2026-01;WZ08-28;UMS002;17539073.0;Umsatz
+2026-10;WZ08-09;ERW012;1329.0;Beschäftigte
 2025-02;WZ08-31;ARBST1;8487.0;Geleistete Arbeitsstunden
 2025-02;WZ08-31;VST003;249143.0;Bruttolohn- und -gehaltssumme
 2025-02;WZ08-31;ERW012;69178.0;Beschäftigte
@@ -5715,6 +5764,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2024-10;WZ08-28;VST003;4715208.0;Bruttolohn- und -gehaltssumme
 2024-10;WZ08-28;ERW012;952938.0;Beschäftigte
 2024-10;WZ08-28;UMS002;22341536.0;Umsatz
+2026-10;WZ08-26;ARBST1;40749.0;Geleistete Arbeitsstunden
+2026-10;WZ08-26;VST003;1691243.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-26;ERW012;308610.0;Beschäftigte
+2026-10;WZ08-26;UMS002;9256696.0;Umsatz
 2025-05;WZ08-29;ARBST1;83766.0;Geleistete Arbeitsstunden
 2025-05;WZ08-29;VST003;5963029.0;Bruttolohn- und -gehaltssumme
 2025-05;WZ08-29;ERW012;736195.0;Beschäftigte
@@ -5839,6 +5892,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2025-03;WZ08-13;VST003;169882.0;Bruttolohn- und -gehaltssumme
 2025-03;WZ08-13;ERW012;43409.0;Beschäftigte
 2025-03;WZ08-13;UMS002;914381.0;Umsatz
+2026-10;WZ08-11;ARBST1;7388.0;Geleistete Arbeitsstunden
+2026-10;WZ08-11;VST003;264705.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-11;ERW012;58385.0;Beschäftigte
+2026-10;WZ08-11;UMS002;1963510.0;Umsatz
 2023-01;WZ08-29;ARBST1;92454.0;Geleistete Arbeitsstunden
 2023-01;WZ08-29;VST003;4796107.0;Bruttolohn- und -gehaltssumme
 2023-01;WZ08-29;ERW012;777239.0;Beschäftigte
@@ -6095,6 +6152,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2026-09;WZ08-13;VST003;147988.0;Bruttolohn- und -gehaltssumme
 2026-09;WZ08-13;ERW012;40417.0;Beschäftigte
 2026-09;WZ08-13;UMS002;888122.0;Umsatz
+2026-10;WZ08-32;ARBST1;18308.0;Geleistete Arbeitsstunden
+2026-10;WZ08-32;VST003;636256.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-32;ERW012;143538.0;Beschäftigte
+2026-10;WZ08-32;UMS002;3251600.0;Umsatz
 2024-03;WZ08-16;ARBST1;8662.0;Geleistete Arbeitsstunden
 2024-03;WZ08-16;VST003;241102.0;Bruttolohn- und -gehaltssumme
 2024-03;WZ08-16;ERW012;66672.0;Beschäftigte
@@ -6647,6 +6708,9 @@ ZEIT;WZ;VAR;V;value_variable_label
 2023-02;WZ08-10;VST003;1419092.0;Bruttolohn- und -gehaltssumme
 2023-02;WZ08-10;ERW012;478175.0;Beschäftigte
 2023-02;WZ08-10;UMS002;14800922.0;Umsatz
+2026-10;WZ08-05;ARBST1;876.0;Geleistete Arbeitsstunden
+2026-10;WZ08-05;VST003;54965.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-05;UMS002;146304.0;Umsatz
 2019-05;WZ08-16;ARBST1;8921.0;Geleistete Arbeitsstunden
 2019-05;WZ08-16;VST003;205635.0;Bruttolohn- und -gehaltssumme
 2019-05;WZ08-16;ERW012;64122.0;Beschäftigte
@@ -7095,6 +7159,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2022-12;WZ08-06;VST003;14320.0;Bruttolohn- und -gehaltssumme
 2022-12;WZ08-06;ERW012;1750.0;Beschäftigte
 2022-12;WZ08-06;UMS002;129870.0;Umsatz
+2026-10;WZ08-16;ARBST1;8300.0;Geleistete Arbeitsstunden
+2026-10;WZ08-16;VST003;243233.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-16;ERW012;62215.0;Beschäftigte
+2026-10;WZ08-16;UMS002;1800556.0;Umsatz
 2022-09;WZ08-28;ARBST1;120454.0;Geleistete Arbeitsstunden
 2022-09;WZ08-28;VST003;4372273.0;Bruttolohn- und -gehaltssumme
 2022-09;WZ08-28;ERW012;951378.0;Beschäftigte
@@ -7547,6 +7615,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2021-09;WZ08-21;VST003;586186.0;Bruttolohn- und -gehaltssumme
 2021-09;WZ08-21;ERW012;117820.0;Beschäftigte
 2021-09;WZ08-21;UMS002;5333777.0;Umsatz
+2026-10;WZ08-22;ARBST1;40850.0;Geleistete Arbeitsstunden
+2026-10;WZ08-22;VST003;1319252.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-22;ERW012;310102.0;Beschäftigte
+2026-10;WZ08-22;UMS002;6838476.0;Umsatz
 2022-12;WZ08-32;ARBST1;15647.0;Geleistete Arbeitsstunden
 2022-12;WZ08-32;VST003;683628.0;Bruttolohn- und -gehaltssumme
 2022-12;WZ08-32;ERW012;144186.0;Beschäftigte
@@ -8471,6 +8543,9 @@ ZEIT;WZ;VAR;V;value_variable_label
 2019-05;WZ08-15;VST003;32141.0;Bruttolohn- und -gehaltssumme
 2019-05;WZ08-15;ERW012;11176.0;Beschäftigte
 2019-05;WZ08-15;UMS002;186526.0;Umsatz
+2026-10;WZ08-06;ARBST1;204.0;Geleistete Arbeitsstunden
+2026-10;WZ08-06;VST003;11301.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-06;UMS002;118896.0;Umsatz
 2020-11;WZ08-33;ARBST1;21088.0;Geleistete Arbeitsstunden
 2020-11;WZ08-33;VST003;829893.0;Bruttolohn- und -gehaltssumme
 2020-11;WZ08-33;ERW012;161645.0;Beschäftigte
@@ -9355,6 +9430,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2024-10;WZ08-16;VST003;252540.0;Bruttolohn- und -gehaltssumme
 2024-10;WZ08-16;ERW012;65957.0;Beschäftigte
 2024-10;WZ08-16;UMS002;1712639.0;Umsatz
+2026-10;WZ08-14;ARBST1;2285.0;Geleistete Arbeitsstunden
+2026-10;WZ08-14;VST003;78178.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-14;ERW012;19792.0;Beschäftigte
+2026-10;WZ08-14;UMS002;528863.0;Umsatz
 2021-11;WZ08-15;ARBST1;1349.0;Geleistete Arbeitsstunden
 2021-11;WZ08-15;VST003;39679.0;Bruttolohn- und -gehaltssumme
 2021-11;WZ08-15;ERW012;10602.0;Beschäftigte
@@ -9559,6 +9638,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2021-01;WZ08-10;VST003;1257345.0;Bruttolohn- und -gehaltssumme
 2021-01;WZ08-10;ERW012;458678.0;Beschäftigte
 2021-01;WZ08-10;UMS002;10693613.0;Umsatz
+2026-10;WZ08-27;ARBST1;47531.0;Geleistete Arbeitsstunden
+2026-10;WZ08-27;VST003;1868126.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-27;ERW012;374669.0;Beschäftigte
+2026-10;WZ08-27;UMS002;9954191.0;Umsatz
 2024-04;WZ08-32;ARBST1;18438.0;Geleistete Arbeitsstunden
 2024-04;WZ08-32;VST003;647683.0;Bruttolohn- und -gehaltssumme
 2024-04;WZ08-32;ERW012;144731.0;Beschäftigte
@@ -9647,6 +9730,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2018-02;WZ08-12;VST003;46980.0;Bruttolohn- und -gehaltssumme
 2018-02;WZ08-12;ERW012;8981.0;Beschäftigte
 2018-02;WZ08-12;UMS002;786753.0;Umsatz
+2026-10;WZ08-19;ARBST1;2511.0;Geleistete Arbeitsstunden
+2026-10;WZ08-19;VST003;120737.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-19;ERW012;18159.0;Beschäftigte
+2026-10;WZ08-19;UMS002;13394743.0;Umsatz
 2026-06;WZ08-15;ARBST1;1386.0;Geleistete Arbeitsstunden
 2026-06;WZ08-15;VST003;40281.0;Bruttolohn- und -gehaltssumme
 2026-06;WZ08-15;ERW012;11233.0;Beschäftigte
@@ -10315,6 +10402,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2024-09;WZ08-13;VST003;160332.0;Bruttolohn- und -gehaltssumme
 2024-09;WZ08-13;ERW012;45149.0;Beschäftigte
 2024-09;WZ08-13;UMS002;884648.0;Umsatz
+2026-10;WZ08-15;ARBST1;1395.0;Geleistete Arbeitsstunden
+2026-10;WZ08-15;VST003;38709.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-15;ERW012;11005.0;Beschäftigte
+2026-10;WZ08-15;UMS002;242325.0;Umsatz
 2024-04;WZ08-16;ARBST1;8935.0;Geleistete Arbeitsstunden
 2024-04;WZ08-16;VST003;242103.0;Bruttolohn- und -gehaltssumme
 2024-04;WZ08-16;ERW012;66375.0;Beschäftigte
@@ -10639,6 +10730,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2018-01;WZ08-17;VST003;436725.0;Bruttolohn- und -gehaltssumme
 2018-01;WZ08-17;ERW012;123623.0;Beschäftigte
 2018-01;WZ08-17;UMS002;3369071.0;Umsatz
+2026-10;WZ08-28;ARBST1;116531.0;Geleistete Arbeitsstunden
+2026-10;WZ08-28;VST003;4742645.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-28;ERW012;904843.0;Beschäftigte
+2026-10;WZ08-28;UMS002;22005902.0;Umsatz
 2025-01;WZ08-21;ARBST1;16787.0;Geleistete Arbeitsstunden
 2025-01;WZ08-21;VST003;753772.0;Bruttolohn- und -gehaltssumme
 2025-01;WZ08-21;ERW012;129391.0;Beschäftigte
@@ -11079,6 +11174,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2022-04;WZ08-12;VST003;43228.0;Bruttolohn- und -gehaltssumme
 2022-04;WZ08-12;ERW012;7146.0;Beschäftigte
 2022-04;WZ08-12;UMS002;873065.0;Umsatz
+2026-10;WZ08-23;ARBST1;18783.0;Geleistete Arbeitsstunden
+2026-10;WZ08-23;VST003;633309.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-23;ERW012;142187.0;Beschäftigte
+2026-10;WZ08-23;UMS002;3423068.0;Umsatz
 2024-08;WZ08-27;ARBST1;43671.0;Geleistete Arbeitsstunden
 2024-08;WZ08-27;VST003;1840898.0;Bruttolohn- und -gehaltssumme
 2024-08;WZ08-27;ERW012;388235.0;Beschäftigte
@@ -11143,6 +11242,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2021-06;WZ08-29;VST003;5078849.0;Bruttolohn- und -gehaltssumme
 2021-06;WZ08-29;ERW012;785249.0;Beschäftigte
 2021-06;WZ08-29;UMS002;35204159.0;Umsatz
+2026-10;WZ08-10;ARBST1;64907.0;Geleistete Arbeitsstunden
+2026-10;WZ08-10;VST003;1793199.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-10;ERW012;507593.0;Beschäftigte
+2026-10;WZ08-10;UMS002;16545872.0;Umsatz
 2024-01;WZ08-18;ARBST1;7065.0;Geleistete Arbeitsstunden
 2024-01;WZ08-18;VST003;202215.0;Bruttolohn- und -gehaltssumme
 2024-01;WZ08-18;ERW012;58701.0;Beschäftigte
@@ -11279,6 +11382,10 @@ ZEIT;WZ;VAR;V;value_variable_label
 2025-12;WZ08-14;VST003;80729.0;Bruttolohn- und -gehaltssumme
 2025-12;WZ08-14;ERW012;20876.0;Beschäftigte
 2025-12;WZ08-14;UMS002;486684.0;Umsatz
+2026-10;WZ08-31;ARBST1;8230.0;Geleistete Arbeitsstunden
+2026-10;WZ08-31;VST003;252409.0;Bruttolohn- und -gehaltssumme
+2026-10;WZ08-31;ERW012;63820.0;Beschäftigte
+2026-10;WZ08-31;UMS002;1384306.0;Umsatz
 2022-09;WZ08-27;ARBST1;49586.0;Geleistete Arbeitsstunden
 2022-09;WZ08-27;VST003;1743448.0;Bruttolohn- und -gehaltssumme
 2022-09;WZ08-27;ERW012;397226.0;Beschäftigte
