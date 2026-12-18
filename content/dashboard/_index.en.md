@@ -10,8 +10,9 @@ This dashboard displays current business cycle indicators for Germany. All chart
 ## Gross Domestic Product: Production
 
 <!-- BIP_ENTSTEHUNG_CHART_START -->
-<iframe src="/dashboard/01_bip_entstehung_en.html" style="width:100%; height:510px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
-<p><a href="/dashboard/01_bip_entstehung_en.png" target="_blank" rel="noopener">View fullscreen</a></p>
+{{< plotly-iframe src="/dashboard/01_bip_entstehung_en.html" height="510" >}}
+
+- [View fullscreen](/dashboard/01_bip_entstehung_en.png)
 <!-- BIP_ENTSTEHUNG_CHART_END -->
 
 
@@ -19,8 +20,9 @@ This dashboard displays current business cycle indicators for Germany. All chart
 ## Gross Domestic Product: Expenditure
 
 <!-- BIP_VERWENDUNG_CHART_START -->
-<iframe src="/dashboard/02_bip_verwendung_en.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
-<p><a href="/dashboard/02_bip_verwendung_en.png" target="_blank" rel="noopener">View fullscreen</a></p>
+{{< plotly-iframe src="/dashboard/02_bip_verwendung_en.html" height="530" >}}
+
+- [View fullscreen](/dashboard/02_bip_verwendung_en.png)
 <!-- BIP_VERWENDUNG_CHART_END -->
 
 
@@ -29,28 +31,34 @@ This dashboard displays current business cycle indicators for Germany. All chart
 ## New Orders
 
 <!-- AUFTRAGSEINGAENGE_CHART_START -->
-<iframe src="/dashboard/03_auftragseingaenge_en.html" style="width:100%; height:525px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
-<p><a href="/dashboard/03_auftragseingaenge_en.png" target="_blank" rel="noopener">View fullscreen</a></p>
+{{< plotly-iframe src="/dashboard/03_auftragseingaenge_en.html" height="525" >}}
+
+- [View fullscreen](/dashboard/03_auftragseingaenge_en.png)
 <!-- AUFTRAGSEINGAENGE_CHART_END -->
 
 ## Production & Retail Sales
 
 <!-- PRODUKTION_EINZELHANDEL_CHART_START -->
-<iframe src="/dashboard/04_produktion_einzelhandel_en.html" style="width:100%; height:525px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
-<p><a href="/dashboard/04_produktion_einzelhandel_en.png" target="_blank" rel="noopener">View fullscreen</a></p>
+{{< plotly-iframe src="/dashboard/04_produktion_einzelhandel_en.html" height="525" >}}
+
+- [View fullscreen](/dashboard/04_produktion_einzelhandel_en.png)
 <!-- PRODUKTION_EINZELHANDEL_CHART_END -->
 
 ## Current Account Balance
 
-<iframe src="/dashboard/05_leistungsbilanz_en.html" style="width:100%; height:475px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+<!-- LEISTUNGSBILANZ_CHART_START -->
+{{< plotly-iframe src="/dashboard/05_leistungsbilanz_en.html" height="475" >}}
 
-- [Open in full screen](/dashboard/05_leistungsbilanz_en.png)
+- [View fullscreen](/dashboard/05_leistungsbilanz_en.png)
+<!-- LEISTUNGSBILANZ_CHART_END -->
 
 ## Unemployment and Inflation
 
-<iframe src="/dashboard/06_arbeitslosigkeit_inflation_en.html" style="width:100%; height:517px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+<!-- ARBEITSLOSIGKEIT_INFLATION_CHART_START -->
+{{< plotly-iframe src="/dashboard/06_arbeitslosigkeit_inflation_en.html" height="517" >}}
 
-- [Open in full screen](/dashboard/06_arbeitslosigkeit_inflation_en.png)
+- [View fullscreen](/dashboard/06_arbeitslosigkeit_inflation_en.png)
+<!-- ARBEITSLOSIGKEIT_INFLATION_CHART_END -->
 
 ---
 

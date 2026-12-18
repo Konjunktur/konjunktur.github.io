@@ -204,6 +204,40 @@ def _extract_payload(resp):
     return resp.text
 
 
+GENESIS_COLUMN_ALIASES = {
+    "ZEIT": ("zeit", "time"),
+    "WERT": ("wert", "value"),
+    "value_variable_code": ("value_variable_code",),
+    "value_variable_unit": ("value_variable_unit",),
+    "1_variable_code": ("1_variable_code",),
+    "2_variable_code": ("2_variable_code",),
+    "3_variable_code": ("3_variable_code",),
+    "4_variable_code": ("4_variable_code",),
+}
+
+
+def normalize_genesis_columns(frame):
+    """Stellt kanonische Spaltennamen unabhängig von der CSV-Groß-/Kleinschreibung her.
+
+    Destatis liefert je nach Endpunkt entweder ``ZEIT``/``WERT`` oder die
+    CSV-Namen ``time``/``value``.  Wie in ``update_produktionspotenzial.py``
+    wird über eine kleingeschriebene Spaltenzuordnung auf feste Namen
+    normalisiert, damit alle nachgelagerten Auswertungen dieselben Spalten
+    verwenden können.
+    """
+    column_map = {str(column).lower(): column for column in frame.columns}
+    for canonical, aliases in GENESIS_COLUMN_ALIASES.items():
+        if canonical in frame.columns:
+            continue
+        source = next(
+            (column_map[alias] for alias in aliases if alias in column_map),
+            None,
+        )
+        if source is not None:
+            frame[canonical] = frame[source]
+    return frame
+
+
 def get_destatis(table, startyear="1991"):
     if not D_USER or not D_PASS:
         raise RuntimeError("DESTATIS_USER oder DESTATIS_PASS fehlt.")
@@ -231,7 +265,8 @@ def get_destatis(table, startyear="1991"):
             raise RuntimeError(f"Destatis-Job für {table} nicht rechtzeitig fertig.")
     rows = [row for row in csv.reader(io.StringIO(raw), delimiter=";", quotechar='"') if len(row) >= 5]
     header = [str(h).strip() for h in rows.pop(0)]
-    return pd.DataFrame([row[:len(header)] for row in rows if len(row) >= len(header)], columns=header)
+    frame = pd.DataFrame([row[:len(header)] for row in rows if len(row) >= len(header)], columns=header)
+    return normalize_genesis_columns(frame)
 
 
 def _genesis_number(value):
@@ -432,7 +467,7 @@ def refresh_vgr_cache(cache, tables):
     )
     refreshed = 0
     for table, period_pattern, dimensions in specifications:
-        frame = tables[table]
+        frame = normalize_genesis_columns(tables[table])
         required_columns = {"ZEIT", "WERT", "value_variable_code", *dimensions}
         missing_columns = required_columns.difference(frame.columns)
         if missing_columns:

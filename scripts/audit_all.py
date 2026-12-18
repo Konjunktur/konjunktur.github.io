@@ -26,7 +26,7 @@ CPI_URL = (
 )
 BUNDESBANK_URL = (
     "https://api.statistiken.bundesbank.de/rest/data/"
-    "BBXS1/Q.DE.Y.EUBUCS.MANU.MAN013.TT.PCT.I00?format=sdmx_csv"
+    "BBFBOPV/M.N.DE.W1.S1.S1.T.B.CA._Z._Z._Z.EUR._T._X.N.ALL?format=sdmx_csv"
 )
 
 errors = []

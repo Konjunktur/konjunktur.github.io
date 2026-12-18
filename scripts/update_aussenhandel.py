@@ -8,7 +8,7 @@ from chart_layout import (
     PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
-from chart_template import save_standard_html, save_standard_png
+from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
     pp_excel_formula_section, pp_excel_month_label, pp_excel_stand,
@@ -154,6 +154,17 @@ def compact_month_labels(months, lang):
     return compact_period_labels(months, lang)
 
 
+class GenesisCode7000(RuntimeError):
+    """Destatis meldet dauerhaft Code 7000: Ergebnis noch nicht bereit."""
+
+    def __init__(self, table):
+        super().__init__(
+            f"Destatis-Code 7000 für {table}: Ergebnis nicht rechtzeitig verfügbar."
+        )
+        self.table = table
+        self.code = "7000"
+
+
 def _unpack(resp):
     if resp.content[:2] == b"PK":
         with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
@@ -181,9 +192,12 @@ def fetch_genesis_trade(table, startyear="2019", cvar1=None, ckey1=None, cvar2=N
         status = json.loads(rj.text).get("Status", {})
         m = re.search(r"([0-9A-Z\-]+_[0-9]+)", str(status.get("Content", "")))
         if not m:
+            if str(status.get("Code", "")) == "7000":
+                raise GenesisCode7000(table)
             raise RuntimeError(f"Job-ID nicht gefunden für {table}: {rj.text[:250]}")
         job_id = m.group(1)
         raw = ""
+        last_code = ""
         for _ in range(120):
             time.sleep(3)
             resp_res = requests.post(
@@ -202,11 +216,14 @@ def fetch_genesis_trade(table, startyear="2019", cvar1=None, ckey1=None, cvar2=N
             except ValueError:
                 res_status = {}
             code = str(res_status.get("Code", ""))
+            last_code = code
             if code == "7000":
                 continue
             if res_status.get("Type") in ("Error", "Fehler"):
                 raise RuntimeError(f"Destatis Batch {code} für {table}: {res_status.get('Content', txt[:200])}")
         if not raw:
+            if last_code == "7000":
+                raise GenesisCode7000(table)
             raise RuntimeError(f"Job für {table} nicht rechtzeitig beendet.")
 
     rows = [row for row in csv.reader(io.StringIO(raw), delimiter=";", quotechar='"') if len(row) >= 5]
@@ -465,6 +482,26 @@ def _set_mobile_axis(months, tick_pos, lang):
     }
 
 
+def save_period_table(key, lang, title, subtitle, source_text, stand_date, months, rows):
+    t = TEXTS[lang]
+    periods = list(months[-13:])
+    labels = compact_month_labels(periods, lang)
+    table = pd.DataFrame(
+        [
+            [fmt_num(value, t["comma"]) for value in list(values)[-len(periods):]]
+            for _, values in rows
+        ],
+        index=[label for label, _ in rows],
+        columns=labels,
+    )
+    table.insert(0, "Kennzahl" if lang == "de" else "Measure", table.index)
+    save_standard_table_png(
+        table,
+        os.path.join(OUT_DIR, f"{key}_tabelle{t['sfx']}.png"),
+        title, subtitle, source_text, stand_date,
+    )
+
+
 def render_single(key, lang, exp, imp, bal):
     t = TEXTS[lang]
     ct = t["charts"][key]
@@ -524,6 +561,9 @@ def render_single(key, lang, exp, imp, bal):
         legend={"ncol": 3, "fontsize": 7.8, "columnspacing": 1.4},
         right=0.92,
     )
+    save_period_table(key, lang, ct["title"], ct["sub"], source_text, now_str, months, [
+        (t["exp"], ve), (t["imp"], vi), (t["bal"], vb),
+    ])
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
 
     _set_mobile_axis(months, tick_pos, lang)
@@ -618,6 +658,11 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
         legend={"ncol": 2, "fontsize": 7.1, "columnspacing": 1.2},
         right=0.92,
     )
+    save_period_table(key, lang, ct["title"], ct["sub"], source_text, now_str, months, [
+        (f"{t['exp']} – {name_a}", vea), (f"{t['exp']} – {name_b}", veb),
+        (f"{t['imp']} – {name_a}", via), (f"{t['imp']} – {name_b}", vib),
+        (f"Saldo – {name_a}", vba), (f"Saldo – {name_b}", vbb),
+    ])
     y_ticks = np.asarray(ax.get_yticks(), dtype=float)
 
     _set_mobile_axis(months, tick_pos, lang)
@@ -906,10 +951,17 @@ def main(cache=False):
 
     if cached is None:
         wam_keys = "WA28,WA29,WA30,WA31,WA32,WA33,WA34,WA35,WA36,WA37,WA38,WA72,WA73,WA87"
-        df_tot = fetch_genesis_trade("51000-0002", "2019")
-        df_cn_tot = fetch_genesis_trade("51000-0004", "2019", "STLAH", "STLAH720")
-        df_wam = fetch_genesis_trade("51000-0006", "2019", "WAM2", wam_keys)
-        df_cn_wam = fetch_genesis_trade("51000-0008", "2019", "STLAH", "STLAH720", "WAM2", wam_keys)
+        try:
+            df_tot = fetch_genesis_trade("51000-0002", "2019")
+            df_cn_tot = fetch_genesis_trade("51000-0004", "2019", "STLAH", "STLAH720")
+            df_wam = fetch_genesis_trade("51000-0006", "2019", "WAM2", wam_keys)
+            df_cn_wam = fetch_genesis_trade("51000-0008", "2019", "STLAH", "STLAH720", "WAM2", wam_keys)
+        except GenesisCode7000 as exc:
+            print(f"[WARN] {exc} Fallback auf gespeicherte Zeitreihen.")
+            try:
+                cached = load_cached_series()
+            except (FileNotFoundError, KeyError, ValueError) as cache_exc:
+                raise RuntimeError(f"Cache-Fallback für {exc.table} fehlgeschlagen: {cache_exc}") from exc
 
     def single(key, fetch):
         if cached is not None:

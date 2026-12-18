@@ -10,8 +10,9 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 ## Bruttoinlandsprodukt: Entstehung
 
 <!-- BIP_ENTSTEHUNG_CHART_START -->
-<iframe src="/dashboard/01_bip_entstehung.html" style="width:100%; height:510px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
-<p><a href="/dashboard/01_bip_entstehung.png" target="_blank" rel="noopener">In Vollbild anzeigen</a></p>
+{{< plotly-iframe src="/dashboard/01_bip_entstehung.html" height="510" >}}
+
+- [In Vollbild anzeigen](/dashboard/01_bip_entstehung.png)
 <!-- BIP_ENTSTEHUNG_CHART_END -->
 
 
@@ -19,8 +20,9 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 ## Bruttoinlandsprodukt: Verwendung
 
 <!-- BIP_VERWENDUNG_CHART_START -->
-<iframe src="/dashboard/02_bip_verwendung.html" style="width:100%; height:530px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
-<p><a href="/dashboard/02_bip_verwendung.png" target="_blank" rel="noopener">In Vollbild anzeigen</a></p>
+{{< plotly-iframe src="/dashboard/02_bip_verwendung.html" height="530" >}}
+
+- [In Vollbild anzeigen](/dashboard/02_bip_verwendung.png)
 <!-- BIP_VERWENDUNG_CHART_END -->
 
 
@@ -29,28 +31,34 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 ## Auftragseingänge
 
 <!-- AUFTRAGSEINGAENGE_CHART_START -->
-<iframe src="/dashboard/03_auftragseingaenge.html" style="width:100%; height:525px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
-<p><a href="/dashboard/03_auftragseingaenge.png" target="_blank" rel="noopener">In Vollbild anzeigen</a></p>
+{{< plotly-iframe src="/dashboard/03_auftragseingaenge.html" height="525" >}}
+
+- [In Vollbild anzeigen](/dashboard/03_auftragseingaenge.png)
 <!-- AUFTRAGSEINGAENGE_CHART_END -->
 
 ## Produktion & Einzelhandelsumsätze
 
 <!-- PRODUKTION_EINZELHANDEL_CHART_START -->
-<iframe src="/dashboard/04_produktion_einzelhandel.html" style="width:100%; height:525px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
-<p><a href="/dashboard/04_produktion_einzelhandel.png" target="_blank" rel="noopener">In Vollbild anzeigen</a></p>
+{{< plotly-iframe src="/dashboard/04_produktion_einzelhandel.html" height="525" >}}
+
+- [In Vollbild anzeigen](/dashboard/04_produktion_einzelhandel.png)
 <!-- PRODUKTION_EINZELHANDEL_CHART_END -->
 
 ## Leistungsbilanzsaldo
 
-<iframe src="/dashboard/05_leistungsbilanz.html" style="width:100%; height:475px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+<!-- LEISTUNGSBILANZ_CHART_START -->
+{{< plotly-iframe src="/dashboard/05_leistungsbilanz.html" height="475" >}}
 
-<p><a href="/dashboard/05_leistungsbilanz.png" target="_blank" rel="noopener">In Vollbild anzeigen</a></p>
+- [In Vollbild anzeigen](/dashboard/05_leistungsbilanz.png)
+<!-- LEISTUNGSBILANZ_CHART_END -->
 
 ## Arbeitslosigkeit und Inflation
 
-<iframe src="/dashboard/06_arbeitslosigkeit_inflation.html" style="width:100%; height:517px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+<!-- ARBEITSLOSIGKEIT_INFLATION_CHART_START -->
+{{< plotly-iframe src="/dashboard/06_arbeitslosigkeit_inflation.html" height="517" >}}
 
-<p><a href="/dashboard/06_arbeitslosigkeit_inflation.png" target="_blank" rel="noopener">In Vollbild anzeigen</a></p>
+- [In Vollbild anzeigen](/dashboard/06_arbeitslosigkeit_inflation.png)
+<!-- ARBEITSLOSIGKEIT_INFLATION_CHART_END -->
 
 ---
 
