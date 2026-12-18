@@ -2,26 +2,23 @@
 title: "Focus: Wages"
 ---
 
-For many years, Germany experienced weak wage growth, accompanied by low private consumption and weak investment activity—the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB's 2% inflation target. The scope for distribution was not exhausted. The low inflation rates influenced by this led to a real depreciation against trading partners as well as high export and current account surpluses. The current international debate about China's external imbalances—weak domestic consumption, high export surpluses and the real undervaluation of the currency alleged in China's case (see the [Exchange Rates](/en/wechselkurse/) section)—thus describes, at its core, a problem that has shaped Germany itself for decades. This focus analyses wages in Germany since 1991 on the basis of official data from the Federal Statistical Office (Destatis).
+Current data on wage trends, scope for distribution, real wages, collectively agreed earnings, minimum wage, and aggregate demand in Germany since 1991.
 
 ### Table of contents
 
 - [Introduction](#introduction)
-- [**Subsection 1: Wage Trends and Scope for Distribution since 1991**](/en/loehne/verteilung/)<br>
-  Wages and scope for distribution, utilisation of the scope for distribution, wage trends since the start of EMU, and wages and private household consumption expenditure.
+- [1. Scope for Distribution, Collectively Agreed Earnings, Minimum Wage, and Real Wages](/en/wages/distribution/)
+- [2. Wage Trends and Aggregate Demand (GDP Shares)](/en/wages/demand/)
 
-- [**Subsection 2: Real Wages, Negotiated Wages, Minimum Wage and Aggregate Demand**](/en/loehne/nachfrage/)<br>
-  Real wage trends, statutory minimum wage, real negotiated wages, expenditure shares of nominal GDP and nominal as well as real overall economic development since 1991.
+## Introduction
 
----
-
-## Introduction {#introduction}
+For many years, Germany experienced weak wage growth, accompanied by low private consumption and weak investment activity—the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB's 2% inflation target. The scope for distribution was not exhausted. The low inflation rates influenced by this led to a real depreciation against trading partners as well as high export and current account surpluses. The current international debate about China's external imbalances—weak domestic consumption, high export surpluses and the real undervaluation of the currency alleged in China's case (see the [Exchange Rates](/en/exchange-rates/) section)—thus describes, at its core, a problem that has shaped Germany itself for decades. This focus analyses wages in Germany since 1991 on the basis of official data from the Federal Statistical Office (Destatis).
 
 For more on this topic, see:
 - Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day
 - Thorsten Hild, [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com/ThorstenHild/status/1885785315383648512)
 
-## On methodology and macroeconomic significance
+## Methodology and Macroeconomic Significance
 
 Whether wage development is appropriate is measured against two benchmarks:
 
