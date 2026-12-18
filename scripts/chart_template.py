@@ -327,37 +327,15 @@ def _legend_columns(count):
     return 4
 
 
+_TIME_STRING_RE = re.compile(r"^\d{4}-\d{2}(?:-\d{2})?(?:[T ]\d{2}:\d{2}(?::\d{2})?)?$")
+
+
 def _is_time_value(value):
-    return isinstance(value, (datetime.datetime, datetime.date)) or type(value).__name__ in (
-        "datetime64", "NaTType",
-    )
-
-
-def _format_time_value(value):
     if isinstance(value, (datetime.datetime, datetime.date)):
-        return value.strftime("%b %y")
-    if type(value).__name__ == "NaTType":
-        return None
-    if type(value).__name__ == "datetime64":
-        match = re.match(r"(\d{4})-(\d{2})", str(value))
-        if match:
-            return datetime.date(int(match.group(1)), int(match.group(2)), 1).strftime("%b %y")
-        return str(value)[:10]
-    return value
-
-
-def _normalize_time_x(figure):
-    for trace in figure.data:
-        trace_x = getattr(trace, "x", None)
-        if trace_x is None or not any(_is_time_value(value) for value in trace_x):
-            continue
-        trace.x = [_format_time_value(value) for value in trace_x]
-    axis = figure.layout.xaxis
-    for attribute in ("tickvals", "categoryarray"):
-        values = getattr(axis, attribute, None)
-        if values is None or not any(_is_time_value(value) for value in values):
-            continue
-        setattr(axis, attribute, [_format_time_value(value) for value in values])
+        return True
+    if type(value).__name__ in ("datetime64", "NaTType"):
+        return True
+    return isinstance(value, str) and bool(_TIME_STRING_RE.match(value.strip()))
 
 
 def save_standard_html(fig, output_path, title, subtitle, source_text, stand_date):
@@ -417,11 +395,10 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
                 has_numeric_x = True
     if has_numeric_x:
         figure.update_xaxes(type="linear", autorange=True)
-    elif has_time_x and xaxis_type != "date":
-        _normalize_time_x(figure)
-        figure.update_xaxes(type="category", autorange=True)
-    elif xaxis_type == "date":
-        figure.update_xaxes(type="date", tickformat="%b %y", autorange=True)
+    elif has_time_x or xaxis_type == "date":
+        figure.update_xaxes(
+            type="date", tickformat="%Y", dtick="M12", autorange=True,
+        )
     elif xaxis_type in ("linear", "log"):
         figure.update_xaxes(autorange=True)
     else:
