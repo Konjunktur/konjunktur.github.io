@@ -123,10 +123,11 @@ TXT = {
         "c5_s": "Index 2019 = 100",
         "c5_l": ["Arbeitnehmerentgelt je Stunde", "Verbraucherpreisindex (VPI)", "Reallohn"],
         "c5_e": "Arbeitnehmerentgelt je Stunde, VPI und Reallohn, jeweils 2019 = 100. Nach den Kaufkraftverlusten 2021/2022 sind die realen Löhne deutlich gestiegen.",
-        "c6_t": "Gesetzlicher Mindestlohn, amtliche Quartalswerte",
+        "c6_t": "Reale Entwicklung des gesetzlichen Mindestlohns, 2019–aktuell",
         "c6_s": "Index 2019 = 100",
-        "c6_l": ["Verbraucherpreisindex (VPI)"],
-        "c6_e": "Die lokalen Mindestlohnsätze sind nicht als geprüfte amtliche Zeitreihe verifiziert und werden deshalb nicht dargestellt. Der VPI dient als Preisreferenz.",
+        "c6_l": ["Gesetzlicher Mindestlohn (nominal)", "Gesetzlicher Mindestlohn (real)",
+                 "Verbraucherpreisindex (VPI)"],
+        "c6_e": "Nominaler und preisbereinigter gesetzlicher Mindestlohn sowie VPI, jeweils Index 2019 = 100. Jahreswerte sind Monatsdurchschnitte der gesetzlichen Stundensätze; Quartalswerte reichen bis Q3 2026.",
         "c7_t": "Reale Entwicklung der Tarifverdienste, 2019–aktuell",
         "c7_s": "Index 2019 = 100",
         "c7_l": ["Tarifverdienste", "Verbraucherpreisindex (VPI)", "Reale Tarifverdienste"],
@@ -187,10 +188,11 @@ TXT = {
         "c5_s": "Index 2019 = 100",
         "c5_l": ["Compensation per hour", "Consumer price index (CPI)", "Real wage"],
         "c5_e": "Compensation per hour, CPI and real wage, all 2019 = 100. After the purchasing-power losses of 2021/2022, real wages rose markedly.",
-        "c6_t": "Statutory Minimum Wage, Official Quarterly Rates",
+        "c6_t": "Real Trend of the Statutory Minimum Wage, 2019–Present",
         "c6_s": "Index 2019 = 100",
-        "c6_l": ["Consumer price index (CPI)"],
-        "c6_e": "The local minimum-wage rates have not been verified as an official time series and are therefore not plotted. The CPI is shown as a price reference.",
+        "c6_l": ["Statutory minimum wage (nominal)", "Statutory minimum wage (real)",
+                 "Consumer price index (CPI)"],
+        "c6_e": "Nominal and inflation-adjusted statutory minimum wages and the CPI, all indexed to 2019 = 100. Annual values are monthly averages of statutory hourly rates; quarterly values run through Q3 2026.",
         "c7_t": "Real Trend of Negotiated Wages, 2019–Present",
         "c7_s": "Index 2019 = 100",
         "c7_l": ["Negotiated wages", "Consumer price index (CPI)", "Real negotiated wages"],
@@ -1060,6 +1062,63 @@ def build_charts(cache, s):
         return (series_value(cache, p, "vpi", np.nan) if is_annual(p)
                 else quarterly_vpi(cache, p))
 
+    minimum_wage_schedule = [
+        ((2019, 1), 9.19),
+        ((2020, 1), 9.35),
+        ((2021, 1), 9.50),
+        ((2021, 7), 9.60),
+        ((2022, 1), 9.82),
+        ((2022, 7), 10.45),
+        ((2022, 10), 12.00),
+        ((2024, 1), 12.41),
+        ((2025, 1), 12.82),
+        ((2026, 1), 13.90),
+    ]
+
+    def minimum_wage_rate(period):
+        if re.fullmatch(r"\d{4}", period):
+            year, months = int(period), range(1, 13)
+        else:
+            match = re.fullmatch(r"(\d{4})-Q([1-4])", period)
+            if not match:
+                return np.nan
+            year, quarter = int(match.group(1)), int(match.group(2))
+            months = range((quarter - 1) * 3 + 1, quarter * 3 + 1)
+        rates = [
+            next(
+                rate for start, rate in reversed(minimum_wage_schedule)
+                if start <= (year, month)
+            )
+            for month in months
+        ]
+        return float(np.mean(rates))
+
+    mw_base = minimum_wage_rate("2019")
+    mw_periods = [
+        p for p in periods
+        if re.fullmatch(r"\d{4}(?:-Q[1-4])?", p) and int(p[:4]) >= 2019
+    ]
+    mw_nominal19 = {
+        p: minimum_wage_rate(p) / mw_base * 100.0
+        for p in mw_periods
+    }
+    mw_vpi19 = {
+        p: level / series_value(cache, 2019, "vpi") * 100.0
+        for p in mw_periods
+        if np.isfinite(
+            level := (
+                series_value(cache, p, "vpi", np.nan)
+                if is_annual(p)
+                else series_value(cache, p, "q_vpi", np.nan)
+            )
+        )
+    }
+    mw_real19 = {
+        p: nominal / (mw_vpi19[p] / 100.0)
+        for p, nominal in mw_nominal19.items()
+        if p in mw_vpi19 and np.isfinite(mw_vpi19[p]) and mw_vpi19[p]
+    }
+
     comp19 = chained_index(s["comp"], 2019)
     vpi_values = {str(y): series_value(cache, y, "vpi", np.nan) for y in years(cache)}
     for quarter in (p for p in cache if re.fullmatch(r"\d{4}-Q[1-4]", p)):
@@ -1137,7 +1196,9 @@ def build_charts(cache, s):
     c5 = [series(TXT["de"]["c5_l"][0], comp19, NAVY),
           series(TXT["de"]["c5_l"][1], vpi19, AMBER, "dash"),
           series(TXT["de"]["c5_l"][2], real_comp19, TEAL, "dot", 1.8)]
-    c6 = [series(TXT["de"]["c6_l"][0], vpi19, AMBER, "dash")]
+    c6 = [series(TXT["de"]["c6_l"][0], mw_nominal19, NAVY),
+          series(TXT["de"]["c6_l"][1], mw_real19, TEAL, "dot", 1.8),
+          series(TXT["de"]["c6_l"][2], mw_vpi19, AMBER, "dash")]
     c7 = [series(TXT["de"]["c7_l"][0], tariff19, NAVY),
           series(TXT["de"]["c7_l"][1], vpi19, AMBER, "dash"),
           series(TXT["de"]["c7_l"][2], real_tariff19, TEAL, "dot", 1.8)]
