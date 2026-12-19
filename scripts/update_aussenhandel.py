@@ -9,9 +9,15 @@ from chart_layout import (
     compact_period_labels, standard_time_tick_positions, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
+from recession_shading import (
+    add_mpl_recession_bands,
+    add_plotly_recession_bands,
+    recession_source_suffix,
+)
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
-    pp_excel_formula_section, pp_excel_month_label, pp_excel_stand,
+    pp_excel_formula_section, pp_excel_month_label, pp_excel_standardize_series_formats,
+    pp_excel_add_recession_methodology, pp_recession_sources, pp_excel_stand,
 )
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -509,6 +515,7 @@ def render_single(key, lang, exp, imp, bal):
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
     source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text += recession_source_suffix(lang)
     months = list(exp.index)
     x = np.arange(len(months))
     ve, vi, vb = exp.values, imp.values, bal.values
@@ -536,6 +543,7 @@ def render_single(key, lang, exp, imp, bal):
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
+    shade_patches = add_mpl_recession_bands(ax, months, lang)
 
     bar_colors = ["#16A34A" if v >= 0 else "#F87171" for v in vb]
     ax.bar(x, vb, width=0.68, color=bar_colors, alpha=0.35, label=t["bal"], zorder=2)
@@ -558,6 +566,7 @@ def render_single(key, lang, exp, imp, bal):
     save_standard_png(
         fig, os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"),
         ct["title"], ct["sub"], source_text, now_str,
+        handles=ax.get_legend_handles_labels()[0] + shade_patches,
         legend={"ncol": 3, "fontsize": 7.8, "columnspacing": 1.4},
         right=0.92,
     )
@@ -571,6 +580,7 @@ def render_single(key, lang, exp, imp, bal):
     fp.add_trace(go.Bar(x=months, y=list(vb), customdata=[fmt_num(v, use_c) for v in vb], name=t["bal"], marker_color=bar_colors, opacity=0.45, hovertemplate=f"{t['bal']}: <b>%{{customdata}} {t['unit']}</b><extra></extra>"))
     fp.add_trace(go.Scatter(x=months, y=list(ve), customdata=[fmt_num(v, use_c) for v in ve], name=t["exp"], mode="lines", line=dict(color="#1B3A6B", width=2.3), hovertemplate=f"{t['exp']}: <b>%{{customdata}} {t['unit']}</b><extra></extra>"))
     fp.add_trace(go.Scatter(x=months, y=list(vi), customdata=[fmt_num(v, use_c) for v in vi], name=t["imp"], mode="lines", line=dict(color="#DC2626", width=2.3), hovertemplate=f"{t['imp']}: <b>%{{customdata}} {t['unit']}</b><extra></extra>"))
+    add_plotly_recession_bands(fp, months, lang)
     fp.update_layout(
         title=dict(text=f"<b>{ct['title']}</b><br><span style='font-size:11.5px;color:#475569;'>{ct['sub']}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=15, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
@@ -599,6 +609,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
     source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text += recession_source_suffix(lang)
     months = list(exp_a.index)
     x = np.arange(len(months))
     vea, via, vba = exp_a.values, imp_a.values, bal_a.values
@@ -628,6 +639,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
+    shade_patches = add_mpl_recession_bands(ax, months, lang)
 
     col_ba = ["#16A34A" if v >= 0 else "#EF4444" for v in vba]
     col_bb = ["#0D9488" if v >= 0 else "#F97316" for v in vbb]
@@ -655,6 +667,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     save_standard_png(
         fig, os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"),
         ct["title"], ct["sub"], source_text, now_str,
+        handles=ax.get_legend_handles_labels()[0] + shade_patches,
         legend={"ncol": 2, "fontsize": 7.1, "columnspacing": 1.2},
         right=0.92,
     )
@@ -684,6 +697,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
             if dash:
                 line_kw["dash"] = dash
             fp.add_trace(go.Scatter(**common, mode="lines", line=line_kw))
+    add_plotly_recession_bands(fp, months, lang)
     fp.update_layout(
         title=dict(text=f"<b>{ct['title']}</b><br><span style='font-size:11.5px;color:#475569;'>{ct['sub']}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=15, color="#0F172A", family="DejaVu Sans, sans-serif")),
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False, barmode="group",
@@ -806,7 +820,7 @@ def write_aussenhandel_documentation(singles, duals):
             source_note = (
                 "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_aussenhandel.py; Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile). "
                 "Hinweis zu Grafik 8 (China, Chemie/Pharma): Der extreme Import- und Defizitausschlag im Frühjahr/Sommer 2022 geht maßgeblich auf einmalig hohe Einfuhren von COVID-19-Diagnostika/Schnelltests und pharmazeutisch-chemischen Vorprodukten aus China zurück. "
-                "Die Grafiken enthalten keine Rezessionsschattierung; SVR-/Bundesbank-Rezessionsquellen werden daher nicht aufgeführt."
+                "Graue Schattierungen zeigen Rezessions-/Schwächephasen nach SVR und Bundesbank; blaue Schattierungen zeigen Jahre mit negativem realem BIP-Wachstum nach Destatis."
             )
         else:
             source_headers = ["Chart", "Source", "Table number", "Row codes / series code", "Data collection note", "Retrieved"]
@@ -831,8 +845,9 @@ def write_aussenhandel_documentation(singles, duals):
             source_note = (
                 "As of: " + stand + " – All table numbers and codes correspond to scripts/update_aussenhandel.py; retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile). "
                 "Note on chart 8 (China, chemicals/pharma): The extreme surge in imports and deficit in spring/summer 2022 is largely due to exceptionally high imports of COVID-19 diagnostics/rapid tests and pharmaceutical-chemical precursor products from China. "
-                "The charts contain no recession shading; SVR/Bundesbank recession sources are therefore not listed."
+                "Grey shading shows recession/weakness phases dated by the GCEE and Bundesbank; blue shading marks years with negative real GDP growth according to Destatis."
             )
+        source_rows += pp_recession_sources("1–8" if is_de else "1-8", is_de, stand)
         pp_excel_section(
             ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
             source_headers, source_rows, lang, note=source_note,
@@ -869,7 +884,7 @@ def write_aussenhandel_documentation(singles, duals):
                 ["Differenz der Warengruppen-Varianten",
                  "Bei Dual-Grafiken: H{r} = (D{r} − E{r}) − (B{r} − C{r}); I{r} = D{r} − B{r}; J{r} = E{r} − C{r}. Die Differenz B−A entspricht z. B. dem Aufkommen an pharmazeutischen Erzeugnissen (Kap. 30) bzw. an Waren daraus (Kap. 73)."],
                 ["Bereinigungsstand und Markierungen",
-                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Die Grafiken enthalten keine Rezessionsschattierung. Hinweis zu China/Chemie 2022: COVID-19-Diagnostika und pharmazeutisch-chemische Vorprodukte."],
+                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Grau: Rezessions-/Schwächephasen (SVR/Bundesbank); blau: reales BIP-Wachstum unter 0 % (Destatis). Hinweis zu China/Chemie 2022: COVID-19-Diagnostika und pharmazeutisch-chemische Vorprodukte."],
             ]
         else:
             raw_single = ["Period", "Exports (bn EUR)", "Imports (bn EUR)"]
@@ -886,7 +901,7 @@ def write_aussenhandel_documentation(singles, duals):
                 ["Difference between commodity variants",
                  "For dual charts: H{r} = (D{r} - E{r}) - (B{r} - C{r}); I{r} = D{r} - B{r}; J{r} = E{r} - C{r}. Difference B-A corresponds e.g. to pharmaceutical products (Ch. 30) or to articles thereof (Ch. 73)."],
                 ["Adjustment status and markers",
-                 "All source values are unadjusted, without seasonal or calendar adjustment. The charts contain no recession shading. Note on China/chemicals 2022: COVID-19 diagnostics and pharmaceutical-chemical precursor products."],
+                 "All source values are unadjusted, without seasonal or calendar adjustment. Grey: recession/weakness phases (GCEE/Bundesbank); blue: real GDP growth below 0% (Destatis). Note on China/chemicals 2022: COVID-19 diagnostics and pharmaceutical-chemical precursor products."],
             ]
 
         row = 4
@@ -942,6 +957,8 @@ def write_aussenhandel_documentation(singles, duals):
 
         out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_aussenhandel_industrie_de.xlsx") if is_de
                     else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_foreign_trade_en.xlsx"))
+        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 

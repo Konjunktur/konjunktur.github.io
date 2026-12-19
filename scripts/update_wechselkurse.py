@@ -30,9 +30,9 @@ from chart_layout import (
 )
 from chart_template import save_standard_html, save_standard_png
 from excel_doc_utils import (
-    pp_excel_formula_section,
     pp_excel_month_label,
     pp_excel_section,
+    pp_excel_standardize_series_formats,
     pp_excel_stand,
     pp_excel_title,
 )
@@ -172,17 +172,28 @@ def fmt_axis(value, use_comma):
 
 def hybrid_tick_positions(labels, gap_index):
     gap_position = int(round(gap_index + 0.5))
-    annual_positions = [
-        index for index, label in enumerate(labels[:gap_position])
-        if re.fullmatch(r"(?:19|20)\d{2}", str(label))
-        and int(label) % 5 == 0
-    ]
+    annual_labels = labels[:gap_position]
+    annual_positions = (
+        list(range(gap_position))
+        if gap_position <= 10
+        else [
+            index for index, label in enumerate(annual_labels)
+            if re.fullmatch(r"(?:19|20)\d{2}", str(label))
+            and int(label) % 5 == 0
+        ]
+    )
     if not annual_positions:
         annual_positions = [gap_position - 1] if gap_position else []
     current_period_positions = [
         index for index in range(gap_position + 1, len(labels))
         if str(labels[index]).strip()
     ]
+    if gap_position <= 10 and len(current_period_positions) > 6:
+        step = int(np.ceil(len(current_period_positions) / 6))
+        current_period_positions = current_period_positions[::step]
+        latest = len(labels) - 1
+        if latest not in current_period_positions:
+            current_period_positions.append(latest)
     return annual_positions + current_period_positions
 
 
@@ -502,6 +513,7 @@ def save_chart(
     tick_positions_list = x_tick_positions
     if tick_positions_list is None and gap_index is not None:
         tick_positions_list = hybrid_tick_positions(x_labels, gap_index)
+    short_annual_series = gap_index is not None and int(round(gap_index + 0.5)) <= 10
     if tick_positions_list is not None:
         tick_positions_list = [p for p in tick_positions_list if 0 <= p < len(x_labels) and x_labels[p] != ""]
 
@@ -544,7 +556,19 @@ def save_chart(
         positions = tick_positions_list
     positions = [p for p in positions if 0 <= p < len(x_labels)]
     ax.set_xticks([x_values[p] for p in positions])
-    ax.set_xticklabels([x_labels[p] for p in positions], rotation=-45, ha="left", fontsize=8.5, color="#475569")
+    ax.set_xticklabels(
+        [x_labels[p] for p in positions],
+        rotation=0 if short_annual_series else -45,
+        ha="center" if short_annual_series else "left",
+        fontsize=8.5,
+        color="#475569",
+    )
+    if short_annual_series:
+        gap_position = int(round(gap_index + 0.5))
+        for label, position in zip(ax.get_xticklabels(), positions):
+            if position >= gap_position:
+                label.set_rotation(-45)
+                label.set_ha("left")
     if y_ticks is not None:
         ax.set_yticks(y_ticks)
         ax.set_yticklabels([fmt_axis(v, use_comma) for v in y_ticks], fontsize=8.5, color="#475569")
@@ -663,7 +687,7 @@ def save_chart(
     figure.update_xaxes(
         type="category",
         fixedrange=True,
-        tickangle=-45,
+        tickangle=0 if short_annual_series else -45,
         showgrid=False,
         linecolor="#94A3B8",
         tickmode="array",
@@ -945,9 +969,9 @@ def workbook_szr(lang, data, fx, stand):
     sheet.sheet_properties.tabColor = "0284C7"
     pp_excel_title(
         sheet,
-        "Zeitreihen und Formeln" if is_de else "Time series and formulas",
-        "Amtliche Ausgangsreihen und berechnete Kennzahlen (mit hinterlegten Zellformeln)"
-        if is_de else "Official source series and calculated indicators (with embedded cell formulas)",
+        "Zeitreihen und berechnete Kennzahlen" if is_de else "Time series and calculated indicators",
+        "Amtliche Ausgangsreihen und berechnete Kennzahlen (als feste Zellwerte)"
+        if is_de else "Official source series and calculated indicators (stored as values)",
         29, lang,
     )
     headers = [
@@ -963,63 +987,31 @@ def workbook_szr(lang, data, fx, stand):
     ]
     periods = list(fx.index)
     start = 7
-    base_rows = [start + i for i, p in enumerate(periods) if p.startswith("2010-")]
-    first_base, last_base = base_rows[0], base_rows[-1]
     rows = []
     for offset, period in enumerate(periods):
-        row = start + offset
-        weights = sdr_basket(period)
-        basket_cells = {"USD": None, "EUR": "B", "CNY": "C", "JPY": "D", "GBP": "E"}
-        parts = []
-        for code, cell in basket_cells.items():
-            if code not in weights:
-                continue
-            parts.append(
-                f"{weights[code]}" if cell is None else f"{weights[code]}/{cell}{row}"
-            )
-        sdr_usd = "=" + "+".join(parts)
         values = [
             period,
             float(fx.loc[period, "EA20"]), float(fx.loc[period, "CHN"]), float(fx.loc[period, "JPN"]),
             float(fx.loc[period, "GBR"]), float(fx.loc[period, "BRA"]), float(fx.loc[period, "MEX"]),
             float(fx.loc[period, "RUS"]),
-            sdr_usd,
-            f"=1/I{row}",
-            f"=B{row}/I{row}",
-            f"=C{row}/I{row}",
-            f"=D{row}/I{row}",
-            f"=E{row}/I{row}",
-            f"=F{row}/I{row}",
-            f"=G{row}/I{row}",
-            f"=H{row}/I{row}",
-        ]
-        for letter in ("J", "K", "L", "M", "N", "O", "P", "Q"):
-            values.append(f"={letter}{row}/AVERAGE({letter}{first_base}:{letter}{last_base})*100")
-        values += [
-            "=100",
-            f"=B{row}",
-            f"=C{row}*B{row}",
-            f"=C{row}",
-            f"=(J{row}/AVERAGE(J{first_base}:J{last_base})-1)*100",
+            float(data.loc[period, "SDR_USD"]),
+            *[float(data.loc[period, f"SDR_per_{code}"]) for code in ("USD", "EUR", "CNY", "JPY", "GBP", "BRA", "MEX", "RUS")],
+            *[float(data.loc[period, f"IDX_{code}"]) for code in ("USD", "EUR", "CNY", "JPY", "GBP", "BRA", "MEX", "RUS")],
+            float(data.loc[period, "IDX_SDR"]),
+            float(data.loc[period, "EUR/USD"]),
+            float(data.loc[period, "EUR/CNY"]),
+            float(data.loc[period, "USD/CNY"]),
+            float(data.loc[period, "IDX_USD"]) - 100.0,
         ]
         rows.append(values)
-    final_rows = rows
-    pp_excel_formula_section(
-        sheet, 4, "SZR- und Cross-Rate-Formeln" if is_de else "SDR and cross-rate formulas",
-        headers, final_rows, lang, 4,
+    pp_excel_section(
+        sheet, 4, "SZR- und Cross-Rate-Werte" if is_de else "SDR and cross-rate values",
+        headers, rows, lang, 1,
         "Index 2010 = 100; SZR-Korb laut IWF; Cross-Rates über USD.",
     )
-    excel_style_sheet(
-        sheet,
-        number_formats={
-            **{column: 4 for column in "BCDEFGHIJKLMNOPQ"},
-            **{column: 1 for column in "RSTUVWXYZ"},
-            "AA": 4, "AB": 4, "AC": 4, "AD": 1,
-        },
-        first_row=start,
-        last_data_row=start + len(periods) - 1,
-    )
+    excel_style_sheet(sheet, first_row=start, last_data_row=start + len(periods) - 1)
     path = os.path.join(DOWNLOADS_DIR, "dokumentation_wechselkurse_szr_de.xlsx" if is_de else "documentation_exchange_rates_sdr_en.xlsx")
+    pp_excel_standardize_series_formats(wb, lang)
     wb.save(path)
     print(f"[OK] {os.path.basename(path)}")
 
@@ -1064,9 +1056,9 @@ def workbook_ppp(lang, rebased, infl, data, stand):
     sheet = wb.create_sheet("Zeitreihen (Daten)" if is_de else "Time Series (Data)")
     sheet.sheet_properties.tabColor = "0284C7"
     pp_excel_title(
-        sheet, "Zeitreihen und Formeln" if is_de else "Time series and formulas",
-        "Amtliche Ausgangsreihen und berechnete Kennzahlen (mit hinterlegten Zellformeln)"
-        if is_de else "Official source series and calculated indicators (with embedded cell formulas)",
+        sheet, "Zeitreihen und berechnete Kennzahlen" if is_de else "Time series and calculated indicators",
+        "Amtliche Ausgangsreihen und berechnete Kennzahlen (als feste Zellwerte)"
+        if is_de else "Official source series and calculated indicators (stored as values)",
         21, lang,
     )
     headers = [
@@ -1081,8 +1073,7 @@ def workbook_ppp(lang, rebased, infl, data, stand):
     periods = list(rebased.index)
     start = 7
     rows = []
-    for offset, period in enumerate(periods):
-        row = start + offset
+    for period in periods:
         values = [
             period,
             float(rebased.loc[period, "CHN"]), float(rebased.loc[period, "USA"]),
@@ -1092,34 +1083,26 @@ def workbook_ppp(lang, rebased, infl, data, stand):
             float(infl.loc[period, "EA20"]) if np.isfinite(infl.loc[period, "EA20"]) else None,
             float(infl.loc[period, "DEU"]) if np.isfinite(infl.loc[period, "DEU"]) else None,
             float(data.loc[period, "USD/CNY"]), float(data.loc[period, "EUR/CNY"]), float(data.loc[period, "EUR/USD"]),
-            f"=$J${start}*B{row}/$B${start}/(C{row}/$C${start})",
-            f"=$K${start}*B{row}/$B${start}/(D{row}/$D${start})",
-            f"=$L${start}*C{row}/$C${start}/(D{row}/$D${start})",
-            f"=$L${start}*C{row}/$C${start}/(E{row}/$E${start})",
-            f"=(J{row}/M{row}-1)*100",
-            f"=(K{row}/N{row}-1)*100",
-            f"=(L{row}/O{row}-1)*100",
-            f"=(O{row}/P{row}-1)*100",
-            f"=E{row}/D{row}*100",
+            float(data.loc[period, "PPP_USD/CNY"]),
+            float(data.loc[period, "PPP_EUR/CNY"]),
+            float(data.loc[period, "PPP_EUR/USD"]),
+            float(data.loc[period, "PPP_DE_EUR/USD"]),
+            float(data.loc[period, "DEV_USD/CNY"]),
+            float(data.loc[period, "DEV_EUR/CNY"]),
+            float(data.loc[period, "DEV_EUR/USD"]),
+            float(data.loc[period, "DEV_DE"]),
+            float(data.loc[period, "DE_vs_EA"]),
         ]
         rows.append(values)
-    pp_excel_formula_section(
-        sheet, 4, "KKP- und Abweichungsformeln" if is_de else "PPP and deviation formulas",
-        headers, rows, lang, 3,
+    pp_excel_section(
+        sheet, 4, "KKP- und Abweichungswerte" if is_de else "PPP and deviation values",
+        headers, rows, lang, 1,
         "Basis Jan 1999 = 100; Cassel-KKP-Kurse mit dem Nominalkurs vom Jan 1999 als Anker; Abweichungen als Berechnungen."
         if is_de else "Base January 1999 = 100; Cassel PPP rates anchored to the January 1999 nominal rate; deviations as Calculations.",
     )
-    excel_style_sheet(
-        sheet,
-        number_formats={
-            **{column: 1 for column in "BCDEFGHI"},
-            **{column: 4 for column in "JKLMNOP"},
-            **{column: 1 for column in "QRSTU"},
-        },
-        first_row=start,
-        last_data_row=start + len(periods) - 1,
-    )
+    excel_style_sheet(sheet, first_row=start, last_data_row=start + len(periods) - 1)
     path = os.path.join(DOWNLOADS_DIR, "dokumentation_wechselkurse_ppp_de.xlsx" if is_de else "documentation_exchange_rates_ppp_en.xlsx")
+    pp_excel_standardize_series_formats(wb, lang)
     wb.save(path)
     print(f"[OK] {os.path.basename(path)}")
 

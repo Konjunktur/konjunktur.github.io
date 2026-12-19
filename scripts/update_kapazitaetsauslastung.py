@@ -9,9 +9,15 @@ from chart_layout import (
     compact_period_label, standard_time_tick_positions, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
+from recession_shading import (
+    add_mpl_recession_bands,
+    add_plotly_recession_bands,
+    recession_source_suffix,
+)
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_quarter_label, pp_excel_title,
-    pp_excel_section, pp_excel_formula_section, pp_recession_sources, pp_excel_stand,
+    pp_excel_section, pp_excel_formula_section, pp_excel_standardize_series_formats,
+    pp_excel_add_recession_methodology, pp_recession_sources, pp_excel_stand,
 )
 
 os.makedirs("static/kapazitaetsauslastung", exist_ok=True)
@@ -282,6 +288,7 @@ def render_caputil_charts(lang, ser):
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
     source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text += recession_source_suffix(lang)
 
     mean_ser = ser[(ser.index >= "1991-Q1") & (ser.index <= "2019-Q4")].dropna()
     mean_val = float(mean_ser.mean())
@@ -322,6 +329,7 @@ def render_caputil_charts(lang, ser):
     ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=45, length=3, color="#CBD5E1")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.set_axisbelow(True)
+    shade_patches = add_mpl_recession_bands(ax, quarters, lang)
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
@@ -351,6 +359,7 @@ def render_caputil_charts(lang, ser):
     save_standard_png(
         fig, f"static/kapazitaetsauslastung/kapazitaetsauslastung{t['sfx']}.png",
         t["title"], t["sub"], source_text, now_str,
+        handles=ax.get_legend_handles_labels()[0] + shade_patches,
         legend={"ncol": 2, "fontsize": 7.8, "columnspacing": 1.5},
         left=0.10, right=0.94,
     )
@@ -379,6 +388,7 @@ def render_caputil_charts(lang, ser):
         name=t["leg_mean"], mode="lines", line=dict(color="#D97706", width=1.9, dash="dash"),
         hovertemplate=f"{t['leg_mean']}: <b>%{{customdata}} %</b><extra></extra>"
     ))
+    add_plotly_recession_bands(fp, quarters, lang)
 
     t_vals = [quarters[i] for i in tick_pos]
     t_text = [quarter_label(quarters[i], lang) for i in tick_pos]
@@ -496,7 +506,7 @@ def write_kapazitaetsauslastung_documentation(ser):
             ]]
             source_note = (
                 "Stand: " + stand + " – Alle Zeitreihencodes entsprechen scripts/update_kapazitaetsauslastung.py; Abruf über die Bundesbank-SDMX-REST-Schnittstelle. "
-                "Die Grafik zeigt keine Rezessionsschattierung; die SVR-/Bundesbank-Quellen dienen der Einordnung der Schwächephase 2023/2024."
+                "Graue Schattierungen zeigen Rezessions-/Schwächephasen nach SVR und Bundesbank; blaue Schattierungen zeigen Jahre mit negativem realem BIP-Wachstum nach Destatis."
             )
         else:
             source_headers = ["Chart", "Source", "Table number / indicator", "Row codes / series code", "Data collection note", "Retrieved"]
@@ -509,7 +519,7 @@ def write_kapazitaetsauslastung_documentation(ser):
             ]]
             source_note = (
                 "As of: " + stand + " – All series codes correspond to scripts/update_kapazitaetsauslastung.py; retrieved via the Bundesbank SDMX REST interface. "
-                "The chart shows no recession shading; the SVR/Bundesbank sources serve to classify the 2023/2024 slowdown."
+                "Grey shading shows recession/weakness phases dated by the GCEE and Bundesbank; blue shading marks years with negative real GDP growth according to Destatis."
             )
         source_rows += pp_recession_sources("1", is_de, stand)
         pp_excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
@@ -546,7 +556,7 @@ def write_kapazitaetsauslastung_documentation(ser):
                 ["Darstellungszeitraum und Markierungen",
                  "Die Grafik zeigt die Quartalswerte ab 2019-Q1. Beschriftet sind Startpunkt, Haupttief, Zwischenhoch, jüngstes lokales Minimum danach und aktueller Wert."],
                 ["Bereinigungsstand",
-                 "Ursprungswerte ohne Saison- und Kalenderbereinigung im Skript. Die Grafik enthält keine Rezessionsschattierung; die SVR-/Bundesbank-Quellen dienen der Einordnung der Schwächephase 2023/2024."],
+                 "Ursprungswerte ohne Saison- und Kalenderbereinigung im Skript. Grau: Rezessions-/Schwächephasen (SVR/Bundesbank); blau: reales BIP-Wachstum unter 0 % (Destatis)."],
             ]
         else:
             full_headers = ["Period", "Capacity utilisation (%)"]
@@ -562,7 +572,7 @@ def write_kapazitaetsauslastung_documentation(ser):
                 ["Display period and markers",
                  "The chart shows quarterly values from 2019-Q1 onwards. Labelled are the starting point, the main low, the intermediate high, the most recent local low thereafter and the current value."],
                 ["Adjustment status",
-                 "Unadjusted, without seasonal or calendar adjustment in the script. The chart contains no recession shading; the SVR/Bundesbank sources serve to classify the 2023/2024 slowdown."],
+                 "Unadjusted, without seasonal or calendar adjustment in the script. Grey: recession/weakness phases (GCEE/Bundesbank); blue: real GDP growth below 0% (Destatis)."],
             ]
 
         row = 4
@@ -604,6 +614,8 @@ def write_kapazitaetsauslastung_documentation(ser):
 
         out_path = ("static/downloads/dokumentation_kapazitaetsauslastung_de.xlsx" if is_de
                     else "static/downloads/documentation_capacity_utilization_en.xlsx")
+        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 

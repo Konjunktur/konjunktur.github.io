@@ -13,6 +13,10 @@ from chart_layout import (
     add_png_footer, add_png_xlabel, legend_kwargs,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
+from excel_doc_utils import (
+    pp_excel_add_recession_methodology,
+    pp_excel_standardize_series_formats,
+)
 
 
 def compact_year_labels(periods):
@@ -25,10 +29,12 @@ G_BASE = "https://www-genesis." + "destatis.de/genesisWS/rest/2020/data"
 
 # Graue Phasen: Rezessions- und Schwächephasen (Sachverständigenrat / Bundesbank)
 DE_RECESSIONS = [
+    ("1992-01", "1993-12"),
+    ("2001-01", "2003-12"),
     ("2008-04", "2009-06"),
     ("2012-10", "2013-03"),
-    ("2020-01", "2020-06"),
-    ("2022-10", "2025-12"),
+    ("2020-01", "2020-12"),
+    ("2022-10", "2024-12"),
 ]
 
 # Fallback falls Destatis 81000-0002 vorübergehend nicht erreichbar ist
@@ -1488,6 +1494,8 @@ def write_michaillat_documentation(df, thr_low, thr_high, gdp_bands):
 
         out_path = ("static/downloads/dokumentation_konjunktur_arbeitsmarkt_de.xlsx" if is_de
                     else "static/downloads/documentation_business_cycle_labor_market_en.xlsx")
+        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 

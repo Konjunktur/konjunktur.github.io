@@ -11,9 +11,15 @@ from chart_layout import (
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from plotly.subplots import make_subplots
+from recession_shading import (
+    add_mpl_recession_bands,
+    add_plotly_recession_bands,
+    recession_source_suffix,
+)
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
-    pp_excel_section, pp_excel_formula_section, pp_recession_sources, pp_excel_stand,
+    pp_excel_section, pp_excel_formula_section, pp_excel_standardize_series_formats,
+    pp_excel_add_recession_methodology, pp_recession_sources, pp_excel_stand,
 )
 
 os.makedirs("static/industrie", exist_ok=True)
@@ -322,6 +328,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
     source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text += recession_source_suffix(lang)
     months = list(s_emp.dropna().index)
     v_ums = [float(s_ums.get(m, np.nan)) for m in months]
     v_hrs = [float(s_hrs.get(m, np.nan)) for m in months]
@@ -346,6 +353,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     ax1.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax1.axhline(0, color="#64748B", linewidth=0.9, zorder=1)
     ax1.set_axisbelow(True)
+    shade_patches = add_mpl_recession_bands(ax1, months, lang)
     for s in ("top", "right", "left"):
         ax1.spines[s].set_visible(False)
     ax1.spines["bottom"].set_color("#94A3B8")
@@ -388,7 +396,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     save_standard_png(
         fig, f"static/industrie/{slug}{t['sfx']}.png",
         full_title, t["title_sub"], source_text, now_str,
-        handles=[l1, l2, l3, l4],
+        handles=[l1, l2, l3, l4, *shade_patches],
         legend={"ncol": 2, "fontsize": 7.4, "columnspacing": 1.2, "handlelength": 1.8},
         left=0.11, right=0.88,
     )
@@ -437,6 +445,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             ),
             secondary_y=sec_y
         )
+    add_plotly_recession_bands(fp, months, lang)
     t_pos = standard_time_tick_positions(months)
     t_vals = [months[i] for i in t_pos]
     t_text = compact_month_labels(t_vals, t["m_short"])
@@ -797,7 +806,7 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
             ]]
             source_note = (
                 "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_industrie_kennzahlen.py; Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile). "
-                "Die Grafiken zeigen keine Rezessionsschattierung; die SVR-/Bundesbank-Quellen dienen der Einordnung der Schwächephase 2023/2024."
+                "Graue Schattierungen zeigen Rezessions-/Schwächephasen nach SVR und Bundesbank; blaue Schattierungen zeigen Jahre mit negativem realem BIP-Wachstum nach Destatis."
             )
         else:
             source_headers = ["Chart", "Source", "Table number", "Row codes / series code", "Data collection note", "Retrieved"]
@@ -809,7 +818,7 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
             ]]
             source_note = (
                 "As of: " + stand + " – All table numbers and codes correspond to scripts/update_industrie_kennzahlen.py; retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile). "
-                "The charts show no recession shading; the SVR/Bundesbank sources serve to classify the 2023/2024 slowdown."
+                "Grey shading shows recession/weakness phases dated by the GCEE and Bundesbank; blue shading marks years with negative real GDP growth according to Destatis."
             )
         source_rows += pp_recession_sources("1–25" if is_de else "1-25", is_de, stand)
         pp_excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
@@ -832,8 +841,9 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
             6, lang,
         )
         if is_de:
-            raw_headers = ["Zeitraum", "WZ-Code", "Umsatz (1.000 €)", "Geleistete Arbeitsstunden (1.000 Std.)",
-                           "Beschäftigte (Personen)", "Bruttolöhne und -gehälter insgesamt (1.000 €)"]
+            raw_headers = ["Zeitraum", "WZ-Code", "Wirtschaftszweig", "Umsatz (1.000 €)",
+                           "Geleistete Arbeitsstunden (1.000 Std.)", "Beschäftigte (Personen)",
+                           "Bruttolöhne und -gehälter insgesamt (1.000 €)"]
             result_headers = ["Zeitraum", "Bruttolöhne/-gehälter je Beschäftigten (1.000 € je Person)",
                               "Umsatz ggü. Vj. (%)", "Arbeitsstunden ggü. Vj. (%)",
                               "Beschäftigte ggü. Vj. (%)", "Löhne je Beschäftigten ggü. Vj. (%)"]
@@ -848,11 +858,12 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                 ["Gesamtreihe WZ08-C",
                  "WZ08-C_t = Summe der 24 WZ08-Branchenwerte je Kennzahl (nur wenn alle 24 Branchen einen Wert haben); keine amtliche Einzelreihe, sondern eine Berechnung des Skripts."],
                 ["Bereinigungsstand und Markierungen",
-                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Die Grafiken enthalten keine Rezessionsschattierung."],
+                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Grau: Rezessions-/Schwächephasen (SVR/Bundesbank); blau: reales BIP-Wachstum unter 0 % (Destatis)."],
             ]
         else:
-            raw_headers = ["Period", "WZ code", "Turnover (EUR thousands)", "Hours worked (thousands of hours)",
-                           "Employees (persons)", "Gross wages and salaries, total (EUR thousands)"]
+            raw_headers = ["Period", "WZ code", "Industry", "Turnover (EUR thousands)",
+                           "Hours worked (thousands of hours)", "Employees (persons)",
+                           "Gross wages and salaries, total (EUR thousands)"]
             result_headers = ["Period", "Gross wages and salaries per employee (EUR thousands per employee)",
                               "Turnover YoY (%)", "Hours worked YoY (%)",
                               "Employees YoY (%)", "Wages per employee YoY (%)"]
@@ -867,7 +878,7 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                 ["Total series WZ08-C",
                  "WZ08-C_t = sum of the 24 WZ08 industry values for each indicator (computed only if all 24 sectors have a value); not an official individual series but a calculation of the script."],
                 ["Adjustment status and markers",
-                 "All source values are unadjusted, without seasonal or calendar adjustment. The charts contain no recession shading."],
+                 "All source values are unadjusted, without seasonal or calendar adjustment. Grey: recession/weakness phases (GCEE/Bundesbank); blue: real GDP growth below 0% (Destatis)."],
             ]
 
         row = 4
@@ -905,15 +916,15 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                 def prior_source(column):
                     return pp_excel_number(raw_piv[column].loc[prior, code]) if prior_r is not None else None
 
-                wage = (f"=F{raw_r}/E{raw_r}"
+                wage = (f"=G{raw_r}/F{raw_r}"
                         if source("VST003") is not None and source("ERW012") else None)
-                ums_yoy = (f"=(C{raw_r}-C{prior_r})/C{prior_r}*100"
+                ums_yoy = (f"=(D{raw_r}-D{prior_r})/D{prior_r}*100"
                            if prior_r is not None and source("UMS002") is not None
                            and prior_source("UMS002") else None)
-                hrs_yoy = (f"=(D{raw_r}-D{prior_r})/D{prior_r}*100"
+                hrs_yoy = (f"=(E{raw_r}-E{prior_r})/E{prior_r}*100"
                            if prior_r is not None and source("ARBST1") is not None
                            and prior_source("ARBST1") else None)
-                emp_yoy = (f"=(E{raw_r}-E{prior_r})/E{prior_r}*100"
+                emp_yoy = (f"=(F{raw_r}-F{prior_r})/F{prior_r}*100"
                            if prior_r is not None and source("ERW012") is not None
                            and prior_source("ERW012") else None)
                 wage_yoy = (f"=(B{r}-B{r-12})/B{r-12}*100"
@@ -936,12 +947,14 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
         )
 
         ws.column_dimensions["A"].width = 22
-        for column in range(2, 7):
+        for column in range(2, 8):
             ws.column_dimensions[chr(64 + column)].width = 46
         ws.freeze_panes = "B5"
 
         out_path = ("static/downloads/dokumentation_industrie_kennzahlen_de.xlsx" if is_de
                     else "static/downloads/documentation_manufacturing_indicators_en.xlsx")
+        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 

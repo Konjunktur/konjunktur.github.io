@@ -27,6 +27,7 @@ from chart_style import PNG_LEGEND_FONTSIZE, compact_period_label, fmt_num_1
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
     pp_excel_title, pp_excel_section, pp_excel_formula_section,
+    pp_excel_add_recession_methodology, pp_excel_standardize_series_formats,
     pp_recession_sources, pp_excel_stand,
 )
 from update_produktionspotenzial import _destatis_ffcsv
@@ -81,10 +82,12 @@ SLATE = "#64748B"
 VIOLET = "#7C3AED"
 
 SVR_PHASES = [
+    ("1992-01", "1993-12"),
+    ("2001-01", "2003-12"),
     ("2008-04", "2009-06"),
     ("2012-10", "2013-03"),
-    ("2020-02", "2020-04"),
-    ("2022-10", "2025-12"),
+    ("2020-01", "2020-12"),
+    ("2022-10", "2024-12"),
 ]
 GAP_SLOTS = 1
 
@@ -1471,7 +1474,11 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     labels = plot_labels(plot_periods, lang, None)
     x = np.arange(len(plot_periods), dtype=float)
     plotly_x = [label if label else f"gap{i}" for i, label in enumerate(labels)]
-    ticks = [i for i, p in enumerate(annual_part) if int(p) % 5 == 0 and int(p) >= 1995]
+    ticks = (
+        list(range(annual_n))
+        if annual_n <= 10
+        else [i for i, p in enumerate(annual_part) if int(p) % 5 == 0 and int(p) >= 1995]
+    )
     ticks += list(range(quarter_start, len(plot_periods)))
     comma = t["comma"]
     source_text = re.sub(r"^(Quelle|Source):\s*", "", t[chart.get("src_key", "src")].split(" | Stand: ")[0])
@@ -1613,7 +1620,8 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     fp.update_xaxes(type="category", autorange=True, categoryorder="array", categoryarray=plotly_x,
                     fixedrange=True, showgrid=False, linecolor="#94A3B8",
                     tickmode="array", tickvals=[plotly_x[i] for i in ticks], ticktext=[labels[i] for i in ticks],
-                    tickangle=-45, tickfont={"size": 8.6, "color": "#475569"})
+                    tickangle=0 if annual_n <= 10 else -45,
+                    tickfont={"size": 8.6, "color": "#475569"})
     fp.update_yaxes(fixedrange=True, gridcolor="#E2E8F0", zeroline="hline" in chart,
                     zerolinecolor="#64748B", tickfont={"size": 10, "color": "#475569"})
     html = os.path.join(OUT_DIR, f"{chart['key']}{t['sfx']}.html")
@@ -1929,6 +1937,8 @@ def write_excel(lang, cache, s, kind):
     _polish_excel_layout(wb)
     for output_dir in (DOWN_DIR, OUT_DIR):
         os.makedirs(output_dir, exist_ok=True)
+        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(os.path.join(output_dir, name))
         print(f"Excel-Dokumentation erstellt: {os.path.relpath(output_dir, ROOT)}/{name}")
 

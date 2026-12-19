@@ -35,7 +35,8 @@ from chart_layout import (
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_title, pp_excel_section,
-    pp_excel_formula_section, pp_excel_month_label, pp_recession_sources, pp_excel_stand,
+    pp_excel_formula_section, pp_excel_month_label, pp_excel_standardize_series_formats,
+    pp_excel_add_recession_methodology, pp_recession_sources, pp_excel_stand,
 )
 
 
@@ -52,8 +53,8 @@ WZ_C_DIVISIONS = [f"WZ08-{i:02d}" for i in range(10, 34)]
 
 # SVR / Deutsche Bundesbank Rezessions- und Schwaechephasen ab 2019
 SVR_PHASES = [
-    ("2020-02", "2020-04"),
-    ("2022-10", "2025-12"),
+    ("2020-01", "2020-12"),
+    ("2022-10", "2024-12"),
 ]
 
 TEXTS = {
@@ -1506,6 +1507,8 @@ def write_umsatz_documentation(series_by_key):
 
         out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_industrie_umsatz_de.xlsx") if is_de
                     else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_turnover_en.xlsx"))
+        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 

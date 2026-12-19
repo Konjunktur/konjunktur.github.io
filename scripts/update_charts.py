@@ -11,6 +11,7 @@ from chart_layout import (
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
+from excel_doc_utils import pp_excel_standardize_series_formats
 
 os.makedirs("static/dashboard", exist_ok=True)
 D_USER, D_PASS = os.environ.get("DESTATIS_USER", ""), os.environ.get("DESTATIS_PASS", "")
@@ -173,22 +174,32 @@ def get_destatis(table, startyear="2020"):
     df = pd.DataFrame([row[:len(header)] for row in rows if len(row) >= len(header)], columns=header)
     col_map = {c.lower(): c for c in df.columns}
     t_col, v_col = col_map.get("time") or col_map.get("zeit"), col_map.get("value") or col_map.get("wert")
-    zeit_s = df[t_col].astype(str).str.strip()
-    for c in df.columns:
-        if c in (t_col, v_col) or "label" in c.lower(): continue
-        s_code = df[c].astype(str).str.strip()
-        if s_code.str.match(r"^QUART0?[1-4]$", case=False).any():
-            q_ext = s_code.str.extract(r"([1-4])", expand=False)
-            zeit_s = pd.Series(np.where(q_ext.notna(), zeit_s + "-Q" + q_ext.fillna(""), zeit_s), index=df.index)
-            break
-        if s_code.str.match(r"^MONAT0?(?:[1-9]|1[0-2])$", case=False).any():
-            m_ext = s_code.str.extract(r"([0-9]+)", expand=False).str.zfill(2)
-            zeit_s = pd.Series(np.where(m_ext.notna(), zeit_s + "-" + m_ext.fillna(""), zeit_s), index=df.index)
-            break
-    df["ZEIT"], df["WERT"] = zeit_s, df[v_col]
+    df["ZEIT"] = _normalize_destatis_periods(df, t_col)
+    df["WERT"] = df[v_col]
     code_cols = [c for c in df.columns if c.endswith("_code") and c not in {"statistics_code", "time_code"}]
     df["_CODES"] = df.loc[:, code_cols].fillna("").astype(str).apply(lambda r: set(x.strip() for x in r if x.strip()), axis=1)
     return df
+
+
+def _normalize_destatis_periods(df, time_col):
+    periods = df[time_col].astype(str).str.strip()
+    for column in df.columns:
+        if column in (time_col, "WERT", "value") or "label" in column.lower():
+            continue
+        codes = df[column].astype(str).str.strip()
+        if codes.str.match(r"^QUART0?[1-4]$", case=False).any():
+            quarter = codes.str.extract(r"([1-4])", expand=False)
+            return pd.Series(
+                np.where(quarter.notna(), periods + "-Q" + quarter.fillna(""), periods),
+                index=df.index,
+            )
+        if codes.str.match(r"^MONAT0?(?:[1-9]|1[0-2])$", case=False).any():
+            month = codes.str.extract(r"([0-9]+)", expand=False).str.zfill(2)
+            return pd.Series(
+                np.where(month.notna(), periods + "-" + month.fillna(""), periods),
+                index=df.index,
+            )
+    return periods
 
 
 def load_destatis_cache(table):
@@ -196,6 +207,9 @@ def load_destatis_cache(table):
     if not os.path.isfile(cache_path):
         raise FileNotFoundError(f"Destatis-Cache fehlt: {cache_path}")
     df = pd.read_csv(cache_path, sep=";", dtype=str, keep_default_na=False)
+    if "time" in df.columns or "ZEIT" in df.columns:
+        time_col = "time" if "time" in df.columns else "ZEIT"
+        df["ZEIT"] = _normalize_destatis_periods(df, time_col)
     code_cols = [c for c in df.columns if c.endswith("_code") and c not in {"statistics_code", "time_code"}]
     df["_CODES"] = df[code_cols].fillna("").astype(str).apply(lambda row: set(v.strip() for v in row if v.strip()), axis=1)
     return df
@@ -274,38 +288,6 @@ def extract_series_reliable(df, code_variants, target_times, is_rate=False):
 
 def fmt_num(val, use_comma):
     return fmt_num_1(val, use_comma)
-
-
-def add_bar_value_annotations(fig, xi, bars, line_series, collision_threshold, use_comma):
-    for index, value in enumerate(bars):
-        value = float(value)
-        if not np.isfinite(value):
-            continue
-        line_values = [
-            float(series[index]) for series in line_series
-            if np.isfinite(series[index])
-        ]
-        top, bottom = max(value, 0.0), min(value, 0.0)
-        line_in_text_strip = any(
-            top <= line_value <= top + collision_threshold
-            for line_value in line_values
-        )
-        above = min((line_value - top for line_value in line_values if line_value > top), default=0.0)
-        below = min((bottom - line_value for line_value in line_values if line_value < bottom), default=0.0)
-        place_above = not line_in_text_strip or below <= above
-        fig.add_annotation(
-            x=float(xi[index]),
-            y=top if place_above else bottom,
-            xref="x",
-            yref="y",
-            text=fmt_num(value, use_comma),
-            showarrow=False,
-            xanchor="center",
-            yanchor="bottom" if place_above else "top",
-            bgcolor="rgba(255,255,255,0.85)",
-            borderpad=1.2,
-            font={"size": 10, "color": "#1E3A8A"},
-        )
 
 
 def fmt_clean(val, use_comma, dec=1):
@@ -458,8 +440,8 @@ def build_chart_embed(lang, chart_key, height):
     table_url = f"/dashboard/{table_stem}.png"
     return "\n".join((
         f'<iframe src="{chart_url}" style="width:100%; height:{height}px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>',
-        f'<p><a href="{png_url}" target="_blank" rel="noopener">{fullscreen_label}</a></p>',
-        f'<p><a href="{table_url}" target="_blank" rel="noopener">{table_label}</a></p>',
+        f"- [{fullscreen_label}]({png_url})",
+        f"- [{table_label}]({table_url})",
     ))
 
 
@@ -516,7 +498,10 @@ def draw_p1(ax, t, d):
     draw_bars_with_auto_labels(ax, xi, d["bip_r"], [d["pg"], d["bau"], d["hvg"]], l1_0, t["comma"], 1.8)
     for key, col, mk, ms, lbl in (("pg", "#D97706", "o", 2.5, l1_1), ("bau", "#64748B", "s", 2.5, l1_2), ("hvg", "#059669", "^", 2.8, l1_3)):
         ax.plot(xi, d[key], color=col, lw=1.9, marker=mk, ms=ms, label=lbl, zorder=3)
-    ax.set_xticks(xi); ax.set_xticklabels(xl_bip); ax.yaxis.grid(False); set_legend(ax, 2)
+    ax.set_xticks(xi); ax.set_xticklabels(xl_bip, rotation=0, ha="center"); ax.yaxis.grid(False)
+    if "" in xl_bip:
+        ax.axvline(xl_bip.index("") + 0.5, color="#94A3B8", linewidth=1.0, linestyle="--", zorder=1)
+    set_legend(ax, 2)
 
 def draw_p2(ax, t, d):
     xi, xl_bip = d["xi"], d["xl_bip"]
@@ -528,7 +513,9 @@ def draw_p2(ax, t, d):
     draw_bars_with_auto_labels(ax, xi, d["bip_n"], [d[k] for k in ("kp", "kph", "aus", "binv", "exp", "imp")], l2_0, t["comma"], 3.2)
     for vals, col, lbl, lstyle in ((d["kp"], "#059669", l2_1, "-"), (d["kph"], "#D97706", l2_2, "--"), (d["aus"], "#7C3AED", l2_3, "-"), (d["binv"], "#0284C7", l2_4, "-"), (d["exp"], "#DC2626", l2_5, "-"), (d["imp"], "#64748B", l2_6, "-")):
         ax.plot(xi, vals, color=col, lw=1.7, ls=lstyle, label=lbl, zorder=3)
-    ax.set_xticks(xi); ax.set_xticklabels(xl_bip); ax.yaxis.grid(False)
+    ax.set_xticks(xi); ax.set_xticklabels(xl_bip, rotation=0, ha="center"); ax.yaxis.grid(False)
+    if "" in xl_bip:
+        ax.axvline(xl_bip.index("") + 0.5, color="#94A3B8", linewidth=1.0, linestyle="--", zorder=1)
     set_legend(ax, 3 if not is_overview else 4)
 
 def draw_p3(ax, t, d):
@@ -806,11 +793,15 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             elif mobile_tick_mode == "four":
                 mobile_tick_indices = [i for i in (0, 4, 8, 12) if i < len(x_tick_labels)]
             elif mobile_tick_mode == "bip":
-                label_indices = [i for i, label in enumerate(x_tick_labels) if str(label).strip()]
-                mobile_tick_indices = [
-                    i for j, i in enumerate(label_indices)
-                    if j % 2 == (1 if "Q" in str(x_tick_labels[i]) else 0)
-                ]
+                quarter_index = 0
+                for index, label in enumerate(x_tick_labels):
+                    text = str(label).strip()
+                    if re.fullmatch(r"\d{4}", text):
+                        mobile_tick_indices.append(index)
+                    elif re.search(r"(?:\bQ[1-4]\b|[1-4]\.\s*Q)", text, re.IGNORECASE):
+                        if quarter_index % 2 == 0:
+                            mobile_tick_indices.append(index)
+                        quarter_index += 1
             mobile_tick_labels = [x_tick_labels[i] for i in mobile_tick_indices]
         mobile_axis_layout = (
             {"xaxis.tickmode": "array", "xaxis.tickvals": mobile_tick_indices, "xaxis.ticktext": mobile_tick_labels}
@@ -979,7 +970,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
             window.addEventListener("resize", applyLayout);
             applyLayout();
         })(document.getElementById("{plot_id}"));"""
-        post_script = post_script.replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index)).replace("{mobile_tick_angle}", str(-45 if mobile_tick_mode == "bip" else 0))
+        post_script = post_script.replace("{src_index}", str(src_index)).replace("{th_index}", str(th_index)).replace("{mobile_tick_angle}", "0")
         source_text = re.sub(r"^(Quelle|Source):\s*", "", t[src_key])
         save_standard_html(
             fig_p, out_path, title_p, sub_p, source_text, now_str_p,
@@ -993,7 +984,8 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         fp1.add_trace(go.Scatter(x=list(data["xi"]), y=ys, customdata=fmt_arr(ys), name=lbl_s, mode="lines+markers", marker=dict(size=5), line=dict(color=col_s, width=2.1), hovertemplate=f"{hov_s}: <b>%{{customdata}} %</b><extra></extra>"))
     y1_values = np.concatenate([data[key] for key in ("bip_r", "pg", "bau", "hvg")])
     y1_lo, y1_hi, _, _ = sync_ylim_like_plotly(y1_values)
-    add_bar_value_annotations(fp1, data["xi"], data["bip_r"], [data[key] for key in ("pg", "bau", "hvg")], 1.8, use_c)
+    if "" in data["xl_bip"]:
+        fp1.add_vline(x=data["xl_bip"].index("") + 0.5, line_dash="dash", line_color="#94A3B8", line_width=1)
     save_dash_plotly(fp1, t["p1_t"], t["p1_s"], "src_destatis", "01_bip_entstehung", 125, 510, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02, mobile_tick_mode="bip")
 
     fp2 = go.Figure(); l2_0, l2_1, l2_2, l2_3, l2_4, l2_5, l2_6 = t["p2_l"]; h2_0, h2_1, h2_2, h2_3, h2_4, h2_5, h2_6 = t["p2_h"]; y2_0 = [None if np.isnan(v) else float(v) for v in data["bip_n"]]
@@ -1003,7 +995,8 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         fp2.add_trace(go.Scatter(x=list(data["xi"]), y=ys, customdata=fmt_arr(ys), name=lbl_s, mode="lines+markers", marker=dict(size=5), line=dict(color=col_s, width=2.0, dash=d_style), hovertemplate=f"{hov_s}: <b>%{{customdata}} %</b><extra></extra>"))
     y2_values = np.concatenate([data[key] for key in ("bip_n", "kp", "kph", "aus", "binv", "exp", "imp")])
     y2_lo, y2_hi, _, _ = sync_ylim_like_plotly(y2_values)
-    add_bar_value_annotations(fp2, data["xi"], data["bip_n"], [data[key] for key in ("kp", "kph", "aus", "binv", "exp", "imp")], 3.2, use_c)
+    if "" in data["xl_bip"]:
+        fp2.add_vline(x=data["xl_bip"].index("") + 0.5, line_dash="dash", line_color="#94A3B8", line_width=1)
     save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 145, 530, xq_p, False, title_y=0.95, legend_orientation="h", legend_y=1.02, legend_font_size=9.0, mobile_tick_mode="bip")
 
     if bip_only:
@@ -1505,7 +1498,7 @@ def write_excel_documentation(data):
                     if reference is not None:
                         values.append(excel_number(reference[index]))
                 if number == 5 and values[1] is not None:
-                    values[2] = f"=B{raw_start + index}/1000"
+                    values[2] = excel_number(raw_series[1][1][index])
                 raw_rows.append(values)
             raw_title = (
                 f"Grafik {number}: {name} – amtliche Ausgangswerte (Rohwerte/Indexstände)"
@@ -1519,7 +1512,6 @@ def write_excel_documentation(data):
             formula_result_rows = []
             for index, values in enumerate(result_rows):
                 values = list(values)
-                raw_r = raw_start + index
                 if number in (1, 2, 3, 4):
                     for j, (_, current, reference) in enumerate(raw_series):
                         current_value = excel_number(current[index]) if index < len(current) else None
@@ -1527,17 +1519,18 @@ def write_excel_documentation(data):
                             excel_number(reference[index])
                             if reference is not None and index < len(reference) else None
                         )
-                        current_col = chr(ord("B") + 2 * j)
-                        reference_col = chr(ord("C") + 2 * j)
                         values[j + 1] = (
-                            f"=({current_col}{raw_r}-{reference_col}{raw_r})/{reference_col}{raw_r}*100"
-                            if current_value is not None and reference_value else None
+                            (current_value / reference_value - 1.0) * 100.0
+                            if current_value is not None
+                            and reference_value is not None
+                            and reference_value != 0
+                            else None
                         )
                 elif number == 5:
-                    values[1] = f"=C{raw_r}" if excel_number(raw_series[1][1][index]) is not None else None
+                    values[1] = excel_number(raw_series[1][1][index])
                 elif number == 6:
-                    values[1] = f"=B{raw_r}" if excel_number(raw_series[0][1][index]) is not None else None
-                    values[3] = f"=C{raw_r}" if excel_number(raw_series[1][1][index]) is not None else None
+                    values[1] = excel_number(raw_series[0][1][index])
+                    values[3] = excel_number(raw_series[1][1][index])
                 formula_result_rows.append(values)
             row = excel_formula_section(
                 ws, row, result_title, result_headers, formula_result_rows,
@@ -1558,6 +1551,7 @@ def write_excel_documentation(data):
 
         out_path = ("static/downloads/dokumentation_6_grafiken_de.xlsx" if is_de
                     else "static/downloads/documentation_6_charts_en.xlsx")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 

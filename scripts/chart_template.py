@@ -40,7 +40,6 @@ from chart_style import (
     PNG_TITLE_Y,
     add_png_footer,
     legend_kwargs,
-    place_end_labels,
     png_axes_top,
     png_subtitle_top,
 )
@@ -247,6 +246,43 @@ def _plotly_yaxis_format(figure, axis_name):
     axis.tickformat = ".1f" if span < 5 else ".0f"
 
 
+def _short_calendar_ticks(figure):
+    axis = figure.layout.xaxis
+    labels = list(axis.ticktext or axis.tickvals or [])
+    if not labels:
+        return
+    year_pattern = re.compile(r"^(?:19|20)\d{2}$")
+    quarter_pattern = re.compile(
+        r"^(?:(?:[1-4]\.\s*Q|Q[1-4])\s*(?:19|20)?\d{2}|(?:19|20)\d{2}[- ]Q[1-4])$",
+        re.IGNORECASE,
+    )
+    years = []
+    for label in labels:
+        text = str(label).strip()
+        match = re.search(r"\b(?:19|20)\d{2}\b", text)
+        if match:
+            years.append(int(match.group(0)))
+        elif year_pattern.fullmatch(text):
+            years.append(int(text))
+        elif text and not quarter_pattern.fullmatch(text):
+            return
+    if len(set(years)) >= 2 and max(years) - min(years) <= 10:
+        figure.update_xaxes(tickangle=0)
+
+
+_VALUE_LABEL_RE = re.compile(
+    r"^[+-]?(?:\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,]\d+)?$"
+)
+
+
+def _remove_value_labels(fig):
+    for axis in fig.axes:
+        for artist in list(axis.texts):
+            text = artist.get_text().strip()
+            if _VALUE_LABEL_RE.fullmatch(text):
+                artist.remove()
+
+
 def format_plotly_yaxes(figure):
     axis_names = {"yaxis"}
     axis_names.update(
@@ -275,8 +311,43 @@ def _remove_embedded_tables(fig):
 
 def _source_prefix(source_text):
     source = str(source_text or "").strip()
+    source = re.sub(
+        r"\s*\|\s*(?:stand|as of)\s*:\s*\|\s*",
+        " | ",
+        source,
+        flags=re.IGNORECASE,
+    )
+    source = re.sub(
+        r"\s*\|\s*(?:stand|as of)\s*:\s*$",
+        "",
+        source,
+        flags=re.IGNORECASE,
+    )
+    source = re.split(r"\s*\|\s*(?:stand|as of)\s*:", source, maxsplit=1, flags=re.IGNORECASE)[0].strip()
     source = re.sub(r"^(quelle|source)\s*:\s*", "", source, flags=re.IGNORECASE)
     return f"Quelle: {source}"
+
+
+def _recession_source_text(source_text, labels, is_english=False, has_recession_bands=False):
+    has_recession_legend = any(
+        re.search(r"(?:SVR|Rezession|Recession|Schwäche|weakness)", str(label), re.IGNORECASE)
+        for label in labels
+    )
+    if not has_recession_legend and not has_recession_bands:
+        return source_text
+    if re.search(r"(?:Konjunkturschattierungen|Business-cycle shading)", str(source_text), re.IGNORECASE):
+        return source_text
+    citation = (
+        "Business-cycle shading: Federal Statistical Office (Destatis), German Council of Economic Experts (SVR), Deutsche Bundesbank (BBK)"
+        if is_english else
+        "Konjunkturschattierungen: Statistisches Bundesamt (Destatis), Sachverständigenrat (SVR), Deutsche Bundesbank (BBK)"
+    )
+    source = re.split(
+        r"\s*\|\s*(?:stand|as of)\s*:", str(source_text or ""),
+        maxsplit=1,
+        flags=re.IGNORECASE,
+    )[0].strip()
+    return f"{source} | {citation}"
 
 
 def _source_line(source_text, stand_date):
@@ -352,6 +423,23 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
     for trace in figure.data:
         if trace.name:
             trace.name = _without_line_style_note(trace.name)
+    source_text = _recession_source_text(
+        source_text,
+        [trace.name for trace in figure.data if trace.name],
+        is_english="_en" in os.path.basename(output_path).lower(),
+        has_recession_bands=(
+            any(
+                color in str(shape.fillcolor).lower().replace(" ", "")
+                for shape in figure.layout.shapes or []
+                for color in ("203,213,225", "#cbd5e1")
+            )
+            and any(
+                color in str(shape.fillcolor).lower().replace(" ", "")
+                for shape in figure.layout.shapes or []
+                for color in ("147,197,253", "#93c5fd")
+            )
+        ),
+    )
     items = _legend_items(figure)
     columns = _legend_columns(len(items))
     rows = max(1, int(math.ceil(len(items) / float(columns)))) if items else 1
@@ -403,6 +491,7 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
         figure.update_xaxes(autorange=True)
     else:
         figure.update_xaxes(type="category", autorange=True)
+    _short_calendar_ticks(figure)
 
     figure.write_html(
         output_path,
@@ -472,6 +561,7 @@ def save_standard_png(
 
     if not preserve_tables:
         _remove_embedded_tables(fig)
+    _remove_value_labels(fig)
     left = PNG_LEFT if left is None else left
     right = PNG_RIGHT if right is None else right
     figure_height = fig.get_size_inches()[1] or PNG_FIG_HEIGHT_IN
@@ -490,6 +580,12 @@ def save_standard_png(
         handles = list(handles or [])
         labels = legend_options.pop("labels", None)
     handle_count = len(handles)
+    if handles and ax is not None:
+        source_text = _recession_source_text(
+            source_text,
+            [handle.get_label() for handle in handles],
+            is_english="_en" in os.path.basename(output_path).lower(),
+        )
 
     sub_top = png_subtitle_top(len(title_lines), figure_height)
     axes_top = png_axes_top(
@@ -528,21 +624,6 @@ def save_standard_png(
         axis.yaxis.set_major_formatter(
             FuncFormatter(lambda value, _position, digits=decimals: f"{value:.{digits}f}")
         )
-
-    if end_labels and ax is not None:
-        options = {
-            "fig": fig,
-            "space": "display",
-            "min_gap": 11,
-            "above": 10,
-            "below": 18,
-            "fontsize": 7.2,
-            "fontweight": "bold",
-            "zorder": 6,
-            "bbox": {"facecolor": "white", "alpha": 0.88, "edgecolor": "none", "pad": 0.6},
-        }
-        options.update(end_label_options or {})
-        place_end_labels(ax, end_labels, **options)
 
     add_png_footer(
         fig,

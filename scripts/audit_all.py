@@ -249,13 +249,29 @@ def check_template_behavior():
         if '"tickformat":".1f"' not in narrow_path.read_text(encoding="utf-8"):
             fail("Standard HTML does not retain one decimal for Y spans below five units.")
 
+        calendar_path = Path(temp_dir) / "calendar.html"
+        calendar = go.Figure(go.Scatter(x=list(range(8)), y=list(range(8)), name="Calendar"))
+        calendar.update_xaxes(
+            tickmode="array",
+            tickvals=list(range(8)),
+            ticktext=["2019", "2020", "2021", "2022", "2023", "2024", "2025", "Q1 26"],
+            tickangle=-45,
+        )
+        save_standard_html(calendar, str(calendar_path), "Calendar", "", "audit", "today")
+        if '"tickangle":0' not in calendar_path.read_text(encoding="utf-8"):
+            fail("Short annual/quarterly calendar ticks are not horizontal.")
+
         png_path = Path(temp_dir) / "probe.png"
         fig, ax = plt.subplots()
         ax.plot([0, 1], [1, 2])
+        label = ax.text(0.5, 1.5, "12,3")
         table = ax.table(cellText=[["internal table"]], colLabels=["data"])
-        save_standard_png(ax, str(png_path), "Probe", "Subtitle", "audit", "today")
-        if not png_path.is_file() or table in ax.get_children():
-            fail("Standard PNG retains an embedded table or failed to render.")
+        save_standard_png(
+            ax, str(png_path), "Probe", "Subtitle", "audit", "today",
+            end_labels=[{"x": 1, "value": 2, "text": "2,0"}],
+        )
+        if not png_path.is_file() or table in ax.get_children() or label in ax.texts:
+            fail("Standard PNG retains an embedded table/value label or failed to render.")
         plt.close(fig)
     info("Chart-template behavior checks passed.")
 
@@ -281,6 +297,10 @@ def check_template_behavior():
     expected_ticks = [f"{year}-01" for year in range(1995, 2026, 5)] + ["2026-03"]
     if month_ticks != expected_ticks:
         fail(f"Long monthly series do not use five-year X ticks: {month_ticks!r}")
+    short_periods = [f"{year}-01" for year in range(2019, 2026)]
+    short_ticks = [short_periods[index] for index in standard_time_tick_positions(short_periods)]
+    if short_ticks != short_periods:
+        fail(f"Short monthly series do not show every year from 2019 through 2025: {short_ticks!r}")
 
 
 def check_rendered_assets():
@@ -547,6 +567,255 @@ def check_chart_outputs():
         info(f"Verified fullscreen and table links for {linked_charts} embedded charts (DE/EN).")
 
 
+def check_dashboard_expenditure():
+    required = {
+        "de": ("2. Q 25", "3. Q 25", "4. Q 25", "1. Q 26", "2. Q 26", "3. Q 26"),
+        "en": ("Q2 25", "Q3 25", "Q4 25", "Q1 26", "Q2 26", "Q3 26"),
+    }
+    for language, suffix in (("de", ""), ("en", "_en")):
+        path = STATIC / "dashboard" / f"02_bip_verwendung{suffix}.html"
+        try:
+            traces, layout = _plotly_figure(path)
+        except (OSError, IndexError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            fail(f"Cannot audit dashboard GDP-expenditure chart {path.relative_to(ROOT)}: {exc}")
+            continue
+        axis = layout.get("xaxis", {})
+        tickvals, ticktext = axis.get("tickvals", []), axis.get("ticktext", [])
+        labels = {str(label).strip(): str(value) for value, label in zip(tickvals, ticktext)}
+        missing = [label for label in required[language] if label not in labels]
+        if missing:
+            fail(f"Dashboard GDP-expenditure chart lacks quarterly axis labels: {missing}.")
+        for year in range(2019, 2026):
+            if str(year) not in labels:
+                fail(f"Dashboard GDP-expenditure chart lacks annual tick {year}.")
+        gap_values = {
+            value for value, label in zip(tickvals, ticktext)
+            if not str(label).strip()
+        }
+        gap_position = next(iter(gap_values), None)
+        divider_present = any(
+            shape.get("type") == "line"
+            and abs(float(shape.get("x0", -1000)) - float(shape.get("x1", 1000))) < 1e-9
+            for shape in layout.get("shapes", [])
+        )
+        if gap_position is None or not divider_present:
+            fail("Dashboard GDP-expenditure chart is missing its annual/quarterly divider.")
+        expected_x = {labels[label] for label in required[language] if label in labels}
+        missing_series = []
+        for trace in traces:
+            if not isinstance(trace, dict):
+                continue
+            x_values, y_values = trace.get("x", []), trace.get("y", [])
+            observed = {
+                str(x_value) for x_value, y_value in zip(x_values, y_values)
+                if y_value is not None
+            }
+            if not expected_x.issubset(observed):
+                missing_series.append(trace.get("name", "unnamed"))
+        if missing_series:
+            fail(f"Dashboard GDP-expenditure quarterly values are incomplete: {missing_series}.")
+        source = re.search(r'<div class="chart-footer">(.*?)</div>', path.read_text(encoding="utf-8"), re.DOTALL)
+        footer = re.sub(r"<[^>]*>", " ", source.group(1)) if source else ""
+        if re.search(r"Stand:\s*\|\s*Stand:", footer):
+            fail(f"Dashboard GDP-expenditure footer duplicates 'Stand:' in {path.relative_to(ROOT)}.")
+    if not errors:
+        info("Dashboard GDP-expenditure values, 2019–2025 ticks, Q2 2025–Q3 2026 and divider passed.")
+
+
+def check_short_series_requirements():
+    specs = []
+    for suffix in ("", "_en"):
+        specs.extend(
+            STATIC / "dashboard" / f"{stem}{suffix}.html"
+            for stem in ("01_bip_entstehung", "02_bip_verwendung")
+        )
+        specs.extend(
+            STATIC / "loehne" / f"{stem}{suffix}.html"
+            for stem in (
+                "05_reale_lohnentwicklung",
+                "06_mindestlohn_real",
+                "07_tarifverdienste_real",
+            )
+        )
+        specs.extend(
+            STATIC / "wechselkurse" / f"{stem}{suffix}.html"
+            for stem in ("szr_korb", "szr_7laender")
+        )
+
+    expected = {str(year) for year in range(2019, 2026)}
+    for path in specs:
+        try:
+            _traces, layout = _plotly_figure(path)
+        except (OSError, IndexError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            fail(f"Cannot audit short-series X axis {path.relative_to(ROOT)}: {exc}")
+            continue
+        axis = layout.get("xaxis", {})
+        labels = [str(label).strip() for label in axis.get("ticktext", [])]
+        missing = sorted(expected - set(labels))
+        if missing:
+            fail(f"Short-series X axis lacks annual ticks {missing}: {path.relative_to(ROOT)}.")
+        if axis.get("tickangle") != 0:
+            fail(f"Short-series X-axis labels are not horizontal: {path.relative_to(ROOT)}.")
+        if not any(
+            shape.get("type") == "line"
+            and abs(float(shape.get("x0", -1000)) - float(shape.get("x1", 1000))) < 1e-9
+            for shape in layout.get("shapes", [])
+        ):
+            fail(f"Short-series X axis is missing its annual/quarterly divider: {path.relative_to(ROOT)}.")
+    if not errors:
+        info(f"Checked all {len(specs)} dashboard, wage and exchange-rate short-series axes for 2019–2025.")
+
+
+def _first_observed_period(traces):
+    observed = []
+    for trace in traces or []:
+        if not isinstance(trace, dict):
+            continue
+        xs, ys = trace.get("x"), trace.get("y")
+        if not isinstance(xs, list) or not isinstance(ys, list):
+            continue
+        observed.extend(
+            str(x)
+            for x, y in zip(xs, ys)
+            if x is not None and y is not None and not _gap_value(x)
+        )
+    return min(observed) if observed else None
+
+
+def check_period_starts_and_recession_shading():
+    industry_paths = sorted((STATIC / "umsatz-industrie").glob("*.html"))
+    if not industry_paths:
+        fail("No manufacturing-turnover charts found for start-period audit.")
+    for path in industry_paths:
+        try:
+            traces, _layout = _plotly_figure(path)
+        except (OSError, IndexError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            fail(f"Cannot audit manufacturing-turnover start {path.relative_to(ROOT)}: {exc}")
+            continue
+        first = _first_observed_period(traces)
+        if not first or not first.startswith("2019-01"):
+            fail(f"Manufacturing-turnover data does not start in January 2019: {path.relative_to(ROOT)} ({first}).")
+
+    tension_paths = [
+        path
+        for stem in (
+            "01_einfache_spannungszahl",
+            "03_erweiterte_spannungszahl",
+            "05_spannungszahl_bip",
+        )
+        for suffix in ("", "_en")
+        for path in [(STATIC / "spannungszahl" / f"{stem}{suffix}.html")]
+    ]
+    for path in tension_paths:
+        try:
+            traces, _layout = _plotly_figure(path)
+        except (OSError, IndexError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            fail(f"Cannot audit tension-index start {path.relative_to(ROOT)}: {exc}")
+            continue
+        first = _first_observed_period(traces)
+        if not first or not first.startswith("2006-01"):
+            fail(f"Long-term tension-index data does not start in January 2006: {path.relative_to(ROOT)} ({first}).")
+
+    folders = {
+        "aussenhandel-industrie": lambda _p: True,
+        "beschaeftigte": lambda _p: True,
+        "industrie": lambda _p: True,
+        "kapazitaetsauslastung": lambda _p: True,
+        "umsatz-industrie": lambda _p: True,
+        "spannungszahl": lambda p: "_zoom" not in p.stem,
+        "loehne": lambda _p: True,
+        "produktionspotenzial": lambda p: not p.stem.startswith(("08_", "09_")),
+        "konjunktur-arbeitsmarkt": lambda p: not p.stem.startswith("bev"),
+    }
+    checked = 0
+    for folder, include in folders.items():
+        paths = sorted(path for path in (STATIC / folder).glob("*.html") if include(path))
+        for path in paths:
+            try:
+                _traces, layout = _plotly_figure(path)
+            except (OSError, IndexError, json.JSONDecodeError, TypeError, ValueError) as exc:
+                fail(f"Cannot audit recession bands in {path.relative_to(ROOT)}: {exc}")
+                continue
+            colors = " ".join(
+                str(shape.get("fillcolor", "")).lower().replace(" ", "")
+                for shape in layout.get("shapes", [])
+            )
+            has_svr = any(color in colors for color in ("203,213,225", "#cbd5e1"))
+            has_destatis = any(color in colors for color in ("147,197,253", "#93c5fd"))
+            if not has_svr or not has_destatis:
+                fail(f"Both SVR/BBK and Destatis recession bands are not present in {path.relative_to(ROOT)}.")
+            footer_match = re.search(
+                r'<div class="chart-footer"><span class="chart-source">(.*?)</span>',
+                path.read_text(encoding="utf-8"),
+                re.DOTALL,
+            )
+            footer = html.unescape(re.sub(r"<[^>]*>", " ", footer_match.group(1))) if footer_match else ""
+            if not all(name in footer for name in ("Destatis", "SVR", "Deutsche Bundesbank")):
+                fail(f"Recession-shading sources are missing from the chart footer: {path.relative_to(ROOT)}.")
+            checked += 1
+    if not errors:
+        info(
+            f"Verified turnover/tension start periods and both recession-band colors/source footers "
+            f"across {checked} long-term charts."
+        )
+
+
+def check_recession_methodology_workbooks():
+    checked = 0
+    for path in sorted(p for p in STATIC.rglob("*.xlsx") if p.is_file()):
+        try:
+            workbook = openpyxl.load_workbook(path, data_only=True, read_only=True)
+        except (OSError, ValueError, zipfile.BadZipFile) as exc:
+            fail(f"Cannot audit recession methodology in {path.relative_to(ROOT)}: {exc}")
+            continue
+        time_sheet = next(
+            (s for s in workbook.worksheets if s.title in {"Zeitreihen (Daten)", "Time Series (Data)"}),
+            None,
+        )
+        if time_sheet is None:
+            workbook.close()
+            continue
+        time_text = " ".join(
+            str(cell.value).casefold()
+            for row in time_sheet.iter_rows()
+            for cell in row
+            if isinstance(cell.value, str)
+        )
+        if not any(term in time_text for term in ("rezessions", "recession", "business-cycle shading")):
+            workbook.close()
+            continue
+
+        is_de = path.name.startswith("dokumentation_") or path.name.endswith("_de.xlsx")
+        method_name = "Methodik & Übersicht" if is_de else "Methodology & Overview"
+        sources_name = "Amtliche Quellen" if is_de else "Official Sources"
+        if method_name not in workbook.sheetnames or sources_name not in workbook.sheetnames:
+            fail(f"Recession workbook lacks methodology/source sheets: {path.relative_to(ROOT)}.")
+            workbook.close()
+            continue
+        method_text = " ".join(
+            str(cell.value).casefold()
+            for row in workbook[method_name].iter_rows()
+            for cell in row
+            if isinstance(cell.value, str)
+        )
+        source_text = " ".join(
+            str(cell.value).casefold()
+            for row in workbook[sources_name].iter_rows()
+            for cell in row
+            if isinstance(cell.value, str)
+        )
+        if not all(term in method_text for term in ("destatis", "svr", "bundesbank")):
+            fail(f"Methodology sheet omits one or more recession-shading sources: {path.relative_to(ROOT)}.")
+        if not all(term in source_text for term in ("destatis", "bundesbank")) or not any(
+            term in source_text for term in ("sachverständigenrat", "german council")
+        ):
+            fail(f"Official sources sheet omits one or more recession-shading sources: {path.relative_to(ROOT)}.")
+        checked += 1
+        workbook.close()
+    if not errors:
+        info(f"Verified methodology/source-sheet recession documentation in {checked} Excel workbooks.")
+
+
 def check_specific_chart_requirements():
     for language, suffix in (("de", ""), ("en", "_en")):
         path = STATIC / "produktionspotenzial" / f"01_potenzial_lang{suffix}.html"
@@ -630,10 +899,7 @@ def check_workbooks():
         path for path in all_paths
         if any(token in path.name.lower() for token in ("loehn", "wage"))
     ]
-    documentation_paths = sorted(
-        set(STATIC.joinpath("downloads").glob("*okumentation*.xlsx"))
-        | set(STATIC.joinpath("downloads").glob("documentation_*.xlsx"))
-    )
+    documentation_paths = sorted(path for path in all_paths if STATIC in path.parents)
     paths = sorted(set(documentation_paths) | set(wage_paths))
     if not all_paths:
         fail("No Excel workbooks found in the repository.")
@@ -652,15 +918,87 @@ def check_workbooks():
         is_wage_workbook = any(
             token in path.name.lower() for token in ("loehn", "wage")
         )
+        data_formula = None
         for sheet in workbook.worksheets:
             for row in sheet.iter_rows():
                 for cell in row:
                     value = cell.value
+                    if (
+                        isinstance(value, (int, float))
+                        and not isinstance(value, bool)
+                        and "%" in cell.number_format
+                    ):
+                        fail(
+                            f"Percent number format remains in "
+                            f"{path.relative_to(ROOT)}/{sheet.title}/{cell.coordinate}."
+                        )
                     if isinstance(value, str) and value.startswith("="):
+                        if (
+                            sheet.title in {"Zeitreihen (Daten)", "Time Series (Data)"}
+                            and data_formula is None
+                        ):
+                            data_formula = (sheet.title, cell.coordinate)
                         if any(token in value.upper() for token in ("#REF!", "#VALUE!", "#DIV/0!", "#NAME?")):
                             fail(f"Broken formula in {path.name}/{sheet.title}/{cell.coordinate}.")
                         if re.search(r"=\s*[\d.,]+\s*/\s*[\d.,]+", value):
                             fail(f"Hard-coded helper division in {path.name}/{sheet.title}/{cell.coordinate}.")
+            for row_index in range(1, sheet.max_row + 1):
+                first = sheet.cell(row_index, 1).value
+                if not isinstance(first, str) or first.strip().casefold() not in {
+                    "period", "periode", "zeitraum", "year", "jahr",
+                }:
+                    continue
+                last_header_column = 1
+                for column in range(2, sheet.max_column + 1):
+                    if sheet.cell(row_index, column).value is None:
+                        break
+                    last_header_column = column
+                if last_header_column < 2:
+                    continue
+                end_row = sheet.max_row
+                for candidate in range(row_index + 1, sheet.max_row + 1):
+                    if all(sheet.cell(candidate, column).value is None for column in range(1, sheet.max_column + 1)):
+                        end_row = candidate - 1
+                        break
+                is_de = path.name.startswith("dokumentation_") or path.name.endswith("_de.xlsx")
+                expected_format = '0","0' if is_de else '0"."0'
+                for column in range(2, last_header_column + 1):
+                    for candidate in range(row_index + 1, end_row + 1):
+                        cell = sheet.cell(candidate, column)
+                        if (
+                            isinstance(cell.value, (int, float))
+                            and not isinstance(cell.value, bool)
+                            and cell.number_format != expected_format
+                        ):
+                            fail(
+                                f"Non-standard data number format in "
+                                f"{path.relative_to(ROOT)}/{sheet.title}/{cell.coordinate}: "
+                                f"{cell.number_format!r} (expected {expected_format!r})."
+                            )
+                    if not any(
+                        sheet.cell(candidate, column).value is not None
+                        for candidate in range(row_index + 1, end_row + 1)
+                    ):
+                        fail(
+                            f"Empty data column in {path.relative_to(ROOT)}/"
+                            f"{sheet.title}/{sheet.cell(row_index, column).coordinate}."
+                        )
+            if data_formula is not None:
+                fail(
+                    f"Formula remains instead of a stored value in "
+                    f"{path.relative_to(ROOT)}/{data_formula[0]}/{data_formula[1]}."
+                )
+            if (
+                path.name in {"dokumentation_6_grafiken_de.xlsx", "documentation_6_charts_en.xlsx"}
+                and sheet.title in {"Zeitreihen (Daten)", "Time Series (Data)"}
+            ):
+                for row in sheet.iter_rows():
+                    for cell in row:
+                        if isinstance(cell.value, str) and cell.value.startswith("="):
+                            fail(
+                                f"Dashboard time-series cell is a formula, not a stored value: "
+                                f"{path.relative_to(ROOT)}/{sheet.title}/{cell.coordinate}."
+                            )
         if is_wage_workbook:
             try:
                 cached_workbook = openpyxl.load_workbook(path, data_only=True, read_only=True)
@@ -741,7 +1079,7 @@ def check_workbooks():
         workbook.close()
     info(
         f"Inventoried {len(all_paths)} repository Excel files; "
-        f"opened {len(paths)} documentation/wage workbooks and checked "
+        f"opened {len(paths)} static documentation/wage workbooks and checked "
         f"{len(wage_paths)} wage workbooks for the 1991 anchors and factor-100 errors."
     )
 
@@ -778,8 +1116,12 @@ def main():
     check_template_behavior()
     check_rendered_assets()
     check_chart_outputs()
+    check_dashboard_expenditure()
+    check_short_series_requirements()
+    check_period_starts_and_recession_shading()
     check_specific_chart_requirements()
     check_workbooks()
+    check_recession_methodology_workbooks()
     check_markdown_asset_links()
     print(f"\nResult: {len(errors)} error(s), {len(warnings)} warning(s).")
     return 1 if errors else 0

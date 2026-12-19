@@ -72,6 +72,8 @@ def standard_time_tick_positions(periods):
             year, first_period = int(month.group(1)), month.group(2) == "01"
         elif quarter:
             year, first_period = int(quarter.group(1)), quarter.group(2) == "1"
+        elif re.fullmatch(r"\d{4}", text):
+            year, first_period = int(text), True
         else:
             continue
         parsed.append((index, year, first_period))

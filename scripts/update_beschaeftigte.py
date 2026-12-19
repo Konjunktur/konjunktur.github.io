@@ -10,9 +10,15 @@ from chart_layout import (
     compact_period_labels, standard_time_tick_positions, add_png_footer,
 )
 from chart_template import save_standard_html, save_standard_png, save_standard_table_png
+from recession_shading import (
+    add_mpl_recession_bands,
+    add_plotly_recession_bands,
+    recession_source_suffix,
+)
 from excel_doc_utils import (
     Workbook, pp_excel_number, pp_excel_month_label, pp_excel_title,
-    pp_excel_section, pp_excel_formula_section, pp_recession_sources, pp_excel_stand,
+    pp_excel_section, pp_excel_formula_section, pp_excel_standardize_series_formats,
+    pp_excel_add_recession_methodology, pp_recession_sources, pp_excel_stand,
 )
 
 os.makedirs("static/beschaeftigte", exist_ok=True)
@@ -230,6 +236,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
     source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text += recession_source_suffix(lang)
 
     s_clean = ser.dropna()
     months = list(s_clean.index)
@@ -279,6 +286,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     ax.tick_params(axis="x", colors="#475569", labelsize=8.0, length=3, color="#CBD5E1")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.set_axisbelow(True)
+    shade_patches = add_mpl_recession_bands(ax, months, lang)
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
@@ -315,7 +323,8 @@ def render_series_charts(lang, slug, code, title_name, ser):
     save_standard_png(
         fig, f"static/beschaeftigte/{slug}{t['sfx']}.png",
         full_title, t["sub"], source_text, now_str,
-        legend={"ncol": 1}, handles=[], left=0.09, right=0.95,
+        legend={"ncol": 2, "fontsize": 7.4}, handles=shade_patches,
+        left=0.09, right=0.95,
     )
 
     table_df = pd.DataFrame({
@@ -337,6 +346,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         name=t["title_prefix"], mode="lines", line=dict(color="#1B3A6B", width=2.4), showlegend=False,
         hovertemplate=f"{t['title_prefix']}: <b>%{{customdata}}</b><extra></extra>"
     ))
+    add_plotly_recession_bands(fp, months, lang)
     t_pos = standard_time_tick_positions(months)
     t_vals = [months[i] for i in t_pos]
     t_text = compact_month_labels(t_vals, t["m_short"])
@@ -601,7 +611,7 @@ def write_beschaeftigte_documentation(piv, ordered_items):
             ]]
             source_note = (
                 "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_beschaeftigte.py; Abruf über GENESIS-REST (genesisWS/rest/2020/data/tablefile). "
-                "Die Grafiken zeigen keine Rezessionsschattierung; die SVR-/Bundesbank-Quellen dienen der Einordnung der Schwächephase 2023/2024."
+                "Graue Schattierungen zeigen Rezessions-/Schwächephasen nach SVR und Bundesbank; blaue Schattierungen zeigen Jahre mit negativem realem BIP-Wachstum nach Destatis."
             )
         else:
             source_headers = ["Chart", "Source", "Table number", "Row codes / series code", "Data collection note", "Retrieved"]
@@ -613,7 +623,7 @@ def write_beschaeftigte_documentation(piv, ordered_items):
             ]]
             source_note = (
                 "As of: " + stand + " – All table numbers and codes correspond to scripts/update_beschaeftigte.py; retrieved via GENESIS REST (genesisWS/rest/2020/data/tablefile). "
-                "The charts show no recession shading; the SVR/Bundesbank sources serve to classify the 2023/2024 slowdown."
+                "Grey shading shows recession/weakness phases dated by the GCEE and Bundesbank; blue shading marks years with negative real GDP growth according to Destatis."
             )
         source_rows += pp_recession_sources("1–25" if is_de else "1-25", is_de, stand)
         pp_excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes",
@@ -649,7 +659,7 @@ def write_beschaeftigte_documentation(piv, ordered_items):
                 ["Veränderung ggü. 2019",
                  "d_t = (Wert_t / Wert_(t-12 im Jahr 2019) - 1) x 100 in %; entspricht der in der Grafik ausgewiesenen Differenz zum gleichen Monat 2019."],
                 ["Bereinigungsstand und Markierungen",
-                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Die Grafiken enthalten keine Rezessionsschattierung."],
+                 "Alle Ausgangswerte sind Ursprungswerte ohne Saison- und Kalenderbereinigung. Grau: Rezessions-/Schwächephasen (SVR/Bundesbank); blau: reales BIP-Wachstum unter 0 % (Destatis)."],
             ]
         else:
             raw_headers = ["Period", "WZ code", "Designation", "Employees (persons)"]
@@ -665,7 +675,7 @@ def write_beschaeftigte_documentation(piv, ordered_items):
                 ["Change vs. 2019",
                  "d_t = (value_t / value_(same month in 2019) - 1) x 100 in %; corresponds to the change vs. the same month of 2019 shown in the chart."],
                 ["Adjustment status and markers",
-                 "All source values are unadjusted, without seasonal or calendar adjustment. The charts contain no recession shading."],
+                 "All source values are unadjusted, without seasonal or calendar adjustment. Grey: recession/weakness phases (GCEE/Bundesbank); blue: real GDP growth below 0% (Destatis)."],
             ]
 
         row = 4
@@ -720,6 +730,8 @@ def write_beschaeftigte_documentation(piv, ordered_items):
 
         out_path = ("static/downloads/dokumentation_beschaeftigte_industrie_de.xlsx" if is_de
                     else "static/downloads/documentation_manufacturing_employment_en.xlsx")
+        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 

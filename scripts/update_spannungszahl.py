@@ -14,6 +14,11 @@ from chart_layout import (
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
 )
 from chart_template import save_standard_html, save_standard_png
+from excel_doc_utils import (
+    pp_excel_add_recession_methodology,
+    pp_excel_standardize_series_formats,
+    pp_recession_sources,
+)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BA_DIR = os.path.join(ROOT, "data", "ba")
@@ -31,10 +36,12 @@ MONATE_KURZ_DE = ("Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep",
 MONATE_KURZ_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 DE_RECESSIONS = [
+    ("1992-01", "1993-12"),
+    ("2001-01", "2003-12"),
     ("2008-04", "2009-06"),
     ("2012-10", "2013-03"),
     ("2020-02", "2020-04"),
-    ("2022-10", "2025-12"),
+    ("2022-10", "2024-12"),
 ]
 
 QUARTER_END_STYLES = {
@@ -804,7 +811,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     now_str = datetime.now().strftime(t["date_fmt"])
     fmt_arr = lambda seq: [fmt_num(v, use_c) for v in seq]
 
-    months_all = [ym for ym in sz_einf.index if ym >= "2005-01"]
+    months_all = [ym for ym in sz_einf.index if ym >= "2006-01"]
     if len(months_all) < 2:
         months_all = list(sz_einf.index)
     x_all = np.arange(len(months_all))
@@ -820,7 +827,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
             handles=handles, legend={"ncol": 2, "fontsize": legend_fontsize},
         )
 
-    # 1. Einfache Spannungszahl (Gesamtzeitraum ab 2005, ohne Trendlinien)
+    # 1. Einfache Spannungszahl (Gesamtzeitraum ab 2006, ohne Trendlinien)
     fig, ax = plt.subplots(figsize=(8.4, 5.5), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.09, right=0.95, top=0.77, bottom=PNG_BOTTOM)
     ymin_1 = min(-1500, int(np.floor((min(y_einf) - 300) / 300.0) * 300))
@@ -907,8 +914,8 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     save_fig(fig, t["src_ba"], "02_einfache_spannungszahl_zoom", t["p2_t"], [l2_main] + extra_handles + sh2, 6.8)
     save_sz_plotly(fp2, t["p2_t"], t["src_ba"], now_str, "02_einfache_spannungszahl_zoom", t["sfx"], height_p=550, top_m=165, tick_labels=compact_month_labels(months_z, lang))
 
-    # 3. Erweiterte Spannungszahl (Gesamtzeitraum ab 2005, ohne Trendlinien)
-    months_erw = [ym for ym in sz_erw.index if ym >= "2005-01"]
+    # 3. Erweiterte Spannungszahl (Gesamtzeitraum ab 2006, ohne Trendlinien)
+    months_erw = [ym for ym in sz_erw.index if ym >= "2006-01"]
     if len(months_erw) < 2:
         months_erw = list(sz_erw.index)
     x_erw = np.arange(len(months_erw))
@@ -991,7 +998,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     save_fig(fig, t["src_ba"], "04_erweiterte_spannungszahl_zoom", t["p4_t"], ez_handles + sh4, 7.2)
     save_sz_plotly(fp4, t["p4_t"], t["src_ba"], now_str, "04_erweiterte_spannungszahl_zoom", t["sfx"], height_p=505, top_m=120, tick_labels=compact_month_labels(months_ez, lang))
 
-    # 5. Spannungszahl und reales BIP (Gesamtzeitraum ab 2005, Dual-Achse)
+    # 5. Spannungszahl und reales BIP (Gesamtzeitraum ab 2006, Dual-Achse)
     fig, ax1 = plt.subplots(figsize=(8.4, 5.6), dpi=300, facecolor="white")
     plt.subplots_adjust(left=0.10, right=0.88, top=0.72, bottom=PNG_BOTTOM)
     style_sz_ax(fig, ax1, t["p5_t"], -12, 12, range(-12, 16, 4), x_rotation=0)
@@ -1244,10 +1251,12 @@ def write_spannungszahl_documentation(d_einf, d_erw, sz_einf, sz_erw, s_stellen,
             "Methodik & Daten-Dokumentation: Der Frühindikator Spannungszahl" if is_de
             else "Methodology and data documentation: The Leading Indicator Economic Tension Number",
             ("Automatisch erzeugt aus scripts/update_spannungszahl.py | Erstellt am: " + stand
-             + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3; alle Werte sind numerisch und direkt nachrechenbar.")
+             + " | Stand der Daten: " + stand + " | Dezimaltrennzeichen: Komma (DE), z. B. 2,3; alle Werte sind numerisch und direkt nachrechenbar. "
+             + "Konjunkturschattierungen: blau = Destatis-Jahre mit realem BIP-Rückgang ggü. Vorjahr; grau = SVR/Deutsche Bundesbank (BBK), 1992/93, 2001–03, 2008/09, 2012/13, 2020 und 2022–24.")
             if is_de else
             ("Generated automatically from scripts/update_spannungszahl.py | Created: " + stand
-             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3; all values are numeric and can be recalculated directly."),
+             + " | Data as of: " + stand + " | Decimal separator: point (EN), e.g. 2.3; all values are numeric and can be recalculated directly. "
+             + "Business-cycle shading: blue = Destatis years with real GDP contraction year-on-year; grey = SVR/Deutsche Bundesbank (BBK), 1992/93, 2001–03, 2008/09, 2012/13, 2020 and 2022–24."),
             7, lang,
         )
         if is_de:
@@ -1320,6 +1329,7 @@ def write_spannungszahl_documentation(d_einf, d_erw, sz_einf, sz_erw, s_stellen,
                  "Quarterly national accounts, unadjusted data, price-adjusted", stand],
             ]
             source_note = "As of: " + stand + " – retrieved via GENESIS REST (genesisWS/rest/2020/data); codes may be adjusted after revisions."
+        source_rows += pp_recession_sources("1–5" if is_de else "1-5", is_de, stand)
         row = sz_excel_section(ws, 4, "Amtliche Tabellen und Codes" if is_de else "Official tables and codes", source_headers, source_rows, lang, note=source_note)
         for column, width in enumerate((12, 42, 20, 78, 66, 18), 1):
             ws.column_dimensions[chr(64 + column)].width = width
@@ -1486,6 +1496,8 @@ def write_spannungszahl_documentation(d_einf, d_erw, sz_einf, sz_erw, s_stellen,
 
         out_path = ("static/downloads/dokumentation_spannungszahl_de.xlsx" if is_de
                     else "static/downloads/documentation_tension_index_en.xlsx")
+        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 

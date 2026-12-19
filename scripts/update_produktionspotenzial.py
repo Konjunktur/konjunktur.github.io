@@ -35,6 +35,10 @@ from chart_layout import (
 from chart_template import save_standard_html, save_standard_png
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from excel_doc_utils import (
+    pp_excel_add_recession_methodology,
+    pp_excel_standardize_series_formats,
+)
 
 
 G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
@@ -46,10 +50,12 @@ D_PASS = os.environ.get("DESTATIS_PASS", "").strip()
 OUT_DIR = "static/produktionspotenzial"
 
 SVR_PHASES = [
+    ("1992-01", "1993-12"),
+    ("2001-01", "2003-12"),
     ("2008-04", "2009-06"),
     ("2012-10", "2013-03"),
-    ("2020-02", "2020-04"),
-    ("2022-10", "2025-12"),
+    ("2020-01", "2020-12"),
+    ("2022-10", "2024-12"),
 ]
 
 ROMAN_Q = {"Q1": "I", "Q2": "II", "Q3": "III", "Q4": "IV"}
@@ -3412,6 +3418,8 @@ def write_produktionspotenzial_documentation(
 
         out_path = ("static/downloads/dokumentation_produktionspotenzial_de.xlsx" if is_de
                     else "static/downloads/documentation_potential_output_en.xlsx")
+        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
