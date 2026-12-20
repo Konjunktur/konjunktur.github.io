@@ -6,6 +6,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 from chart_layout import (
     MONTHS_SHORT, PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
@@ -336,7 +337,7 @@ def style_panel(ax, title, sub, ymin, ymax, yticks, use_comma, z=True, title_y=1
     ax.tick_params(axis="x", colors="#475569", labelsize=8, rotation=45, length=3, color="#CBD5E1")
     for lbl in ax.get_xticklabels(): lbl.set_ha("right")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
-    if z: ax.axhline(0, color="#64748B", linewidth=1.1, zorder=1)
+    if z: ax.axhline(0, color="#64748B", linewidth=1.1, zorder=6)
     ax.set_axisbelow(True)
     for s in ("top", "right", "left"): ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
@@ -440,6 +441,7 @@ def build_chart_embed(lang, chart_key, height):
     table_url = f"/dashboard/{table_stem}.png"
     return "\n".join((
         f'<iframe src="{chart_url}" style="width:100%; height:{height}px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>',
+        "",
         f"- [{fullscreen_label}]({png_url})",
         f"- [{table_label}]({table_url})",
     ))
@@ -786,6 +788,9 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         else:
             fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", zeroline=not hide_x_zeroline, tickfont=dict(size=10.5, color="#475569"))
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
+        if any(getattr(trace, "type", None) == "bar" for trace in fig_p.data):
+            fig_p.update_yaxes(zeroline=False)
+            fig_p.add_hline(y=0, line_color="#64748B", line_width=1.2, layer="above")
         mobile_tick_indices, mobile_tick_labels = [], []
         if x_tick_labels:
             if mobile_tick_mode == "months":
@@ -1509,28 +1514,23 @@ def write_excel_documentation(data):
                 ws, row, raw_title, raw_headers, raw_rows,
                 note=raw_note, number_format="0.00", lang=lang,
             )
+            result_start = row + 3
             formula_result_rows = []
             for index, values in enumerate(result_rows):
                 values = list(values)
+                source_row = raw_start + index
                 if number in (1, 2, 3, 4):
-                    for j, (_, current, reference) in enumerate(raw_series):
-                        current_value = excel_number(current[index]) if index < len(current) else None
-                        reference_value = (
-                            excel_number(reference[index])
-                            if reference is not None and index < len(reference) else None
-                        )
+                    for j, _ in enumerate(raw_series):
+                        current_cell = f"{get_column_letter(2 + 2 * j)}{source_row}"
+                        reference_cell = f"{get_column_letter(3 + 2 * j)}{source_row}"
                         values[j + 1] = (
-                            (current_value / reference_value - 1.0) * 100.0
-                            if current_value is not None
-                            and reference_value is not None
-                            and reference_value != 0
-                            else None
+                            f'=IFERROR(({current_cell}/{reference_cell}-1)*100,"")'
                         )
                 elif number == 5:
-                    values[1] = excel_number(raw_series[1][1][index])
+                    values[1] = f"=C{source_row}"
                 elif number == 6:
-                    values[1] = excel_number(raw_series[0][1][index])
-                    values[3] = excel_number(raw_series[1][1][index])
+                    values[1] = f"=B{source_row}"
+                    values[3] = f"=C{source_row}"
                 formula_result_rows.append(values)
             row = excel_formula_section(
                 ws, row, result_title, result_headers, formula_result_rows,

@@ -251,20 +251,24 @@ def _short_calendar_ticks(figure):
     labels = list(axis.ticktext or axis.tickvals or [])
     if not labels:
         return
-    year_pattern = re.compile(r"^(?:19|20)\d{2}$")
-    quarter_pattern = re.compile(
-        r"^(?:(?:[1-4]\.\s*Q|Q[1-4])\s*(?:19|20)?\d{2}|(?:19|20)\d{2}[- ]Q[1-4])$",
+    year_token = re.compile(r"(?<!\d)((?:19|20)\d{2}|\d{2})(?!\d)")
+    known_label = re.compile(
+        r"^(?:(?:jan|feb|m[aä]r|apr|mai|may|jun|jul|aug|sep|okt|oct|nov|dez|dec)\b"
+        r"|(?:[1-4]\.\s*q|q[1-4])\b|(?:19|20)\d{2}\b)",
         re.IGNORECASE,
     )
     years = []
     for label in labels:
         text = str(label).strip()
-        match = re.search(r"\b(?:19|20)\d{2}\b", text)
+        if not text:
+            continue
+        match = year_token.search(text)
         if match:
-            years.append(int(match.group(0)))
-        elif year_pattern.fullmatch(text):
-            years.append(int(text))
-        elif text and not quarter_pattern.fullmatch(text):
+            year = int(match.group(1))
+            if len(match.group(1)) == 2:
+                year += 2000 if year <= 30 else 1900
+            years.append(year)
+        elif not known_label.match(text):
             return
     if len(set(years)) >= 2 and max(years) - min(years) <= 10:
         figure.update_xaxes(tickangle=0)

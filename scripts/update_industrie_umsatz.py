@@ -514,18 +514,32 @@ def get_bip_neg_intervals(months, bip_q):
 
 
 def add_recession_shading_mpl(ax, months, bip_intervals, t):
+    m_min, m_max = months[0], months[-1]
+    x_min, x_max = 0, len(months) - 1
     has_svr = False
     for s_ym, e_ym in SVR_PHASES:
-        idxs = [i for i, ym in enumerate(months) if s_ym <= ym <= e_ym]
+        cs, ce = max(s_ym, m_min), min(e_ym, m_max)
+        if cs > ce:
+            continue
+        idxs = [i for i, ym in enumerate(months) if cs <= ym <= ce]
         if idxs:
-            ax.axvspan(min(idxs) - 0.5, max(idxs) + 0.5, color="#CBD5E1", alpha=0.38, zorder=0)
+            ax.axvspan(
+                max(min(idxs) - 0.5, x_min), min(max(idxs) + 0.5, x_max),
+                color="#CBD5E1", alpha=0.38, zorder=0,
+            )
             has_svr = True
 
     has_bip = False
     for s_ym, e_ym in bip_intervals:
-        idxs = [i for i, ym in enumerate(months) if s_ym <= ym <= e_ym]
+        cs, ce = max(s_ym, m_min), min(e_ym, m_max)
+        if cs > ce:
+            continue
+        idxs = [i for i, ym in enumerate(months) if cs <= ym <= ce]
         if idxs:
-            ax.axvspan(min(idxs) - 0.5, max(idxs) + 0.5, color="#93C5FD", alpha=0.30, zorder=0)
+            ax.axvspan(
+                max(min(idxs) - 0.5, x_min), min(max(idxs) + 0.5, x_max),
+                color="#93C5FD", alpha=0.30, zorder=0,
+            )
             has_bip = True
 
     patches = []
@@ -538,17 +552,22 @@ def add_recession_shading_mpl(ax, months, bip_intervals, t):
 
 def add_recession_shading_plotly(fig_p, months, bip_intervals, t):
     shapes = []
+    m_min, m_max = months[0], months[-1]
+    x_min, x_max = 0, len(months) - 1
     has_svr = False
     for s_ym, e_ym in SVR_PHASES:
-        idxs = [i for i, ym in enumerate(months) if s_ym <= ym <= e_ym]
+        cs, ce = max(s_ym, m_min), min(e_ym, m_max)
+        if cs > ce:
+            continue
+        idxs = [i for i, ym in enumerate(months) if cs <= ym <= ce]
         if idxs:
             shapes.append(
                 dict(
                     type="rect",
                     xref="x",
                     yref="paper",
-                    x0=min(idxs) - 0.5,
-                    x1=max(idxs) + 0.5,
+                    x0=max(min(idxs) - 0.5, x_min),
+                    x1=min(max(idxs) + 0.5, x_max),
                     y0=0,
                     y1=1,
                     fillcolor="rgba(203, 213, 225, 0.38)",
@@ -560,15 +579,18 @@ def add_recession_shading_plotly(fig_p, months, bip_intervals, t):
 
     has_bip = False
     for s_ym, e_ym in bip_intervals:
-        idxs = [i for i, ym in enumerate(months) if s_ym <= ym <= e_ym]
+        cs, ce = max(s_ym, m_min), min(e_ym, m_max)
+        if cs > ce:
+            continue
+        idxs = [i for i, ym in enumerate(months) if cs <= ym <= ce]
         if idxs:
             shapes.append(
                 dict(
                     type="rect",
                     xref="x",
                     yref="paper",
-                    x0=min(idxs) - 0.5,
-                    x1=max(idxs) + 0.5,
+                    x0=max(min(idxs) - 0.5, x_min),
+                    x1=min(max(idxs) + 0.5, x_max),
                     y0=0,
                     y1=1,
                     fillcolor="rgba(147, 197, 253, 0.30)",

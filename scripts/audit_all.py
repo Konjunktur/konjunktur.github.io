@@ -961,19 +961,28 @@ def check_workbooks():
                         end_row = candidate - 1
                         break
                 is_de = path.name.startswith("dokumentation_") or path.name.endswith("_de.xlsx")
-                expected_format = '0","0' if is_de else '0"."0'
+                decimal = "," if is_de else "."
+                allowed_formats = {
+                    f'0"{decimal}"0',
+                    f'0"{decimal}"00',
+                    f"0{decimal}0",
+                    f"0{decimal}00",
+                    f'0"{decimal}"0%',
+                    f"0{decimal}0%",
+                }
                 for column in range(2, last_header_column + 1):
                     for candidate in range(row_index + 1, end_row + 1):
                         cell = sheet.cell(candidate, column)
                         if (
                             isinstance(cell.value, (int, float))
                             and not isinstance(cell.value, bool)
-                            and cell.number_format != expected_format
+                            and cell.number_format not in allowed_formats
                         ):
                             fail(
                                 f"Non-standard data number format in "
                                 f"{path.relative_to(ROOT)}/{sheet.title}/{cell.coordinate}: "
-                                f"{cell.number_format!r} (expected {expected_format!r})."
+                                f"{cell.number_format!r} (expected one of "
+                                f"{sorted(allowed_formats)!r})."
                             )
                     if not any(
                         sheet.cell(candidate, column).value is not None
@@ -983,22 +992,11 @@ def check_workbooks():
                             f"Empty data column in {path.relative_to(ROOT)}/"
                             f"{sheet.title}/{sheet.cell(row_index, column).coordinate}."
                         )
-            if data_formula is not None:
-                fail(
-                    f"Formula remains instead of a stored value in "
-                    f"{path.relative_to(ROOT)}/{data_formula[0]}/{data_formula[1]}."
-                )
-            if (
-                path.name in {"dokumentation_6_grafiken_de.xlsx", "documentation_6_charts_en.xlsx"}
-                and sheet.title in {"Zeitreihen (Daten)", "Time Series (Data)"}
-            ):
-                for row in sheet.iter_rows():
-                    for cell in row:
-                        if isinstance(cell.value, str) and cell.value.startswith("="):
-                            fail(
-                                f"Dashboard time-series cell is a formula, not a stored value: "
-                                f"{path.relative_to(ROOT)}/{sheet.title}/{cell.coordinate}."
-                            )
+        if data_formula is None:
+            fail(
+                f"Data sheet lacks real Excel formulas in "
+                f"{path.relative_to(ROOT)}."
+            )
         if is_wage_workbook:
             try:
                 cached_workbook = openpyxl.load_workbook(path, data_only=True, read_only=True)
