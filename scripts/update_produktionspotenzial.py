@@ -39,7 +39,6 @@ from excel_doc_utils import (
     pp_excel_add_recession_methodology,
     pp_excel_standardize_series_formats,
 )
-from recession_shading import NEGATIVE_GDP_YEARS
 
 
 G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
@@ -1306,10 +1305,8 @@ def get_recession_spans(keys, bip_chain_yoy):
                 continue
 
             cell_width = cell_end - cell_start
-            x_start = max(index - 0.5 + (overlap_start - cell_start) / cell_width, 0)
-            x_end = min(index - 0.5 + (overlap_end - cell_start) / cell_width, len(keys) - 1)
-            if x_end <= x_start:
-                continue
+            x_start = index - 0.5 + (overlap_start - cell_start) / cell_width
+            x_end = index - 0.5 + (overlap_end - cell_start) / cell_width
             if spans and abs(spans[-1][1] - x_start) < 1e-9:
                 spans[-1] = (spans[-1][0], x_end)
             else:
@@ -1343,12 +1340,6 @@ def get_recession_spans(keys, bip_chain_yoy):
             bounds = key_month_bounds("Q", quarter)
             negative_quarters.append(bounds)
 
-    available_years = {
-        int(str(key)[:4]) for kind, key in keys if kind in ("Y", "Q")
-    }
-    for year in NEGATIVE_GDP_YEARS:
-        if year in available_years:
-            negative_quarters.append((year * 12, (year + 1) * 12))
     negative_quarters.sort()
     bip_intervals = []
     for start_month, end_month in negative_quarters:
@@ -1609,20 +1600,14 @@ def _axis_labels(labels, lang):
 
 
 def _hybrid_tick_positions(labels, is_q):
-    annual_years = [
-        int(label) for label in labels if re.fullmatch(r"\d{4}", str(label))
-    ]
-    short_series = bool(annual_years) and min(annual_years) >= 2019
     return [
         index
         for index, (label, quarter) in enumerate(zip(labels, is_q))
         if quarter
         or (
             re.fullmatch(r"\d{4}", str(label))
-            and (
-                short_series
-                or (int(label) >= 1995 and int(label) % 5 == 0)
-            )
+            and int(label) >= 1995
+            and int(label) % 5 == 0
         )
     ]
 
@@ -2019,8 +2004,7 @@ def save_dual_chart(
     ax1.set_xticks(tick_positions)
     ax1.set_xticklabels(
         [axis_labels[i] for i in tick_positions],
-        rotation=0 if is_short else 45,
-        ha="center" if is_short else "right",
+        rotation=45,
         fontsize=8.5,
         color="#475569",
     )
@@ -2126,7 +2110,7 @@ def save_dual_chart(
     fig_plotly.update_xaxes(
         type="category",
         fixedrange=True,
-        tickangle=0 if is_short else -45,
+        tickangle=-45,
         showgrid=False,
         linecolor="#94A3B8",
         tickmode="array",
@@ -2274,8 +2258,7 @@ def save_single_series_chart(
     ax.set_xticks(tick_positions)
     ax.set_xticklabels(
         [axis_labels[i] for i in tick_positions],
-        rotation=0 if is_short else 45,
-        ha="center" if is_short else "right",
+        rotation=45,
         fontsize=8.5,
         color="#475569",
     )
@@ -2404,7 +2387,7 @@ def save_single_series_chart(
     fig_plotly.update_xaxes(
         type="category",
         fixedrange=True,
-        tickangle=0 if is_short else -45,
+        tickangle=-45,
         showgrid=False,
         linecolor="#94A3B8",
         tickmode="array",

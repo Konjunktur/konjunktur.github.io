@@ -180,14 +180,8 @@ def _evaluate_excel_expression(node, ws, cache, resolving, range_refs):
     raise _ExcelFormulaError(f"Unsupported expression: {type(node).__name__}.")
 
 
-def pp_excel_standardize_series_formats(workbook, lang, number_formats=None):
-    """Normalize number formats without destroying embedded Excel formulas.
-
-    Derived indicators are stored as real ``=...`` formulas by the workbook
-    generators.  They must never be replaced by cached numeric values here.
-    """
-    default_format = pp_excel_number_format(lang, 1)
-    formats = number_formats or {}
+def pp_excel_standardize_series_formats(workbook, lang):
+    number_format = pp_excel_number_format(lang, 1)
     period_headers = {"period", "periode", "zeitraum", "year", "jahr"}
     for ws in workbook.worksheets:
         if ws.title not in {"Zeitreihen (Daten)", "Time Series (Data)"}:
@@ -203,18 +197,20 @@ def pp_excel_standardize_series_formats(workbook, lang, number_formats=None):
         )
         if header_row is None:
             continue
+        cache = {}
+        formulas = [
+            cell.coordinate
+            for row in ws.iter_rows()
+            for cell in row
+            if isinstance(cell.value, str) and cell.value.startswith("=")
+        ]
+        for coordinate in formulas:
+            ws[coordinate] = _excel_formula_value(ws, coordinate, cache, set())
         for row in range(header_row + 1, ws.max_row + 1):
             for column in range(2, ws.max_column + 1):
                 cell = ws.cell(row, column)
-                value = cell.value
-                is_formula = isinstance(value, str) and value.startswith("=")
-                is_number = isinstance(value, (int, float)) and not isinstance(value, bool)
-                if not is_formula and not is_number:
-                    continue
-                cell.number_format = formats.get(
-                    cell.column_letter,
-                    default_format if is_number else cell.number_format,
-                )
+                if isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool):
+                    cell.number_format = number_format
 
 
 def pp_excel_add_recession_methodology(workbook, lang):

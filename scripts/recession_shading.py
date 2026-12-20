@@ -44,24 +44,8 @@ def _month_bounds(period):
     return None
 
 
-def data_x_bounds(periods, x_min=None, x_max=None):
-    """Index bounds of the first and last real observation of a series."""
-    count = len(periods)
-    low = 0 if x_min is None else max(0, x_min)
-    high = count - 1 if x_max is None else min(count - 1, x_max)
-    return low, high
-
-
-def _clip_span(first, last, low, high):
-    """Clamp a shading span strictly to the observed data range."""
-    start = max(first - 0.5, low)
-    end = min(last + 0.5, high)
-    return (start, end) if start <= end else None
-
-
-def recession_bands(periods, x_min=None, x_max=None):
+def recession_bands(periods):
     bounds = [_month_bounds(period) for period in periods]
-    low, high = data_x_bounds(periods, x_min, x_max)
     intervals = [
         ("svr", start, end)
         for start, end in SVR_PHASES
@@ -77,25 +61,20 @@ def recession_bands(periods, x_min=None, x_max=None):
             index
             for index, period_bound in enumerate(bounds)
             if period_bound is not None
-            and low <= index <= high
             and period_bound[0] <= end_bound
             and period_bound[1] >= start_bound
         ]
         if indices:
-            bands.append((kind, max(low, min(indices)), min(high, max(indices))))
+            bands.append((kind, min(indices), max(indices)))
     return bands
 
 
 def add_mpl_recession_bands(ax, periods, lang):
     bands = recession_bands(periods)
-    low, high = data_x_bounds(periods)
     visible_kinds = set()
     for kind, first, last in bands:
-        span = _clip_span(first, last, low, high)
-        if span is None:
-            continue
         color, _ = COLORS[kind]
-        ax.axvspan(*span, color=color, alpha=0.38 if kind == "svr" else 0.30, zorder=0)
+        ax.axvspan(first - 0.5, last + 0.5, color=color, alpha=0.38 if kind == "svr" else 0.30, zorder=0)
         visible_kinds.add(kind)
     return [
         Patch(
@@ -110,19 +89,15 @@ def add_mpl_recession_bands(ax, periods, lang):
 
 def add_plotly_recession_bands(fig, periods, lang):
     bands = recession_bands(periods)
-    low, high = data_x_bounds(periods)
     visible_kinds = set()
     for kind, first, last in bands:
-        span = _clip_span(first, last, low, high)
-        if span is None:
-            continue
         _, fillcolor = COLORS[kind]
         fig.add_shape(
             type="rect",
             xref="x",
             yref="paper",
-            x0=span[0],
-            x1=span[1],
+            x0=first - 0.5,
+            x1=last + 0.5,
             y0=0,
             y1=1,
             fillcolor=fillcolor,

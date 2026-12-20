@@ -429,21 +429,14 @@ def load_cached_labor_data():
 
 def _add_rec_bands_ax(ax, months, gdp_bands):
     m_map = {ym: i for i, ym in enumerate(months)}
-    x_min, x_max = 0, len(months) - 1
     for r_s, r_e in DE_RECESSIONS:
         vis = [i for ym, i in m_map.items() if r_s <= ym <= r_e]
         if vis:
-            ax.axvspan(
-                max(min(vis) - 0.5, x_min), min(max(vis) + 0.5, x_max),
-                color="#CBD5E1", alpha=0.45, zorder=0,
-            )
+            ax.axvspan(min(vis) - 0.5, max(vis) + 0.5, color="#CBD5E1", alpha=0.45, zorder=0)
     for b_s, b_e in gdp_bands:
         vis = [i for ym, i in m_map.items() if b_s <= ym <= b_e]
         if vis:
-            ax.axvspan(
-                max(min(vis) - 0.5, x_min), min(max(vis) + 0.5, x_max),
-                color="#93C5FD", alpha=0.35, zorder=0.5,
-            )
+            ax.axvspan(min(vis) - 0.5, max(vis) + 0.5, color="#93C5FD", alpha=0.35, zorder=0.5)
 
 def _add_rec_shapes_plotly(months, gdp_bands):
     m_set = set(months)

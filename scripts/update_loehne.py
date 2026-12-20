@@ -31,7 +31,6 @@ from excel_doc_utils import (
     pp_recession_sources, pp_excel_stand,
 )
 from update_produktionspotenzial import _destatis_ffcsv
-from recession_shading import NEGATIVE_GDP_YEARS
 
 CACHE_PATH = os.path.join(ROOT, "data", "cache", "loehne_serien.csv")
 RECESSION_CACHE_PATH = os.path.join(ROOT, "data", "cache", "produktionspotenzial_snapshot.json")
@@ -1275,10 +1274,8 @@ def get_recession_spans(keys, bip_chain_yoy):
                 continue
 
             cell_width = cell_end - cell_start
-            x_start = max(index - 0.5 + (overlap_start - cell_start) / cell_width, 0)
-            x_end = min(index - 0.5 + (overlap_end - cell_start) / cell_width, len(keys) - 1)
-            if x_end <= x_start:
-                continue
+            x_start = index - 0.5 + (overlap_start - cell_start) / cell_width
+            x_end = index - 0.5 + (overlap_end - cell_start) / cell_width
             if spans and abs(spans[-1][1] - x_start) < 1e-9:
                 spans[-1] = (spans[-1][0], x_end)
             else:
@@ -1312,12 +1309,6 @@ def get_recession_spans(keys, bip_chain_yoy):
             bounds = key_month_bounds("Q", quarter)
             negative_quarters.append(bounds)
 
-    available_years = {
-        int(str(key)[:4]) for kind, key in keys if kind in ("Y", "Q")
-    }
-    for year in NEGATIVE_GDP_YEARS:
-        if year in available_years:
-            negative_quarters.append((year * 12, (year + 1) * 12))
     negative_quarters.sort()
     bip_intervals = []
     for start_month, end_month in negative_quarters:
