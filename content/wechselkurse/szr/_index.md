@@ -17,6 +17,7 @@ Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwäh
 
 ### Inhaltsverzeichnis
 
+
 - [IWF-SZR-Währungskorb (Index 2010 = 100)](#szr-waehrungskorb)
 - [Erweiterter Sieben-Länder-Kreis gegenüber dem IWF-SZR](#szr-sieben-laender)
 
@@ -25,6 +26,7 @@ Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwäh
 ### IWF-SZR-Währungskorb (Index 2010 = 100) {#szr-waehrungskorb}
 
 {{< plotly-iframe src="/wechselkurse/szr_korb.html" height="500" title="IWF-SZR-Währungskorb" >}}
+
 
 - [In Vollbild anzeigen](/wechselkurse/szr_korb.png)
 - [Tabelle als PNG](/wechselkurse/szr_korb_tabelle.png)
@@ -36,6 +38,7 @@ Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwäh
 ### Erweiterter Sieben-Länder-Kreis gegenüber dem IWF-SZR (Index 2010 = 100) {#szr-sieben-laender}
 
 {{< plotly-iframe src="/wechselkurse/szr_7laender.html" height="500" title="Sieben-Länder-Kreis gegenüber dem IWF-SZR" >}}
+
 
 - [In Vollbild anzeigen](/wechselkurse/szr_7laender.png)
 - [Tabelle als PNG](/wechselkurse/szr_7laender_tabelle.png)

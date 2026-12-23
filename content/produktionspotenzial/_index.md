@@ -42,6 +42,8 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 - [In Vollbild anzeigen](/produktionspotenzial/01_potenzial_lang.png)
 - [Tabelle als PNG](/produktionspotenzial/01_potenzial_lang_tabelle.png)
 
+
+
 * *Erläuterung* – Produktionspotenzial nach Claus Köhler: Arbeitskräftepotenzial (Erwerbstätige im Inland plus registrierte Arbeitslose) multipliziert mit dem realen BIP je Erwerbstätigen. Gezeigt wird ausschließlich das Produktionspotenzial in Ursprungswerten ohne Saison- und Kalenderbereinigung, als Jahreswerte bis zum letzten abgeschlossenen Kalenderjahr und danach als gleitende 4-Quartals-Summen der Ursprungsquartale; Jahres- und Quartalswerte sind durch eine gestrichelte Linie getrennt. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 
 ---
@@ -52,6 +54,8 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 - [In Vollbild anzeigen](/produktionspotenzial/02_auslastung_lang.png)
 - [Tabelle als PNG](/produktionspotenzial/02_auslastung_lang_tabelle.png)
+
+
 
 * *Erläuterung* – Reales Bruttoinlandsprodukt in Prozent des Produktionspotenzials. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 
@@ -64,6 +68,8 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 - [In Vollbild anzeigen](/produktionspotenzial/03_angemessen_alo_lang.png)
 - [Tabelle als PNG](/produktionspotenzial/03_angemessen_alo_lang_tabelle.png)
 
+
+
 * *Erläuterung* – Angemessenes Wachstum (positiv), wenn das reale BIP schneller wächst als das Produktionspotenzial; nicht angemessenes Wachstum (negativ), wenn es langsamer wächst. Gegenübergestellt ist die Veränderungsrate der registrierten Arbeitslosen gegenüber dem Vorjahr. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 
 ---
@@ -74,6 +80,8 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 - [In Vollbild anzeigen](/produktionspotenzial/04_angemessen_staat_lang.png)
 - [Tabelle als PNG](/produktionspotenzial/04_angemessen_staat_lang_tabelle.png)
+
+
 
 * *Erläuterung* – Angemessenes (+) beziehungsweise nicht angemessenes (−) Wachstum in Prozentpunkten. Gegenübergestellt ist der Finanzierungssaldo des Staates in % des nominalen BIP. Grau hinterlegt sind Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 
@@ -88,6 +96,8 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 - [In Vollbild anzeigen](/produktionspotenzial/05_auslastung_kurz.png)
 - [Tabelle als PNG](/produktionspotenzial/05_auslastung_kurz_tabelle.png)
 
+
+
 * *Erläuterung* – Reales Bruttoinlandsprodukt in Prozent des Produktionspotenzials ab 2019, mit Jahreswerten bis zum letzten abgeschlossenen Kalenderjahr und anschließenden Quartalswerten.
 
 ---
@@ -99,6 +109,8 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 - [In Vollbild anzeigen](/produktionspotenzial/06_angemessen_alo_kurz.png)
 - [Tabelle als PNG](/produktionspotenzial/06_angemessen_alo_kurz_tabelle.png)
 
+
+
 * *Erläuterung* – Angemessenes (+) beziehungsweise nicht angemessenes (−) Wachstum in Prozentpunkten sowie die Veränderungsrate der registrierten Arbeitslosen gegenüber dem Vorjahr.
 
 ---
@@ -109,6 +121,8 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 - [In Vollbild anzeigen](/produktionspotenzial/07_angemessen_staat_kurz.png)
 - [Tabelle als PNG](/produktionspotenzial/07_angemessen_staat_kurz_tabelle.png)
+
+
 
 * *Erläuterung* – Angemessenes (+) beziehungsweise nicht angemessenes (−) Wachstum in Prozentpunkten. Gegenübergestellt ist der Finanzierungssaldo des Staates in % des nominalen BIP.
 
@@ -123,6 +137,8 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 - [In Vollbild anzeigen](/produktionspotenzial/08_notwendig_jahr.png)
 - [Tabelle als PNG](/produktionspotenzial/08_notwendig_jahr_tabelle.png)
 
+
+
 * *Erläuterung* – Ausgehend von der Arbeitslosenquote im Januar wird der Wachstumspfad zum jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 % dargestellt. wY* ist das Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit.
 
 ---
@@ -133,6 +149,8 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 - [In Vollbild anzeigen](/produktionspotenzial/09_notwendig_quartal.png)
 - [Tabelle als PNG](/produktionspotenzial/09_notwendig_quartal_tabelle.png)
+
+
 
 * *Erläuterung* – Quartalsweise aktualisierter Wachstumspfad ausgehend von der Arbeitslosenquote am Ende des letzten verfügbaren Quartals, mit einem jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 %. wY* basiert auf dem Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit.
 

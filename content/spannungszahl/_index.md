@@ -9,8 +9,10 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 
 ### Inhaltsverzeichnis
 
+
 - [Einfache Spannungszahl (Gesamtzeitraum)](#einfache-spannungszahl-gesamtzeitraum)
 - [Einfache Spannungszahl (Aktueller 13-Monats-Verlauf)](#einfache-spannungszahl-aktueller-13-monats-verlauf)
+
 
 - [Erweiterte Spannungszahl (Gesamtzeitraum)](#erweiterte-spannungszahl-gesamtzeitraum)
 - [Erweiterte Spannungszahl (Aktueller 13-Monats-Verlauf)](#erweiterte-spannungszahl-aktueller-13-monats-verlauf)
@@ -26,6 +28,8 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 - [In Vollbild anzeigen](/spannungszahl/01_einfache_spannungszahl.png)
 - [Tabelle als PNG](/spannungszahl/01_einfache_spannungszahl_tabelle.png)
 
+
+
 * *Erläuterung* – Veränderung der Differenz aus gemeldeten Arbeitsstellen und registrierten Arbeitslosen gegenüber dem jeweiligen Vorjahresmonat (Ursprungswerte, in Tausend). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 
 ---
@@ -36,6 +40,8 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 
 - [In Vollbild anzeigen](/spannungszahl/02_einfache_spannungszahl_zoom.png)
 - [Tabelle als PNG](/spannungszahl/02_einfache_spannungszahl_zoom_tabelle.png)
+
+
 
 * *Erläuterung* – Detailansicht der letzten 13 Monate mit Linien unveränderter wirtschaftlicher Aktivität ausgehend vom Vorjahresmonat sowie ausgewählten Referenzmonaten.
 
@@ -48,6 +54,8 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 - [In Vollbild anzeigen](/spannungszahl/03_erweiterte_spannungszahl.png)
 - [Tabelle als PNG](/spannungszahl/03_erweiterte_spannungszahl_tabelle.png)
 
+
+
 * *Erläuterung* – Berücksichtigt neben den gemeldeten Arbeitsstellen und den registrierten Arbeitslosen zusätzlich die Zahl der Kurzarbeiter (Ursprungswerte, in Tausend). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 
 ---
@@ -59,6 +67,8 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 - [In Vollbild anzeigen](/spannungszahl/04_erweiterte_spannungszahl_zoom.png)
 - [Tabelle als PNG](/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle.png)
 
+
+
 * *Erläuterung* – Detailansicht der erweiterten Spannungszahl über die letzten 13 verfügbaren Berichtsmonate.
 
 ---
@@ -69,6 +79,8 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 
 - [In Vollbild anzeigen](/spannungszahl/05_spannungszahl_bip.png)
 - [Tabelle als PNG](/spannungszahl/05_spannungszahl_bip_tabelle.png)
+
+
 
 * *Erläuterung* – Gegenüberstellung der einfachen und der erweiterten Spannungszahl (Monatswerte, rechte Achse) mit der Veränderungsrate des preisbereinigten Bruttoinlandsprodukts gegenüber dem Vorjahr (Quartalswerte, Ursprungswerte, linke Achse). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 

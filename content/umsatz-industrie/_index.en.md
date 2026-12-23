@@ -28,6 +28,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_gesamt_en.html" height="490" >}}
 
+
 - [View fullscreen](/umsatz-industrie/umsatz_gesamt_en.png)
 - [Table as PNG](/umsatz-industrie/umsatz_gesamt_tabelle_en.png)
 
@@ -38,6 +39,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 <a id="umsatz-gesamt-yoy"></a>
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_gesamt_yoy_en.html" height="490" >}}
+
 
 - [View fullscreen](/umsatz-industrie/umsatz_gesamt_yoy_en.png)
 - [Table as PNG](/umsatz-industrie/umsatz_gesamt_yoy_tabelle_en.png)
@@ -52,6 +54,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_autos_en.html" height="490" >}}
 
+
 - [View fullscreen](/umsatz-industrie/umsatz_autos_en.png)
 - [Table as PNG](/umsatz-industrie/umsatz_autos_tabelle_en.png)
 
@@ -62,6 +65,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 <a id="umsatz-autos-yoy"></a>
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_autos_yoy_en.html" height="490" >}}
+
 
 - [View fullscreen](/umsatz-industrie/umsatz_autos_yoy_en.png)
 - [Table as PNG](/umsatz-industrie/umsatz_autos_yoy_tabelle_en.png)
@@ -76,6 +80,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl_en.html" height="525" >}}
 
+
 - [View fullscreen](/umsatz-industrie/umsatz_stahl_en.png)
 - [Table as PNG](/umsatz-industrie/umsatz_stahl_tabelle_en.png)
 
@@ -86,6 +91,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 <a id="umsatz-stahl-yoy"></a>
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl_yoy_en.html" height="525" >}}
+
 
 - [View fullscreen](/umsatz-industrie/umsatz_stahl_yoy_en.png)
 - [Table as PNG](/umsatz-industrie/umsatz_stahl_yoy_tabelle_en.png)
@@ -100,6 +106,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie_en.html" height="525" >}}
 
+
 - [View fullscreen](/umsatz-industrie/umsatz_chemie_en.png)
 - [Table as PNG](/umsatz-industrie/umsatz_chemie_tabelle_en.png)
 
@@ -110,6 +117,7 @@ This page shows the monthly development of total, domestic and foreign turnover 
 <a id="umsatz-chemie-yoy"></a>
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie_yoy_en.html" height="525" >}}
+
 
 - [View fullscreen](/umsatz-industrie/umsatz_chemie_yoy_en.png)
 - [Table as PNG](/umsatz-industrie/umsatz_chemie_yoy_tabelle_en.png)

@@ -5,11 +5,14 @@ description: "Reale Lohnentwicklung, gesetzlicher Mindestlohn, reale Tarifverdie
 
 ### Inhaltsverzeichnis
 
+
 - [Reale Lohnentwicklung, 2019–aktuell](#grafik-5)
 - [Reale Entwicklung des gesetzlichen Mindestlohns, 2019–aktuell](#grafik-6)
 
+
 - [Reale Entwicklung der Tarifverdienste, 2019–aktuell](#grafik-7)
 - [Bedeutung von privatem Konsum, Investitionen und Exporten](#grafik-8)
+
 
 - [Nominale Entwicklung: Löhne, Konsum, Investitionen, Exporte](#grafik-9)
 - [Reale Entwicklung: Löhne, Konsum, Investitionen, Exporte](#grafik-10)
@@ -20,6 +23,7 @@ description: "Reale Lohnentwicklung, gesetzlicher Mindestlohn, reale Tarifverdie
 
 {{< plotly-iframe src="/loehne/05_reale_lohnentwicklung.html" height="465" title="Reale Lohnentwicklung, 2019–aktuell" >}}
 
+
 - [In Vollbild anzeigen](/loehne/05_reale_lohnentwicklung.png)
 - [Tabelle als PNG](/loehne/05_reale_lohnentwicklung_tabelle.png)
 
@@ -28,6 +32,7 @@ description: "Reale Lohnentwicklung, gesetzlicher Mindestlohn, reale Tarifverdie
 ## Reale Entwicklung des gesetzlichen Mindestlohns, 2019–aktuell {#grafik-6}
 
 {{< plotly-iframe src="/loehne/06_mindestlohn_real.html" height="465" title="Reale Entwicklung des gesetzlichen Mindestlohns, 2019–aktuell" >}}
+
 
 - [In Vollbild anzeigen](/loehne/06_mindestlohn_real.png)
 - [Tabelle als PNG](/loehne/06_mindestlohn_real_tabelle.png)
@@ -38,6 +43,7 @@ description: "Reale Lohnentwicklung, gesetzlicher Mindestlohn, reale Tarifverdie
 
 {{< plotly-iframe src="/loehne/07_tarifverdienste_real.html" height="465" title="Reale Entwicklung der Tarifverdienste, 2019–aktuell" >}}
 
+
 - [In Vollbild anzeigen](/loehne/07_tarifverdienste_real.png)
 - [Tabelle als PNG](/loehne/07_tarifverdienste_real_tabelle.png)
 
@@ -46,6 +52,7 @@ description: "Reale Lohnentwicklung, gesetzlicher Mindestlohn, reale Tarifverdie
 ## Bedeutung von privatem Konsum, Investitionen und Exporten {#grafik-8}
 
 {{< plotly-iframe src="/loehne/08_verwendungsanteile.html" height="465" title="Bedeutung von privatem Konsum, Investitionen und Exporten" >}}
+
 
 - [In Vollbild anzeigen](/loehne/08_verwendungsanteile.png)
 - [Tabelle als PNG](/loehne/08_verwendungsanteile_tabelle.png)
@@ -56,6 +63,7 @@ description: "Reale Lohnentwicklung, gesetzlicher Mindestlohn, reale Tarifverdie
 
 {{< plotly-iframe src="/loehne/09_entwicklung_nominal.html" height="465" title="Nominale Entwicklung: Löhne, Konsum, Investitionen, Exporte" >}}
 
+
 - [In Vollbild anzeigen](/loehne/09_entwicklung_nominal.png)
 - [Tabelle als PNG](/loehne/09_entwicklung_nominal_tabelle.png)
 
@@ -64,6 +72,7 @@ description: "Reale Lohnentwicklung, gesetzlicher Mindestlohn, reale Tarifverdie
 ## Reale Entwicklung: Löhne, Konsum, Investitionen, Exporte {#grafik-10}
 
 {{< plotly-iframe src="/loehne/10_entwicklung_real.html" height="465" title="Reale Entwicklung: Löhne, Konsum, Investitionen, Exporte" >}}
+
 
 - [In Vollbild anzeigen](/loehne/10_entwicklung_real.png)
 - [Tabelle als PNG](/loehne/10_entwicklung_real_tabelle.png)

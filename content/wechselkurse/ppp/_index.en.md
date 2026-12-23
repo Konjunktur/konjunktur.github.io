@@ -7,11 +7,14 @@ Starting in January 1999, the beginning of the EMU (European Monetary Union) wit
 
 ### Table of contents
 
+
 - [Consumer price indices in comparison](#ppp-cpi)
 - [Inflation rates in comparison](#ppp-inflation)
 
+
 - [China – USA: USD/CNY](#ppp-usd-cny)
 - [China – EMU: EUR/CNY](#ppp-eur-cny)
+
 
 - [EMU – USA: EUR/USD](#ppp-eur-usd)
 - [Price level Germany vs. Euro area](#ppp-deu-preise)
@@ -24,6 +27,7 @@ Starting in January 1999, the beginning of the EMU (European Monetary Union) wit
 
 {{< plotly-iframe src="/wechselkurse/ppp_cpi_en.html" height="500" title="Consumer price indices in comparison" >}}
 
+
 - [View fullscreen](/wechselkurse/ppp_cpi_en.png)
 - [Table as PNG](/wechselkurse/ppp_cpi_tabelle_en.png)
 
@@ -34,6 +38,7 @@ Starting in January 1999, the beginning of the EMU (European Monetary Union) wit
 ### Inflation rates in comparison (year-on-year change in %) {#ppp-inflation}
 
 {{< plotly-iframe src="/wechselkurse/ppp_inflation_en.html" height="500" title="Inflation rates in comparison" >}}
+
 
 - [View fullscreen](/wechselkurse/ppp_inflation_en.png)
 - [Table as PNG](/wechselkurse/ppp_inflation_tabelle_en.png)
@@ -46,6 +51,7 @@ Starting in January 1999, the beginning of the EMU (European Monetary Union) wit
 
 {{< plotly-iframe src="/wechselkurse/ppp_usd_cny_en.html" height="500" title="USD/CNY nominal vs. PPP" >}}
 
+
 - [View fullscreen](/wechselkurse/ppp_usd_cny_en.png)
 - [Table as PNG](/wechselkurse/ppp_usd_cny_tabelle_en.png)
 
@@ -56,6 +62,7 @@ Starting in January 1999, the beginning of the EMU (European Monetary Union) wit
 ### China – EMU: EUR/CNY {#ppp-eur-cny}
 
 {{< plotly-iframe src="/wechselkurse/ppp_eur_cny_en.html" height="500" title="EUR/CNY nominal vs. PPP" >}}
+
 
 - [View fullscreen](/wechselkurse/ppp_eur_cny_en.png)
 - [Table as PNG](/wechselkurse/ppp_eur_cny_tabelle_en.png)
@@ -68,6 +75,7 @@ Starting in January 1999, the beginning of the EMU (European Monetary Union) wit
 
 {{< plotly-iframe src="/wechselkurse/ppp_eur_usd_en.html" height="500" title="EUR/USD nominal vs. PPP" >}}
 
+
 - [View fullscreen](/wechselkurse/ppp_eur_usd_en.png)
 - [Table as PNG](/wechselkurse/ppp_eur_usd_tabelle_en.png)
 
@@ -79,6 +87,7 @@ Starting in January 1999, the beginning of the EMU (European Monetary Union) wit
 
 {{< plotly-iframe src="/wechselkurse/ppp_deu_real_en.html" height="500" title="Price level Germany vs. Euro area" >}}
 
+
 - [View fullscreen](/wechselkurse/ppp_deu_real_en.png)
 - [Table as PNG](/wechselkurse/ppp_deu_real_tabelle_en.png)
 
@@ -89,6 +98,7 @@ Starting in January 1999, the beginning of the EMU (European Monetary Union) wit
 ### Hypothetical PPP exchange rate EUR/USD based on German prices {#ppp-deu-ppp}
 
 {{< plotly-iframe src="/wechselkurse/ppp_deu_ppp_en.html" height="500" title="Hypothetical PPP exchange rate EUR/USD" >}}
+
 
 - [View fullscreen](/wechselkurse/ppp_deu_ppp_en.png)
 - [Table as PNG](/wechselkurse/ppp_deu_ppp_tabelle_en.png)

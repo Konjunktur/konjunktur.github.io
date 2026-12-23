@@ -28,6 +28,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_gesamt.html" height="490" >}}
 
+
 - [In Vollbild anzeigen](/umsatz-industrie/umsatz_gesamt.png)
 - [Tabelle als PNG](/umsatz-industrie/umsatz_gesamt_tabelle.png)
 
@@ -38,6 +39,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 <a id="umsatz-gesamt-yoy"></a>
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_gesamt_yoy.html" height="490" >}}
+
 
 - [In Vollbild anzeigen](/umsatz-industrie/umsatz_gesamt_yoy.png)
 - [Tabelle als PNG](/umsatz-industrie/umsatz_gesamt_yoy_tabelle.png)
@@ -52,6 +54,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_autos.html" height="490" >}}
 
+
 - [In Vollbild anzeigen](/umsatz-industrie/umsatz_autos.png)
 - [Tabelle als PNG](/umsatz-industrie/umsatz_autos_tabelle.png)
 
@@ -62,6 +65,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 <a id="umsatz-autos-yoy"></a>
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_autos_yoy.html" height="490" >}}
+
 
 - [In Vollbild anzeigen](/umsatz-industrie/umsatz_autos_yoy.png)
 - [Tabelle als PNG](/umsatz-industrie/umsatz_autos_yoy_tabelle.png)
@@ -76,6 +80,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl.html" height="525" >}}
 
+
 - [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl.png)
 - [Tabelle als PNG](/umsatz-industrie/umsatz_stahl_tabelle.png)
 
@@ -86,6 +91,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 <a id="umsatz-stahl-yoy"></a>
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_stahl_yoy.html" height="525" >}}
+
 
 - [In Vollbild anzeigen](/umsatz-industrie/umsatz_stahl_yoy.png)
 - [Tabelle als PNG](/umsatz-industrie/umsatz_stahl_yoy_tabelle.png)
@@ -100,6 +106,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie.html" height="525" >}}
 
+
 - [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie.png)
 - [Tabelle als PNG](/umsatz-industrie/umsatz_chemie_tabelle.png)
 
@@ -110,6 +117,7 @@ Diese Seite zeigt die monatliche Entwicklung des Umsatzes insgesamt sowie des In
 <a id="umsatz-chemie-yoy"></a>
 
 {{< plotly-iframe src="/umsatz-industrie/umsatz_chemie_yoy.html" height="525" >}}
+
 
 - [In Vollbild anzeigen](/umsatz-industrie/umsatz_chemie_yoy.png)
 - [Tabelle als PNG](/umsatz-industrie/umsatz_chemie_yoy_tabelle.png)

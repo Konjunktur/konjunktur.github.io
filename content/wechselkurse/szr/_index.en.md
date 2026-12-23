@@ -17,6 +17,7 @@ The IMF basket of SDR (Special Drawing Rights) combines the five major currencie
 
 ### Table of contents
 
+
 - [IMF SDR currency basket (index 2010 = 100)](#sdr-currency-basket)
 - [Extended group of seven countries against the IMF SDR](#sdr-seven-countries)
 
@@ -25,6 +26,7 @@ The IMF basket of SDR (Special Drawing Rights) combines the five major currencie
 ### IMF SDR currency basket (index 2010 = 100) {#sdr-currency-basket}
 
 {{< plotly-iframe src="/wechselkurse/szr_korb_en.html" height="500" title="IMF SDR currency basket" >}}
+
 
 - [View fullscreen](/wechselkurse/szr_korb_en.png)
 - [Table as PNG](/wechselkurse/szr_korb_tabelle_en.png)
@@ -36,6 +38,7 @@ The IMF basket of SDR (Special Drawing Rights) combines the five major currencie
 ### Extended group of seven countries against the IMF SDR (index 2010 = 100) {#sdr-seven-countries}
 
 {{< plotly-iframe src="/wechselkurse/szr_7laender_en.html" height="500" title="Seven-country group against the IMF SDR" >}}
+
 
 - [View fullscreen](/wechselkurse/szr_7laender_en.png)
 - [Table as PNG](/wechselkurse/szr_7laender_tabelle_en.png)

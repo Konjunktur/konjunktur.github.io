@@ -7,6 +7,7 @@ Basierend auf Daten der Europäischen Kommission – Generaldirektion für Wirts
 
 {{< plotly-iframe src="/kapazitaetsauslastung/kapazitaetsauslastung.html" height="430" >}}
 
+
 - [In Vollbild anzeigen](/kapazitaetsauslastung/kapazitaetsauslastung.png)
 - [Tabelle als PNG](/kapazitaetsauslastung/kapazitaetsauslastung_tabelle.png)
 
