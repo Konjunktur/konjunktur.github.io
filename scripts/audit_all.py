@@ -216,6 +216,7 @@ def check_template_behavior():
     import plotly.graph_objects as go
     from chart_layout import standard_time_tick_positions
     from chart_template import save_standard_html, save_standard_png
+    from recession_shading import add_plotly_recession_bands
     from matplotlib.table import Table
 
     with tempfile.TemporaryDirectory(prefix="audit-all-") as temp_dir:
@@ -260,6 +261,37 @@ def check_template_behavior():
         save_standard_html(calendar, str(calendar_path), "Calendar", "", "audit", "today")
         if '"tickangle":0' not in calendar_path.read_text(encoding="utf-8"):
             fail("Short annual/quarterly calendar ticks are not horizontal.")
+
+        long_calendar_path = Path(temp_dir) / "calendar-long.html"
+        long_calendar = go.Figure(go.Scatter(x=list(range(8)), y=list(range(8)), name="Long calendar"))
+        long_calendar.update_xaxes(
+            tickmode="array",
+            tickvals=list(range(8)),
+            ticktext=["1991", "1996", "2001", "2006", "2011", "2016", "2021", "Q1 26"],
+            tickangle=-45,
+        )
+        save_standard_html(long_calendar, str(long_calendar_path), "Long calendar", "", "audit", "today")
+        if '"tickangle":90' not in long_calendar_path.read_text(encoding="utf-8"):
+            fail("Long annual/quarterly calendar ticks are not separated vertically.")
+
+        periods = [
+            f"{year:04d}-{month:02d}"
+            for year in range(1991, 2025)
+            for month in range(1, 13)
+        ]
+        recession_figure = go.Figure(go.Scatter(x=periods, y=list(range(len(periods)))))
+        add_plotly_recession_bands(recession_figure, periods, "en")
+        recession_bounds = {
+            (shape.x0, shape.x1) for shape in recession_figure.layout.shapes
+        }
+        required_bands = {
+            ("1992-01", "1994-01"),
+            ("2001-01", "2004-01"),
+            ("2009-01", "2010-01"),
+            ("2020-01", "2021-01"),
+        }
+        if not required_bands.issubset(recession_bounds):
+            fail(f"Monthly recession bands use invalid date-axis bounds: {recession_bounds!r}")
 
         png_path = Path(temp_dir) / "probe.png"
         fig, ax = plt.subplots()
@@ -918,7 +950,7 @@ def check_workbooks():
         is_wage_workbook = any(
             token in path.name.lower() for token in ("loehn", "wage")
         )
-        data_formula = None
+        formula_count = 0
         for sheet in workbook.worksheets:
             for row in sheet.iter_rows():
                 for cell in row:
@@ -932,12 +964,18 @@ def check_workbooks():
                             f"Percent number format remains in "
                             f"{path.relative_to(ROOT)}/{sheet.title}/{cell.coordinate}."
                         )
+                    if cell.data_type == "e" or (
+                        isinstance(value, str)
+                        and value.upper() in {
+                            "#REF!", "#VALUE!", "#DIV/0!", "#NAME?", "#N/A", "#NUM!", "#NULL!",
+                        }
+                    ):
+                        fail(
+                            f"Excel error value in "
+                            f"{path.relative_to(ROOT)}/{sheet.title}/{cell.coordinate}: {value!r}."
+                        )
                     if isinstance(value, str) and value.startswith("="):
-                        if (
-                            sheet.title in {"Zeitreihen (Daten)", "Time Series (Data)"}
-                            and data_formula is None
-                        ):
-                            data_formula = (sheet.title, cell.coordinate)
+                        formula_count += 1
                         if any(token in value.upper() for token in ("#REF!", "#VALUE!", "#DIV/0!", "#NAME?")):
                             fail(f"Broken formula in {path.name}/{sheet.title}/{cell.coordinate}.")
                         if re.search(r"=\s*[\d.,]+\s*/\s*[\d.,]+", value):
@@ -983,22 +1021,12 @@ def check_workbooks():
                             f"Empty data column in {path.relative_to(ROOT)}/"
                             f"{sheet.title}/{sheet.cell(row_index, column).coordinate}."
                         )
-            if data_formula is not None:
-                fail(
-                    f"Formula remains instead of a stored value in "
-                    f"{path.relative_to(ROOT)}/{data_formula[0]}/{data_formula[1]}."
-                )
-            if (
-                path.name in {"dokumentation_6_grafiken_de.xlsx", "documentation_6_charts_en.xlsx"}
-                and sheet.title in {"Zeitreihen (Daten)", "Time Series (Data)"}
-            ):
-                for row in sheet.iter_rows():
-                    for cell in row:
-                        if isinstance(cell.value, str) and cell.value.startswith("="):
-                            fail(
-                                f"Dashboard time-series cell is a formula, not a stored value: "
-                                f"{path.relative_to(ROOT)}/{sheet.title}/{cell.coordinate}."
-                            )
+        has_time_series_sheet = any(
+            sheet.title in {"Zeitreihen (Daten)", "Time Series (Data)"}
+            for sheet in workbook.worksheets
+        )
+        if has_time_series_sheet and formula_count == 0:
+            fail(f"No live Excel formulas in data workbook {path.relative_to(ROOT)}.")
         if is_wage_workbook:
             try:
                 cached_workbook = openpyxl.load_workbook(path, data_only=True, read_only=True)

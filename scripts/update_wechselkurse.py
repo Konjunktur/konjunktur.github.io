@@ -16,6 +16,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import requests
 from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -913,6 +914,17 @@ def excel_style_sheet(ws, widths=None, row_height=None, first_row=4, number_form
                 cell.number_format = "0" + ("." + "0" * decimals if decimals else "")
 
 
+def excel_formula_if_available(formula, *values):
+    for value in values:
+        if value is None:
+            return None
+        if isinstance(value, str) and value.startswith("="):
+            continue
+        if not np.isfinite(value):
+            return None
+    return formula
+
+
 METHOD_WIDTHS = {"A": 30, "B": 90, "C": 25, "D": 90, "E": 25}
 
 
@@ -970,8 +982,8 @@ def workbook_szr(lang, data, fx, stand):
     pp_excel_title(
         sheet,
         "Zeitreihen und berechnete Kennzahlen" if is_de else "Time series and calculated indicators",
-        "Amtliche Ausgangsreihen und berechnete Kennzahlen (als feste Zellwerte)"
-        if is_de else "Official source series and calculated indicators (stored as values)",
+        "Amtliche Ausgangsreihen als Werte; Korbwerte, Indizes und Cross-Rates als Excel-Formeln."
+        if is_de else "Official source series as values; basket values, indices and cross-rates as Excel formulas.",
         29, lang,
     )
     headers = [
@@ -987,8 +999,22 @@ def workbook_szr(lang, data, fx, stand):
     ]
     periods = list(fx.index)
     start = 7
+    rate_columns = {
+        "EUR": "B", "CNY": "C", "JPY": "D", "GBP": "E",
+        "BRA": "F", "BRL": "F", "MEX": "G", "RUS": "H",
+    }
+    sdr_codes = ("USD", "EUR", "CNY", "JPY", "GBP", "BRA", "MEX", "RUS")
+    base_rows = [
+        start + index
+        for index, period in enumerate(periods)
+        if str(period).startswith("2010-")
+    ]
+    if len(base_rows) != 12:
+        raise ValueError(f"Expected 12 monthly SDR index base observations, found {len(base_rows)}.")
+    base_start, base_end = base_rows[0], base_rows[-1]
     rows = []
     for offset, period in enumerate(periods):
+        excel_row = start + offset
         values = [
             period,
             float(fx.loc[period, "EA20"]), float(fx.loc[period, "CHN"]), float(fx.loc[period, "JPN"]),
@@ -1003,6 +1029,26 @@ def workbook_szr(lang, data, fx, stand):
             float(data.loc[period, "USD/CNY"]),
             float(data.loc[period, "IDX_USD"]) - 100.0,
         ]
+        basket_terms = []
+        for currency, weight in sdr_basket(period).items():
+            if currency == "USD":
+                basket_terms.append(str(weight))
+            else:
+                basket_terms.append(f"{weight}/{rate_columns[currency]}{excel_row}")
+        values[8] = "=" + "+".join(basket_terms)
+        for index, code in enumerate(sdr_codes):
+            rate_column = rate_columns.get(code)
+            usd_value = f"1/{rate_column}{excel_row}" if rate_column else "1"
+            per_sdr_column = get_column_letter(10 + index)
+            values[9 + index] = f"=({usd_value})/I{excel_row}"
+            values[17 + index] = (
+                f"=100*{per_sdr_column}{excel_row}/"
+                f"AVERAGE({per_sdr_column}{base_start}:{per_sdr_column}{base_end})"
+            )
+        values[26] = f"=1/B{excel_row}"
+        values[27] = f"=C{excel_row}/B{excel_row}"
+        values[28] = f"=C{excel_row}"
+        values[29] = f"=R{excel_row}-100"
         rows.append(values)
     pp_excel_section(
         sheet, 4, "SZR- und Cross-Rate-Werte" if is_de else "SDR and cross-rate values",
@@ -1057,8 +1103,8 @@ def workbook_ppp(lang, rebased, infl, data, stand):
     sheet.sheet_properties.tabColor = "0284C7"
     pp_excel_title(
         sheet, "Zeitreihen und berechnete Kennzahlen" if is_de else "Time series and calculated indicators",
-        "Amtliche Ausgangsreihen und berechnete Kennzahlen (als feste Zellwerte)"
-        if is_de else "Official source series and calculated indicators (stored as values)",
+        "Amtliche Ausgangsreihen als Werte; KKP-Kurse und Abweichungen werden mit Excel-Formeln berechnet."
+        if is_de else "Official source series as values; PPP rates and deviations are calculated with Excel formulas.",
         21, lang,
     )
     headers = [
@@ -1072,8 +1118,20 @@ def workbook_ppp(lang, rebased, infl, data, stand):
     ]
     periods = list(rebased.index)
     start = 7
+    anchor_period = "1999-01"
+    anchor_row = start + periods.index(anchor_period)
+    anchor_values = {
+        "cpi_chn": float(rebased.loc[anchor_period, "CHN"]),
+        "cpi_usa": float(rebased.loc[anchor_period, "USA"]),
+        "cpi_ea": float(rebased.loc[anchor_period, "EA20"]),
+        "cpi_de": float(rebased.loc[anchor_period, "DEU"]),
+        "usd_cny": float(data.loc[anchor_period, "USD/CNY"]),
+        "eur_cny": float(data.loc[anchor_period, "EUR/CNY"]),
+        "eur_usd": float(data.loc[anchor_period, "EUR/USD"]),
+    }
     rows = []
-    for period in periods:
+    for offset, period in enumerate(periods):
+        excel_row = start + offset
         values = [
             period,
             float(rebased.loc[period, "CHN"]), float(rebased.loc[period, "USA"]),
@@ -1093,6 +1151,41 @@ def workbook_ppp(lang, rebased, infl, data, stand):
             float(data.loc[period, "DEV_DE"]),
             float(data.loc[period, "DE_vs_EA"]),
         ]
+        values[12] = excel_formula_if_available(
+            f"=J${anchor_row}*(B{excel_row}/$B${anchor_row})/(C{excel_row}/$C${anchor_row})",
+            values[1], values[2], anchor_values["cpi_chn"], anchor_values["cpi_usa"],
+            anchor_values["usd_cny"],
+        )
+        values[13] = excel_formula_if_available(
+            f"=K${anchor_row}*(B{excel_row}/$B${anchor_row})/(D{excel_row}/$D${anchor_row})",
+            values[1], values[3], anchor_values["cpi_chn"], anchor_values["cpi_ea"],
+            anchor_values["eur_cny"],
+        )
+        values[14] = excel_formula_if_available(
+            f"=L${anchor_row}*(C{excel_row}/$C${anchor_row})/(D{excel_row}/$D${anchor_row})",
+            values[2], values[3], anchor_values["cpi_usa"], anchor_values["cpi_ea"],
+            anchor_values["eur_usd"],
+        )
+        values[15] = excel_formula_if_available(
+            f"=L${anchor_row}*(C{excel_row}/$C${anchor_row})/(E{excel_row}/$E${anchor_row})",
+            values[2], values[4], anchor_values["cpi_usa"], anchor_values["cpi_de"],
+            anchor_values["eur_usd"],
+        )
+        values[16] = excel_formula_if_available(
+            f"=(J{excel_row}/M{excel_row}-1)*100", values[9], values[12],
+        )
+        values[17] = excel_formula_if_available(
+            f"=(K{excel_row}/N{excel_row}-1)*100", values[10], values[13],
+        )
+        values[18] = excel_formula_if_available(
+            f"=(L{excel_row}/O{excel_row}-1)*100", values[11], values[14],
+        )
+        values[19] = excel_formula_if_available(
+            f"=(L{excel_row}/P{excel_row}-1)*100", values[11], values[15],
+        )
+        values[20] = excel_formula_if_available(
+            f"=E{excel_row}/D{excel_row}*100", values[4], values[3],
+        )
         rows.append(values)
     pp_excel_section(
         sheet, 4, "KKP- und Abweichungswerte" if is_de else "PPP and deviation values",

@@ -90,14 +90,33 @@ def add_mpl_recession_bands(ax, periods, lang):
 def add_plotly_recession_bands(fig, periods, lang):
     bands = recession_bands(periods)
     visible_kinds = set()
+    has_monthly_date_x = False
+    for trace in fig.data:
+        trace_x = getattr(trace, "x", None)
+        if trace_x is not None and any(
+            isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}", value)
+            for value in trace_x
+        ):
+            has_monthly_date_x = True
+            break
     for kind, first, last in bands:
         _, fillcolor = COLORS[kind]
+        if has_monthly_date_x:
+            last_period = str(periods[last])
+            year, month = map(int, last_period.split("-"))
+            if month == 12:
+                next_period = f"{year + 1:04d}-01"
+            else:
+                next_period = f"{year:04d}-{month + 1:02d}"
+            x0, x1 = periods[first], next_period
+        else:
+            x0, x1 = first - 0.5, last + 0.5
         fig.add_shape(
             type="rect",
             xref="x",
             yref="paper",
-            x0=first - 0.5,
-            x1=last + 0.5,
+            x0=x0,
+            x1=x1,
             y0=0,
             y1=1,
             fillcolor=fillcolor,

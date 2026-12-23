@@ -183,6 +183,9 @@ def _evaluate_excel_expression(node, ws, cache, resolving, range_refs):
 def pp_excel_standardize_series_formats(workbook, lang):
     number_format = pp_excel_number_format(lang, 1)
     period_headers = {"period", "periode", "zeitraum", "year", "jahr"}
+    workbook.calculation.mode = "auto"
+    workbook.calculation.fullCalcOnLoad = True
+    workbook.calculation.forceFullCalc = True
     for ws in workbook.worksheets:
         if ws.title not in {"Zeitreihen (Daten)", "Time Series (Data)"}:
             continue
@@ -205,7 +208,9 @@ def pp_excel_standardize_series_formats(workbook, lang):
             if isinstance(cell.value, str) and cell.value.startswith("=")
         ]
         for coordinate in formulas:
-            ws[coordinate] = _excel_formula_value(ws, coordinate, cache, set())
+            result = _excel_formula_value(ws, coordinate, cache, set())
+            if isinstance(result, (int, float)) and not isinstance(result, bool):
+                ws[coordinate].number_format = number_format
         for row in range(header_row + 1, ws.max_row + 1):
             for column in range(2, ws.max_column + 1):
                 cell = ws.cell(row, column)

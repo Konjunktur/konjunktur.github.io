@@ -2004,7 +2004,7 @@ def save_dual_chart(
     ax1.set_xticks(tick_positions)
     ax1.set_xticklabels(
         [axis_labels[i] for i in tick_positions],
-        rotation=45,
+        rotation=90 if is_q else 45,
         fontsize=8.5,
         color="#475569",
     )
@@ -2110,7 +2110,7 @@ def save_dual_chart(
     fig_plotly.update_xaxes(
         type="category",
         fixedrange=True,
-        tickangle=-45,
+        tickangle=90 if is_q else -45,
         showgrid=False,
         linecolor="#94A3B8",
         tickmode="array",
@@ -2258,7 +2258,7 @@ def save_single_series_chart(
     ax.set_xticks(tick_positions)
     ax.set_xticklabels(
         [axis_labels[i] for i in tick_positions],
-        rotation=45,
+        rotation=90 if is_q else 45,
         fontsize=8.5,
         color="#475569",
     )
@@ -2387,7 +2387,7 @@ def save_single_series_chart(
     fig_plotly.update_xaxes(
         type="category",
         fixedrange=True,
-        tickangle=-45,
+        tickangle=90 if is_q else -45,
         showgrid=False,
         linecolor="#94A3B8",
         tickmode="array",

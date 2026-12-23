@@ -291,7 +291,10 @@ def render_series_charts(lang, slug, code, title_name, ser):
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
 
-    ax.plot(x_idx, y_vals, color="#1B3A6B", lw=2.3, zorder=3)
+    series_line, = ax.plot(
+        x_idx, y_vals, color="#1B3A6B", lw=2.3,
+        label=t["title_prefix"], zorder=3,
+    )
     ax.scatter([x_idx[i] for i in key_indices], [y_vals[i] for i in key_indices], color="#1B3A6B", s=22, zorder=4)
 
     for idx_k in key_indices:
@@ -323,7 +326,8 @@ def render_series_charts(lang, slug, code, title_name, ser):
     save_standard_png(
         fig, f"static/beschaeftigte/{slug}{t['sfx']}.png",
         full_title, t["sub"], source_text, now_str,
-        legend={"ncol": 2, "fontsize": 7.4}, handles=shade_patches,
+        legend={"ncol": 2, "fontsize": 7.4},
+        handles=[series_line, *shade_patches],
         left=0.09, right=0.95,
     )
 
@@ -338,12 +342,12 @@ def render_series_charts(lang, slug, code, title_name, ser):
         full_title, t["sub"], source_text, now_str,
     )
 
-    # 2. Interaktives HTML (kompakt ohne Legende & ohne Scrollbalken)
+    # 2. Interaktives HTML ohne Scrollbalken
     fp = go.Figure()
     custom_y = [fmt_num(v, use_c) for v in y_vals]
     fp.add_trace(go.Scatter(
         x=months, y=y_vals, customdata=custom_y,
-        name=t["title_prefix"], mode="lines", line=dict(color="#1B3A6B", width=2.4), showlegend=False,
+        name=t["title_prefix"], mode="lines", line=dict(color="#1B3A6B", width=2.4),
         hovertemplate=f"{t['title_prefix']}: <b>%{{customdata}}</b><extra></extra>"
     ))
     add_plotly_recession_bands(fp, months, lang)
@@ -354,7 +358,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     m_text = compact_month_labels(m_vals, t["m_short"])
     fp.update_layout(
         title=dict(text=f"<b>{full_title}</b><br><span style='font-size:11.5px;color:#475569;'>{t['sub']}</span>", x=0.03, y=0.96, yanchor="top", font=dict(size=16, color="#0F172A", family="DejaVu Sans, sans-serif")),
-        plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False, showlegend=False,
+        plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False, showlegend=True,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         margin=dict(l=52, r=24, t=68, b=105), height=500,
         annotations=[

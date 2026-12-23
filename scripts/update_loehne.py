@@ -1546,7 +1546,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     ax.set_xticklabels([labels[i] for i in ticks], rotation=0, ha="center")
     for tick_label, i in zip(ax.get_xticklabels(), ticks):
         if i >= quarter_start:
-            tick_label.set_rotation(60)
+            tick_label.set_rotation(90)
             tick_label.set_ha("right")
             tick_label.set_fontsize(6.6)
     ax.set_xlim(-0.9 if bars else -1.5, len(plot_periods) - 0.5)
@@ -1620,7 +1620,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     fp.update_xaxes(type="category", autorange=True, categoryorder="array", categoryarray=plotly_x,
                     fixedrange=True, showgrid=False, linecolor="#94A3B8",
                     tickmode="array", tickvals=[plotly_x[i] for i in ticks], ticktext=[labels[i] for i in ticks],
-                    tickangle=0 if annual_n <= 10 else -45,
+                    tickangle=90 if annual_n > 10 and qtrs else (0 if annual_n <= 10 else -45),
                     tickfont={"size": 8.6, "color": "#475569"})
     fp.update_yaxes(fixedrange=True, gridcolor="#E2E8F0", zeroline="hline" in chart,
                     zerolinecolor="#64748B", tickfont={"size": 10, "color": "#475569"})

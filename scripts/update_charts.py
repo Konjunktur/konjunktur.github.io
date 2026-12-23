@@ -6,6 +6,7 @@ from datetime import datetime
 import plotly.graph_objects as go
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 from chart_layout import (
     MONTHS_SHORT, PNG_BOTTOM, RESPONSIVE_XAXIS_JS,
     compact_period_labels, fmt_num_1, add_png_footer, legend_kwargs,
@@ -1381,8 +1382,8 @@ def write_excel_documentation(data):
         excel_title(
             ws,
             "Zeitreihen (Daten) – alle 6 Grafiken" if is_de else "Time series (data) – all 6 charts",
-            ("Vollständige Daten der im Dashboard dargestellten Reihen. Stand: " + stand + ". Format: 0,0 (Dezimalkomma); leere Zellen = keine amtlichen Daten.") if is_de
-            else ("Complete data of all series shown in the dashboard. As of: " + stand + ". Format: 0.0 (decimal point); empty cells = no official data."),
+            ("Vollständige Daten der im Dashboard dargestellten Reihen. Berechnete Ergebnisreihen enthalten Excel-Formeln; amtliche Ausgangswerte bleiben Eingabewerte. Stand: " + stand + ".") if is_de
+            else ("Complete data of all series shown in the dashboard. Calculated result series use Excel formulas; official source data remain inputs. As of: " + stand + "."),
             8, lang,
         )
         row = 4
@@ -1498,7 +1499,7 @@ def write_excel_documentation(data):
                     if reference is not None:
                         values.append(excel_number(reference[index]))
                 if number == 5 and values[1] is not None:
-                    values[2] = excel_number(raw_series[1][1][index])
+                    values[2] = f"=B{raw_start + index}*0.001"
                 raw_rows.append(values)
             raw_title = (
                 f"Grafik {number}: {name} – amtliche Ausgangswerte (Rohwerte/Indexstände)"
@@ -1510,8 +1511,16 @@ def write_excel_documentation(data):
                 note=raw_note, number_format="0.00", lang=lang,
             )
             formula_result_rows = []
+            raw_current_columns = []
+            raw_previous_columns = []
+            raw_column = 2
+            for _, _, reference in raw_series:
+                raw_current_columns.append(raw_column)
+                raw_previous_columns.append(raw_column + 1 if reference is not None else None)
+                raw_column += 2 if reference is not None else 1
             for index, values in enumerate(result_rows):
                 values = list(values)
+                raw_row = raw_start + index
                 if number in (1, 2, 3, 4):
                     for j, (_, current, reference) in enumerate(raw_series):
                         current_value = excel_number(current[index]) if index < len(current) else None
@@ -1520,17 +1529,18 @@ def write_excel_documentation(data):
                             if reference is not None and index < len(reference) else None
                         )
                         values[j + 1] = (
-                            (current_value / reference_value - 1.0) * 100.0
+                            f"=({get_column_letter(raw_current_columns[j])}{raw_row}/"
+                            f"{get_column_letter(raw_previous_columns[j])}{raw_row}-1)*100"
                             if current_value is not None
                             and reference_value is not None
                             and reference_value != 0
                             else None
                         )
                 elif number == 5:
-                    values[1] = excel_number(raw_series[1][1][index])
+                    values[1] = f"=C{raw_row}"
                 elif number == 6:
-                    values[1] = excel_number(raw_series[0][1][index])
-                    values[3] = excel_number(raw_series[1][1][index])
+                    values[1] = f"={get_column_letter(raw_current_columns[0])}{raw_row}"
+                    values[3] = f"={get_column_letter(raw_current_columns[1])}{raw_row}"
                 formula_result_rows.append(values)
             row = excel_formula_section(
                 ws, row, result_title, result_headers, formula_result_rows,

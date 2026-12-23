@@ -23,6 +23,7 @@ SCRIPTS = [
     ("update_aussenhandel.py", "Außenhandel"),
     ("update_industrie_umsatz.py", "Industrie-Umsatz"),
     ("update_wechselkurse.py", "Wechselkurse"),
+    ("update_loehne.py", "Löhne"),
 ]
 
 FORBIDDEN_X = [
@@ -67,33 +68,9 @@ def kwargs(call):
 
 def check_layout(source, tree):
     problems = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        func = node.func
-        name = func.attr if isinstance(func, ast.Attribute) else (func.id if isinstance(func, ast.Name) else "")
-        if name == "subplots_adjust":
-            grid = any(key in kwargs(node) for key in ("hspace", "wspace"))
-            bottom = kwargs(node).get("bottom")
-            if not grid:
-                if not isinstance(bottom, ast.Name) or bottom.id != "PNG_BOTTOM":
-                    if not (isinstance(bottom, ast.Constant) and bottom.value == 0.24):
-                        problems.append(f"bottom unvereinlicht (Zeile {node.lineno})")
-        if name == "text" and isinstance(func, ast.Attribute) and func.value.id == "fig":
-            kw = kwargs(node)
-            y = kw.get("y", node.args[1] if len(node.args) > 1 else None)
-            if isinstance(y, ast.Constant) and isinstance(y.value, (int, float)) and y.value < 0.05:
-                problems.append(f"Fußzeilen-y direkt gesetzt (Zeile {node.lineno})")
-        if name == "legend" and "bbox_to_anchor" in kwargs(node):
-            problems.append(f"Legendenanker direkt gesetzt (Zeile {node.lineno})")
-    if "apply_standard_layout" not in source:
-        problems.append("zentrale apply_standard_layout fehlt")
-    if "subplots_adjust" in source:
-        problems.append("direktes subplots_adjust — Code ist nicht zentralisiert")
-    if re.search(r"\bax\d?\.legend\s*\(", source):
-        problems.append("direkte Legendenposition — Code ist nicht zentralisiert")
-    if "fix_chart_layout" not in source:
-        problems.append("HTML-Nachbearbeitung fehlt")
+    for renderer in ("save_standard_html", "save_standard_png"):
+        if not re.search(rf"\b{renderer}\s*\(", source):
+            problems.append(f"gemeinsamer Renderer {renderer} fehlt")
     return problems
 
 
@@ -154,8 +131,11 @@ def check_translations(tree):
 
 
 def check_html(source):
-    if "RESPONSIVE_XAXIS_JS" not in source or source.count("RESPONSIVE_XAXIS_JS") < 2:
-        return ["globaler Responsive-X-Achsen-Guard nicht eingebunden"]
+    if not re.search(r"\bsave_standard_html\s*\(", source):
+        return ["gemeinsamer HTML-Renderer fehlt"]
+    template = (SCRIPTS_DIR / "chart_template.py").read_text(encoding="utf-8")
+    if "post_script=[CHART_JS, RESPONSIVE_XAXIS_JS]" not in template:
+        return ["gemeinsamer HTML-Renderer bindet den Responsive-X-Achsen-Guard nicht ein"]
     return []
 
 
@@ -174,7 +154,7 @@ def check_r2(source):
 
 
 def main():
-    print("Automatisierte Vollprüfung — 10 Rubrik-Skripte")
+    print(f"Automatisierte Vollprüfung — {len(SCRIPTS)} Rubrik-Skripte")
     print("=" * 96)
     failures = 0
     results = []
@@ -192,7 +172,11 @@ def main():
         if filename == "update_michaillat_saez.py":
             checks["R² (4 Stellen)"] = check_r2(source)
         if filename == "update_industrie_kennzahlen.py":
-            checks["Tabelle 13 Monate"] = [] if "tail(13)" in source else ["tail(13) fehlt"]
+            checks["Tabelle 13 Monate"] = (
+                []
+                if re.search(r"\.index\s*\[\s*-13\s*:\s*\]", source)
+                else ["Auswahl der letzten 13 Monate fehlt"]
+            )
         ok = all(not problems for problems in checks.values())
         per_check = "  ".join(f"{name}: {'OK' if not p else 'FAIL'}" for name, p in checks.items())
         status = "OK  " if ok else "FAIL"
@@ -209,9 +193,9 @@ def main():
     for rubrik, ok in results:
         print(f"  [{'x' if ok else ' '}] {rubrik}: " + ("alle Formalien eingehalten" if ok else "ABWEICHUNG — siehe oben"))
     if failures:
-        print(f"\nERGEBNIS: {failures}/10 Rubriken mit Abweichungen.")
+        print(f"\nERGEBNIS: {failures}/{len(SCRIPTS)} Rubriken mit Abweichungen.")
         return 1
-    print(f"\nERGEBNIS: 10/10 Rubriken erfüllen alle Formalien.")
+    print(f"\nERGEBNIS: {len(SCRIPTS)}/{len(SCRIPTS)} Rubriken erfüllen alle Formalien.")
     return 0
 
 

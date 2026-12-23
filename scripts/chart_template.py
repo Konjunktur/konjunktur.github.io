@@ -266,7 +266,10 @@ def _short_calendar_ticks(figure):
             years.append(int(text))
         elif text and not quarter_pattern.fullmatch(text):
             return
-    if len(set(years)) >= 2 and max(years) - min(years) <= 10:
+    has_quarter_labels = any(quarter_pattern.fullmatch(str(label).strip()) for label in labels)
+    if has_quarter_labels and len(set(years)) >= 2 and max(years) - min(years) > 10:
+        figure.update_xaxes(tickangle=90)
+    elif len(set(years)) >= 2 and max(years) - min(years) <= 10:
         figure.update_xaxes(tickangle=0)
 
 
