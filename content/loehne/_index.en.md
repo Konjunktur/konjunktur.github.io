@@ -8,7 +8,6 @@ Current data on wage trends, scope for distribution, real wages, collectively ag
 
 - [Introduction](#introduction)
 - [1. Scope for Distribution, Collectively Agreed Earnings, Minimum Wage, and Real Wages](/en/wages/distribution/)
-
 - [2. Wage Trends and Aggregate Demand (GDP Shares)](/en/wages/demand/)
 
 ## Introduction
