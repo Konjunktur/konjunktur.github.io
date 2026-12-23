@@ -23,4 +23,3 @@ Vertiefende, automatisch aktualisierte Zeitreihen zur Entwicklung des Verarbeite
 ---
 
 [← Zurück zur Übersicht](/)
-
