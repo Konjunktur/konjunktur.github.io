@@ -1,0 +1,397 @@
+=== scripts/update_charts.py ===
+Z.24:         "p1_t": "Bruttoinlandsprodukt: Entstehung", "p1_s": "Veränderung zum Vorjahr in % (preisbereinigt, Urs
+Z.27:         "p2_t": "Bruttoinlandsprodukt: Verwendung", "p2_s": "Veränderung zum Vorjahr in % (Komponenten preisbe
+Z.57:         "p4_t": "Production and Retail Sales", "p4_s": "Real, year-on-year change in % (calendar-adjusted valu
+Z.58:         "p4_l": ("Industrial production (manufacturing excl. energy and construction)", "Construction output (
+Z.59:         "p4_h": ("Industrial production", "Construction output", "Retail excl. motor vehicles"),
+Z.60:         "p4_table_l": ("Industrial production", "Construction output", "Retail sales excl. motor vehicles"),
+Z.79: def compact_month_labels(periods, lang):
+Z.83: def _dimension_code_cols(df):
+Z.96: def resolve_prod_codes(df, label_fragment, fallback_codes, exclude_fragment=None):
+Z.122:         first = grp.iloc[0]
+Z.132: def get_bbk(keys, n=13, scale=1.0):
+Z.147:             return pd.Series(df_s["v"].values, index=df_s["t"].values).tail(n)
+Z.150: def _extract_payload(resp):
+Z.156: def get_destatis(table, startyear="2020"):
+Z.185: def _normalize_destatis_periods(df, time_col):
+Z.206: def load_destatis_cache(table):
+Z.219: def load_plotly_traces(path):
+Z.234: def extract_by_codes(df, req_codes, target_times, is_rate=False):
+Z.254: def month_add(period, months):
+Z.261: def monthly_window(anchor_end, n=13):
+Z.266: def extract_series_reliable(df, code_variants, target_times, is_rate=False):
+Z.290: def fmt_num(val, use_comma):
+Z.294: def fmt_clean(val, use_comma, dec=1):
+Z.301: def sync_ylim_like_plotly(vals, include_zero=True):
+Z.327: def style_panel(ax, title, sub, ymin, ymax, yticks, use_comma, z=True, title_y=1.30, sub_y=1.22):
+Z.346: def set_legend(ax, ncol=2, extra_handles=None):
+Z.355: def mark_ends(ax, series_items, use_comma, y_span):
+Z.392: def label_bar_values(ax, xi, vals, line_series, use_comma, offset, fontsize=7.6):
+Z.417: def draw_bars_with_labels(ax, xi, vals, label, use_comma, y_span=18.0):
+Z.423: def format_table_value(value, use_comma):
+Z.432: def build_chart_embed(lang, chart_key, height):
+Z.449: def update_dashboard_content(lang, data):
+Z.455:         ("BIP_ENTSTEHUNG", "01_bip_entstehung", 510),
+Z.456:         ("BIP_VERWENDUNG", "02_bip_verwendung", 530),
+Z.487: def draw_bars_with_auto_labels(ax, xi, vals, line_series, label, use_comma, collision_threshold):
+Z.493: def draw_p1(ax, t, d):
+Z.494:     xi, xl_bip = d["xi"], d["xl_bip"]
+Z.495:     ylo, yhi, yt, _ = sync_ylim_like_plotly(np.concatenate([d["bip_r"], d["pg"], d["bau"], d["hvg"]]))
+Z.499:     draw_bars_with_auto_labels(ax, xi, d["bip_r"], [d["pg"], d["bau"], d["hvg"]], l1_0, t["comma"], 1.8)
+Z.502:     ax.set_xticks(xi); ax.set_xticklabels(xl_bip, rotation=0, ha="center"); ax.yaxis.grid(False)
+Z.503:     if "" in xl_bip:
+Z.504:         ax.axvline(xl_bip.index("") + 0.5, color="#94A3B8", linewidth=1.0, linestyle="--", zorder=1)
+Z.507: def draw_p2(ax, t, d):
+Z.508:     xi, xl_bip = d["xi"], d["xl_bip"]
+Z.509:     ylo, yhi, yt, _ = sync_ylim_like_plotly(np.concatenate([d["bip_n"], d["kp"], d["kph"], d["aus"], d["binv"]
+Z.514:     draw_bars_with_auto_labels(ax, xi, d["bip_n"], [d[k] for k in ("kp", "kph", "aus", "binv", "exp", "imp")],
+Z.517:     ax.set_xticks(xi); ax.set_xticklabels(xl_bip, rotation=0, ha="center"); ax.yaxis.grid(False)
+Z.518:     if "" in xl_bip:
+Z.519:         ax.axvline(xl_bip.index("") + 0.5, color="#94A3B8", linewidth=1.0, linestyle="--", zorder=1)
+Z.522: def draw_p3(ax, t, d):
+Z.539: def draw_p4(ax, t, d):
+Z.551: def draw_p5(ax, t, d):
+Z.557: def draw_p6(ax, t, d):
+Z.568: def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, plain=False, separator_after=Non
+Z.647: def save_single(draw_fn, t, data, fname, src_key, top_adj=0.68):
+Z.666: def build_for_lang(lang, data, bip_only=False, cache=False):
+Z.679:         def english_axis_period_label(label):
+Z.683:         def english_table_period_label(label):
+Z.689:             "xl_bip": tuple(english_axis_period_label(label) for label in data["xl_bip"]),
+Z.690:             "bip_table_labels": tuple(english_table_period_label(label) for label in data["bip_table_labels"])
+Z.692:     if not bip_only:
+Z.698:     singles = ((draw_p1, "01_bip_entstehung", "src_destatis", 0.68), (draw_p2, "02_bip_verwendung", "src_desta
+Z.699:     if not bip_only:
+Z.702:         "01_bip_entstehung": list(zip(
+Z.706:             [data[key] for key in ("bip_r_table", "pg_table", "bau_table", "hvg_table")],
+Z.708:         "02_bip_verwendung": list(zip(
+Z.712:             [data[key] for key in ("bip_n_table", "kp_table", "kph_table", "aus_table", "binv_table", "exp_tab
+Z.715:     if not bip_only:
+Z.741:             table_labels = data["bip_table_labels"]
+Z.768:     def save_dash_plotly(fig_p, title_p, sub_p, src_key, fname_p, top_m=132, height_p=470, x_tick_labels=None,
+Z.796:             elif mobile_tick_mode == "bip":
+Z.980:     xq_p = [" " if x == "" else str(x) for x in data["xl_bip"]]
+Z.981:     fp1 = go.Figure(); l1_0, l1_1, l1_2, l1_3 = t["p1_l"]; h1_0, h1_1, h1_2, h1_3 = t["p1_h"]; y1_0 = [None if
+Z.986:     y1_values = np.concatenate([data[key] for key in ("bip_r", "pg", "bau", "hvg")])
+Z.988:     if "" in data["xl_bip"]:
+Z.989:         fp1.add_vline(x=data["xl_bip"].index("") + 0.5, line_dash="dash", line_color="#94A3B8", line_width=1)
+Z.990:     save_dash_plotly(fp1, t["p1_t"], t["p1_s"], "src_destatis", "01_bip_entstehung", 125, 510, xq_p, False, ti
+Z.992:     fp2 = go.Figure(); l2_0, l2_1, l2_2, l2_3, l2_4, l2_5, l2_6 = t["p2_l"]; h2_0, h2_1, h2_2, h2_3, h2_4, h2_
+Z.997:     y2_values = np.concatenate([data[key] for key in ("bip_n", "kp", "kph", "aus", "binv", "exp", "imp")])
+Z.999:     if "" in data["xl_bip"]:
+Z.1000:         fp2.add_vline(x=data["xl_bip"].index("") + 0.5, line_dash="dash", line_color="#94A3B8", line_width=1)
+Z.1001:     save_dash_plotly(fp2, t["p2_t"], t["p2_s"], "src_destatis", "02_bip_verwendung", 145, 530, xq_p, False, ti
+Z.1003:     if bip_only:
+Z.1035: def align_series(series_list):
+Z.1039: def all_months(df):
+Z.1047: def valid_times(df, req_codes, pattern):
+Z.1056: def excel_period(label, lang):
+Z.1065: def excel_number(value):
+Z.1075: def excel_number_format(lang, decimals=1):
+Z.1080: def excel_text(value, lang):
+Z.1086: def excel_title(ws, title, subtitle, columns, lang="de"):
+Z.1100: def excel_header(ws, row, labels, lang="de"):
+Z.1110: def excel_data_row(ws, row, values, number_format="0.0", lang="de"):
+Z.1122: def excel_section(ws, row, title, headers, rows, note=None, number_format="0.0", lang="de"):
+Z.1145: def excel_raw_section(ws, row, number, chart_name, periods, series, lang, note, number_format="0.00"):
+Z.1167: def excel_formula_data_row(ws, row, values, lang, decimals=1):
+Z.1181: def excel_formula_section(ws, row, title, headers, rows, note=None, number_format="0.0", lang="de"):
+Z.1205: def excel_detail_section(ws, row, number, formula_row, shared_rows, lang):
+Z.1208:         f"Grafik {number}: Berechnungsweise im Detail"
+Z.1209:         if lang == "de" else f"Chart {number}: Calculation in detail"
+Z.1214: def write_excel_documentation(data):
+Z.1244:                 [1, "BIP: Entstehung", "Reales BIP; Prod. Gewerbe o. Bau; Baugewerbe; Handel, Verkehr, Gastgew
+Z.1247:                 [2, "BIP: Verwendung", "Nominales BIP; private Konsumausgaben; Staatskonsum; Ausrüstungs- und 
+Z.1263:             detail_headers = ["Begriff", "Definition / Formel"]
+Z.1264:             detail = [
+Z.1272:             adj_headers = ["Bereinigungsstand", "Verwendung in den 6 Grafiken"]
+Z.1274:                 ["Ursprungswerte", "BIP (Entstehung und Verwendung), Leistungsbilanz, Arbeitslosenquote, Verbr
+Z.1292:                 [4, "Production & retail sales", "Industrial production; construction output; retail sales exc
+Z.1302:             detail_headers = ["Term", "Definition / formula"]
+Z.1303:             detail = [
+Z.1314:                 ["Calendar-adjusted", "New orders, industrial production, construction output and retail sales
+Z.1316:                 ["Price-adjusted (real)", "Real GDP, GDP components, volume indices of new orders, production 
+Z.1343:                 ["1 + 2", "Statistisches Bundesamt (GENESIS)", "81000-0001, 81000-0002 (Entstehung); 81000-001
+Z.1361:                 ["4", "Federal Statistical Office (GENESIS)", "42153-0001 (production); 45212-0005 (retail sal
+Z.1391:         bip_rows = [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *valu
+Z.1392:             data["bip_table_labels"], data["bip_r_table"], data["pg_table"], data["bau_table"], data["hvg_tabl
+Z.1393:         bip_exp_rows = [[excel_period(period, lang)] + [excel_number(value) for value in values] for period, *
+Z.1394:             data["bip_table_labels"], data["bip_n_table"], data["kp_table"], data["kph_table"], data["aus_tabl
+Z.1406:                 (1, "BIP: Entstehung", "bip_entstehung",
+Z.1407:                  (("Reales BIP", "bip_r"), ("Prod. Gewerbe o. Bau", "pg"), ("Baugewerbe", "bau"), ("Handel, Ve
+Z.1409:                  "Grafik 1: BIP: Entstehung – Veränderung zum Vorjahr in %",
+Z.1410:                  ["Zeitraum", "Reales BIP", "Prod. Gewerbe o. Bau", "Baugewerbe", "Handel, Verkehr, Gastgewerb
+Z.1412:                 (2, "BIP: Verwendung", "bip_verwendung",
+Z.1413:                  (("Nominales BIP", "bip_n"), ("Konsum private HH", "kp"), ("Konsum Staat", "kph"), ("Ausrüstu
+Z.1415:                  "Grafik 2: BIP: Verwendung – Veränderung zum Vorjahr in %",
+Z.1416:                  ["Zeitraum", "Nominales BIP", "Konsum private HH", "Konsum Staat", "Ausrüstungsinvestitionen"
+Z.1445:                 (1, "GDP: Production", "bip_entstehung",
+Z.1446:                  (("Real GDP", "bip_r"), ("Manufacturing excl. construction", "pg"), ("Construction", "bau"), 
+Z.1449:                  ["Period", "Real GDP", "Manufacturing excl. construction", "Construction", "Trade, transport,
+Z.1451:                 (2, "GDP: Expenditure", "bip_verwendung",
+Z.1452:                  (("Nominal GDP", "bip_n"), ("Household consumption", "kp"), ("Government consumption", "kph")
+Z.1455:                  ["Period", "Nominal GDP", "Household consumption", "Government consumption", "Machinery and e
+Z.1463:                 (4, "Production & retail sales", "produktion_einzelhandel",
+Z.1464:                  (("Industrial production", "s_pi"), ("Construction output", "s_pb"), ("Retail sales excl. mot
+Z.1466:                  "Chart 4: Production & retail sales – year-on-year change in %",
+Z.1467:                  ["Period", "Industrial production", "Construction output", "Retail sales excl. motor vehicles
+Z.1482:         for number, name, raw_key, raw_series_specs, raw_note, result_title, result_headers, result_rows, resu
+Z.1549:             row = excel_detail_section(
+Z.1552:                 [detail[index] for index in detail_indices], lang,
+Z.1569: def main(bip_only=False, cache=False):
+Z.1570:     def fetch_destatis_table(table, startyear):
+Z.1571:         if cache or bip_only:
+Z.1575:     def fetch_bip_table(table):
+Z.1578:     df_y1, df_q1 = fetch_bip_table("81000-0001"), fetch_bip_table("81000-0002")
+Z.1579:     df_y1_br, df_q1_br = fetch_bip_table("81000-0013"), fetch_bip_table("81000-0014")
+Z.1580:     df_y2, df_q2 = fetch_bip_table("81000-0019"), fetch_bip_table("81000-0020")
+Z.1587:     xl_bip, xi = yrs + ("",) + tuple(f"{q[-1]}. Q {q[2:4]}" for q in qtrs), np.arange(len(yrs) + 1 + len(qtrs)
+Z.1589:     def get_bip_series(df_y, df_q, codes_y, codes_q, is_rate=False):
+Z.1594:     bip_r = get_bip_series(df_y1, df_q1, ["DG", "VGR014", "VGRPKM"], ["DG", "WERTORG", "VGR014", "VGRPKM"], is
+Z.1595:     pg = get_bip_series(df_y1_br, df_q1_br, ["DG", "BWS001", "VGRPKM", "WZ08-B-18"], ["DG", "WERTORG", "BWS001
+Z.1596:     bau = get_bip_series(df_y1_br, df_q1_br, ["DG", "BWS001", "VGRPKM", "WZ08-F"], ["DG", "WERTORG", "BWS001",
+Z.1597:     hvg = get_bip_series(df_y1_br, df_q1_br, ["DG", "BWS001", "VGRPKM", "WZ08-G-01"], ["DG", "WERTORG", "BWS00
+Z.1599:     bip_n = get_bip_series(df_y2, df_q2, ["DG", "VGR014", "VGRJPM"], ["DG", "WERTORG", "VGR014", "VGRJPM"])
+Z.1600:     kp = get_bip_series(df_y2, df_q2, ["DG", "VGR026", "VGRPKM"], ["DG", "WERTORG", "VGR026", "VGRPKM"])
+Z.1601:     kph = get_bip_series(df_y2, df_q2, ["DG", "VGR015", "VGRPKM"], ["DG", "WERTORG", "VGR015", "VGRPKM"])
+Z.1602:     aus = get_bip_series(df_y2, df_q2, ["DG", "VGR008", "VGRPKM"], ["DG", "WERTORG", "VGR008", "VGRPKM"])
+Z.1603:     binv = get_bip_series(df_y2, df_q2, ["DG", "VGR009", "VGRPKM"], ["DG", "WERTORG", "VGR009", "VGRPKM"])
+Z.1604:     exp = get_bip_series(df_y2, df_q2, ["DG", "EXP001", "VGRPKM"], ["DG", "WERTORG", "EXP001", "VGRPKM"])
+Z.1605:     imp = get_bip_series(df_y2, df_q2, ["DG", "IMP001", "VGRPKM"], ["DG", "WERTORG", "IMP001", "VGRPKM"])
+Z.1607:     table_indices = list(range(len(yrs))) + list(range(len(yrs) + 1, len(xl_bip)))
+Z.1613:             ("bip_r", bip_r), ("pg", pg), ("bau", bau), ("hvg", hvg),
+Z.1614:             ("bip_n", bip_n), ("kp", kp), ("kph", kph), ("aus", aus),
+Z.1619:     def get_bip_raw(df_y, df_q, codes_y, codes_q):
+Z.1637:     bip_raw = {
+Z.1638:         "bip_entstehung": {
+Z.1641:                 "bip_r": get_bip_raw(df_y1, df_q1, ["DG", "VGR014", "VGRPKM"], ["DG", "WERTORG", "VGR014", "VG
+Z.1642:                 "pg": get_bip_raw(df_y1_br, df_q1_br, ["DG", "BWS001", "VGRPKM", "WZ08-B-18"], ["DG", "WERTORG
+Z.1643:                 "bau": get_bip_raw(df_y1_br, df_q1_br, ["DG", "BWS001", "VGRPKM", "WZ08-F"], ["DG", "WERTORG",
+Z.1644:                 "hvg": get_bip_raw(df_y1_br, df_q1_br, ["DG", "BWS001", "VGRPKM", "WZ08-G-01"], ["DG", "WERTOR
+Z.1647:         "bip_verwendung": {
+Z.1650:                 "bip_n": get_bip_raw(df_y2, df_q2, ["DG", "VGR014", "VGRJPM"], ["DG", "WERTORG", "VGR014", "VG
+Z.1651:                 "kp": get_bip_raw(df_y2, df_q2, ["DG", "VGR026", "VGRPKM"], ["DG", "WERTORG", "VGR026", "VGRPK
+Z.1652:                 "kph": get_bip_raw(df_y2, df_q2, ["DG", "VGR015", "VGRPKM"], ["DG", "WERTORG", "VGR015", "VGRP
+Z.1653:                 "aus": get_bip_raw(df_y2, df_q2, ["DG", "VGR008", "VGRPKM"], ["DG", "WERTORG", "VGR008", "VGRP
+Z.1654:                 "binv": get_bip_raw(df_y2, df_q2, ["DG", "VGR009", "VGRPKM"], ["DG", "WERTORG", "VGR009", "VGR
+Z.1655:                 "exp": get_bip_raw(df_y2, df_q2, ["DG", "EXP001", "VGRPKM"], ["DG", "WERTORG", "EXP001", "VGRP
+Z.1656:                 "imp": get_bip_raw(df_y2, df_q2, ["DG", "IMP001", "VGRPKM"], ["DG", "WERTORG", "IMP001", "VGRP
+Z.1661:         "xi": xi, "xl_bip": xl_bip,
+Z.1662:         "bip_r": bip_r, "pg": pg, "bau": bau, "hvg": hvg,
+Z.1663:         "bip_n": bip_n, "kp": kp, "kph": kph, "aus": aus,
+Z.1665:         "bip_table_labels": table_labels,
+Z.1666:         "excel_raw": bip_raw,
+Z.1669:     if bip_only:
+Z.1670:         build_for_lang("de", data, bip_only=True)
+Z.1671:         build_for_lang("en", data, bip_only=True)
+Z.1695:     retail_codes = ["DG", "REAL", "X13JDKB", "WZ08-47", "UMS103"]
+Z.1704:     retail_variants = [retail_codes, ["DG", "REAL", "X13JDKB", "WZ08-47", "UMS103"], ["DG", "REAL", "X13JDKB",
+Z.1707:     pe_periods.update(valid_times(df_eh, retail_codes, r"^\d{4}-\d{2}$"))
+Z.1710:     for variant in retail_variants:
+Z.1733:     s_eh_raw = pd.Series(extract_series_reliable(df_eh, retail_variants, eh_months), index=eh_months, dtype=fl
+Z.1788:             ("s_eh", df_eh, retail_variants),
+Z.1820:     parser.add_argument("--bip-only", action="store_true", help="Render GDP charts from local Destatis caches 
+Z.1823:     main(bip_only=args.bip_only, cache=args.cache)
+=== scripts/update_loehne.py ===
+Z.30:     pp_excel_add_recession_methodology, pp_excel_standardize_series_formats,
+Z.31:     pp_recession_sources, pp_excel_stand,
+Z.50: G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
+Z.56:     "61111-0001": "2020",
+Z.87:     ("2008-04", "2009-06"),
+Z.89:     ("2020-01", "2020-12"),
+Z.228: def _extract_payload(resp):
+Z.247: def normalize_genesis_columns(frame):
+Z.269: def get_destatis(table, startyear="1991"):
+Z.278: def _genesis_number(value):
+Z.290: def load_cache():
+Z.301:     def __init__(self):
+Z.310:     def handle_starttag(self, tag, _attrs):
+Z.321:     def handle_data(self, data):
+Z.325:     def handle_endtag(self, tag):
+Z.338: def fetch_official_monthly_vpi():
+Z.376: def update_vpi_cache(cache, monthly_vpi=None):
+Z.387:     legacy_base = cache.get("2020", {}).get("vpi", np.nan)
+Z.403:         cache.setdefault("2020", {})["vpi"] = 100.0
+Z.404:     base = cache.get("2020", {}).get("vpi", np.nan)
+Z.407:         raise RuntimeError(f"Destatis-VPI-Basis 2020 ist unplausibel: {base!r}")
+Z.425:     # official 2020=100 scale using the source series' 2020 annual observation.
+Z.427:         if re.fullmatch(r"\d{4}", period) and int(period) < 2020:
+Z.440: def save_cache(cache):
+Z.452: def fetch_live_tables():
+Z.464: def refresh_vgr_cache(cache, tables):
+Z.522: def refresh_vgr_quarters_from_pp_cache(cache, snapshot=None):
+Z.537:     def fill(period, key, number):
+Z.595: def require_current_quarters(cache, periods):
+Z.613: def _records_from_genesis_frame(table, frame):
+Z.668: def fetch_quarter_table_text(table):
+Z.694: def parse_quarter_table(table, text):
+Z.754: def _quarter_mean(records, label, year):
+Z.763: def refresh_current_quarters(cache, snapshot=None, live_tables=None):
+Z.832:     prod_scale = series_value(cache, "2020", "prod_hour", np.nan) / 100.0
+Z.865: def series_value(cache, period, key, default=np.nan):
+Z.869: def years(cache):
+Z.873: def quarters(cache, n=None):
+Z.881: def axis(annual_years, qtrs):
+Z.886: def yoy(series, periods):
+Z.902: def build_series(cache, qtrs):
+Z.942: def combined(values, annual_years, qtrs):
+Z.948: def quarterly_vpi(cache, quarter):
+Z.961: def cumulative_index(growth, periods, base):
+Z.1008: def chained_index(values, base):
+Z.1029: def build_charts(cache, s):
+Z.1035:     def is_annual(p):
+Z.1064:     def vpi_level(p):
+Z.1070:         ((2020, 1), 9.35),
+Z.1081:     def minimum_wage_rate(period):
+Z.1147:     def flow(p, key):
+Z.1151:     def government(p):
+Z.1156:     def raw_values(key):
+Z.1183:     def series(label, values, color, dash="solid", width=2.1):
+Z.1236: def plot_labels(periods, lang, gap_at):
+Z.1244: def mpl_linestyle(style):
+Z.1248: def get_recession_spans(keys, bip_chain_yoy):
+Z.1250:     def month_number(year_month):
+Z.1254:     def key_month_bounds(kind, key):
+Z.1264:     def project_period(start_month, end_month):
+Z.1285:     def project_intervals(intervals):
+Z.1329: def add_shades_mpl(ax, svr_spans, bip_spans, t):
+Z.1333:         ax.axvspan(
+Z.1341:         ax.axvspan(
+Z.1366: def add_shades_plotly(fp, svr_spans, bip_spans, t):
+Z.1368:     shapes = [
+Z.1383:     shapes.extend(
+Z.1398:     if shapes:
+Z.1399:         fp.update_layout(shapes=shapes)
+Z.1432: def _add_separator_plotly(fp, labels):
+Z.1436:         shapes = list(fp.layout.shapes or [])
+Z.1437:         shapes.append(
+Z.1452:         fp.update_layout(shapes=shapes)
+Z.1456: def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
+Z.1492:     def values_for(item):
+Z.1501:     svr_spans, bip_spans = get_recession_spans(keys, bip_chain_yoy)
+Z.1516:     shade_patches = add_shades_mpl(ax, svr_spans, bip_spans, t)
+Z.1553:     handles.extend(shade_patches)
+Z.1612:     add_shades_plotly(fp, svr_spans, bip_spans, t)
+Z.1631: def _polish_excel_layout(wb):
+Z.1659: def write_excel(lang, cache, s, kind):
+Z.1686:          "Grau: SVR-Rezessionen 1992/93, 2001–2003, 2008/09, 2020; hellblau durchgängig alle Zeiträume mit rea
+Z.1688:          "Grey: GCEE recessions 1992/93, 2001–2003, 2008/09, 2020; light blue throughout all periods with real
+Z.1738:     def src_row(table, desc_de, desc_en):
+Z.1760:     sources += pp_recession_sources("1–10" if is_de else "1-10", is_de, stand)
+Z.1773:     headers = (["Periode", "Stundenentgelt (€)", "VPI (2020=100)", "Produktivität",
+Z.1777:                ["Period", "Hourly compensation (€)", "CPI (2020=100)", "Productivity",
+Z.1940:         pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
+Z.1990: For many years, Germany experienced weak wage growth, accompanied by low private consumption and weak investme
+Z.2008: def sync_index_markdown():
+Z.2028: def main(cache=False):
+Z.2032:         recession_snapshot = json.load(file)
+Z.2036:             for period, value in recession_snapshot["d"]["bip_chain_yoy"].items()
+Z.2050:         monthly_vpi = refresh_current_quarters(data, recession_snapshot, live_tables)
+Z.2068: def _post_fix_loehne_html():
+=== scripts/update_produktionspotenzial.py ===
+Z.44: G_BASE = "https://www-genesis.destatis.de/genesisWS/rest/2020/data"
+Z.57:     ("2020-01", "2020-12"),
+Z.78:         "c2_l": ["Auslastung des Produktionspotenzials (%)", "Mittelwert 1991–2019"],
+Z.86:         "c5_s": "Reales BIP in % des Produktionspotenzials (Jahreswerte ab 2019 und aktuelle Quartale)",
+Z.114:         "c2_l": ["Utilization of potential output (%)", "Average 1991–2019"],
+Z.122:         "c5_s": "Real GDP as a percentage of potential output (annual values from 2019 and latest quarters)",
+Z.139: def fmt_v(val, comma=True, dec=1):
+Z.146: def fmt_axis_tick(val, comma=False):
+Z.154: def _as_series(frame, col):
+Z.159: def _destatis_ffcsv(table, startyear="1991", extra=None):
+Z.179:     def _unpack(resp):
+Z.305: def _filter_series(
+Z.315:     def _as_text_series(frame, col):
+Z.411: def load_all_macro_data():
+Z.416:     def _normalize_persons(series):
+Z.444:     # auf das nominale BIP des Basisjahres 2020 skalieren.
+Z.456:             and "2020" in bip_nom_y.index
+Z.459:                 float(bip_nom_y.loc["2020"])
+Z.495:             and "2020" in bip_nom_y.index
+Z.498:                 float(bip_nom_y.loc["2020"])
+Z.554:     def _unemployed_monthly(df, value_code):
+Z.581:     def _unemployed_annual(df):
+Z.810:     def _government_amount_series(
+Z.891:     def _financing_balance(time_pattern, source=None):
+Z.958: def compute_koehler_tables(d):
+Z.964:     def _to_mrd(values):
+Z.1162: def build_hybrid_series(df_y, df_q, start_year="1991", add_gap=False):
+Z.1257:     def get_col(column):
+Z.1279: def get_recession_spans(keys, bip_chain_yoy):
+Z.1281:     def month_number(year_month):
+Z.1285:     def key_month_bounds(kind, key):
+Z.1295:     def project_period(start_month, end_month):
+Z.1316:     def project_intervals(intervals):
+Z.1360: def add_shades_mpl(ax, svr_spans, bip_spans, t):
+Z.1397: def add_shades_plotly(fp, svr_spans, bip_spans, t):
+Z.1463: def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, separator_after=None, max_cols=1
+Z.1479:         for label in ax.get_xticklabels()
+Z.1572: def _wrap_plt(text, width=108):
+Z.1583: def _wrap_html(text, width=104):
+Z.1598: def _axis_labels(labels, lang):
+Z.1602: def _hybrid_tick_positions(labels, is_q):
+Z.1615: def _add_separator_plotly(fp, labels):
+Z.1797: def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):
+Z.1801: def compute_necessary_growth(d, df_y, completed_years, mode="year"):
+Z.1900: def save_dual_chart(
+Z.2005:     ax1.set_xticklabels(
+Z.2117:         tickvals=[axis_labels[i] for i in tick_positions],
+Z.2124:         tickvals=line_ticks.tolist(),
+Z.2137:         tickvals=bar_ticks.tolist(),
+Z.2153: def save_single_series_chart(
+Z.2259:     ax.set_xticklabels(
+Z.2394:         tickvals=[axis_labels[i] for i in tick_positions],
+Z.2405:             tickvals=y_ticks.tolist(),
+Z.2417:             tickvals=y_ticks.tolist(),
+Z.2434: def save_necessary_chart(
+Z.2532:     ax.set_xticklabels(labels, fontsize=9.0, color="#334155")
+Z.2640:         tickvals=y_ticks.tolist(),
+Z.2655: def pp_excel_number(value):
+Z.2665: def pp_excel_text(value, lang):
+Z.2671: def pp_excel_number_format(lang, decimals=1):
+Z.2676: def pp_excel_period(label, lang):
+Z.2685: def pp_excel_title(ws, title, subtitle, columns, lang):
+Z.2699: def pp_excel_header(ws, row, labels, lang):
+Z.2709: def pp_excel_row(ws, row, values, lang, decimals=1):
+Z.2720: def pp_excel_percent_columns(headers):
+Z.2729: def pp_excel_section(ws, row, title, headers, rows, lang, decimals=1, note=None):
+Z.2758: def pp_excel_formula_row(ws, row, values, lang, decimals=1):
+Z.2772: def pp_excel_formula_section(ws, row, title, headers, rows, lang, decimals=1, note=None):
+Z.2876: def load_cached_snapshot():
+Z.2880:     def _series(data):
+Z.2886:     def _frame(data):
+Z.2896: def pp_lookup_value(kind, key, column, df_y, df_q, d):
+Z.2907: def pp_hybrid_rows(keys, df_y, df_q, d, columns, lang):
+Z.2935: def pp_overview(t, lang):
+Z.2952:             ["05", t["c5_t"], "Auslastung des Produktionspotenzials (ab 2019)",
+Z.2955:             ["06", t["c6_t"], "Angemessenes Wachstum, Arbeitslose (ab 2019)",
+Z.2958:             ["07", t["c7_t"], "Angemessenes Wachstum, öffentliche Haushalte (ab 2019)",
+Z.2984:             ["05", t["c5_t"], "Capacity utilization (from 2019)",
+Z.2987:             ["06", t["c6_t"], "Suitable growth, unemployment (from 2019)",
+Z.2990:             ["07", t["c7_t"], "Suitable growth, public finances (from 2019)",
+Z.3003: def pp_source_rows(lang, stand):
+Z.3027:              "Historische Rezessionsphasen 1992/93, 2001–2003, 2008/09 und 2020 (schattiert); mehrdimensionale
+Z.3032:         note = "Stand: " + stand + " – Alle Tabellennummern und Codes entsprechen scripts/update_produktionspo
+Z.3056:              "Historical recession phases 1992/93, 2001–2003, 2008/09 and 2020 (shaded); multidimensional turn
+Z.3061:         note = "As of: " + stand + " – All table numbers and codes correspond to scripts/update_produktionspot
+Z.3065: def write_produktionspotenzial_documentation(
+Z.3178:             2: ["Zeitraum", "Auslastung des Produktionspotenzials (%)", "Mittelwert 1991–2019 (%)"]
+Z.3179:                if is_de else ["Period", "Capacity utilization (%)", "Average 1991–2019 (%)"],
+Z.3192:         def _hybrid_results(keys, columns):
+Z.3228:         def col_letter(columns, name):
+Z.3231:         def index_of(keys, kind, key):
+Z.3237:         def previous_index(keys, index):
+Z.3247:         def result_value(result_rows, columns, index, name):
+Z.3295:             def set_formula(index, name, formula):
+Z.3347:                     if kind == "Y" and 1991 <= int(key) <= 2019
+Z.3427: def main():
+Z.3446:     print("g_pot aus Ursprungswerten 2020–2025 (%):")
+Z.3449:             (df_y.index >= "2020") & (df_y.index <= "2025"),
+Z.3475:         start_year="2019",
+Z.3490:         & (df_y.index <= "2019"),
+Z.3579:         def _start_label(start_ym, quarter=False):
+Z.3659:         def _table_kw(key):
+Z.3754:         # 5–7: Kürzere Frist ab 2019
+Z.3757:             "05_auslastung_kurz",
+Z.3778:             "06_angemessen_alo_kurz",
+Z.3798:             "07_angemessen_staat_kurz",

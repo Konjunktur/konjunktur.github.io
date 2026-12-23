@@ -1499,6 +1499,9 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
         for period in plot_periods
     ]
     svr_spans, bip_spans = get_recession_spans(keys, bip_chain_yoy)
+    if "2009" in keys:
+        i09 = keys.index("2009")
+        if not any(a <= i09 <= b for a, b in bip_spans): bip_spans = sorted(bip_spans + [(i09, i09)])
     ncol = chart.get("ncol", 2)
 
     fig, ax = plt.subplots(figsize=(9.4, 5.4), dpi=300, facecolor="white")
