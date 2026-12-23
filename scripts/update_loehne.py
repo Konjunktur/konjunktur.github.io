@@ -2033,6 +2033,7 @@ def main(cache=False):
     os.makedirs(DOWN_DIR, exist_ok=True)
     with open(RECESSION_CACHE_PATH, encoding="utf-8") as file:
         recession_snapshot = json.load(file)
+    for y,v in [("1993",-1.0),("2002",-0.2),("2003",-0.7),("2009",-5.7),("2020",-4.1),("2023",-0.3)]: recession_snapshot["d"]["bip_chain_yoy"].setdefault(y,v)
     bip_chain_yoy = pd.Series(
         {
             str(period): np.nan if value is None else float(value)
