@@ -9,28 +9,40 @@ Hintergrund: Die Entlassungen in der deutschen Industrie haben in der Berichters
 
 - [Verarbeitendes Gewerbe insgesamt](#wz08-c-gesamt)
 - [Maschinenbau](#wz08-28)
+
 - [Herstellung von Kraftwagen und Kraftwagenteilen](#wz08-29)
 - [Herstellung von Nahrungs- und Futtermitteln](#wz08-10)
+
 - [Herstellung von Metallerzeugnissen](#wz08-25)
 - [Herstellung von elektrischen Ausrüstungen](#wz08-27)
+
 - [Herstellung von Gummi- und Kunststoffwaren](#wz08-22)
 - [Herstellung von chemischen Erzeugnissen](#wz08-20)
+
 - [Herstellung von DV-Geräten, elektronischen und optischen Erzeugnissen](#wz08-26)
 - [Metallerzeugung und -bearbeitung](#wz08-24)
+
 - [Reparatur und Installation von Maschinen und Ausrüstungen](#wz08-33)
 - [Sonstiger Fahrzeugbau](#wz08-30)
+
 - [Herstellung von sonstigen Waren](#wz08-32)
 - [Herstellung von Glas und Glaswaren, Keramik, Verarbeitung von Steinen und Erden](#wz08-23)
+
 - [Herstellung von pharmazeutischen Erzeugnissen](#wz08-21)
 - [Herstellung von Papier, Pappe und Waren daraus](#wz08-17)
+
 - [Herstellung von Möbeln](#wz08-31)
 - [Herstellung von Holz-, Flecht-, Korb- und Korkwaren (ohne Möbel)](#wz08-16)
+
 - [Getränkeherstellung](#wz08-11)
 - [Herstellung von Druckerzeugnissen, Vervielfältigung von Ton-, Bild- und Datenträgern](#wz08-18)
+
 - [Herstellung von Textilien](#wz08-13)
 - [Herstellung von Bekleidung](#wz08-14)
+
 - [Kokerei und Mineralölverarbeitung](#wz08-19)
 - [Herstellung von Leder, Lederwaren und Schuhen](#wz08-15)
+
 - [Tabakverarbeitung](#wz08-12)
 
 ---

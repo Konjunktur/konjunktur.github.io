@@ -9,10 +9,13 @@ Ausgehend vom Januar 1999, dem Beginn der EWU (Europäische Währungsunion) mit 
 
 - [Verbraucherpreisindizes im Vergleich](#ppp-cpi)
 - [Inflationsraten im Vergleich](#ppp-inflation)
+
 - [China – USA: USD/CNY](#ppp-usd-cny)
 - [China – EWU: EUR/CNY](#ppp-eur-cny)
+
 - [EWU – USA: EUR/USD](#ppp-eur-usd)
 - [Preisniveau Deutschland vs. EWU](#ppp-deu-preise)
+
 - [Hypothetischer KKP-Wechselkurs EUR/USD auf Basis deutscher Preise](#ppp-deu-ppp)
 
 ---

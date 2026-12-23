@@ -7,8 +7,10 @@ description: "Real wage trends, statutory minimum wage, real negotiated wages, e
 
 - [Real Wage Trends, 2019–Present](#chart-5)
 - [Real Trend of the Statutory Minimum Wage, 2019–Present](#chart-6)
+
 - [Real Trend of Negotiated Wages, 2019–Present](#chart-7)
 - [Significance of Private Consumption, Investment and Exports](#chart-8)
+
 - [Nominal Development: Wages, Consumption, Investment, Exports](#chart-9)
 - [Real Development: Wages, Consumption, Investment, Exports](#chart-10)
 

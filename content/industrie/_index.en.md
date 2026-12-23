@@ -9,28 +9,40 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 - [Manufacturing total](#wz08-c-gesamt)
 - [Manufacture of machinery and equipment n.e.c.](#wz08-28)
+
 - [Manufacture of motor vehicles, trailers and semi-trailers](#wz08-29)
 - [Manufacture of food products](#wz08-10)
+
 - [Manufacture of fabricated metal products (except machinery and equipment)](#wz08-25)
 - [Manufacture of electrical equipment](#wz08-27)
+
 - [Manufacture of rubber and plastic products](#wz08-22)
 - [Manufacture of chemicals and chemical products](#wz08-20)
+
 - [Manufacture of computer, electronic and optical products](#wz08-26)
 - [Manufacture of basic metals](#wz08-24)
+
 - [Repair and installation of machinery and equipment](#wz08-33)
 - [Manufacture of other transport equipment](#wz08-30)
+
 - [Other manufacturing](#wz08-32)
 - [Manufacture of other non-metallic mineral products](#wz08-23)
+
 - [Manufacture of basic pharmaceutical products and pharmaceutical preparations](#wz08-21)
 - [Manufacture of paper and paper products](#wz08-17)
+
 - [Manufacture of furniture](#wz08-31)
 - [Manufacture of wood and of products of wood and cork (except furniture)](#wz08-16)
+
 - [Manufacture of beverages](#wz08-11)
 - [Printing and reproduction of recorded media](#wz08-18)
+
 - [Manufacture of textiles](#wz08-13)
 - [Manufacture of wearing apparel](#wz08-14)
+
 - [Manufacture of coke and refined petroleum products](#wz08-19)
 - [Manufacture of leather and related products](#wz08-15)
+
 - [Manufacture of tobacco products](#wz08-12)
 
 ---

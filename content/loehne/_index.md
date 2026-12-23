@@ -8,6 +8,7 @@ Aktuelle Daten zu den Größen Lohnentwicklung, Verteilungsspielraum, Reallöhne
 
 - [Einführung](#einfuehrung)
 - [1. Verteilungsspielraum, Tarifverdienste, Mindestlohn und Reallöhne](/loehne/verteilung/)
+
 - [2. Lohnentwicklung und gesamtwirtschaftliche Nachfrage (BIP-Anteile)](/loehne/nachfrage/)
 
 ## Einführung

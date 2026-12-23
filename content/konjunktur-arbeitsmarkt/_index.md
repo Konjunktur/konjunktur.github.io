@@ -10,10 +10,13 @@ Echtzeit-Indikatoren zur Arbeitsmarktanspannung, Vollbeschäftigungsquote (FERU)
 
 - [Arbeitslosenquote (u)](#arbeitslosenquote)
 - [Vakanzrate (v)](#vakanzrate)
+
 - [Arbeitsmarktanspannung (v / u)](#arbeitsmarktanspannung)
 - [Beveridge-Kurve](#beveridge-curve)
+
 - [Arbeitslosenquote und Vollbeschäftigungsquote (FERU u*)](#vollbeschaeftigungsquote)
 - [Arbeitslosigkeitslücke (u − u*)](#arbeitslosigkeitsluecke)
+
 - [Rezessionsindikator (Michaillat-Regel)](#rezessionsindikator)
 - [Rezessionswahrscheinlichkeit](#rezessionswahrscheinlichkeit)
 

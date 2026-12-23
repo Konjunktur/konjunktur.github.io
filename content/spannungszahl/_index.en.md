@@ -11,8 +11,10 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 - [Simple Economic Tension Number (Full History)](#simple-economic-tension-number-full-history)
 - [Simple Economic Tension Number (Current 13-Month Trend)](#simple-economic-tension-number-current-13-month-trend)
+
 - [Extended Economic Tension Number (Full History)](#extended-economic-tension-number-full-history)
 - [Extended Economic Tension Number (Current 13-Month Trend)](#extended-economic-tension-number-current-13-month-trend)
+
 - [Economic Tension Number and Real GDP](#economic-tension-number-and-real-gdp)
 
 ---

@@ -7,8 +7,10 @@ description: "Reale Lohnentwicklung, gesetzlicher Mindestlohn, reale Tarifverdie
 
 - [Reale Lohnentwicklung, 2019–aktuell](#grafik-5)
 - [Reale Entwicklung des gesetzlichen Mindestlohns, 2019–aktuell](#grafik-6)
+
 - [Reale Entwicklung der Tarifverdienste, 2019–aktuell](#grafik-7)
 - [Bedeutung von privatem Konsum, Investitionen und Exporten](#grafik-8)
+
 - [Nominale Entwicklung: Löhne, Konsum, Investitionen, Exporte](#grafik-9)
 - [Reale Entwicklung: Löhne, Konsum, Investitionen, Exporte](#grafik-10)
 

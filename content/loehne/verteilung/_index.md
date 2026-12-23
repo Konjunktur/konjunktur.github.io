@@ -7,6 +7,7 @@ description: "Löhne und Verteilungsspielraum, Ausschöpfung des Verteilungsspie
 
 - [Löhne und Verteilungsspielraum](#grafik-1)
 - [Ausschöpfung des Verteilungsspielraums](#grafik-2)
+
 - [Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU](#grafik-3)
 - [Löhne und Konsumausgaben der privaten Haushalte](#grafik-4)
 

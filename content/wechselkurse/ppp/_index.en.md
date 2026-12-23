@@ -9,10 +9,13 @@ Starting in January 1999, the beginning of the EMU (European Monetary Union) wit
 
 - [Consumer price indices in comparison](#ppp-cpi)
 - [Inflation rates in comparison](#ppp-inflation)
+
 - [China – USA: USD/CNY](#ppp-usd-cny)
 - [China – EMU: EUR/CNY](#ppp-eur-cny)
+
 - [EMU – USA: EUR/USD](#ppp-eur-usd)
 - [Price level Germany vs. Euro area](#ppp-deu-preise)
+
 - [Hypothetical PPP exchange rate EUR/USD based on German prices](#ppp-deu-ppp)
 
 ---

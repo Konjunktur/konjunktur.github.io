@@ -11,8 +11,10 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 
 - [Einfache Spannungszahl (Gesamtzeitraum)](#einfache-spannungszahl-gesamtzeitraum)
 - [Einfache Spannungszahl (Aktueller 13-Monats-Verlauf)](#einfache-spannungszahl-aktueller-13-monats-verlauf)
+
 - [Erweiterte Spannungszahl (Gesamtzeitraum)](#erweiterte-spannungszahl-gesamtzeitraum)
 - [Erweiterte Spannungszahl (Aktueller 13-Monats-Verlauf)](#erweiterte-spannungszahl-aktueller-13-monats-verlauf)
+
 - [Spannungszahl und reales BIP](#spannungszahl-und-reales-bip)
 
 ---

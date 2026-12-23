@@ -7,6 +7,7 @@ description: "Wages and scope for distribution, utilisation of the scope for dis
 
 - [Wages and Scope for Distribution](#chart-1)
 - [Utilisation of the Scope for Distribution](#chart-2)
+
 - [Wage Trends and Scope for Distribution since the Start of EMU](#chart-3)
 - [Wages and Private Household Consumption Expenditure](#chart-4)
 

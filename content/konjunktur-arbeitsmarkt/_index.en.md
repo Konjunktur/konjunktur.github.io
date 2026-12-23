@@ -10,10 +10,13 @@ Real-time indicators on labor market tightness, the full-employment rate of unem
 
 - [Unemployment Rate (u)](#unemployment-rate)
 - [Vacancy Rate (v)](#vacancy-rate)
+
 - [Labor Market Tightness (v / u)](#labor-market-tightness)
 - [Beveridge Curve](#beveridge-curve)
+
 - [Unemployment Rate and Full-Employment Rate (FERU u*)](#full-employment-rate)
 - [Unemployment Gap (u − u*)](#unemployment-gap)
+
 - [Recession Indicator (Michaillat Rule)](#recession-indicator)
 - [Recession Probability](#recession-probability)
 
