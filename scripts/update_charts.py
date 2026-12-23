@@ -334,7 +334,7 @@ def style_panel(ax, title, sub, ymin, ymax, yticks, use_comma, z=True, title_y=1
         plt.FuncFormatter(lambda x, pos: fmt_clean(x, use_comma, decimals))
     )
     ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
-    ax.tick_params(axis="x", colors="#475569", labelsize=8, rotation=45, length=3, color="#CBD5E1")
+    ax.tick_params(axis="x", labelsize=6.8, labelrotation=45)
     for lbl in ax.get_xticklabels(): lbl.set_ha("right")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     if z: ax.axhline(0, color="#64748B", linewidth=1.1, zorder=1)
