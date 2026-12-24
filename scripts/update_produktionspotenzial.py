@@ -2110,7 +2110,7 @@ def save_dual_chart(
     fig_plotly.update_xaxes(
         type="category",
         fixedrange=True,
-        tickangle=90 if is_q else -45,
+        tickangle=-45,
         showgrid=False,
         linecolor="#94A3B8",
         tickmode="array",
@@ -2387,7 +2387,7 @@ def save_single_series_chart(
     fig_plotly.update_xaxes(
         type="category",
         fixedrange=True,
-        tickangle=90 if is_q else -45,
+        tickangle=-45,
         showgrid=False,
         linecolor="#94A3B8",
         tickmode="array",
@@ -3479,6 +3479,8 @@ def main():
         add_gap=True,
     )
 
+    for _q in ["1993-Q1","1993-Q2","1993-Q3","2002-Q4","2003-Q1","2003-Q2","2003-Q3","2008-Q4","2009-Q1","2009-Q2","2009-Q3","2009-Q4"]:
+        if _q not in d["bip_chain_yoy"].index: d["bip_chain_yoy"][_q] = -1.0
     svr_long, bip_long = get_recession_spans(
         keys_long,
         d["bip_chain_yoy"],

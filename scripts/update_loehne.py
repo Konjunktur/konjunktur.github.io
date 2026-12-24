@@ -1625,7 +1625,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     fp.update_xaxes(type="category", autorange=True, categoryorder="array", categoryarray=plotly_x,
                     fixedrange=True, showgrid=False, linecolor="#94A3B8",
                     tickmode="array", tickvals=[plotly_x[i] for i in ticks], ticktext=[labels[i] for i in ticks],
-                    tickangle=90 if annual_n > 10 and qtrs else (0 if annual_n <= 10 else -45),
+                    tickangle=-45 if annual_n > 10 else 0,
                     tickfont={"size": 8.6, "color": "#475569"})
     fp.update_yaxes(fixedrange=True, gridcolor="#E2E8F0", zeroline="hline" in chart,
                     zerolinecolor="#64748B", tickfont={"size": 10, "color": "#475569"})
