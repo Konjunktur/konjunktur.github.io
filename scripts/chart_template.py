@@ -446,7 +446,7 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
     items = _legend_items(figure)
     columns = _legend_columns(len(items))
     rows = max(1, int(math.ceil(len(items) / float(columns)))) if items else 1
-    margin_top = 16 + rows * 22
+    margin_top = 4 + rows * 18
     margin_bottom = 64
     plot_height = 360
 
