@@ -688,7 +688,7 @@ def save_chart(
     figure.update_xaxes(
         type="category",
         fixedrange=True,
-        tickangle=0 if short_annual_series else -45,
+        tickangle=-45,
         showgrid=False,
         linecolor="#94A3B8",
         tickmode="array",

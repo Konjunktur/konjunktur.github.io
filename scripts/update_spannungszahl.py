@@ -467,8 +467,8 @@ def add_recession_shading_plotly(fp, months, bip_intervals, t):
         idxs = [i for i, ym in enumerate(months) if s_ym <= ym <= e_ym]
         if idxs:
             fp.add_vrect(
-                x0=min(idxs) - 0.5,
-                x1=max(idxs) + 0.5,
+                x0=months[min(idxs)],
+                x1=months[max(idxs)],
                 fillcolor="rgba(147, 197, 253, 0.40)",
                 layer="below",
                 line_width=0,
@@ -562,7 +562,7 @@ def build_quarter_end_anchors(months_z, t):
     return anchors
 
 
-def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460, top_m=115,
+def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460, top_m=145,
                    tick_step=1, tick_labels=None, year_ticks=False, mobile_tick_step=None,
                    axis_top_labels=None, legend_y=1.01):
     annotations = [
