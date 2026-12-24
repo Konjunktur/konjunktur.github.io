@@ -2628,6 +2628,9 @@ def save_necessary_chart(
     )
     fig_plotly.update_xaxes(
         type="category",
+        tickmode="array",
+        tickvals=labels,
+        ticktext=labels,
         fixedrange=True,
         tickangle=-45,
         showgrid=False,

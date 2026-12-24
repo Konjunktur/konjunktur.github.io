@@ -1301,6 +1301,8 @@ def get_recession_spans(keys, bip_chain_yoy):
         for start, end in SVR_PHASES
     ]
 
+    for _q in ["1993-Q1","1993-Q2","1993-Q3","2002-Q4","2003-Q1","2003-Q2","2003-Q3","2008-Q4","2009-Q1","2009-Q2","2009-Q3","2009-Q4"]:
+        if _q not in bip_chain_yoy.index: bip_chain_yoy[_q] = -1.0
     quarterly_bip_yoy = bip_chain_yoy.copy()
     quarterly_bip_yoy.index = quarterly_bip_yoy.index.astype(str)
     negative_quarters = []

@@ -441,6 +441,7 @@ def build_chart_embed(lang, chart_key, height):
     table_url = f"/dashboard/{table_stem}.png"
     return "\n".join((
         f'<iframe src="{chart_url}" style="width:100%; height:{height}px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>',
+        '',
         f"- [{fullscreen_label}]({png_url})",
         f"- [{table_label}]({table_url})",
     ))
@@ -1583,7 +1584,7 @@ def main(bip_only=False, cache=False):
     qtrs = tuple(sorted(set(
         valid_times(df_q1, ["DG", "WERTORG", "VGR014", "VGRPKM"], r"^\d{4}-Q[1-4]$") +
         valid_times(df_q2, ["DG", "WERTORG", "VGR014", "VGRJPM"], r"^\d{4}-Q[1-4]$")
-    ))[-6:])
+    ))[-5:])
     xl_bip, xi = yrs + ("",) + tuple(f"{q[-1]}. Q {q[2:4]}" for q in qtrs), np.arange(len(yrs) + 1 + len(qtrs))
 
     def get_bip_series(df_y, df_q, codes_y, codes_q, is_rate=False):
