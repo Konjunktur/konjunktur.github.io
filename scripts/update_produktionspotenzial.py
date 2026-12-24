@@ -1600,6 +1600,8 @@ def _axis_labels(labels, lang):
 
 
 def _hybrid_tick_positions(labels, is_q):
+    if len(labels) <= 15:
+        return [i for i, l in enumerate(labels) if str(l).strip()]
     return [
         index
         for index, (label, quarter) in enumerate(zip(labels, is_q))

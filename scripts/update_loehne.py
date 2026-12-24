@@ -1551,7 +1551,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     ax.set_xticklabels([labels[i] for i in ticks], rotation=0, ha="center")
     for tick_label, i in zip(ax.get_xticklabels(), ticks):
         if i >= quarter_start:
-            tick_label.set_rotation(90)
+            tick_label.set_rotation(45); tick_label.set_ha("right")
             tick_label.set_ha("right")
             tick_label.set_fontsize(6.6)
     ax.set_xlim(-0.9 if bars else -1.5, len(plot_periods) - 0.5)
