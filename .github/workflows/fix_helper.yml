@@ -18,31 +18,15 @@ jobs:
       - name: Run fix
         run: |
           python3 - << 'EOF'
-          import pathlib, re
+          import pathlib
 
-          for fname in ["content/spannungszahl/_index.md", "content/spannungszahl/_index.en.md"]:
-              p = pathlib.Path(fname)
-              t = p.read_text(encoding="utf-8")
-              t = re.sub(r'<a id="[^"]*"></a>\s*\n?', '', t)
-              slugs = re.findall(r'\[[^\]]+\]\(#([^)]+)\)', t)
-              iframes = list(re.finditer(r'<iframe\s+', t))
-              if len(slugs) == len(iframes):
-                  parts = []
-                  last = 0
-                  for slug, m in zip(slugs, iframes):
-                      parts.append(t[last:m.start()])
-                      parts.append(f'<iframe id="{slug}" ')
-                      last = m.end()
-                  parts.append(t[last:])
-                  t = "".join(parts)
-              p.write_text(t, encoding="utf-8")
-              print(f"[OK] {fname} Anker-Links gesetzt ({len(slugs)} Stück)")
-
-          ct = pathlib.Path("scripts/chart_template.py")
-          ctt = ct.read_text(encoding="utf-8")
-          ctt = re.sub(r'(wrap_text_lines\([^,]+,\s*)(\d{2,3})', lambda m: m.group(1) + str(min(int(m.group(2)), 108)), ctt)
-          ct.write_text(ctt, encoding="utf-8")
-          print("[OK] PNG-Quellenzeilen-Umbruchbreite in chart_template.py angepasst")
+          p = pathlib.Path("scripts/update_spannungszahl.py")
+          t = p.read_text(encoding="utf-8")
+          t = t.replace(" (Diff. gg. Vj.)", "").replace(" (YoY diff.)", "")
+          t = t.replace(" | Konjunkturschattierungen:", "\nKonjunkturschattierungen:")
+          t = t.replace(" | Recession shading:", "\nRecession shading:")
+          p.write_text(t, encoding="utf-8")
+          print("[OK] update_spannungszahl.py aktualisiert")
           EOF
           python3 scripts/update_spannungszahl.py --cache
       - name: Commit and push
@@ -50,5 +34,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
           git add -A
-          git diff --cached --quiet || git commit -m "Apply Fix Helper: anchor links and Spannungszahl PNG source wrap"
+          git diff --cached --quiet || git commit -m "Wrap Spannungszahl PNG source line cleanly before T. H."
           git push
