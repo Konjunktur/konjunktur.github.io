@@ -531,6 +531,13 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
     print(f"[OK] {os.path.basename(output_path)}")
 
 
+def _wrap_png_source(src):
+    import textwrap
+    parts = []
+    for seg in str(src).split("\n"):
+        parts.extend(textwrap.wrap(seg, width=102) or [""])
+    return "\n".join(parts)
+
 def save_standard_png(
     fig_or_ax,
     output_path,
