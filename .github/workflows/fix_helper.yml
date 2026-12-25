@@ -15,49 +15,71 @@ jobs:
           python-version: "3.11"
       - name: Install packages
         run: pip install pandas numpy matplotlib plotly openpyxl requests
-      - name: Fix Spannungszahl PNG source wrap, 1-row PNG legend & clean markdown
+      - name: Fix Spannungszahl cleanly
         run: |
           python3 - << 'EOF'
           import pathlib, re
 
-          # 1. Markdown-Dateien bereinigen: rohe Dateinamen-Zeilen wie "02_...html:" vor <iframe entfernen
+          # 1. Markdown-Dateien bereinigen (jede Zeile mit "...html:" entfernen + saubere iframe-IDs setzen)
           for fname in ["content/spannungszahl/_index.md", "content/spannungszahl/_index.en.md"]:
               p = pathlib.Path(fname)
-              t = p.read_text(encoding="utf-8")
-              t = re.sub(r'^\s*\d{2}_[a-z0-9_]+\.html:\s*\n', '', t, flags=re.MULTILINE)
+              lines = p.read_text(encoding="utf-8").splitlines()
+              cleaned = []
+              for l in lines:
+                  if re.match(r'^\s*\d{2}_[a-z0-9_]+\.html:?\s*$', l):
+                      print(f"[REMOVED] {fname}: {l}")
+                      continue
+                  cleaned.append(l)
+              t = "\n".join(cleaned) + "\n"
+              slugs = re.findall(r'\[[^\]]+\]\(#([^)]+)\)', t)
+              iframes = list(re.finditer(r'<iframe\b[^>]*>', t))
+              if len(slugs) == len(iframes):
+                  parts, last = [], 0
+                  for slug, m in zip(slugs, iframes):
+                      tag = re.sub(r'\s+id="[^"]*"', '', m.group(0))
+                      tag = tag.replace('<iframe', f'<iframe id="{slug}"', 1)
+                      parts.append(t[last:m.start()])
+                      parts.append(tag)
+                      last = m.end()
+                  parts.append(t[last:])
+                  t = "".join(parts)
               p.write_text(t, encoding="utf-8")
-              print(f"[OK] {fname} bereinigt")
+              print(f"[OK] {fname} bereinigt ({len(slugs)} Anker)")
 
-          # 2. In chart_template.py: source_text vor "T. H." auf max. 92 Zeichen umbrechen
+          # 2. PNG-Quellenzeile in chart_template.py sauber auf max. 88 Zeichen pro Zeile begrenzen (vor T. H.)
           ct_path = pathlib.Path("scripts/chart_template.py")
           ct = ct_path.read_text(encoding="utf-8")
-          marker = '            is_english="_en" in os.path.basename(output_path).lower(),\n        )'
-          replacement = (
-              marker + '\n'
-              '    if source_text:\n'
-              '        source_text = "\\n".join(\n'
-              '            line\n'
-              '            for seg in str(source_text).splitlines()\n'
-              '            for line in (__import__("textwrap").wrap(seg, width=92, break_long_words=False) or [""])\n'
-              '        )'
+          # Finde die Stelle in save_standard_png, wo source_text umgebrochen wird, und reduziere die Breite auf 88
+          ct_new, n_sub = re.subn(
+              r'(def save_standard_png[\s\S]{0,4500}?source_text[\s\S]{0,600}?width\s*=\s*)(\d{2,3})',
+              r'\g<1>88',
+              ct,
+              count=1
           )
-          assert marker in ct
-          if 'width=92, break_long_words=False' not in ct:
-              ct = ct.replace(marker, replacement, 1)
-              ct_path.write_text(ct, encoding="utf-8")
-              print("[OK] chart_template.py: PNG-Quellenzeile auf max. 92 Zeichen vor T. H. begrenzt")
+          if n_sub == 0:
+              marker = '            is_english="_en" in os.path.basename(output_path).lower(),\n        )'
+              assert marker in ct, "Marker in chart_template.py nicht gefunden"
+              ct_new = ct.replace(
+                  marker,
+                  marker + '\n    if source_text:\n        source_text = "\\n".join(line for seg in str(source_text).splitlines() for line in (__import__("textwrap").wrap(seg, width=88, break_long_words=False) or [""]))',
+                  1
+              )
+          ct_path.write_text(ct_new, encoding="utf-8")
+          print(f"[OK] chart_template.py aktualisiert (n_sub={n_sub})")
 
-          # 3. In update_spannungszahl.py: ncol=3 NUR innerhalb von save_standard_png(...) setzen (nicht bei Plotly!)
+          # 3. 3er-PNG-Legenden (01, 03, 05) in update_spannungszahl.py auf 1 Reihe (ncol=3) setzen
           sz_path = pathlib.Path("scripts/update_spannungszahl.py")
           sz = sz_path.read_text(encoding="utf-8")
           def patch_png_call(m):
               block = m.group(0)
               if "02_" in block or "04_" in block:
                   return block
-              return block.replace("legend=dict(", "legend=dict(ncol=3, ")
-          sz = re.sub(r'save_standard_png\([\s\S]*?\n\s*\)', patch_png_call, sz)
-          sz_path.write_text(sz, encoding="utf-8")
-          print("[OK] update_spannungszahl.py: 3er-PNG-Legenden auf 1 Reihe (ncol=3) gesetzt")
+              if '"ncol":' in block:
+                  return re.sub(r'"ncol":\s*\d+', '"ncol": 3', block)
+              return block.replace("legend=dict(", 'legend=dict(ncol=3, ')
+          sz_new = re.sub(r'save_standard_png\([\s\S]*?\n\s*\)', patch_png_call, sz)
+          sz_path.write_text(sz_new, encoding="utf-8")
+          print("[OK] update_spannungszahl.py aktualisiert")
           EOF
           python3 scripts/update_spannungszahl.py --cache
       - name: Commit and push
@@ -65,5 +87,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
           git add static/spannungszahl/ static/downloads/dokumentation_spannungszahl* content/spannungszahl/ scripts/update_spannungszahl.py scripts/chart_template.py
-          git diff --cached --quiet || git commit -m "Clean Spannungszahl markdown, 1-row PNG legend, and wrap PNG source before T. H."
+          git diff --cached --quiet || git commit -m "Fix Spannungszahl markdown, PNG source wrap before T. H., and 1-row PNG legend"
           git push
