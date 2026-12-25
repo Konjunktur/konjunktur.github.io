@@ -68,5 +68,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
           git add content/spannungszahl/ static/spannungszahl/ static/downloads/dokumentation_spannungszahl_de.xlsx static/downloads/documentation_tension_index_en.xlsx scripts/update_spannungszahl.py
-          git diff --cached --quiet || git commit -m "Restore all 5 Spannungszahl charts (DE/EN) and raise Chart 5 axis top labels"
+          git diff --cached --quiet || git commit -m "Remove Page not found table iframes and raise Chart 5 axis top labels"
           git push
