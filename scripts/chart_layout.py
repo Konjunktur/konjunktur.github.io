@@ -121,7 +121,7 @@ def add_png_footer(fig, source_text, now_str, left=PNG_LEFT, right=PNG_RIGHT):
 
 
 def add_png_xlabel(fig, text, x=0.5):
-    fig.text(x, XLABEL_Y, text, ha="center", va="top", fontsize=8.3, color="#475569")
+    fig.text(x, XLABEL_Y, "\n".join(__import__("textwrap").wrap(str(text), 95)), ha="center", va="top", fontsize=8.3, color="#475569")
 
 
 def legend_kwargs(ncol=2, fontsize=7.4, **extra):

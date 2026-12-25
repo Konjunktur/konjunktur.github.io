@@ -203,8 +203,8 @@ def render_chart(title, subtitle, data, filename, source_note):
     plt.rcParams.update({"font.family": "DejaVu Sans"})
     fig = plt.figure(figsize=(12.6, 7.4), dpi=220, facecolor="white")
     ax = fig.add_axes((0.075, 0.36, 0.91, 0.405))
-    fig.text(0.055, 0.965, title, fontsize=16, fontweight="bold", color="#0F172A", va="top")
-    fig.text(0.055, 0.918, subtitle, fontsize=11.5, color="#64748B", va="top")
+    fig.text(0.055, 0.965, "\n".join(__import__("textwrap").wrap(str(title), 95)), fontsize=16, fontweight="bold", color="#0F172A", va="top")
+    fig.text(0.055, 0.918, "\n".join(__import__("textwrap").wrap(str(subtitle), 95)), fontsize=11.5, color="#64748B", va="top")
 
     lines = []
     for label in data.columns:
@@ -247,7 +247,7 @@ def render_chart(title, subtitle, data, filename, source_note):
     ax.spines["bottom"].set_color("#94A3B8")
 
     add_data_table(fig, data)
-    fig.text(0.055, 0.025, source_note, fontsize=7.5, color="#64748B", va="bottom")
+    fig.text(0.055, 0.025, "\n".join(__import__("textwrap").wrap(str(source_note), 95)), fontsize=7.5, color="#64748B", va="bottom")
     fig.text(0.965, 0.025, "T.H.", fontsize=8, color="#94A3B8", ha="right", va="bottom")
     fig.savefig(CACHE / filename, dpi=220, facecolor="white")
     plt.close(fig)

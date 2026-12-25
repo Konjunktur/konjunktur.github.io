@@ -154,11 +154,11 @@ def apply_standard_layout(fig, ax=None, *, title=None, subtitle=None,
         fig.subplots_adjust(left=left, right=right, top=PNG_TOP, bottom=PNG_BOTTOM)
 
     if title is not None:
-        fig.text(left, PNG_TITLE_Y, title,
+        fig.text(left, PNG_TITLE_Y, "\n".join(__import__("textwrap").wrap(str(title), 95)),
                  fontsize=title_fontsize or PNG_TITLE_FONTSIZE,
                  fontweight="bold", color="#0F172A", va="top")
     if subtitle is not None:
-        fig.text(left, PNG_SUBTITLE_Y, subtitle,
+        fig.text(left, PNG_SUBTITLE_Y, "\n".join(__import__("textwrap").wrap(str(subtitle), 95)),
                  fontsize=subtitle_fontsize or PNG_SUBTITLE_FONTSIZE,
                  color="#475569", va="top")
 
