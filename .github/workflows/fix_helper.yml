@@ -1,27 +1,65 @@
 name: Fix Helper
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
-  inspect-code:
+  run-fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Print CT 571-615 and SZ legend=
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install packages
+        run: pip install pandas numpy matplotlib plotly openpyxl requests
+      - name: Fix Spannungszahl PNG source wrap & 1-row legend
         run: |
           python3 - << 'EOF'
-          import pathlib
+          import pathlib, re, textwrap
 
-          ct = pathlib.Path("scripts/chart_template.py").read_text(encoding="utf-8").splitlines()
-          for k in range(571, min(len(ct) + 1, 616)):
-              print(f"CT:{k}: {ct[k-1]}")
+          # 1. In chart_template.py: source_text direkt nach _recession_source_text auf max. 94 Zeichen pro Zeile umbrechen,
+          #    damit rechts unten in keinem PNG mehr eine Überlappung mit "T. H." entsteht.
+          ct_path = pathlib.Path("scripts/chart_template.py")
+          ct = ct_path.read_text(encoding="utf-8")
+          marker = '            is_english="_en" in os.path.basename(output_path).lower(),\n        )'
+          replacement = (
+              marker + '\n'
+              '    if source_text:\n'
+              '        source_text = "\\n".join(\n'
+              '            line\n'
+              '            for seg in str(source_text).splitlines()\n'
+              '            for line in (__import__("textwrap").wrap(seg, width=94, break_long_words=False) or [""])\n'
+              '        )'
+          )
+          assert marker in ct, "Marker in chart_template.py nicht gefunden"
+          if 'width=94, break_long_words=False' not in ct:
+              ct = ct.replace(marker, replacement, 1)
+              ct_path.write_text(ct, encoding="utf-8")
+              print("[OK] chart_template.py: source_text Umbruch auf max. 94 Zeichen vor T. H. gesetzt")
 
-          print("=== SZ legend= ===")
-          sz = pathlib.Path("scripts/update_spannungszahl.py").read_text(encoding="utf-8").splitlines()
-          for i, l in enumerate(sz, 1):
-              if "legend=" in l or "save_standard_png" in l:
-                  for k in range(max(1, i - 1), min(len(sz) + 1, i + 5)):
-                      print(f"SZ:{k}: {sz[k-1]}")
-                  print("---")
+          # 2. In update_spannungszahl.py: 3er-Legenden (01, 03, 05) einzeilig (ncol=3) darstellen
+          sz_path = pathlib.Path("scripts/update_spannungszahl.py")
+          sz = sz_path.read_text(encoding="utf-8")
+          # Setze bei allen legend=dict(...) mit genau 3 Einträgen oder ohne ncol explizit ncol=3, wo 3 Handles vorliegen
+          sz_new = re.sub(r'legend\s*=\s*dict\(', 'legend=dict(ncol=3, ', sz)
+          # Für die 4er-Zoom-Grafiken (02 und 04) wieder auf 2x2 zurücksetzen, damit nichts gequetscht wird
+          sz_new = re.sub(
+              r'(0[24]_einfache_spannungszahl_zoom|0[24]_erweiterte_spannungszahl_zoom)([\s\S]{0,600}?)legend=dict\(ncol=3,',
+              r'\1\2legend=dict(ncol=2,',
+              sz_new
+          )
+          sz_path.write_text(sz_new, encoding="utf-8")
+          print("[OK] update_spannungszahl.py: 3er-Legenden auf 1 Reihe (ncol=3) gesetzt")
           EOF
+          python3 scripts/update_spannungszahl.py --cache
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "actions@localhost"
+          git add static/spannungszahl/ static/downloads/dokumentation_spannungszahl* scripts/update_spannungszahl.py scripts/chart_template.py
+          git diff --cached --quiet || git commit -m "Fix Spannungszahl 1-row legend and PNG source wrap before T. H."
+          git push
+
