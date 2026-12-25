@@ -600,7 +600,7 @@ def save_standard_png(
         source_text = "\n".join(
             line
             for seg in str(source_text).splitlines()
-            for line in (__import__("textwrap").wrap(seg, width=92, break_long_words=False) or [""])
+            for line in (__import__("textwrap").wrap(seg, width=88, break_long_words=False) or [""])
         )
 
     sub_top = png_subtitle_top(len(title_lines), figure_height)

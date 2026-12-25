@@ -826,7 +826,7 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
         save_standard_png(
             fig, f"static/spannungszahl/{fname}{t['sfx']}.png",
             title, "", source_text, now_str,
-            handles=handles, legend={"ncol": 2, "fontsize": legend_fontsize},
+            handles=handles, legend={"ncol": 3, "fontsize": legend_fontsize},
         )
 
     # 1. Einfache Spannungszahl (Gesamtzeitraum ab 2006, ohne Trendlinien)
