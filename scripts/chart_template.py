@@ -446,7 +446,8 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
     items = _legend_items(figure)
     columns = _legend_columns(len(items))
     rows = max(1, int(math.ceil(len(items) / float(columns)))) if items else 1
-    margin_top = 4 + rows * 18
+    has_axis_top = any(getattr(a, "y", None) == 1.005 for a in (figure.layout.annotations or []))
+    margin_top = 4 + rows * 18 + (24 if has_axis_top else 0)
     margin_bottom = 64
     plot_height = 360
 
@@ -461,7 +462,7 @@ def save_standard_html(fig, output_path, title, subtitle, source_text, stand_dat
         "legend": {
             "orientation": "h",
             "x": 0.0,
-            "y": 1.02,
+            "y": 1.09 if has_axis_top else 1.02,
             "xanchor": "left",
             "yanchor": "bottom",
             "bgcolor": "rgba(255,255,255,0)",
