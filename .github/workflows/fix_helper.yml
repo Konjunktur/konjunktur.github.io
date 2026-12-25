@@ -15,45 +15,22 @@ jobs:
           python-version: "3.11"
       - name: Install packages
         run: pip install pandas numpy matplotlib plotly openpyxl requests
-      - name: Place Chart 5 axis top labels cleanly below legend
+      - name: Increase Chart 5 legend clearance above axis top labels
         run: |
           python3 - << 'EOF'
-          import pathlib, re
+          import pathlib
 
-          sz_path = pathlib.Path("scripts/update_spannungszahl.py")
-          sz = sz_path.read_text(encoding="utf-8")
-
-          # 1. Beide axis_top_labels direkt über die linke/rechte Y-Achse setzen (y=1.005, yanchor="bottom")
-          sz_new, n = re.subn(
-              r'y=1\.\d+,\s*xref="paper",\s*yref="paper",\s*showarrow=False,\s*font=dict\(size=10,\s*color="#1E293B"\),\s*xanchor="(left|right)",\s*yanchor="top"',
-              r'y=1.005, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#475569"), xanchor="\1", yanchor="bottom"',
-              sz
-          )
-          assert n == 2, f"Erwartete 2 axis_top_labels, gefunden: {n}"
-          sz_path.write_text(sz_new, encoding="utf-8")
-
-          # 2. In chart_template.py: Nur wenn ein Chart axis_top_labels bei y=1.005 hat, Legende auf y=1.09 und margin_top + 24px
           ct_path = pathlib.Path("scripts/chart_template.py")
           ct = ct_path.read_text(encoding="utf-8")
-          old_block = '    margin_top = 4 + rows * 18'
-          new_block = (
-              '    has_axis_top = any(getattr(a, "y", None) == 1.005 for a in (figure.layout.annotations or []))\n'
-              '    margin_top = 4 + rows * 18 + (24 if has_axis_top else 0)'
-          )
-          old_leg = '            "y": 1.02,'
-          new_leg = '            "y": 1.09 if has_axis_top else 1.02,'
-          assert old_block in ct and old_leg in ct
-          if 'has_axis_top' not in ct:
-              ct = ct.replace(old_block, new_block, 1).replace(old_leg, new_leg, 1)
-              ct_path.write_text(ct, encoding="utf-8")
-
-          print("[OK] Grafik 5: Legende auf y=1.09 und Achsen-Labels auf y=1.005 gesetzt")
+          ct = ct.replace('margin_top = 4 + rows * 18 + (24 if has_axis_top else 0)', 'margin_top = 4 + rows * 18 + (46 if has_axis_top else 0)')
+          ct = ct.replace('"y": 1.09 if has_axis_top else 1.02,', '"y": 1.16 if has_axis_top else 1.02,')
+          ct_path.write_text(ct, encoding="utf-8")
           EOF
           python3 scripts/update_spannungszahl.py --cache
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
-          git add static/spannungszahl/ scripts/update_spannungszahl.py scripts/chart_template.py
-          git diff --cached --quiet || git commit -m "Separate Chart 5 legend and top axis labels cleanly"
+          git add static/spannungszahl/ scripts/chart_template.py
+          git diff --cached --quiet || git commit -m "Raise Chart 5 legend to y=1.16 above axis top labels"
           git push
