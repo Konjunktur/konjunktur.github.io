@@ -4,43 +4,31 @@ on:
 permissions:
   contents: write
 jobs:
-  diagnose-spannungszahl:
+  build-project-map:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Collect exact code lines into diag_spannungszahl.txt
+      - name: Export full scripts and markdown pages into PROJEKT_KARTE.txt
         run: |
           python3 - << 'EOF'
           import pathlib
 
           out = []
-          out.append("=== 1. MARKDOWN DATEINAMEN-ZEILEN ===")
-          for fname in ["content/spannungszahl/_index.md", "content/spannungszahl/_index.en.md"]:
-              for i, l in enumerate(pathlib.Path(fname).read_text(encoding="utf-8").splitlines(), 1):
-                  if ".html" in l and "<iframe" not in l:
-                      out.append(f"{fname}:{i}: {l}")
-
-          out.append("\n=== 2. CHART_TEMPLATE.PY (ZEILEN 580-665) ===")
-          ct = pathlib.Path("scripts/chart_template.py").read_text(encoding="utf-8").splitlines()
-          for k in range(580, min(len(ct) + 1, 666)):
-              out.append(f"CT:{k}: {ct[k-1]}")
-
-          out.append("\n=== 3. UPDATE_SPANNUNGSZAHL.PY (PLOT- & PNG-AUFRUFE) ===")
-          sz = pathlib.Path("scripts/update_spannungszahl.py").read_text(encoding="utf-8").splitlines()
-          for i, l in enumerate(sz, 1):
-              if any(tag in l for tag in ["01_einfache", "02_einfache", "03_erweiterte", "04_erweiterte", "05_spannungszahl"]):
-                  for k in range(max(1, i - 14), min(len(sz) + 1, i + 10)):
-                      out.append(f"SZ:{k}: {sz[k-1]}")
-                  out.append("---")
-
-          pathlib.Path("diag_spannungszahl.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
+          for folder in ["content", "scripts"]:
+              for p in sorted(pathlib.Path(folder).rglob("*")):
+                  if p.is_file() and p.suffix in {".md", ".py"}:
+                      out.append(f"\n{'='*70}\nFILE: {p}\n{'='*70}")
+                      for i, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                          out.append(f"{i:04d}: {line}")
+          pathlib.Path("PROJEKT_KARTE.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
+          print(f"[OK] PROJEKT_KARTE.txt erstellt ({len(out)} Zeilen)")
           EOF
-      - name: Commit diag_spannungszahl.txt
+      - name: Commit PROJEKT_KARTE.txt
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
-          git add diag_spannungszahl.txt
-          git commit -m "Add temporary diagnostic output for Spannungszahl"
+          git add PROJEKT_KARTE.txt
+          git diff --cached --quiet || git commit -m "Export full code and markdown map for error-free editing"
           git push
