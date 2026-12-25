@@ -8,27 +8,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Print exact legend and PNG footer code
+      - name: Print chart_layout.py and Spannungszahl footer calls
         run: |
           python3 - << 'EOF'
           import pathlib
 
-          print("=== 1. update_spannungszahl.py (legend & save_standard_png) ===")
+          print("=== 1. scripts/chart_layout.py ===")
+          cl = pathlib.Path("scripts/chart_layout.py").read_text(encoding="utf-8").splitlines()
+          for i, l in enumerate(cl, 1):
+              print(f"CL:{i}: {l}")
+
+          print("=== 2. add_png_footer & legend_kwargs in update_spannungszahl.py ===")
           sz = pathlib.Path("scripts/update_spannungszahl.py").read_text(encoding="utf-8").splitlines()
           for i, l in enumerate(sz, 1):
-              if any(k in l for k in ["legend", "ncol", "save_standard_png", "Konjunkturschattierungen"]):
-                  for k in range(max(1, i - 2), min(len(sz) + 1, i + 5)):
+              if "add_png_footer" in l or "legend_kwargs" in l:
+                  for k in range(max(1, i - 2), min(len(sz) + 1, i + 4)):
                       print(f"SZ:{k}: {sz[k-1]}")
                   print("---")
-
-          print("=== 2. chart_template.py (save_standard_png komplett) ===")
-          ct = pathlib.Path("scripts/chart_template.py").read_text(encoding="utf-8").splitlines()
-          in_fn = False
-          for i, l in enumerate(ct, 1):
-              if l.startswith("def save_standard_png"):
-                  in_fn = True
-              elif in_fn and l.startswith("def "):
-                  break
-              if in_fn:
-                  print(f"CT:{i}: {l}")
           EOF
