@@ -784,9 +784,9 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         if use_c:
             fig_p.update_layout(separators=",.")
         if x_tick_labels is None:
-            fig_p.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", zeroline=not hide_x_zeroline, tickfont=dict(size=10.5, color="#475569"))
+            fig_p.update_xaxes(type="category", fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", zeroline=False, tickfont=dict(size=10.5, color="#475569"))
         else:
-            fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", zeroline=not hide_x_zeroline, tickfont=dict(size=10.5, color="#475569"))
+            fig_p.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(x_tick_labels))), ticktext=x_tick_labels, fixedrange=True, tickangle=-45, showgrid=False, linecolor="#94A3B8", zeroline=False, tickfont=dict(size=10.5, color="#475569"))
         fig_p.update_yaxes(fixedrange=True, showgrid=show_y_grid, gridcolor="#E2E8F0", zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.2, tickfont=dict(size=10.5, color="#475569"))
         mobile_tick_indices, mobile_tick_labels = [], []
         if x_tick_labels:
