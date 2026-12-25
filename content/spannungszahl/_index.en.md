@@ -9,19 +9,13 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 ### Table of contents
 
-
 - [Simple Economic Tension Number (Full History)](#simple-economic-tension-number-full-history)
 - [Simple Economic Tension Number (Current 13-Month Trend)](#simple-economic-tension-number-current-13-month-trend)
-
-
 - [Extended Economic Tension Number (Full History)](#extended-economic-tension-number-full-history)
 - [Extended Economic Tension Number (Current 13-Month Trend)](#extended-economic-tension-number-current-13-month-trend)
-
 - [Economic Tension Number and Real GDP](#economic-tension-number-and-real-gdp)
 
 ---
-
-## Simple Economic Tension Number (Full History) {#simple-economic-tension-number-full-history}
 
 <iframe src="/spannungszahl/01_einfache_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
@@ -34,8 +28,6 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 ---
 
-## Simple Economic Tension Number (Current 13-Month Trend) {#simple-economic-tension-number-current-13-month-trend}
-
 <iframe src="/spannungszahl/02_einfache_spannungszahl_zoom_en.html" style="width:100%; height:550px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 - [View fullscreen](/spannungszahl/02_einfache_spannungszahl_zoom_en.png)
@@ -46,8 +38,6 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 * *Explanation* – Detailed view of the past 13 months with lines of unchanged economic activity starting from the prior-year month as well as selected reference months.
 
 ---
-
-## Extended Economic Tension Number (Full History) {#extended-economic-tension-number-full-history}
 
 <iframe src="/spannungszahl/03_erweiterte_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
@@ -60,8 +50,6 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 ---
 
-## Extended Economic Tension Number (Current 13-Month Trend) {#extended-economic-tension-number-current-13-month-trend}
-
 <iframe src="/spannungszahl/04_erweiterte_spannungszahl_zoom_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 - [View fullscreen](/spannungszahl/04_erweiterte_spannungszahl_zoom_en.png)
@@ -69,7 +57,7 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 
 
-* *Explanation* – Detailed view of the Extended Economic Tension Number over the most recent 13 available reporting months.
+* *Explanation* – Detailed view of the Extended Economic Tension Number over the most recent 13 available reporting months with line of unchanged economic activity starting from the prior-year month.
 
 ---
 
