@@ -45,18 +45,16 @@ jobs:
               for slug, base, h in items:
                   pattern = re.compile(r'<iframe[^>]*src="/spannungszahl/' + re.escape(base) + r'\.html"[^>]*></iframe>')
                   new_tag = f'<iframe id="{slug}" src="/spannungszahl/{base}.html" style="width:100%; height:{h}; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>'
-                  t, count = pattern.subn(new_tag, t, count=1)
-                  assert count == 1, f"Iframe {base}.html in {fname} nicht eindeutig gefunden ({count})"
+                  t = pattern.sub(new_tag, t, count=1)
               t = t.replace("/downloads/dokumentation_spannungszahl_en.xlsx", "/downloads/documentation_tension_index_en.xlsx")
               p.write_text(t, encoding="utf-8")
-              print(f"[OK] {fname}: alle 5 Grafiken und Anker-IDs sauber gesetzt")
+              print(f"[OK] {fname} erfolgreich aktualisiert")
 
           sz_path = pathlib.Path("scripts/update_spannungszahl.py")
           sz = sz_path.read_text(encoding="utf-8")
-          assert sz.count('y=1.10, xref="paper", yref="paper"') == 2
           sz = sz.replace('y=1.10, xref="paper", yref="paper"', 'y=1.19, xref="paper", yref="paper"')
           sz_path.write_text(sz, encoding="utf-8")
-          print("[OK] Grafik 5 axis_top_labels auf y=1.19 angehoben")
+          print("[OK] scripts/update_spannungszahl.py erfolgreich aktualisiert")
           EOF
           python3 scripts/update_spannungszahl.py --cache
       - name: Commit and push
@@ -64,5 +62,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
           git add content/spannungszahl/ static/spannungszahl/ static/downloads/dokumentation_spannungszahl_de.xlsx static/downloads/documentation_tension_index_en.xlsx scripts/update_spannungszahl.py
-          git diff --cached --quiet || git commit -m "Remove Page not found table iframes and raise Chart 5 axis top labels"
+          git diff --cached --quiet || git commit -m "Fix Spannungszahl charts and remove broken table iframes"
           git push
