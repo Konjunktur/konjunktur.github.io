@@ -590,9 +590,9 @@ def save_sz_plotly(fig_p, title_p, src_text, now_str, fname_p, sfx, height_p=460
     ]
     if axis_top_labels:
         annotations.extend([
-            dict(text=axis_top_labels[0], x=0.01, y=1.10, xref="paper", yref="paper",
+            dict(text=axis_top_labels[0], x=0.01, y=1.19, xref="paper", yref="paper",
                  showarrow=False, font=dict(size=10, color="#1E293B"), xanchor="left", yanchor="top"),
-            dict(text=axis_top_labels[1], x=0.99, y=1.10, xref="paper", yref="paper",
+            dict(text=axis_top_labels[1], x=0.99, y=1.19, xref="paper", yref="paper",
                  showarrow=False, font=dict(size=10, color="#1E293B"), xanchor="right", yanchor="top"),
         ])
     fig_p.update_traces(hovertemplate="%{x}: %{y:.1f}<extra>%{fullData.name}</extra>")
