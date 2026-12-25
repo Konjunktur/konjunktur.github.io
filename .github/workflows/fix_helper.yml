@@ -15,77 +15,35 @@ jobs:
           python-version: "3.11"
       - name: Install packages
         run: pip install pandas numpy matplotlib plotly openpyxl requests
-      - name: Fix Spannungszahl cleanly
+      - name: Final polish for Spannungszahl markdown and 1-row PNG legend
         run: |
           python3 - << 'EOF'
           import pathlib, re
 
-          # 1. Markdown-Dateien bereinigen (jede Zeile mit "...html:" entfernen + saubere iframe-IDs setzen)
+          # 1. Jede Zeile in _index.md / _index.en.md entfernen, die "...html:" enthält
           for fname in ["content/spannungszahl/_index.md", "content/spannungszahl/_index.en.md"]:
               p = pathlib.Path(fname)
               lines = p.read_text(encoding="utf-8").splitlines()
-              cleaned = []
-              for l in lines:
-                  if re.match(r'^\s*\d{2}_[a-z0-9_]+\.html:?\s*$', l):
-                      print(f"[REMOVED] {fname}: {l}")
-                      continue
-                  cleaned.append(l)
-              t = "\n".join(cleaned) + "\n"
-              slugs = re.findall(r'\[[^\]]+\]\(#([^)]+)\)', t)
-              iframes = list(re.finditer(r'<iframe\b[^>]*>', t))
-              if len(slugs) == len(iframes):
-                  parts, last = [], 0
-                  for slug, m in zip(slugs, iframes):
-                      tag = re.sub(r'\s+id="[^"]*"', '', m.group(0))
-                      tag = tag.replace('<iframe', f'<iframe id="{slug}"', 1)
-                      parts.append(t[last:m.start()])
-                      parts.append(tag)
-                      last = m.end()
-                  parts.append(t[last:])
-                  t = "".join(parts)
-              p.write_text(t, encoding="utf-8")
-              print(f"[OK] {fname} bereinigt ({len(slugs)} Anker)")
+              kept = [l for l in lines if not re.search(r'0[1-5]_[a-z0-9_]+\.html:', l)]
+              print(f"[OK] {fname}: {len(lines) - len(kept)} Dateinamen-Zeilen entfernt")
+              p.write_text("\n".join(kept) + "\n", encoding="utf-8")
 
-          # 2. PNG-Quellenzeile in chart_template.py sauber auf max. 88 Zeichen pro Zeile begrenzen (vor T. H.)
+          # 2. In chart_template.py direkt nach handle_count = len(handles) (CT:592):
+          #    Bei genau 3 Legendeneinträgen ncol = 3 (eine Reihe) setzen
           ct_path = pathlib.Path("scripts/chart_template.py")
           ct = ct_path.read_text(encoding="utf-8")
-          # Finde die Stelle in save_standard_png, wo source_text umgebrochen wird, und reduziere die Breite auf 88
-          ct_new, n_sub = re.subn(
-              r'(def save_standard_png[\s\S]{0,4500}?source_text[\s\S]{0,600}?width\s*=\s*)(\d{2,3})',
-              r'\g<1>88',
-              ct,
-              count=1
-          )
-          if n_sub == 0:
-              marker = '            is_english="_en" in os.path.basename(output_path).lower(),\n        )'
-              assert marker in ct, "Marker in chart_template.py nicht gefunden"
-              ct_new = ct.replace(
-                  marker,
-                  marker + '\n    if source_text:\n        source_text = "\\n".join(line for seg in str(source_text).splitlines() for line in (__import__("textwrap").wrap(seg, width=88, break_long_words=False) or [""]))',
-                  1
-              )
-          ct_path.write_text(ct_new, encoding="utf-8")
-          print(f"[OK] chart_template.py aktualisiert (n_sub={n_sub})")
-
-          # 3. 3er-PNG-Legenden (01, 03, 05) in update_spannungszahl.py auf 1 Reihe (ncol=3) setzen
-          sz_path = pathlib.Path("scripts/update_spannungszahl.py")
-          sz = sz_path.read_text(encoding="utf-8")
-          def patch_png_call(m):
-              block = m.group(0)
-              if "02_" in block or "04_" in block:
-                  return block
-              if '"ncol":' in block:
-                  return re.sub(r'"ncol":\s*\d+', '"ncol": 3', block)
-              return block.replace("legend=dict(", 'legend=dict(ncol=3, ')
-          sz_new = re.sub(r'save_standard_png\([\s\S]*?\n\s*\)', patch_png_call, sz)
-          sz_path.write_text(sz_new, encoding="utf-8")
-          print("[OK] update_spannungszahl.py aktualisiert")
+          old = '    handle_count = len(handles)'
+          new = '    handle_count = len(handles)\n    if handle_count == 3 and ncol == 2:\n        ncol = 3'
+          assert old in ct, "handle_count Zeile in chart_template.py nicht gefunden"
+          if 'if handle_count == 3 and ncol == 2:' not in ct:
+              ct_path.write_text(ct.replace(old, new, 1), encoding="utf-8")
+          print("[OK] chart_template.py: 3er-PNG-Legenden nach handle_count auf ncol=3 gesetzt")
           EOF
           python3 scripts/update_spannungszahl.py --cache
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
-          git add static/spannungszahl/ static/downloads/dokumentation_spannungszahl* content/spannungszahl/ scripts/update_spannungszahl.py scripts/chart_template.py
-          git diff --cached --quiet || git commit -m "Fix Spannungszahl markdown, PNG source wrap before T. H., and 1-row PNG legend"
+          git add static/spannungszahl/ static/downloads/dokumentation_spannungszahl* content/spannungszahl/ scripts/chart_template.py
+          git diff --cached --quiet || git commit -m "Remove stray html filename lines and use 1-row legend for 3-item PNGs"
           git push
