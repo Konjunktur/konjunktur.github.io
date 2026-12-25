@@ -27,7 +27,7 @@ def pp_excel_text(value, lang):
 
 def pp_excel_number_format(lang, decimals=1):
     separator = "," if lang == "de" else "."
-    return "0\"" + separator + "\"" + "0" * decimals
+    return "#,##0." + "0" * max(1, decimals)
 
 
 _EXCEL_RANGE_RE = re.compile(
