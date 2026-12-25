@@ -4,7 +4,7 @@ on:
 permissions:
   contents: write
 jobs:
-  fix-spannungszahl:
+  fix-chart5-labels:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,52 +15,45 @@ jobs:
           python-version: "3.11"
       - name: Install packages
         run: pip install pandas numpy matplotlib plotly openpyxl requests
-      - name: Repair Spannungszahl Markdown (DE/EN) & Chart 5 Legend Spacing
+      - name: Place Chart 5 axis top labels cleanly below legend
         run: |
           python3 - << 'EOF'
           import pathlib, re
 
-          specs = {
-              "content/spannungszahl/_index.md": [
-                  ("einfache-spannungszahl-gesamtzeitraum", "01_einfache_spannungszahl", "490px"),
-                  ("einfache-spannungszahl-aktueller-13-monats-verlauf", "02_einfache_spannungszahl_zoom", "550px"),
-                  ("erweiterte-spannungszahl-gesamtzeitraum", "03_erweiterte_spannungszahl", "490px"),
-                  ("erweiterte-spannungszahl-aktueller-13-monats-verlauf", "04_erweiterte_spannungszahl_zoom", "550px"),
-                  ("spannungszahl-und-reales-bip", "05_spannungszahl_bip", "555px"),
-              ],
-              "content/spannungszahl/_index.en.md": [
-                  ("simple-economic-tension-number-full-history", "01_einfache_spannungszahl_en", "490px"),
-                  ("simple-economic-tension-number-current-13-month-trend", "02_einfache_spannungszahl_zoom_en", "550px"),
-                  ("extended-economic-tension-number-full-history", "03_erweiterte_spannungszahl_en", "490px"),
-                  ("extended-economic-tension-number-current-13-month-trend", "04_erweiterte_spannungszahl_zoom_en", "550px"),
-                  ("economic-tension-number-and-real-gdp", "05_spannungszahl_bip_en", "555px"),
-              ],
-          }
-
-          for fname, items in specs.items():
-              p = pathlib.Path(fname)
-              t = p.read_text(encoding="utf-8")
-              t = re.sub(r'^## Economic Tension Number and Real GDP.*\n+', '', t, flags=re.MULTILINE)
-              t = re.sub(r'<iframe[^>]*_tabelle[^>]*></iframe>\s*\n?', '', t)
-              for slug, base, h in items:
-                  pattern = re.compile(r'<iframe[^>]*src="/spannungszahl/' + re.escape(base) + r'\.html"[^>]*></iframe>')
-                  new_tag = f'<iframe id="{slug}" src="/spannungszahl/{base}.html" style="width:100%; height:{h}; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>'
-                  t = pattern.sub(new_tag, t, count=1)
-              t = t.replace("/downloads/dokumentation_spannungszahl_en.xlsx", "/downloads/documentation_tension_index_en.xlsx")
-              p.write_text(t, encoding="utf-8")
-              print(f"[OK] {fname} erfolgreich aktualisiert")
-
           sz_path = pathlib.Path("scripts/update_spannungszahl.py")
           sz = sz_path.read_text(encoding="utf-8")
-          sz = sz.replace('y=1.10, xref="paper", yref="paper"', 'y=1.19, xref="paper", yref="paper"')
-          sz_path.write_text(sz, encoding="utf-8")
-          print("[OK] scripts/update_spannungszahl.py erfolgreich aktualisiert")
+
+          # 1. Beide axis_top_labels direkt über die linke/rechte Y-Achse setzen (y=1.005, yanchor="bottom")
+          sz_new, n = re.subn(
+              r'y=1\.\d+,\s*xref="paper",\s*yref="paper",\s*showarrow=False,\s*font=dict\(size=10,\s*color="#1E293B"\),\s*xanchor="(left|right)",\s*yanchor="top"',
+              r'y=1.005, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#475569"), xanchor="\1", yanchor="bottom"',
+              sz
+          )
+          assert n == 2, f"Erwartete 2 axis_top_labels, gefunden: {n}"
+          sz_path.write_text(sz_new, encoding="utf-8")
+
+          # 2. In chart_template.py: Nur wenn ein Chart axis_top_labels bei y=1.005 hat, Legende auf y=1.09 und margin_top + 24px
+          ct_path = pathlib.Path("scripts/chart_template.py")
+          ct = ct_path.read_text(encoding="utf-8")
+          old_block = '    margin_top = 4 + rows * 18'
+          new_block = (
+              '    has_axis_top = any(getattr(a, "y", None) == 1.005 for a in (figure.layout.annotations or []))\n'
+              '    margin_top = 4 + rows * 18 + (24 if has_axis_top else 0)'
+          )
+          old_leg = '            "y": 1.02,'
+          new_leg = '            "y": 1.09 if has_axis_top else 1.02,'
+          assert old_block in ct and old_leg in ct
+          if 'has_axis_top' not in ct:
+              ct = ct.replace(old_block, new_block, 1).replace(old_leg, new_leg, 1)
+              ct_path.write_text(ct, encoding="utf-8")
+
+          print("[OK] Grafik 5: Legende auf y=1.09 und Achsen-Labels auf y=1.005 gesetzt")
           EOF
           python3 scripts/update_spannungszahl.py --cache
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
-          git add content/spannungszahl/ static/spannungszahl/ static/downloads/dokumentation_spannungszahl_de.xlsx static/downloads/documentation_tension_index_en.xlsx scripts/update_spannungszahl.py
-          git diff --cached --quiet || git commit -m "Fix Spannungszahl charts and remove broken table iframes"
+          git add static/spannungszahl/ scripts/update_spannungszahl.py scripts/chart_template.py
+          git diff --cached --quiet || git commit -m "Separate Chart 5 legend and top axis labels cleanly"
           git push
