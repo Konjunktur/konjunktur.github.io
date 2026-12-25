@@ -162,13 +162,13 @@ RESPONSIVE_XAXIS_JS = r"""
       for (var y = 0; y < januaries.length; y += yearStep) keep[januaries[y]] = true;
       if (januaries.length % yearStep !== 0) keep[januaries[januaries.length - 1]] = true;
     } else {
-      var step = Math.max(1, Math.ceil(ticks.length / MAX_TICKS));
+      var step = Math.max(1, Math.ceil(ticks.length / (window.innerWidth <= 480 ? 4 : MAX_TICKS)));
       for (var i = 0; i < ticks.length; i += step) keep[i] = true;
       keep[ticks.length - 1] = true;
     }
     var lastRight = -Infinity;
     ticks.forEach(function(t, index) {
-      if (!keep[index] || rects[index].left < lastRight + MIN_GAP) {
+      if (!keep[index] || rects[index].left < lastRight + (window.innerWidth <= 480 ? 16 : MIN_GAP)) {
         t.style.visibility = 'hidden';
       } else {
         lastRight = rects[index].right;
