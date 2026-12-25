@@ -455,8 +455,8 @@ def add_recession_shading_plotly(fp, months, bip_intervals, t):
             idxs = [i for i, ym in enumerate(months) if cs <= ym <= ce]
             if idxs:
                 fp.add_vrect(
-                    x0=min(idxs) - 0.5,
-                    x1=max(idxs) + 0.5,
+                    x0=months[min(idxs)],
+                    x1=months[max(idxs)],
                     fillcolor="rgba(203, 213, 225, 0.45)",
                     layer="below",
                     line_width=0,
