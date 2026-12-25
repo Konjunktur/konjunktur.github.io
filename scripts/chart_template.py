@@ -610,7 +610,7 @@ def save_standard_png(
     if handle_count and ax is not None:
         kwargs = legend_kwargs(ncol=ncol, fontsize=fontsize, **legend_options)
         kwargs["loc"] = "upper left"
-        kwargs["bbox_to_anchor"] = (left, PNG_LEGEND_FIG_Y)
+        kwargs["bbox_to_anchor"] = (left, PNG_LEGEND_FIG_Y - 0.034 * max(0, len(subtitle_lines) - 1))
         kwargs["bbox_transform"] = fig.transFigure
         if labels is not None:
             ax.legend(handles, labels, **kwargs)
