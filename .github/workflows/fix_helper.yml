@@ -53,12 +53,8 @@ jobs:
 
           sz_path = pathlib.Path("scripts/update_spannungszahl.py")
           sz = sz_path.read_text(encoding="utf-8")
-          old_lbl = 'dict(text=axis_top_labels[0], x=0.01, y=1.10,'
-          new_lbl = 'dict(text=axis_top_labels[0], x=0.01, y=1.19,'
-          old_lbl2 = 'dict(text=axis_top_labels[1], x=0.99, y=1.10,'
-          new_lbl2 = 'dict(text=axis_top_labels[1], x=0.99, y=1.19,'
-          assert old_lbl in sz and old_lbl2 in sz, "axis_top_labels in update_spannungszahl.py nicht gefunden"
-          sz = sz.replace(old_lbl, new_lbl, 1).replace(old_lbl2, new_lbl2, 1)
+          assert sz.count('y=1.10, xref="paper", yref="paper"') == 2
+          sz = sz.replace('y=1.10, xref="paper", yref="paper"', 'y=1.19, xref="paper", yref="paper"')
           sz_path.write_text(sz, encoding="utf-8")
           print("[OK] Grafik 5 axis_top_labels auf y=1.19 angehoben")
           EOF
