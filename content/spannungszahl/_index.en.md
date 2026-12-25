@@ -17,7 +17,7 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 ---
 
-<iframe src="/spannungszahl/01_einfache_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+<iframe id="simple-economic-tension-number-full-history" src="/spannungszahl/01_einfache_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 - [View fullscreen](/spannungszahl/01_einfache_spannungszahl_en.png)
 - [Table as PNG](/spannungszahl/01_einfache_spannungszahl_tabelle_en.png)
@@ -28,7 +28,7 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 ---
 
-<iframe src="/spannungszahl/02_einfache_spannungszahl_zoom_en.html" style="width:100%; height:550px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+<iframe id="simple-economic-tension-number-current-13-month-trend" src="/spannungszahl/02_einfache_spannungszahl_zoom_en.html" style="width:100%; height:550px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 - [View fullscreen](/spannungszahl/02_einfache_spannungszahl_zoom_en.png)
 - [Table as PNG](/spannungszahl/02_einfache_spannungszahl_zoom_tabelle_en.png)
@@ -39,7 +39,7 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 ---
 
-<iframe src="/spannungszahl/03_erweiterte_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+<iframe id="extended-economic-tension-number-full-history" src="/spannungszahl/03_erweiterte_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 - [View fullscreen](/spannungszahl/03_erweiterte_spannungszahl_en.png)
 - [Table as PNG](/spannungszahl/03_erweiterte_spannungszahl_tabelle_en.png)
@@ -50,7 +50,7 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 ---
 
-<iframe src="/spannungszahl/04_erweiterte_spannungszahl_zoom_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+<iframe id="extended-economic-tension-number-current-13-month-trend" src="/spannungszahl/04_erweiterte_spannungszahl_zoom_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 - [View fullscreen](/spannungszahl/04_erweiterte_spannungszahl_zoom_en.png)
 - [Table as PNG](/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle_en.png)
@@ -63,7 +63,7 @@ The Economic Tension Number measures the number of reported job vacancies (labor
 
 ## Economic Tension Number and Real GDP {#economic-tension-number-and-real-gdp}
 
-<iframe src="/spannungszahl/05_spannungszahl_bip_en.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+<iframe id="economic-tension-number-and-real-gdp" src="/spannungszahl/05_spannungszahl_bip_en.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 - [View fullscreen](/spannungszahl/05_spannungszahl_bip_en.png)
 - [Table as PNG](/spannungszahl/05_spannungszahl_bip_tabelle_en.png)
