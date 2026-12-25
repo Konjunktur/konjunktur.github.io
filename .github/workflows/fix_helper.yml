@@ -20,26 +20,23 @@ jobs:
           python3 - << 'EOF'
           import pathlib, re
 
-          ct = pathlib.Path("scripts/chart_template.py")
-          ctt = ct.read_text(encoding="utf-8")
-
-          # Finde die exakte Zeile, in der die PNG-Quellenzeile per fig.text gezeichnet wird (direkt vor "T. H.")
-          lines = ctt.splitlines()
-          for i, l in enumerate(lines):
-              if "T. H." in l:
-                  start = max(0, i - 12)
-                  end = min(len(lines), i + 5)
-                  print("\n".join(f"{k+1}: {lines[k]}" for k in range(start, end)))
-
-          # Wickle jede fig.text-Quellenzeile in save_standard_png sauber auf max. 100 Zeichen vor T. H.
-          ctt_new = re.sub(
-              r'(fig\.text\(\s*left\s*,\s*[^,]+,\s*)([a-zA-Z_][a-zA-Z0-9_]*)(\s*,)',
-              r'\1"\\n".join(__import__("textwrap").wrap(str(\2), 100))\3',
-              ctt
-          )
-          assert ctt_new != ctt, "fig.text Zeile nicht gefunden"
-          ct.write_text(ctt_new, encoding="utf-8")
-          print("[OK] PNG-Quellenzeile direkt bei fig.text sauber auf max. 100 Zeichen vor T. H. umgebrochen")
+          for p in sorted(pathlib.Path("scripts").glob("*.py")):
+              txt = p.read_text(encoding="utf-8")
+              if "T. H." in txt:
+                  print(f"=== TREFFER IN {p} ===")
+                  lines = txt.splitlines()
+                  for i, l in enumerate(lines):
+                      if "T. H." in l:
+                          for k in range(max(0, i - 14), min(len(lines), i + 4)):
+                              print(f"{k+1}: {lines[k]}")
+                  new_txt = re.sub(
+                      r'(fig\.text\([^,]+,[^,]+,\s*)([a-zA-Z_][a-zA-Z0-9_]*)(\s*,)',
+                      r'\1"\\n".join(__import__("textwrap").wrap(str(\2), 96))\3',
+                      txt
+                  )
+                  if new_txt != txt:
+                      p.write_text(new_txt, encoding="utf-8")
+                      print(f"[OK] {p} erfolgreich aktualisiert")
           EOF
           python3 scripts/update_spannungszahl.py --cache
       - name: Commit and push
@@ -47,5 +44,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
           git add -A
-          git diff --cached --quiet || git commit -m "Wrap PNG source text cleanly at fig.text before T. H."
+          git diff --cached --quiet || git commit -m "Wrap PNG source line cleanly before T. H."
           git push
