@@ -1,56 +1,34 @@
 name: Fix Helper
 on:
   workflow_dispatch:
-permissions:
-  contents: write
 jobs:
-  run-fix:
+  inspect-code:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install packages
-        run: pip install pandas numpy matplotlib plotly openpyxl requests
-      - name: Run fix
+      - name: Print exact legend and PNG footer code
         run: |
           python3 - << 'EOF'
-          import pathlib, re
+          import pathlib
 
-          # 1. Legende in update_spannungszahl.py auf 3 Spalten (1 Reihe) setzen
-          sz = pathlib.Path("scripts/update_spannungszahl.py")
-          szt = sz.read_text(encoding="utf-8")
-          szt = re.sub(r'ncol\s*=\s*2', 'ncol=3', szt)
-          sz.write_text(szt, encoding="utf-8")
-          print("[OK] Legende auf ncol=3 (eine Reihe) gesetzt")
+          print("=== 1. update_spannungszahl.py (legend & save_standard_png) ===")
+          sz = pathlib.Path("scripts/update_spannungszahl.py").read_text(encoding="utf-8").splitlines()
+          for i, l in enumerate(sz, 1):
+              if any(k in l for k in ["legend", "ncol", "save_standard_png", "Konjunkturschattierungen"]):
+                  for k in range(max(1, i - 2), min(len(sz) + 1, i + 5)):
+                      print(f"SZ:{k}: {sz[k-1]}")
+                  print("---")
 
-          # 2. PNG-Quellenzeile in allen Skripten sauber auf max. 95 Zeichen vor T. H. umbrechen
-          for p in sorted(pathlib.Path("scripts").rglob("*.py")):
-              txt = p.read_text(encoding="utf-8")
-              if "T. H." in txt or "T.H." in txt:
-                  print(f"=== TREFFER IN {p} ===")
-                  lines = txt.splitlines()
-                  for i, l in enumerate(lines):
-                      if "T. H." in l or "T.H." in l:
-                          for k in range(max(0, i - 14), min(len(lines), i + 4)):
-                              print(f"{k+1}: {lines[k]}")
-                  new_txt = re.sub(
-                      r'(fig\.text\([^,]+,[^,]+,\s*)([a-zA-Z_][a-zA-Z0-9_]*)(\s*,)',
-                      r'\1"\\n".join(__import__("textwrap").wrap(str(\2), 95))\3',
-                      txt
-                  )
-                  if new_txt != txt:
-                      p.write_text(new_txt, encoding="utf-8")
-                      print(f"[OK] {p} erfolgreich aktualisiert")
+          print("=== 2. chart_template.py (save_standard_png komplett) ===")
+          ct = pathlib.Path("scripts/chart_template.py").read_text(encoding="utf-8").splitlines()
+          in_fn = False
+          for i, l in enumerate(ct, 1):
+              if l.startswith("def save_standard_png"):
+                  in_fn = True
+              elif in_fn and l.startswith("def "):
+                  break
+              if in_fn:
+                  print(f"CT:{i}: {l}")
           EOF
-          python3 scripts/update_spannungszahl.py --cache
-      - name: Commit and push
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "actions@localhost"
-          git add -A
-          git diff --cached --quiet || git commit -m "Single-row legend (ncol=3) and clean PNG source wrap in Spannungszahl"
-          git push
