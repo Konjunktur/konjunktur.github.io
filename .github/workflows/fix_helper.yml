@@ -4,31 +4,61 @@ on:
 permissions:
   contents: write
 jobs:
-  build-project-map:
+  restore-iframes-and-map:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Export full scripts and markdown pages into PROJEKT_KARTE.txt
+      - name: Restore missing Spannungszahl iframes & export PROJEKT_KARTE.txt
         run: |
           python3 - << 'EOF'
-          import pathlib
+          import pathlib, re
 
-          out = []
+          heights = {
+              "01_einfache_spannungszahl": "490px",
+              "02_einfache_spannungszahl_zoom": "550px",
+              "03_erweiterte_spannungszahl": "490px",
+              "04_erweiterte_spannungszahl_zoom": "550px",
+              "05_spannungszahl_bip": "520px",
+          }
+
+          for fname in ["content/spannungszahl/_index.md", "content/spannungszahl/_index.en.md"]:
+              p = pathlib.Path(fname)
+              t = p.read_text(encoding="utf-8")
+              slugs = re.findall(r'\[[^\]]+\]\(#([^)]+)\)', t)
+              lines = t.splitlines()
+              out_lines = []
+              idx = 0
+              for i, l in enumerate(lines):
+                  m = re.search(r'/spannungszahl/(0[1-5]_[a-z0-9_]+)\.png\)', l)
+                  if m:
+                      base = m.group(1)
+                      recent = "\n".join(out_lines[-4:])
+                      if f"{base}.html" not in recent:
+                          slug = slugs[idx] if idx < len(slugs) else base
+                          h = heights.get(base, "500px")
+                          out_lines.append(f'<iframe id="{slug}" src="/spannungszahl/{base}.html" style="width:100%; height:{h}; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>')
+                          out_lines.append("")
+                      idx += 1
+                  out_lines.append(l)
+              p.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+              print(f"[OK] {fname}: {idx} Grafiken wiederhergestellt")
+
+          map_out = []
           for folder in ["content", "scripts"]:
-              for p in sorted(pathlib.Path(folder).rglob("*")):
-                  if p.is_file() and p.suffix in {".md", ".py"}:
-                      out.append(f"\n{'='*70}\nFILE: {p}\n{'='*70}")
-                      for i, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                          out.append(f"{i:04d}: {line}")
-          pathlib.Path("PROJEKT_KARTE.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
-          print(f"[OK] PROJEKT_KARTE.txt erstellt ({len(out)} Zeilen)")
+              for f in sorted(pathlib.Path(folder).rglob("*")):
+                  if f.is_file() and f.suffix in {".md", ".py"}:
+                      map_out.append(f"\n{'='*70}\nFILE: {f}\n{'='*70}")
+                      for ln, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                          map_out.append(f"{ln:04d}: {line}")
+          pathlib.Path("PROJEKT_KARTE.txt").write_text("\n".join(map_out) + "\n", encoding="utf-8")
+          print("[OK] PROJEKT_KARTE.txt erstellt")
           EOF
-      - name: Commit PROJEKT_KARTE.txt
+      - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
-          git add PROJEKT_KARTE.txt
-          git diff --cached --quiet || git commit -m "Export full code and markdown map for error-free editing"
+          git add content/spannungszahl/ PROJEKT_KARTE.txt
+          git diff --cached --quiet || git commit -m "Restore missing Spannungszahl iframes and export PROJEKT_KARTE.txt"
           git push
