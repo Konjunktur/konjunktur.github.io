@@ -4,61 +4,69 @@ on:
 permissions:
   contents: write
 jobs:
-  restore-iframes-and-map:
+  fix-spannungszahl:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Restore missing Spannungszahl iframes & export PROJEKT_KARTE.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install packages
+        run: pip install pandas numpy matplotlib plotly openpyxl requests
+      - name: Repair Spannungszahl Markdown (DE/EN) & Chart 5 Legend Spacing
         run: |
           python3 - << 'EOF'
           import pathlib, re
 
-          heights = {
-              "01_einfache_spannungszahl": "490px",
-              "02_einfache_spannungszahl_zoom": "550px",
-              "03_erweiterte_spannungszahl": "490px",
-              "04_erweiterte_spannungszahl_zoom": "550px",
-              "05_spannungszahl_bip": "520px",
+          specs = {
+              "content/spannungszahl/_index.md": [
+                  ("einfache-spannungszahl-gesamtzeitraum", "01_einfache_spannungszahl", "490px"),
+                  ("einfache-spannungszahl-aktueller-13-monats-verlauf", "02_einfache_spannungszahl_zoom", "550px"),
+                  ("erweiterte-spannungszahl-gesamtzeitraum", "03_erweiterte_spannungszahl", "490px"),
+                  ("erweiterte-spannungszahl-aktueller-13-monats-verlauf", "04_erweiterte_spannungszahl_zoom", "550px"),
+                  ("spannungszahl-und-reales-bip", "05_spannungszahl_bip", "555px"),
+              ],
+              "content/spannungszahl/_index.en.md": [
+                  ("simple-economic-tension-number-full-history", "01_einfache_spannungszahl_en", "490px"),
+                  ("simple-economic-tension-number-current-13-month-trend", "02_einfache_spannungszahl_zoom_en", "550px"),
+                  ("extended-economic-tension-number-full-history", "03_erweiterte_spannungszahl_en", "490px"),
+                  ("extended-economic-tension-number-current-13-month-trend", "04_erweiterte_spannungszahl_zoom_en", "550px"),
+                  ("economic-tension-number-and-real-gdp", "05_spannungszahl_bip_en", "555px"),
+              ],
           }
 
-          for fname in ["content/spannungszahl/_index.md", "content/spannungszahl/_index.en.md"]:
+          for fname, items in specs.items():
               p = pathlib.Path(fname)
               t = p.read_text(encoding="utf-8")
-              slugs = re.findall(r'\[[^\]]+\]\(#([^)]+)\)', t)
-              lines = t.splitlines()
-              out_lines = []
-              idx = 0
-              for i, l in enumerate(lines):
-                  m = re.search(r'/spannungszahl/(0[1-5]_[a-z0-9_]+)\.png\)', l)
-                  if m:
-                      base = m.group(1)
-                      recent = "\n".join(out_lines[-4:])
-                      if f"{base}.html" not in recent:
-                          slug = slugs[idx] if idx < len(slugs) else base
-                          h = heights.get(base, "500px")
-                          out_lines.append(f'<iframe id="{slug}" src="/spannungszahl/{base}.html" style="width:100%; height:{h}; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>')
-                          out_lines.append("")
-                      idx += 1
-                  out_lines.append(l)
-              p.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
-              print(f"[OK] {fname}: {idx} Grafiken wiederhergestellt")
+              t = re.sub(r'^## Economic Tension Number and Real GDP.*\n+', '', t, flags=re.MULTILINE)
+              t = re.sub(r'<iframe[^>]*_tabelle[^>]*></iframe>\s*\n?', '', t)
+              for slug, base, h in items:
+                  pattern = re.compile(r'<iframe[^>]*src="/spannungszahl/' + re.escape(base) + r'\.html"[^>]*></iframe>')
+                  new_tag = f'<iframe id="{slug}" src="/spannungszahl/{base}.html" style="width:100%; height:{h}; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>'
+                  t, count = pattern.subn(new_tag, t, count=1)
+                  assert count == 1, f"Iframe {base}.html in {fname} nicht eindeutig gefunden ({count})"
+              t = t.replace("/downloads/dokumentation_spannungszahl_en.xlsx", "/downloads/documentation_tension_index_en.xlsx")
+              p.write_text(t, encoding="utf-8")
+              print(f"[OK] {fname}: alle 5 Grafiken und Anker-IDs sauber gesetzt")
 
-          map_out = []
-          for folder in ["content", "scripts"]:
-              for f in sorted(pathlib.Path(folder).rglob("*")):
-                  if f.is_file() and f.suffix in {".md", ".py"}:
-                      map_out.append(f"\n{'='*70}\nFILE: {f}\n{'='*70}")
-                      for ln, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                          map_out.append(f"{ln:04d}: {line}")
-          pathlib.Path("PROJEKT_KARTE.txt").write_text("\n".join(map_out) + "\n", encoding="utf-8")
-          print("[OK] PROJEKT_KARTE.txt erstellt")
+          sz_path = pathlib.Path("scripts/update_spannungszahl.py")
+          sz = sz_path.read_text(encoding="utf-8")
+          old_lbl = 'dict(text=axis_top_labels[0], x=0.01, y=1.10,'
+          new_lbl = 'dict(text=axis_top_labels[0], x=0.01, y=1.19,'
+          old_lbl2 = 'dict(text=axis_top_labels[1], x=0.99, y=1.10,'
+          new_lbl2 = 'dict(text=axis_top_labels[1], x=0.99, y=1.19,'
+          assert old_lbl in sz and old_lbl2 in sz, "axis_top_labels in update_spannungszahl.py nicht gefunden"
+          sz = sz.replace(old_lbl, new_lbl, 1).replace(old_lbl2, new_lbl2, 1)
+          sz_path.write_text(sz, encoding="utf-8")
+          print("[OK] Grafik 5 axis_top_labels auf y=1.19 angehoben")
           EOF
-      - name: Commit changes
+          python3 scripts/update_spannungszahl.py --cache
+      - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
-          git add content/spannungszahl/ PROJEKT_KARTE.txt
-          git diff --cached --quiet || git commit -m "Restore missing Spannungszahl iframes and export PROJEKT_KARTE.txt"
+          git add content/spannungszahl/ static/spannungszahl/ static/downloads/dokumentation_spannungszahl_de.xlsx static/downloads/documentation_tension_index_en.xlsx scripts/update_spannungszahl.py
+          git diff --cached --quiet || git commit -m "Restore all 5 Spannungszahl charts (DE/EN) and raise Chart 5 axis top labels"
           git push
