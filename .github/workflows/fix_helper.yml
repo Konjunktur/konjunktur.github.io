@@ -18,33 +18,28 @@ jobs:
       - name: Run fix
         run: |
           python3 - << 'EOF'
-          import pathlib, textwrap
+          import pathlib, re
 
           ct = pathlib.Path("scripts/chart_template.py")
           ctt = ct.read_text(encoding="utf-8")
 
-          # Zeige die Zeilen um "T. H." im Log und setze eine saubere Umbruchbreite (max. 95 Zeichen)
-          for i, line in enumerate(ctt.splitlines(), 1):
-              if "T. H." in line or "source" in line.lower():
-                  print(f"CT:{i}: {line}")
+          # Finde die exakte Zeile, in der die PNG-Quellenzeile per fig.text gezeichnet wird (direkt vor "T. H.")
+          lines = ctt.splitlines()
+          for i, l in enumerate(lines):
+              if "T. H." in l:
+                  start = max(0, i - 12)
+                  end = min(len(lines), i + 5)
+                  print("\n".join(f"{k+1}: {lines[k]}" for k in range(start, end)))
 
-          old = "def save_standard_png("
-          assert old in ctt
-          # Kuerze zu lange PNG-Quellenzeilen automatisch auf max. 102 Zeichen pro Zeile vor "T. H."
-          helper = '''def _wrap_png_source(src):
-              import textwrap
-              parts = []
-              for seg in str(src).split("\\n"):
-                  parts.extend(textwrap.wrap(seg, width=102) or [""])
-              return "\\n".join(parts)
-
-          '''
-          if "_wrap_png_source" not in ctt:
-              ctt = ctt.replace(old, helper + old, 1)
-              ctt = ctt.replace("source_text=source_text", "source_text=_wrap_png_source(source_text)")
-              ctt = ctt.replace("source=source", "source=_wrap_png_source(source)")
-          ct.write_text(ctt, encoding="utf-8")
-          print("[OK] PNG-Quellenzeile wird jetzt sauber auf max. 102 Zeichen vor T. H. umgebrochen")
+          # Wickle jede fig.text-Quellenzeile in save_standard_png sauber auf max. 100 Zeichen vor T. H.
+          ctt_new = re.sub(
+              r'(fig\.text\(\s*left\s*,\s*[^,]+,\s*)([a-zA-Z_][a-zA-Z0-9_]*)(\s*,)',
+              r'\1"\\n".join(__import__("textwrap").wrap(str(\2), 100))\3',
+              ctt
+          )
+          assert ctt_new != ctt, "fig.text Zeile nicht gefunden"
+          ct.write_text(ctt_new, encoding="utf-8")
+          print("[OK] PNG-Quellenzeile direkt bei fig.text sauber auf max. 100 Zeichen vor T. H. umgebrochen")
           EOF
           python3 scripts/update_spannungszahl.py --cache
       - name: Commit and push
@@ -52,5 +47,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
           git add -A
-          git diff --cached --quiet || git commit -m "Wrap PNG source footer cleanly before T. H. signature"
+          git diff --cached --quiet || git commit -m "Wrap PNG source text cleanly at fig.text before T. H."
           git push
