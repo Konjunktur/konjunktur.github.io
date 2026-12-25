@@ -4,46 +4,43 @@ on:
 permissions:
   contents: write
 jobs:
-  run-fix:
+  diagnose-spannungszahl:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install packages
-        run: pip install pandas numpy matplotlib plotly openpyxl requests
-      - name: Final polish for Spannungszahl markdown and 1-row PNG legend
+      - name: Collect exact code lines into diag_spannungszahl.txt
         run: |
           python3 - << 'EOF'
-          import pathlib, re
+          import pathlib
 
-          # 1. Jede Zeile in _index.md / _index.en.md entfernen, die "...html:" enthält
+          out = []
+          out.append("=== 1. MARKDOWN DATEINAMEN-ZEILEN ===")
           for fname in ["content/spannungszahl/_index.md", "content/spannungszahl/_index.en.md"]:
-              p = pathlib.Path(fname)
-              lines = p.read_text(encoding="utf-8").splitlines()
-              kept = [l for l in lines if not re.search(r'0[1-5]_[a-z0-9_]+\.html:', l)]
-              print(f"[OK] {fname}: {len(lines) - len(kept)} Dateinamen-Zeilen entfernt")
-              p.write_text("\n".join(kept) + "\n", encoding="utf-8")
+              for i, l in enumerate(pathlib.Path(fname).read_text(encoding="utf-8").splitlines(), 1):
+                  if ".html" in l and "<iframe" not in l:
+                      out.append(f"{fname}:{i}: {l}")
 
-          # 2. In chart_template.py direkt nach handle_count = len(handles) (CT:592):
-          #    Bei genau 3 Legendeneinträgen ncol = 3 (eine Reihe) setzen
-          ct_path = pathlib.Path("scripts/chart_template.py")
-          ct = ct_path.read_text(encoding="utf-8")
-          old = '    handle_count = len(handles)'
-          new = '    handle_count = len(handles)\n    if handle_count == 3 and ncol == 2:\n        ncol = 3'
-          assert old in ct, "handle_count Zeile in chart_template.py nicht gefunden"
-          if 'if handle_count == 3 and ncol == 2:' not in ct:
-              ct_path.write_text(ct.replace(old, new, 1), encoding="utf-8")
-          print("[OK] chart_template.py: 3er-PNG-Legenden nach handle_count auf ncol=3 gesetzt")
+          out.append("\n=== 2. CHART_TEMPLATE.PY (ZEILEN 580-665) ===")
+          ct = pathlib.Path("scripts/chart_template.py").read_text(encoding="utf-8").splitlines()
+          for k in range(580, min(len(ct) + 1, 666)):
+              out.append(f"CT:{k}: {ct[k-1]}")
+
+          out.append("\n=== 3. UPDATE_SPANNUNGSZAHL.PY (PLOT- & PNG-AUFRUFE) ===")
+          sz = pathlib.Path("scripts/update_spannungszahl.py").read_text(encoding="utf-8").splitlines()
+          for i, l in enumerate(sz, 1):
+              if any(tag in l for tag in ["01_einfache", "02_einfache", "03_erweiterte", "04_erweiterte", "05_spannungszahl"]):
+                  for k in range(max(1, i - 14), min(len(sz) + 1, i + 10)):
+                      out.append(f"SZ:{k}: {sz[k-1]}")
+                  out.append("---")
+
+          pathlib.Path("diag_spannungszahl.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
           EOF
-          python3 scripts/update_spannungszahl.py --cache
-      - name: Commit and push
+      - name: Commit diag_spannungszahl.txt
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
-          git add static/spannungszahl/ static/downloads/dokumentation_spannungszahl* content/spannungszahl/ scripts/chart_template.py
-          git diff --cached --quiet || git commit -m "Remove stray html filename lines and use 1-row legend for 3-item PNGs"
+          git add diag_spannungszahl.txt
+          git commit -m "Add temporary diagnostic output for Spannungszahl"
           git push
