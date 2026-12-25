@@ -18,15 +18,33 @@ jobs:
       - name: Run fix
         run: |
           python3 - << 'EOF'
-          import pathlib
+          import pathlib, textwrap
 
-          p = pathlib.Path("scripts/update_spannungszahl.py")
-          t = p.read_text(encoding="utf-8")
-          t = t.replace(" (Diff. gg. Vj.)", "").replace(" (YoY diff.)", "")
-          t = t.replace(" | Konjunkturschattierungen:", "\nKonjunkturschattierungen:")
-          t = t.replace(" | Recession shading:", "\nRecession shading:")
-          p.write_text(t, encoding="utf-8")
-          print("[OK] update_spannungszahl.py aktualisiert")
+          ct = pathlib.Path("scripts/chart_template.py")
+          ctt = ct.read_text(encoding="utf-8")
+
+          # Zeige die Zeilen um "T. H." im Log und setze eine saubere Umbruchbreite (max. 95 Zeichen)
+          for i, line in enumerate(ctt.splitlines(), 1):
+              if "T. H." in line or "source" in line.lower():
+                  print(f"CT:{i}: {line}")
+
+          old = "def save_standard_png("
+          assert old in ctt
+          # Kuerze zu lange PNG-Quellenzeilen automatisch auf max. 102 Zeichen pro Zeile vor "T. H."
+          helper = '''def _wrap_png_source(src):
+              import textwrap
+              parts = []
+              for seg in str(src).split("\\n"):
+                  parts.extend(textwrap.wrap(seg, width=102) or [""])
+              return "\\n".join(parts)
+
+          '''
+          if "_wrap_png_source" not in ctt:
+              ctt = ctt.replace(old, helper + old, 1)
+              ctt = ctt.replace("source_text=source_text", "source_text=_wrap_png_source(source_text)")
+              ctt = ctt.replace("source=source", "source=_wrap_png_source(source)")
+          ct.write_text(ctt, encoding="utf-8")
+          print("[OK] PNG-Quellenzeile wird jetzt sauber auf max. 102 Zeichen vor T. H. umgebrochen")
           EOF
           python3 scripts/update_spannungszahl.py --cache
       - name: Commit and push
@@ -34,5 +52,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
           git add -A
-          git diff --cached --quiet || git commit -m "Wrap Spannungszahl PNG source line cleanly before T. H."
+          git diff --cached --quiet || git commit -m "Wrap PNG source footer cleanly before T. H. signature"
           git push
