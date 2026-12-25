@@ -20,18 +20,26 @@ jobs:
           python3 - << 'EOF'
           import pathlib, re
 
-          for p in sorted(pathlib.Path("scripts").glob("*.py")):
+          # 1. Legende in update_spannungszahl.py auf 3 Spalten (1 Reihe) setzen
+          sz = pathlib.Path("scripts/update_spannungszahl.py")
+          szt = sz.read_text(encoding="utf-8")
+          szt = re.sub(r'ncol\s*=\s*2', 'ncol=3', szt)
+          sz.write_text(szt, encoding="utf-8")
+          print("[OK] Legende auf ncol=3 (eine Reihe) gesetzt")
+
+          # 2. PNG-Quellenzeile in allen Skripten sauber auf max. 95 Zeichen vor T. H. umbrechen
+          for p in sorted(pathlib.Path("scripts").rglob("*.py")):
               txt = p.read_text(encoding="utf-8")
-              if "T. H." in txt:
+              if "T. H." in txt or "T.H." in txt:
                   print(f"=== TREFFER IN {p} ===")
                   lines = txt.splitlines()
                   for i, l in enumerate(lines):
-                      if "T. H." in l:
+                      if "T. H." in l or "T.H." in l:
                           for k in range(max(0, i - 14), min(len(lines), i + 4)):
                               print(f"{k+1}: {lines[k]}")
                   new_txt = re.sub(
                       r'(fig\.text\([^,]+,[^,]+,\s*)([a-zA-Z_][a-zA-Z0-9_]*)(\s*,)',
-                      r'\1"\\n".join(__import__("textwrap").wrap(str(\2), 96))\3',
+                      r'\1"\\n".join(__import__("textwrap").wrap(str(\2), 95))\3',
                       txt
                   )
                   if new_txt != txt:
@@ -44,5 +52,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "actions@localhost"
           git add -A
-          git diff --cached --quiet || git commit -m "Wrap PNG source line cleanly before T. H."
+          git diff --cached --quiet || git commit -m "Single-row legend (ncol=3) and clean PNG source wrap in Spannungszahl"
           git push
