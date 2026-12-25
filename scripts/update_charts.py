@@ -1075,7 +1075,7 @@ def excel_number(value):
 
 def excel_number_format(lang, decimals=1):
     separator = "," if lang == "de" else "."
-    return "0\"" + separator + "\"" + "0" * decimals
+    return "#,##0." + "0" * max(1, decimals)
 
 
 def excel_text(value, lang):
