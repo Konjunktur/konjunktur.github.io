@@ -8,24 +8,20 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Print save_standard_png and Spannungszahl legend
+      - name: Print CT 571-615 and SZ legend=
         run: |
           python3 - << 'EOF'
           import pathlib
 
-          print("=== 1. save_standard_png in chart_template.py ===")
           ct = pathlib.Path("scripts/chart_template.py").read_text(encoding="utf-8").splitlines()
-          for i, l in enumerate(ct, 1):
-              if "def save_standard_png" in l:
-                  for k in range(i, min(len(ct) + 1, i + 30)):
-                      print(f"CT:{k}: {ct[k-1]}")
-                  break
+          for k in range(571, min(len(ct) + 1, 616)):
+              print(f"CT:{k}: {ct[k-1]}")
 
-          print("=== 2. ax.legend in update_spannungszahl.py ===")
+          print("=== SZ legend= ===")
           sz = pathlib.Path("scripts/update_spannungszahl.py").read_text(encoding="utf-8").splitlines()
           for i, l in enumerate(sz, 1):
-              if "legend(" in l:
-                  for k in range(max(1, i - 1), min(len(sz) + 1, i + 4)):
+              if "legend=" in l or "save_standard_png" in l:
+                  for k in range(max(1, i - 1), min(len(sz) + 1, i + 5)):
                       print(f"SZ:{k}: {sz[k-1]}")
                   print("---")
           EOF
