@@ -596,6 +596,12 @@ def save_standard_png(
             [handle.get_label() for handle in handles],
             is_english="_en" in os.path.basename(output_path).lower(),
         )
+    if source_text:
+        source_text = "\n".join(
+            line
+            for seg in str(source_text).splitlines()
+            for line in (__import__("textwrap").wrap(seg, width=92, break_long_words=False) or [""])
+        )
 
     sub_top = png_subtitle_top(len(title_lines), figure_height)
     axes_top = png_axes_top(
