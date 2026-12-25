@@ -1,0 +1,416 @@
+=== 1. MARKDOWN DATEINAMEN-ZEILEN ===
+
+=== 2. CHART_TEMPLATE.PY (ZEILEN 580-665) ===
+CT:580:     subtitle = _without_line_style_note(subtitle)
+CT:581:     title_lines = textwrap.wrap(str(title), width=title_width, break_long_words=False) or [str(title)]
+CT:582:     subtitle_lines = textwrap.wrap(str(subtitle), width=title_width + 24, break_long_words=False) or [str(subtitle)]
+CT:583: 
+CT:584:     legend_options = dict(legend or {})
+CT:585:     ncol = int(legend_options.pop("ncol", 2))
+CT:586:     fontsize = legend_options.pop("fontsize", PNG_LEGEND_FONTSIZE)
+CT:587:     if handles is None and ax is not None:
+CT:588:         handles, labels = ax.get_legend_handles_labels()
+CT:589:     else:
+CT:590:         handles = list(handles or [])
+CT:591:         labels = legend_options.pop("labels", None)
+CT:592:     handle_count = len(handles)
+CT:593:     if handle_count == 3 and ncol == 2:
+CT:594:         ncol = 3
+CT:595:     if handles and ax is not None:
+CT:596:         source_text = _recession_source_text(
+CT:597:             source_text,
+CT:598:             [handle.get_label() for handle in handles],
+CT:599:             is_english="_en" in os.path.basename(output_path).lower(),
+CT:600:         )
+CT:601:     if source_text:
+CT:602:         source_text = "\n".join(
+CT:603:             line
+CT:604:             for seg in str(source_text).splitlines()
+CT:605:             for line in (__import__("textwrap").wrap(seg, width=88, break_long_words=False) or [""])
+CT:606:         )
+CT:607: 
+CT:608:     sub_top = png_subtitle_top(len(title_lines), figure_height)
+CT:609:     axes_top = png_axes_top(
+CT:610:         len(title_lines), len(subtitle_lines), handle_count,
+CT:611:         ncol=ncol, fig_height_in=figure_height,
+CT:612:     )
+CT:613:     axes_top = min(PNG_AXES_TOP_MAX, max(PNG_AXES_TOP_MIN, axes_top))
+CT:614:     fig.subplots_adjust(left=left, right=right, top=axes_top, bottom=PNG_BOTTOM)
+CT:615: 
+CT:616:     fig.text(
+CT:617:         left, PNG_TITLE_Y, "\n".join(title_lines),
+CT:618:         fontsize=PNG_TITLE_FONTSIZE, fontweight="bold", color="#0F172A", va="top",
+CT:619:     )
+CT:620:     fig.text(
+CT:621:         left, sub_top, "\n".join(subtitle_lines),
+CT:622:         fontsize=PNG_SUBTITLE_FONTSIZE, color="#475569", va="top",
+CT:623:     )
+CT:624: 
+CT:625:     if handle_count and ax is not None:
+CT:626:         kwargs = legend_kwargs(ncol=ncol, fontsize=fontsize, **legend_options)
+CT:627:         kwargs["loc"] = "upper left"
+CT:628:         kwargs["bbox_to_anchor"] = (left, PNG_LEGEND_FIG_Y - 0.034 * max(0, len(subtitle_lines) - 1))
+CT:629:         kwargs["bbox_transform"] = fig.transFigure
+CT:630:         if labels is not None:
+CT:631:             ax.legend(handles, labels, **kwargs)
+CT:632:         else:
+CT:633:             ax.legend(handles=handles, **kwargs)
+CT:634:         legend_artist = ax.get_legend()
+CT:635:         if legend_artist is not None:
+CT:636:             for label in legend_artist.get_texts():
+CT:637:                 label.set_text(_without_line_style_note(label.get_text()))
+CT:638: 
+CT:639:     for axis in fig.axes:
+CT:640:         span = abs(axis.get_ylim()[1] - axis.get_ylim()[0])
+CT:641:         decimals = 1 if span < 5 else 0
+CT:642:         axis.yaxis.set_major_formatter(
+CT:643:             FuncFormatter(lambda value, _position, digits=decimals: f"{value:.{digits}f}")
+CT:644:         )
+CT:645: 
+CT:646:     add_png_footer(
+CT:647:         fig,
+CT:648:         f"{_source_prefix(source_text)} | Stand: ",
+CT:649:         stand_date,
+CT:650:         left=left,
+CT:651:         right=right,
+CT:652:     )
+CT:653:     fig.savefig(output_path, dpi=dpi)
+CT:654:     plt.close(fig)
+CT:655:     print(f"[OK] {os.path.basename(output_path)}")
+CT:656: 
+CT:657: 
+CT:658: def save_standard_table_png(
+CT:659:     df,
+CT:660:     output_path,
+CT:661:     title,
+CT:662:     subtitle,
+CT:663:     source_text,
+CT:664:     stand_date,
+CT:665:     *,
+
+=== 3. UPDATE_SPANNUNGSZAHL.PY (PLOT- & PNG-AUFRUFE) ===
+SZ:224:                 previous = _shift_month(period, -12)
+SZ:225:                 if previous not in reconstructed:
+SZ:226:                     reconstructed[previous] = reconstructed[period] - float(value)
+SZ:227:         for period in sorted(series.index):
+SZ:228:             value = series[period]
+SZ:229:             if np.isfinite(value):
+SZ:230:                 previous = _shift_month(period, -12)
+SZ:231:                 if previous in reconstructed and period not in reconstructed:
+SZ:232:                     reconstructed[period] = reconstructed[previous] + float(value)
+SZ:233:     return reconstructed
+SZ:234: 
+SZ:235: 
+SZ:236: def load_cached_plotly_series():
+SZ:237:     base = os.path.join(ROOT, "static", "spannungszahl")
+SZ:238:     simple = load_plotly_traces(os.path.join(base, "01_einfache_spannungszahl.html"))[0]
+SZ:239:     extended = load_plotly_traces(os.path.join(base, "03_erweiterte_spannungszahl.html"))[0]
+SZ:240:     combined = load_plotly_traces(os.path.join(base, "05_spannungszahl_bip.html"))[0]
+SZ:241:     sz_einf = pd.Series([float(v) if v is not None else np.nan for v in simple["y"]], index=list(simple["x"]), dtype=float).dropna()
+SZ:242:     sz_erw = pd.Series([float(v) if v is not None else np.nan for v in extended["y"]], index=list(extended["x"]), dtype=float).dropna()
+SZ:243:     quarter_by_month = {"02": "Q1", "05": "Q2", "08": "Q3", "11": "Q4"}
+SZ:244:     bip_q = {}
+SZ:245:     for period, value in zip(combined["x"], combined["y"]):
+SZ:246:         quarter = quarter_by_month.get(str(period)[5:7])
+SZ:247:         if value is not None and quarter:
+---
+SZ:225:                 if previous not in reconstructed:
+SZ:226:                     reconstructed[previous] = reconstructed[period] - float(value)
+SZ:227:         for period in sorted(series.index):
+SZ:228:             value = series[period]
+SZ:229:             if np.isfinite(value):
+SZ:230:                 previous = _shift_month(period, -12)
+SZ:231:                 if previous in reconstructed and period not in reconstructed:
+SZ:232:                     reconstructed[period] = reconstructed[previous] + float(value)
+SZ:233:     return reconstructed
+SZ:234: 
+SZ:235: 
+SZ:236: def load_cached_plotly_series():
+SZ:237:     base = os.path.join(ROOT, "static", "spannungszahl")
+SZ:238:     simple = load_plotly_traces(os.path.join(base, "01_einfache_spannungszahl.html"))[0]
+SZ:239:     extended = load_plotly_traces(os.path.join(base, "03_erweiterte_spannungszahl.html"))[0]
+SZ:240:     combined = load_plotly_traces(os.path.join(base, "05_spannungszahl_bip.html"))[0]
+SZ:241:     sz_einf = pd.Series([float(v) if v is not None else np.nan for v in simple["y"]], index=list(simple["x"]), dtype=float).dropna()
+SZ:242:     sz_erw = pd.Series([float(v) if v is not None else np.nan for v in extended["y"]], index=list(extended["x"]), dtype=float).dropna()
+SZ:243:     quarter_by_month = {"02": "Q1", "05": "Q2", "08": "Q3", "11": "Q4"}
+SZ:244:     bip_q = {}
+SZ:245:     for period, value in zip(combined["x"], combined["y"]):
+SZ:246:         quarter = quarter_by_month.get(str(period)[5:7])
+SZ:247:         if value is not None and quarter:
+SZ:248:             bip_q[f"{str(period)[:4]}-{quarter}"] = float(value)
+---
+SZ:226:                     reconstructed[previous] = reconstructed[period] - float(value)
+SZ:227:         for period in sorted(series.index):
+SZ:228:             value = series[period]
+SZ:229:             if np.isfinite(value):
+SZ:230:                 previous = _shift_month(period, -12)
+SZ:231:                 if previous in reconstructed and period not in reconstructed:
+SZ:232:                     reconstructed[period] = reconstructed[previous] + float(value)
+SZ:233:     return reconstructed
+SZ:234: 
+SZ:235: 
+SZ:236: def load_cached_plotly_series():
+SZ:237:     base = os.path.join(ROOT, "static", "spannungszahl")
+SZ:238:     simple = load_plotly_traces(os.path.join(base, "01_einfache_spannungszahl.html"))[0]
+SZ:239:     extended = load_plotly_traces(os.path.join(base, "03_erweiterte_spannungszahl.html"))[0]
+SZ:240:     combined = load_plotly_traces(os.path.join(base, "05_spannungszahl_bip.html"))[0]
+SZ:241:     sz_einf = pd.Series([float(v) if v is not None else np.nan for v in simple["y"]], index=list(simple["x"]), dtype=float).dropna()
+SZ:242:     sz_erw = pd.Series([float(v) if v is not None else np.nan for v in extended["y"]], index=list(extended["x"]), dtype=float).dropna()
+SZ:243:     quarter_by_month = {"02": "Q1", "05": "Q2", "08": "Q3", "11": "Q4"}
+SZ:244:     bip_q = {}
+SZ:245:     for period, value in zip(combined["x"], combined["y"]):
+SZ:246:         quarter = quarter_by_month.get(str(period)[5:7])
+SZ:247:         if value is not None and quarter:
+SZ:248:             bip_q[f"{str(period)[:4]}-{quarter}"] = float(value)
+SZ:249:     return sz_einf, sz_erw, pd.Series(bip_q, dtype=float).sort_index()
+---
+SZ:827:             fig, f"static/spannungszahl/{fname}{t['sfx']}.png",
+SZ:828:             title, "", source_text, now_str,
+SZ:829:             handles=handles, legend={"ncol": 3, "fontsize": legend_fontsize},
+SZ:830:         )
+SZ:831: 
+SZ:832:     # 1. Einfache Spannungszahl (Gesamtzeitraum ab 2006, ohne Trendlinien)
+SZ:833:     fig, ax = plt.subplots(figsize=(8.4, 5.5), dpi=300, facecolor="white")
+SZ:834:     plt.subplots_adjust(left=0.09, right=0.95, top=0.77, bottom=PNG_BOTTOM)
+SZ:835:     ymin_1 = min(-1500, int(np.floor((min(y_einf) - 300) / 300.0) * 300))
+SZ:836:     ymax_1 = max(1500, int(np.ceil((max(y_einf) + 300) / 300.0) * 300))
+SZ:837:     style_sz_ax(fig, ax, t["p1_t"], ymin_1, ymax_1, range(ymin_1, ymax_1 + 300, 300), x_rotation=0)
+SZ:838:     sh1 = add_recession_shading_mpl(ax, months_all, bip_int_all, t)
+SZ:839:     l1_line, = ax.plot(x_all, y_einf, color="#1B3A6B", lw=2.1, label=t["p1_l"], zorder=3)
+SZ:840:     draw_year_ticks(ax, months_all, step=5)
+SZ:841:     save_fig(fig, t["src_ba"], "01_einfache_spannungszahl", t["p1_t"], [l1_line] + sh1, 7.4)
+SZ:842: 
+SZ:843:     fp1 = go.Figure()
+SZ:844:     fp1.add_trace(
+SZ:845:         go.Scatter(
+SZ:846:             x=months_all,
+SZ:847:             y=y_einf,
+SZ:848:             customdata=fmt_arr(y_einf),
+SZ:849:             name=t["p1_l"],
+SZ:850:             mode="lines",
+---
+SZ:842: 
+SZ:843:     fp1 = go.Figure()
+SZ:844:     fp1.add_trace(
+SZ:845:         go.Scatter(
+SZ:846:             x=months_all,
+SZ:847:             y=y_einf,
+SZ:848:             customdata=fmt_arr(y_einf),
+SZ:849:             name=t["p1_l"],
+SZ:850:             mode="lines",
+SZ:851:             line=dict(color="#1B3A6B", width=2.2),
+SZ:852:             hovertemplate=f"{t['p1_l']}: <b>%{{customdata}}</b><extra></extra>",
+SZ:853:         )
+SZ:854:     )
+SZ:855:     add_recession_shading_plotly(fp1, months_all, bip_int_all, t)
+SZ:856:     save_sz_plotly(fp1, t["p1_t"], t["src_ba"], now_str, "01_einfache_spannungszahl", t["sfx"], height_p=490, top_m=105, tick_step=60, year_ticks=True, mobile_tick_step=60)
+SZ:857: 
+SZ:858:     # 2. Einfache Spannungszahl (Aktueller 13-Monats-Verlauf mit festen Quartalsend-Stichtagen 03, 06, 09, 12)
+SZ:859:     months_z = months_all[-13:]
+SZ:860:     xz = np.arange(len(months_z))
+SZ:861:     yz = [float(sz_einf.loc[ym]) for ym in months_z]
+SZ:862:     bip_int_z = get_bip_neg_intervals(bip_q, months_z)
+SZ:863:     anchors_z = build_quarter_end_anchors(months_z, t)
+SZ:864: 
+SZ:865:     all_z_vals = list(yz)
+---
+SZ:902:             fp2.add_trace(
+SZ:903:                 go.Scatter(
+SZ:904:                     x=list(su.index),
+SZ:905:                     y=ysu,
+SZ:906:                     customdata=fmt_arr(ysu),
+SZ:907:                     name=anc_lbl,
+SZ:908:                     mode="lines",
+SZ:909:                     line=dict(color=anc_col, width=1.8, dash=p_dash),
+SZ:910:                     hovertemplate=f"{anc_lbl}: <b>%{{customdata}}</b><extra></extra>",
+SZ:911:                 )
+SZ:912:             )
+SZ:913: 
+SZ:914:     add_recession_shading_plotly(fp2, months_z, bip_int_z, t)
+SZ:915:     draw_compact_month_ticks(ax, months_z, lang)
+SZ:916:     save_fig(fig, t["src_ba"], "02_einfache_spannungszahl_zoom", t["p2_t"], [l2_main] + extra_handles + sh2, 6.8)
+SZ:917:     save_sz_plotly(fp2, t["p2_t"], t["src_ba"], now_str, "02_einfache_spannungszahl_zoom", t["sfx"], height_p=550, top_m=165, tick_labels=compact_month_labels(months_z, lang))
+SZ:918: 
+SZ:919:     # 3. Erweiterte Spannungszahl (Gesamtzeitraum ab 2006, ohne Trendlinien)
+SZ:920:     months_erw = [ym for ym in sz_erw.index if ym >= "2006-01"]
+SZ:921:     if len(months_erw) < 2:
+SZ:922:         months_erw = list(sz_erw.index)
+SZ:923:     x_erw = np.arange(len(months_erw))
+SZ:924:     y_erw_v = [float(sz_erw.loc[ym]) for ym in months_erw]
+SZ:925:     bip_int_erw = get_bip_neg_intervals(bip_q, months_erw)
+---
+SZ:903:                 go.Scatter(
+SZ:904:                     x=list(su.index),
+SZ:905:                     y=ysu,
+SZ:906:                     customdata=fmt_arr(ysu),
+SZ:907:                     name=anc_lbl,
+SZ:908:                     mode="lines",
+SZ:909:                     line=dict(color=anc_col, width=1.8, dash=p_dash),
+SZ:910:                     hovertemplate=f"{anc_lbl}: <b>%{{customdata}}</b><extra></extra>",
+SZ:911:                 )
+SZ:912:             )
+SZ:913: 
+SZ:914:     add_recession_shading_plotly(fp2, months_z, bip_int_z, t)
+SZ:915:     draw_compact_month_ticks(ax, months_z, lang)
+SZ:916:     save_fig(fig, t["src_ba"], "02_einfache_spannungszahl_zoom", t["p2_t"], [l2_main] + extra_handles + sh2, 6.8)
+SZ:917:     save_sz_plotly(fp2, t["p2_t"], t["src_ba"], now_str, "02_einfache_spannungszahl_zoom", t["sfx"], height_p=550, top_m=165, tick_labels=compact_month_labels(months_z, lang))
+SZ:918: 
+SZ:919:     # 3. Erweiterte Spannungszahl (Gesamtzeitraum ab 2006, ohne Trendlinien)
+SZ:920:     months_erw = [ym for ym in sz_erw.index if ym >= "2006-01"]
+SZ:921:     if len(months_erw) < 2:
+SZ:922:         months_erw = list(sz_erw.index)
+SZ:923:     x_erw = np.arange(len(months_erw))
+SZ:924:     y_erw_v = [float(sz_erw.loc[ym]) for ym in months_erw]
+SZ:925:     bip_int_erw = get_bip_neg_intervals(bip_q, months_erw)
+SZ:926: 
+---
+SZ:921:     if len(months_erw) < 2:
+SZ:922:         months_erw = list(sz_erw.index)
+SZ:923:     x_erw = np.arange(len(months_erw))
+SZ:924:     y_erw_v = [float(sz_erw.loc[ym]) for ym in months_erw]
+SZ:925:     bip_int_erw = get_bip_neg_intervals(bip_q, months_erw)
+SZ:926: 
+SZ:927:     fig, ax = plt.subplots(figsize=(8.4, 5.5), dpi=300, facecolor="white")
+SZ:928:     plt.subplots_adjust(left=0.09, right=0.95, top=0.77, bottom=PNG_BOTTOM)
+SZ:929:     ymin_3 = min(-8000, int(np.floor((min(y_erw_v) - 500) / 1000.0) * 1000))
+SZ:930:     ymax_3 = max(5000, int(np.ceil((max(y_erw_v) + 500) / 1000.0) * 1000))
+SZ:931:     style_sz_ax(fig, ax, t["p3_t"], ymin_3, ymax_3, range(ymin_3, ymax_3 + 1000, 1000), x_rotation=0)
+SZ:932:     sh3 = add_recession_shading_mpl(ax, months_erw, bip_int_erw, t)
+SZ:933:     l3_line, = ax.plot(x_erw, y_erw_v, color="#D97706", lw=2.1, label=t["p3_l"], zorder=3)
+SZ:934:     draw_year_ticks(ax, months_erw, step=5)
+SZ:935:     save_fig(fig, t["src_ba"], "03_erweiterte_spannungszahl", t["p3_t"], [l3_line] + sh3, 7.4)
+SZ:936: 
+SZ:937:     fp3 = go.Figure()
+SZ:938:     fp3.add_trace(
+SZ:939:         go.Scatter(
+SZ:940:             x=months_erw,
+SZ:941:             y=y_erw_v,
+SZ:942:             customdata=fmt_arr(y_erw_v),
+SZ:943:             name=t["p3_l"],
+SZ:944:             mode="lines",
+---
+SZ:936: 
+SZ:937:     fp3 = go.Figure()
+SZ:938:     fp3.add_trace(
+SZ:939:         go.Scatter(
+SZ:940:             x=months_erw,
+SZ:941:             y=y_erw_v,
+SZ:942:             customdata=fmt_arr(y_erw_v),
+SZ:943:             name=t["p3_l"],
+SZ:944:             mode="lines",
+SZ:945:             line=dict(color="#D97706", width=2.2),
+SZ:946:             hovertemplate=f"{t['p3_l']}: <b>%{{customdata}}</b><extra></extra>",
+SZ:947:         )
+SZ:948:     )
+SZ:949:     add_recession_shading_plotly(fp3, months_erw, bip_int_erw, t)
+SZ:950:     save_sz_plotly(fp3, t["p3_t"], t["src_ba"], now_str, "03_erweiterte_spannungszahl", t["sfx"], height_p=490, top_m=105, tick_step=60, year_ticks=True, mobile_tick_step=60)
+SZ:951: 
+SZ:952:     # 4. Erweiterte Spannungszahl (Aktueller 13-Monats-Verlauf mit Vorjahresmonat-Referenzlinie)
+SZ:953:     months_ez = months_erw[-13:]
+SZ:954:     xez = np.arange(len(months_ez))
+SZ:955:     yez = [float(sz_erw.loc[ym]) for ym in months_ez]
+SZ:956:     bip_int_ez = get_bip_neg_intervals(bip_q, months_ez)
+SZ:957:     su4 = line_unv(d_erw, months_ez[0], months_ez)
+SZ:958:     all_ez_vals = list(yez) + ([float(v) for v in su4.values] if len(su4) >= 2 else [])
+SZ:959:     ymin_4 = int(np.floor((min(all_ez_vals) - 100) / 100.0) * 100)
+---
+SZ:986:         ysu4 = [float(v) for v in su4.values]
+SZ:987:         fp4.add_trace(
+SZ:988:             go.Scatter(
+SZ:989:                 x=list(su4.index),
+SZ:990:                 y=ysu4,
+SZ:991:                 customdata=fmt_arr(ysu4),
+SZ:992:                 name=t["p4_l_vj"],
+SZ:993:                 mode="lines",
+SZ:994:                 line=dict(color="#1B3A6B", width=1.8, dash="dash"),
+SZ:995:                 hovertemplate=f"{t['p4_l_vj']}: <b>%{{customdata}}</b><extra></extra>",
+SZ:996:             )
+SZ:997:         )
+SZ:998:     add_recession_shading_plotly(fp4, months_ez, bip_int_ez, t)
+SZ:999:     draw_compact_month_ticks(ax, months_ez, lang)
+SZ:1000:     save_fig(fig, t["src_ba"], "04_erweiterte_spannungszahl_zoom", t["p4_t"], ez_handles + sh4, 7.2)
+SZ:1001:     save_sz_plotly(fp4, t["p4_t"], t["src_ba"], now_str, "04_erweiterte_spannungszahl_zoom", t["sfx"], height_p=505, top_m=120, tick_labels=compact_month_labels(months_ez, lang))
+SZ:1002: 
+SZ:1003:     # 5. Spannungszahl und reales BIP (Gesamtzeitraum ab 2006, Dual-Achse)
+SZ:1004:     fig, ax1 = plt.subplots(figsize=(8.4, 5.6), dpi=300, facecolor="white")
+SZ:1005:     plt.subplots_adjust(left=0.10, right=0.88, top=0.72, bottom=PNG_BOTTOM)
+SZ:1006:     style_sz_ax(fig, ax1, t["p5_t"], -12, 12, range(-12, 16, 4), x_rotation=0)
+SZ:1007:     ax1.text(0.0, 1.01, t["p5_yl_top"], transform=ax1.transAxes, ha="left", va="bottom", fontsize=8.0, color="#475569")
+SZ:1008:     sh5 = add_recession_shading_mpl(ax1, months_all, bip_int_all, t)
+SZ:1009: 
+---
+SZ:987:         fp4.add_trace(
+SZ:988:             go.Scatter(
+SZ:989:                 x=list(su4.index),
+SZ:990:                 y=ysu4,
+SZ:991:                 customdata=fmt_arr(ysu4),
+SZ:992:                 name=t["p4_l_vj"],
+SZ:993:                 mode="lines",
+SZ:994:                 line=dict(color="#1B3A6B", width=1.8, dash="dash"),
+SZ:995:                 hovertemplate=f"{t['p4_l_vj']}: <b>%{{customdata}}</b><extra></extra>",
+SZ:996:             )
+SZ:997:         )
+SZ:998:     add_recession_shading_plotly(fp4, months_ez, bip_int_ez, t)
+SZ:999:     draw_compact_month_ticks(ax, months_ez, lang)
+SZ:1000:     save_fig(fig, t["src_ba"], "04_erweiterte_spannungszahl_zoom", t["p4_t"], ez_handles + sh4, 7.2)
+SZ:1001:     save_sz_plotly(fp4, t["p4_t"], t["src_ba"], now_str, "04_erweiterte_spannungszahl_zoom", t["sfx"], height_p=505, top_m=120, tick_labels=compact_month_labels(months_ez, lang))
+SZ:1002: 
+SZ:1003:     # 5. Spannungszahl und reales BIP (Gesamtzeitraum ab 2006, Dual-Achse)
+SZ:1004:     fig, ax1 = plt.subplots(figsize=(8.4, 5.6), dpi=300, facecolor="white")
+SZ:1005:     plt.subplots_adjust(left=0.10, right=0.88, top=0.72, bottom=PNG_BOTTOM)
+SZ:1006:     style_sz_ax(fig, ax1, t["p5_t"], -12, 12, range(-12, 16, 4), x_rotation=0)
+SZ:1007:     ax1.text(0.0, 1.01, t["p5_yl_top"], transform=ax1.transAxes, ha="left", va="bottom", fontsize=8.0, color="#475569")
+SZ:1008:     sh5 = add_recession_shading_mpl(ax1, months_all, bip_int_all, t)
+SZ:1009: 
+SZ:1010:     ax2 = ax1.twinx()
+---
+SZ:1020:     bx, by, bip_map = [], [], {}
+SZ:1021:     for k, v in bip_q.items():
+SZ:1022:         m_part = q_to_m.get(k[-2:], "")
+SZ:1023:         ym_key = f"{k[:4]}-{m_part}"
+SZ:1024:         if ym_key in months_all:
+SZ:1025:             bx.append(months_all.index(ym_key))
+SZ:1026:             by.append(float(v))
+SZ:1027:             bip_map[ym_key] = float(v)
+SZ:1028: 
+SZ:1029:     p_bip = ax1.plot(bx, by, color="#059669", lw=2.1, marker="o", ms=2.6, label=l5_bip, zorder=4)
+SZ:1030:     p_einf = ax2.plot(x_all, y_einf, color="#1B3A6B", lw=1.9, label=l5_einf, zorder=3)
+SZ:1031:     p_erw = ax2.plot(x_all, y_erw, color="#D97706", lw=1.9, label=l5_erw, zorder=3)
+SZ:1032:     draw_year_ticks(ax1, months_all, step=5)
+SZ:1033:     handles5 = p_bip + p_einf + p_erw + sh5
+SZ:1034:     save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)
+SZ:1035: 
+SZ:1036:     y_bip_full = [bip_map.get(ym, None) for ym in months_all]
+SZ:1037:     fp5 = make_subplots(specs=[[{"secondary_y": True}]])
+SZ:1038:     fp5.add_trace(
+SZ:1039:         go.Scatter(
+SZ:1040:             x=months_all,
+SZ:1041:             y=y_bip_full,
+SZ:1042:             customdata=fmt_arr(y_bip_full),
+SZ:1043:             name=l5_bip,
+---
+SZ:1081:         fixedrange=True,
+SZ:1082:         gridcolor="#E2E8F0",
+SZ:1083:         zeroline=True,
+SZ:1084:         zerolinecolor="#64748B",
+SZ:1085:         zerolinewidth=1.2,
+SZ:1086:         secondary_y=False,
+SZ:1087:     )
+SZ:1088:     fp5.update_yaxes(
+SZ:1089:         range=[-8000, 8000],
+SZ:1090:         dtick=2000,
+SZ:1091:         fixedrange=True,
+SZ:1092:         showgrid=False,
+SZ:1093:         secondary_y=True,
+SZ:1094:     )
+SZ:1095:     save_sz_plotly(fp5, t["p5_t"], t["src_all"], now_str, "05_spannungszahl_bip", t["sfx"], height_p=540, top_m=155, tick_step=60, year_ticks=True, mobile_tick_step=60, axis_top_labels=(t["p5_yl_top"], t["p5_yr_top"]), legend_y=1.12)
+SZ:1096: 
+SZ:1097: 
+SZ:1098: def sz_excel_number(value):
+SZ:1099:     if value is None:
+SZ:1100:         return None
+SZ:1101:     number = float(value)
+SZ:1102:     return number if np.isfinite(number) else None
+SZ:1103: 
+SZ:1104: 
+---
