@@ -590,6 +590,8 @@ def save_standard_png(
         handles = list(handles or [])
         labels = legend_options.pop("labels", None)
     handle_count = len(handles)
+    if handle_count == 3 and ncol == 2:
+        ncol = 3
     if handles and ax is not None:
         source_text = _recession_source_text(
             source_text,
