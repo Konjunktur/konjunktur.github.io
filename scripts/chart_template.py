@@ -145,9 +145,9 @@ RESPONSIVE_XAXIS_JS = r"""
 
   function thin(gd) {
     if (!gd || !gd._fullLayout) return;
-    var layer = gd.querySelector('.xaxislayer-above');
+    var layer = gd.querySelector('.xaxislayer-above, .xaxislayer') || gd;
     if (!layer) return;
-    var ticks = Array.prototype.slice.call(layer.querySelectorAll('text.xtick'));
+    var ticks = Array.prototype.slice.call(layer.querySelectorAll('.xtick text, text.xtick'));
     if (!ticks.length) return;
     ticks.forEach(function(t) { t.style.visibility = 'visible'; });
     if (window.innerWidth >= MOBILE_BREAKPOINT) return;
