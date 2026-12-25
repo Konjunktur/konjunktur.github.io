@@ -20,6 +20,8 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 <iframe id="einfache-spannungszahl-gesamtzeitraum" src="/spannungszahl/01_einfache_spannungszahl.html" style="width:100%; height:490px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 
 - [In Vollbild anzeigen](/spannungszahl/01_einfache_spannungszahl.png)
+<iframe id="einfache-spannungszahl-aktueller-13-monats-verlauf" src="/spannungszahl/01_einfache_spannungszahl_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
 - [Tabelle als PNG](/spannungszahl/01_einfache_spannungszahl_tabelle.png)
 
 
@@ -29,7 +31,11 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 ---
 
 
+<iframe id="erweiterte-spannungszahl-gesamtzeitraum" src="/spannungszahl/02_einfache_spannungszahl_zoom.html" style="width:100%; height:550px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
 - [In Vollbild anzeigen](/spannungszahl/02_einfache_spannungszahl_zoom.png)
+<iframe id="erweiterte-spannungszahl-aktueller-13-monats-verlauf" src="/spannungszahl/02_einfache_spannungszahl_zoom_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
 - [Tabelle als PNG](/spannungszahl/02_einfache_spannungszahl_zoom_tabelle.png)
 
 
@@ -39,7 +45,11 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 ---
 
 
+<iframe id="spannungszahl-und-reales-bip" src="/spannungszahl/03_erweiterte_spannungszahl.html" style="width:100%; height:490px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
 - [In Vollbild anzeigen](/spannungszahl/03_erweiterte_spannungszahl.png)
+<iframe id="03_erweiterte_spannungszahl_tabelle" src="/spannungszahl/03_erweiterte_spannungszahl_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
 - [Tabelle als PNG](/spannungszahl/03_erweiterte_spannungszahl_tabelle.png)
 
 
@@ -49,7 +59,11 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 ---
 
 
+<iframe id="04_erweiterte_spannungszahl_zoom" src="/spannungszahl/04_erweiterte_spannungszahl_zoom.html" style="width:100%; height:550px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
 - [In Vollbild anzeigen](/spannungszahl/04_erweiterte_spannungszahl_zoom.png)
+<iframe id="04_erweiterte_spannungszahl_zoom_tabelle" src="/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
 - [Tabelle als PNG](/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle.png)
 
 
@@ -59,7 +73,11 @@ Die Spannungszahl misst die Zahl der gemeldeten Stellen (Arbeitsnachfrage) minus
 ---
 
 
+<iframe id="05_spannungszahl_bip" src="/spannungszahl/05_spannungszahl_bip.html" style="width:100%; height:520px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
 - [In Vollbild anzeigen](/spannungszahl/05_spannungszahl_bip.png)
+<iframe id="05_spannungszahl_bip_tabelle" src="/spannungszahl/05_spannungszahl_bip_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+
 - [Tabelle als PNG](/spannungszahl/05_spannungszahl_bip_tabelle.png)
 
 

@@ -3742,63 +3742,73 @@ FILE: content/spannungszahl/_index.en.md
 0020: <iframe id="simple-economic-tension-number-full-history" src="/spannungszahl/01_einfache_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0021: 
 0022: - [View fullscreen](/spannungszahl/01_einfache_spannungszahl_en.png)
-0023: - [Table as PNG](/spannungszahl/01_einfache_spannungszahl_tabelle_en.png)
+0023: <iframe id="simple-economic-tension-number-current-13-month-trend" src="/spannungszahl/01_einfache_spannungszahl_tabelle_en.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0024: 
-0025: 
+0025: - [Table as PNG](/spannungszahl/01_einfache_spannungszahl_tabelle_en.png)
 0026: 
-0027: * *Explanation* – Change in the difference between reported job vacancies and registered unemployed persons compared to the respective prior-year month (unadjusted data, in thousands), shown alongside gray (GCEE/Bundesbank) and light blue (real GDP < 0% YoY) recession shading.
+0027: 
 0028: 
-0029: ---
+0029: * *Explanation* – Change in the difference between reported job vacancies and registered unemployed persons compared to the respective prior-year month (unadjusted data, in thousands), shown alongside gray (GCEE/Bundesbank) and light blue (real GDP < 0% YoY) recession shading.
 0030: 
-0031: <iframe id="simple-economic-tension-number-current-13-month-trend" src="/spannungszahl/02_einfache_spannungszahl_zoom_en.html" style="width:100%; height:550px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0031: ---
 0032: 
-0033: - [View fullscreen](/spannungszahl/02_einfache_spannungszahl_zoom_en.png)
-0034: - [Table as PNG](/spannungszahl/02_einfache_spannungszahl_zoom_tabelle_en.png)
-0035: 
-0036: 
+0033: <iframe id="simple-economic-tension-number-current-13-month-trend" src="/spannungszahl/02_einfache_spannungszahl_zoom_en.html" style="width:100%; height:550px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0034: 
+0035: - [View fullscreen](/spannungszahl/02_einfache_spannungszahl_zoom_en.png)
+0036: <iframe id="extended-economic-tension-number-current-13-month-trend" src="/spannungszahl/02_einfache_spannungszahl_zoom_tabelle_en.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0037: 
-0038: * *Explanation* – Detailed view of the past 13 months with lines of unchanged economic activity starting from the prior-year month as well as selected reference months.
+0038: - [Table as PNG](/spannungszahl/02_einfache_spannungszahl_zoom_tabelle_en.png)
 0039: 
-0040: ---
+0040: 
 0041: 
-0042: <iframe id="extended-economic-tension-number-full-history" src="/spannungszahl/03_erweiterte_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0042: * *Explanation* – Detailed view of the past 13 months with lines of unchanged economic activity starting from the prior-year month as well as selected reference months.
 0043: 
-0044: - [View fullscreen](/spannungszahl/03_erweiterte_spannungszahl_en.png)
-0045: - [Table as PNG](/spannungszahl/03_erweiterte_spannungszahl_tabelle_en.png)
-0046: 
+0044: ---
+0045: 
+0046: <iframe id="extended-economic-tension-number-full-history" src="/spannungszahl/03_erweiterte_spannungszahl_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0047: 
-0048: 
-0049: * *Explanation* – Incorporates the number of short-time workers in addition to reported job vacancies and registered unemployed persons (unadjusted data, in thousands), shown alongside gray (GCEE/Bundesbank) and light blue (real GDP < 0% YoY) recession shading.
+0048: - [View fullscreen](/spannungszahl/03_erweiterte_spannungszahl_en.png)
+0049: <iframe id="03_erweiterte_spannungszahl_tabelle_en" src="/spannungszahl/03_erweiterte_spannungszahl_tabelle_en.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0050: 
-0051: ---
+0051: - [Table as PNG](/spannungszahl/03_erweiterte_spannungszahl_tabelle_en.png)
 0052: 
-0053: <iframe id="extended-economic-tension-number-current-13-month-trend" src="/spannungszahl/04_erweiterte_spannungszahl_zoom_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0053: 
 0054: 
-0055: - [View fullscreen](/spannungszahl/04_erweiterte_spannungszahl_zoom_en.png)
-0056: - [Table as PNG](/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle_en.png)
-0057: 
+0055: * *Explanation* – Incorporates the number of short-time workers in addition to reported job vacancies and registered unemployed persons (unadjusted data, in thousands), shown alongside gray (GCEE/Bundesbank) and light blue (real GDP < 0% YoY) recession shading.
+0056: 
+0057: ---
 0058: 
-0059: 
-0060: * *Explanation* – Detailed view of the Extended Economic Tension Number over the most recent 13 available reporting months with line of unchanged economic activity starting from the prior-year month.
-0061: 
-0062: ---
+0059: <iframe id="extended-economic-tension-number-current-13-month-trend" src="/spannungszahl/04_erweiterte_spannungszahl_zoom_en.html" style="width:100%; height:470px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0060: 
+0061: - [View fullscreen](/spannungszahl/04_erweiterte_spannungszahl_zoom_en.png)
+0062: <iframe id="04_erweiterte_spannungszahl_zoom_tabelle_en" src="/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle_en.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0063: 
-0064: ## Economic Tension Number and Real GDP {#economic-tension-number-and-real-gdp}
+0064: - [Table as PNG](/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle_en.png)
 0065: 
-0066: <iframe id="economic-tension-number-and-real-gdp" src="/spannungszahl/05_spannungszahl_bip_en.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0066: 
 0067: 
-0068: - [View fullscreen](/spannungszahl/05_spannungszahl_bip_en.png)
-0069: - [Table as PNG](/spannungszahl/05_spannungszahl_bip_tabelle_en.png)
-0070: 
+0068: * *Explanation* – Detailed view of the Extended Economic Tension Number over the most recent 13 available reporting months with line of unchanged economic activity starting from the prior-year month.
+0069: 
+0070: ---
 0071: 
-0072: 
-0073: * *Explanation* – Comparison of the Simple and Extended Economic Tension Number (monthly values, right axis) with year-on-year growth of price-adjusted Gross Domestic Product (quarterly values, unadjusted data, left axis), including gray and light blue recession shading.
-0074: 
-0075: ---
-0076: 
-0077: 📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_tension_index_en.xlsx)
+0072: ## Economic Tension Number and Real GDP {#economic-tension-number-and-real-gdp}
+0073: 
+0074: <iframe id="economic-tension-number-and-real-gdp" src="/spannungszahl/05_spannungszahl_bip_en.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0075: 
+0076: - [View fullscreen](/spannungszahl/05_spannungszahl_bip_en.png)
+0077: <iframe id="05_spannungszahl_bip_tabelle_en" src="/spannungszahl/05_spannungszahl_bip_tabelle_en.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0078: 
-0079: [← Back to overview](/)
+0079: - [Table as PNG](/spannungszahl/05_spannungszahl_bip_tabelle_en.png)
+0080: 
+0081: 
+0082: 
+0083: * *Explanation* – Comparison of the Simple and Extended Economic Tension Number (monthly values, right axis) with year-on-year growth of price-adjusted Gross Domestic Product (quarterly values, unadjusted data, left axis), including gray and light blue recession shading.
+0084: 
+0085: ---
+0086: 
+0087: 📥 [Download methodology and data documentation (Excel, .xlsx)](/downloads/documentation_tension_index_en.xlsx)
+0088: 
+0089: [← Back to overview](/)
 
 ======================================================================
 FILE: content/spannungszahl/_index.md
@@ -3825,57 +3835,75 @@ FILE: content/spannungszahl/_index.md
 0020: <iframe id="einfache-spannungszahl-gesamtzeitraum" src="/spannungszahl/01_einfache_spannungszahl.html" style="width:100%; height:490px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0021: 
 0022: - [In Vollbild anzeigen](/spannungszahl/01_einfache_spannungszahl.png)
-0023: - [Tabelle als PNG](/spannungszahl/01_einfache_spannungszahl_tabelle.png)
+0023: <iframe id="einfache-spannungszahl-aktueller-13-monats-verlauf" src="/spannungszahl/01_einfache_spannungszahl_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0024: 
-0025: 
+0025: - [Tabelle als PNG](/spannungszahl/01_einfache_spannungszahl_tabelle.png)
 0026: 
-0027: * *Erläuterung* – Veränderung der Differenz aus gemeldeten Arbeitsstellen und registrierten Arbeitslosen gegenüber dem jeweiligen Vorjahresmonat (Ursprungswerte, in Tausend). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
+0027: 
 0028: 
-0029: ---
+0029: * *Erläuterung* – Veränderung der Differenz aus gemeldeten Arbeitsstellen und registrierten Arbeitslosen gegenüber dem jeweiligen Vorjahresmonat (Ursprungswerte, in Tausend). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 0030: 
-0031: 
-0032: - [In Vollbild anzeigen](/spannungszahl/02_einfache_spannungszahl_zoom.png)
-0033: - [Tabelle als PNG](/spannungszahl/02_einfache_spannungszahl_zoom_tabelle.png)
-0034: 
+0031: ---
+0032: 
+0033: 
+0034: <iframe id="erweiterte-spannungszahl-gesamtzeitraum" src="/spannungszahl/02_einfache_spannungszahl_zoom.html" style="width:100%; height:550px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0035: 
-0036: 
-0037: * *Erläuterung* – Detailansicht der letzten 13 Monate mit Linien unveränderter wirtschaftlicher Aktivität ausgehend vom Vorjahresmonat sowie ausgewählten Referenzmonaten.
+0036: - [In Vollbild anzeigen](/spannungszahl/02_einfache_spannungszahl_zoom.png)
+0037: <iframe id="erweiterte-spannungszahl-aktueller-13-monats-verlauf" src="/spannungszahl/02_einfache_spannungszahl_zoom_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0038: 
-0039: ---
+0039: - [Tabelle als PNG](/spannungszahl/02_einfache_spannungszahl_zoom_tabelle.png)
 0040: 
 0041: 
-0042: - [In Vollbild anzeigen](/spannungszahl/03_erweiterte_spannungszahl.png)
-0043: - [Tabelle als PNG](/spannungszahl/03_erweiterte_spannungszahl_tabelle.png)
+0042: 
+0043: * *Erläuterung* – Detailansicht der letzten 13 Monate mit Linien unveränderter wirtschaftlicher Aktivität ausgehend vom Vorjahresmonat sowie ausgewählten Referenzmonaten.
 0044: 
-0045: 
+0045: ---
 0046: 
-0047: * *Erläuterung* – Berücksichtigt neben den gemeldeten Arbeitsstellen und den registrierten Arbeitslosen zusätzlich die Zahl der Kurzarbeiter (Ursprungswerte, in Tausend). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
-0048: 
-0049: ---
-0050: 
-0051: 
-0052: - [In Vollbild anzeigen](/spannungszahl/04_erweiterte_spannungszahl_zoom.png)
-0053: - [Tabelle als PNG](/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle.png)
+0047: 
+0048: <iframe id="spannungszahl-und-reales-bip" src="/spannungszahl/03_erweiterte_spannungszahl.html" style="width:100%; height:490px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0049: 
+0050: - [In Vollbild anzeigen](/spannungszahl/03_erweiterte_spannungszahl.png)
+0051: <iframe id="03_erweiterte_spannungszahl_tabelle" src="/spannungszahl/03_erweiterte_spannungszahl_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0052: 
+0053: - [Tabelle als PNG](/spannungszahl/03_erweiterte_spannungszahl_tabelle.png)
 0054: 
 0055: 
 0056: 
-0057: * *Erläuterung* – Detailansicht der erweiterten Spannungszahl über die letzten 13 verfügbaren Berichtsmonate mit Linie unveränderter wirtschaftlicher Aktivität ausgehend vom Vorjahresmonat.
+0057: * *Erläuterung* – Berücksichtigt neben den gemeldeten Arbeitsstellen und den registrierten Arbeitslosen zusätzlich die Zahl der Kurzarbeiter (Ursprungswerte, in Tausend). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
 0058: 
 0059: ---
 0060: 
 0061: 
-0062: - [In Vollbild anzeigen](/spannungszahl/05_spannungszahl_bip.png)
-0063: - [Tabelle als PNG](/spannungszahl/05_spannungszahl_bip_tabelle.png)
-0064: 
-0065: 
+0062: <iframe id="04_erweiterte_spannungszahl_zoom" src="/spannungszahl/04_erweiterte_spannungszahl_zoom.html" style="width:100%; height:550px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0063: 
+0064: - [In Vollbild anzeigen](/spannungszahl/04_erweiterte_spannungszahl_zoom.png)
+0065: <iframe id="04_erweiterte_spannungszahl_zoom_tabelle" src="/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
 0066: 
-0067: * *Erläuterung* – Gegenüberstellung der einfachen und der erweiterten Spannungszahl (Monatswerte, rechte Achse) mit der Veränderungsrate des preisbereinigten Bruttoinlandsprodukts gegenüber dem Vorjahr (Quartalswerte, Ursprungswerte, linke Achse). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
+0067: - [Tabelle als PNG](/spannungszahl/04_erweiterte_spannungszahl_zoom_tabelle.png)
 0068: 
-0069: ---
+0069: 
 0070: 
-0071: 📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_spannungszahl_de.xlsx)
+0071: * *Erläuterung* – Detailansicht der erweiterten Spannungszahl über die letzten 13 verfügbaren Berichtsmonate mit Linie unveränderter wirtschaftlicher Aktivität ausgehend vom Vorjahresmonat.
 0072: 
-0073: [← Zurück zur Übersicht](/)
+0073: ---
+0074: 
+0075: 
+0076: <iframe id="05_spannungszahl_bip" src="/spannungszahl/05_spannungszahl_bip.html" style="width:100%; height:520px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0077: 
+0078: - [In Vollbild anzeigen](/spannungszahl/05_spannungszahl_bip.png)
+0079: <iframe id="05_spannungszahl_bip_tabelle" src="/spannungszahl/05_spannungszahl_bip_tabelle.html" style="width:100%; height:500px; border:none; overflow:hidden;" scrolling="no" loading="lazy"></iframe>
+0080: 
+0081: - [Tabelle als PNG](/spannungszahl/05_spannungszahl_bip_tabelle.png)
+0082: 
+0083: 
+0084: 
+0085: * *Erläuterung* – Gegenüberstellung der einfachen und der erweiterten Spannungszahl (Monatswerte, rechte Achse) mit der Veränderungsrate des preisbereinigten Bruttoinlandsprodukts gegenüber dem Vorjahr (Quartalswerte, Ursprungswerte, linke Achse). Grau hinterlegt sind deutsche Rezessions- und Schwächephasen (Sachverständigenrat/Bundesbank), hellblau hinterlegt sind Phasen negativer jährlicher Veränderungsraten des realen BIP (< 0 % gg. Vj.).
+0086: 
+0087: ---
+0088: 
+0089: 📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_spannungszahl_de.xlsx)
+0090: 
+0091: [← Zurück zur Übersicht](/)
 
 ======================================================================
 FILE: content/tags/_index.md
