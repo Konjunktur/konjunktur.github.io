@@ -36,7 +36,9 @@ jobs:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
-          python scripts/update_spannungszahl.py
+          python scripts/update_spannungszahl.py       
+          python scripts/finalize_chart_assets.py
+
 
       - name: Neue Grafiken speichern
         run: |
