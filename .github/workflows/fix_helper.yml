@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-chart5-png-margins:
+  update-spannungszahl-tables:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,48 +16,25 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install -q pandas numpy matplotlib openpyxl plotly requests kaleido
-      - name: Set exact symmetric margins on Chart 5 PNG
-        env:
-          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
-          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
+        run: pip install -r scripts/requirements.txt && pip install plotly
+      - name: Refresh Spannungszahl table PNGs and wire into workflow
         run: |
           python3 -c '
           import pathlib
-          p = pathlib.Path("scripts/update_spannungszahl.py")
-          t = p.read_text(encoding="utf-8")
-
-          old_save_fig = """    def save_fig(fig, src_text, fname, title, handles, legend_fontsize=7.4, right=None):
-                  source_text = re.sub(r"^(Quelle|Source):\\s*", "", str(src_text).split(" | Stand: ")[0])
-                  save_standard_png(
-                      fig, f"static/spannungszahl/{fname}{t[\x27sfx\x27]}.png",
-                      title, "", source_text, now_str,
-                      handles=handles, legend={"ncol": 3, "fontsize": legend_fontsize}, right=right,
-                  )"""
-
-          new_save_fig = """    def save_fig(fig, src_text, fname, title, handles, legend_fontsize=7.4, left=None, right=None):
-                  source_text = re.sub(r"^(Quelle|Source):\\s*", "", str(src_text).split(" | Stand: ")[0])
-                  save_standard_png(
-                      fig, f"static/spannungszahl/{fname}{t[\x27sfx\x27]}.png",
-                      title, "", source_text, now_str,
-                      handles=handles, legend={"ncol": 3, "fontsize": legend_fontsize}, left=left, right=right,
-                  )"""
-
-          old_c5 = """    save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0, right=0.89)"""
-          new_c5 = """    save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0, left=0.085, right=0.905)"""
-
-          assert old_save_fig in t, "old_save_fig nicht gefunden"
-          assert old_c5 in t, "old_c5 nicht gefunden"
-          t = t.replace(old_save_fig, new_save_fig, 1).replace(old_c5, new_c5, 1)
-          p.write_text(t, encoding="utf-8")
-          print("[OK] Chart 5 PNG left=0.085, right=0.905 gesetzt")
+          wf = pathlib.Path(".github/workflows/update-spannungszahl.yml")
+          t = wf.read_text(encoding="utf-8")
+          old = "        run: |\n          python scripts/update_spannungszahl.py"
+          new = "        run: |\n          python scripts/update_spannungszahl.py\n          python scripts/finalize_chart_assets.py"
+          assert old in t, "Zeile in update-spannungszahl.yml nicht gefunden"
+          wf.write_text(t.replace(old, new, 1), encoding="utf-8")
+          print("[OK] finalize_chart_assets.py in update-spannungszahl.yml eingetragen")
           '
-          git diff scripts/update_spannungszahl.py
-          python3 scripts/update_spannungszahl.py
+          python3 scripts/finalize_chart_assets.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add scripts/update_spannungszahl.py static/spannungszahl/ static/downloads/
-          git commit -m "Set exact symmetric left/right margins on Chart 5 PNG"
+          git add .github/workflows/update-spannungszahl.yml static/spannungszahl/*_tabelle*.png
+          git diff --cached --stat
+          git commit -m "Refresh Spannungszahl table PNGs through Nov 2026 and automate in workflow"
           git push origin main
