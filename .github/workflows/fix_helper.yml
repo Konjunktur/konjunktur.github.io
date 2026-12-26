@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-michaillat-charts:
+  fix-michaillat-excel:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Patch Michaillat chart data, PNG footer, and Beveridge table
+      - name: Patch Michaillat Excel layout in update_michaillat_saez.py
         run: |
           python3 - <<'PY'
           import pathlib
@@ -30,77 +30,67 @@ jobs:
           p = pathlib.Path("scripts/update_michaillat_saez.py")
           txt = p.read_text(encoding="utf-8")
 
-          txt = txt.replace(
-              'source_text = re.sub(r"^(Quelle|Source):\\s*", "", t["src"].split(" | Stand: ")[0])',
-              'source_text = "Statistisches Bundesamt (BA)" if lang == "de" else "Federal Statistical Office (BA)"',
-          )
+          txt = txt.replace("2022–2025", "2022–2024")
+          txt = txt.replace("2020-01 bis 2020-06, 2022-10 bis 2025-12", "2020-01 bis 2020-12, 2022-10 bis 2024-12")
+          txt = txt.replace("2020-01 to 2020-06, 2022-10 to 2025-12", "2020-01 to 2020-12, 2022-10 to 2024-12")
 
-          old_load = (
-              '    if "2_variable_attribute_label" in df_ba.columns:\n'
-              '        df_ba = df_ba[df_ba["2_variable_attribute_label"].astype(str).str.strip() == "Insgesamt"].copy()\n\n'
-              '    series_map = {}\n'
-              '    for code_v, target_s in (("ERW007", "ste"), ("ERW006", "alo"), ("ERW112", "alq")):\n'
-              '        sub = df_ba[df_ba["_CODES"].apply(lambda s: code_v in s)].copy()\n'
-              '        sub["V"] = pd.to_numeric(sub["WERT"].astype(str).str.replace(",", "."), errors="coerce")\n'
-              '        sub = sub.dropna(subset=["V"]).drop_duplicates(subset=["ZEIT"], keep="first").sort_values("ZEIT")\n'
-              '        vals = sub["V"].values\n'
-              '        if target_s == "alq":\n'
-              '            series_map[target_s] = pd.Series(vals, index=sub["ZEIT"].astype(str).str.strip().values)\n'
-              '        else:\n'
-              '            scale = 0.001 if np.nanmedian(vals) > 20000 else 1.0\n'
-              '            series_map[target_s] = pd.Series(vals * scale, index=sub["ZEIT"].astype(str).str.strip().values)'
+          old_xl = (
+              '        out_path = ("static/downloads/dokumentation_konjunktur_arbeitsmarkt_de.xlsx" if is_de\n'
+              '                    else "static/downloads/documentation_business_cycle_labor_market_en.xlsx")\n'
+              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
+              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
+              '        wb.save(out_path)'
           )
-          new_load = (
-              '    for col in [c for c in df_ba.columns if c.endswith("_attribute_label")]:\n'
-              '        vc = df_ba[col].astype(str).str.strip()\n'
-              '        if (vc == "Insgesamt").any(): df_ba = df_ba[vc == "Insgesamt"].copy()\n'
-              '        elif (vc == "Deutschland").any(): df_ba = df_ba[vc == "Deutschland"].copy()\n\n'
-              '    series_map = {}\n'
-              '    for code_v, target_s in (("ERW007", "ste"), ("ERW006", "alo"), ("ERW112", "alq")):\n'
-              '        sub = df_ba[df_ba["_CODES"].apply(lambda s: code_v in s)].copy()\n'
-              '        sub["V"] = pd.to_numeric(sub["WERT"].astype(str).str.replace(",", "."), errors="coerce")\n'
-              '        sub = sub.dropna(subset=["V"]).drop_duplicates(subset=["ZEIT"], keep="first").sort_values("ZEIT")\n'
-              '        vals = sub["V"].values.astype(float)\n'
-              '        med = float(np.nanmedian(vals)) if len(vals) else 0.0\n'
-              '        if target_s == "alq": scale = 10.0 if 0 < med < 2.0 else (100.0 if 0 < med <= 0.2 else 1.0)\n'
-              '        elif target_s == "alo": scale = 0.001 if med > 100000 else (10.0 if 0 < med < 1000 else 1.0)\n'
-              '        else: scale = 0.001 if med > 100000 else (10.0 if 0 < med < 100 else 1.0)\n'
-              '        series_map[target_s] = pd.Series(vals * scale, index=sub["ZEIT"].astype(str).str.strip().values)'
+          new_xl = (
+              '        out_path = ("static/downloads/dokumentation_konjunktur_arbeitsmarkt_de.xlsx" if is_de\n'
+              '                    else "static/downloads/documentation_business_cycle_labor_market_en.xlsx")\n'
+              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
+              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
+              '        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]\n'
+              '        for rng in list(ws1.merged_cells.ranges):\n'
+              '            if rng.min_row == ws1.max_row and rng.min_col == 1:\n'
+              '                ws1.unmerge_cells(str(rng))\n'
+              '        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)\n'
+              '        ws1.row_dimensions[ws1.max_row].height = 68\n'
+              '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
+              '        ts_ws.column_dimensions["A"].width = 36\n'
+              '        for r_idx in range(4, ts_ws.max_row + 1):\n'
+              '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
+              '            if re.match(r"^[1-8]\\.\\s+(?:Berechnungsweise im Detail|Calculation in detail)", val):\n'
+              '                for rng in list(ts_ws.merged_cells.ranges):\n'
+              '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
+              '                        ts_ws.unmerge_cells(str(rng))\n'
+              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=8)\n'
+              '                for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
+              '                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
+              '                        break\n'
+              '                    if ts_ws.cell(r_det, 2).value is not None:\n'
+              '                        for rng in list(ts_ws.merged_cells.ranges):\n'
+              '                            if rng.min_row == r_det and rng.min_col == 2:\n'
+              '                                ts_ws.unmerge_cells(str(rng))\n'
+              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=8)\n'
+              '                        if r_det > r_idx + 1:\n'
+              '                            text = str(ts_ws.cell(r_det, 2).value or "")\n'
+              '                            lines = max(1, (len(text) + 144) // 145)\n'
+              '                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)\n'
+              '        wb.save(out_path)'
           )
-          assert old_load in txt, "old_load not found"
-          txt = txt.replace(old_load, new_load, 1)
-
-          old_bev = '        legend={"ncol": 2, "fontsize": 7.4, "columnspacing": 0.9},\n        right=0.93,\n    )'
-          new_bev = (
-              '        legend={"ncol": 2, "fontsize": 7.4, "columnspacing": 0.9},\n'
-              '        right=0.93,\n'
-              '    )\n'
-              '    sfx = t["sfx"]\n'
-              '    bev_tbl = pd.DataFrame({("Monat" if lang == "de" else "Month"): list(df.index[-13:]), t["u_lbl"]: [fmt_num(v, use_c, 1) for v in df["u"].values[-13:]], t["v_lbl"]: [fmt_num(v, use_c, 1) for v in df["v"].values[-13:]]})\n'
-              '    save_standard_table_png(bev_tbl, f"static/konjunktur-arbeitsmarkt/bev_tabelle{sfx}.png", title_t, sub_t, source_text, now_str)'
-          )
-          assert old_bev in txt, "old_bev not found"
-          txt = txt.replace(old_bev, new_bev, 1)
-          p.write_text(txt, encoding="utf-8")
-
-          fp = pathlib.Path("scripts/finalize_chart_assets.py")
-          ftxt = fp.read_text(encoding="utf-8")
-          if 'if chart_path.stem in {"bev", "bev_en"}:' not in ftxt:
-              assert '    for chart_path in html_files:\n' in ftxt
-              fp.write_text(ftxt.replace('    for chart_path in html_files:\n', '    for chart_path in html_files:\n        if chart_path.stem in {"bev", "bev_en"}:\n            continue\n', 1), encoding="utf-8")
+          assert old_xl in txt, "old_xl not found"
+          p.write_text(txt.replace(old_xl, new_xl, 1), encoding="utf-8")
+          print("Patched Michaillat Excel layout.")
           PY
 
-      - name: Regenerate Michaillat charts
+      - name: Regenerate Michaillat Excel files
         env:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
           python3 scripts/update_michaillat_saez.py
 
-      - name: Commit and push Michaillat charts only
+      - name: Commit and push Michaillat Excel files only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add scripts/update_michaillat_saez.py scripts/finalize_chart_assets.py static/konjunktur-arbeitsmarkt/
-          git diff --cached --quiet || git commit -m "Fix Michaillat chart units, PNG footer, and Beveridge table"
+          git add scripts/update_michaillat_saez.py static/downloads/dokumentation_konjunktur_arbeitsmarkt_de.xlsx static/downloads/documentation_business_cycle_labor_market_en.xlsx
+          git diff --cached --quiet || git commit -m "Unify Excel layout in Michaillat documentation"
           git push
