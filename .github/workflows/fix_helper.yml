@@ -38,12 +38,10 @@ jobs:
           assert old_src in txt, "old_src not found"
           txt = txt.replace(old_src, new_src, 1)
 
-          assert '    ax.set_xticklabels(tick_lbls, rotation=45, ha="right", fontsize=8.5, color="#475569")\n' in txt, "xticklabels not found"
-          txt = txt.replace(
-              '    ax.set_xticklabels(tick_lbls, rotation=45, ha="right", fontsize=8.5, color="#475569")\n',
-              '    ax.set_xticklabels(tick_lbls, rotation=0, ha="center", fontsize=8.5, color="#475569")\n',
-              1,
-          )
+          old_xt = '    ax.set_xticklabels(labels, rotation=45, ha="right")'
+          new_xt = '    ax.set_xticklabels(labels, rotation=0, ha="center")'
+          assert old_xt in txt, "old_xt not found"
+          txt = txt.replace(old_xt, new_xt, 1)
 
           p.write_text(txt, encoding="utf-8")
           print("Standard source line and horizontal x-ticks restored.")
