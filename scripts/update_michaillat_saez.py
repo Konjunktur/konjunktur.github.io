@@ -1127,7 +1127,7 @@ def ms_source_rows(lang, stand):
             ["1–8", "Sachverständigenrat zur Begutachtung der gesamtwirtschaftlichen Entwicklung (SVR)",
              "Konjunkturzyklus-Datierung; SVR-Arbeitspapier 13/2018 (Datierung der deutschen Konjunkturzyklen – die Methode des Sachverständigenrates)",
              "sachverstaendigenrat-wirtschaft.de/themen/konjunktur-und-wachstum/konjunkturzyklus-datierung.html",
-             "Graue Rezessions-/Schwächephasen 2008/09, 2012/13, 2020 und 2022–2025; mehrdimensionaler Wendepunktansatz in Anlehnung an NBER/CEPR", stand],
+             "Graue Rezessions-/Schwächephasen 2008/09, 2012/13, 2020 und 2022–2024; mehrdimensionaler Wendepunktansatz in Anlehnung an NBER/CEPR", stand],
             ["1–8", "Deutsche Bundesbank", "Monatsbericht August 2025 – Konjunktur in Deutschland",
              "publikationen.bundesbank.de/content/962162",
              "Rezessions-/Schwächephase 2023/2024 (hellblau schattiert): Einordnung der Jahre 2023 und 2024 nach den BIP-Revisionen als Rezession bei unterausgelasteten gesamtwirtschaftlichen Kapazitäten", stand],
@@ -1155,7 +1155,7 @@ def ms_source_rows(lang, stand):
             ["1–8", "German Council of Economic Experts (SVR)",
              "Business cycle dating; SVR Working Paper 13/2018 (Dating German business cycles – the method of the German Council of Economic Experts)",
              "sachverstaendigenrat-wirtschaft.de/themen/konjunktur-und-wachstum/konjunkturzyklus-datierung.html",
-             "Grey recession/slowdown phases 2008/09, 2012/13, 2020 and 2022–2025; multidimensional turning point approach following NBER/CEPR", stand],
+             "Grey recession/slowdown phases 2008/09, 2012/13, 2020 and 2022–2024; multidimensional turning point approach following NBER/CEPR", stand],
             ["1–8", "Deutsche Bundesbank", "Monthly Report August 2025 – Economic activity in Germany",
              "publikationen.bundesbank.de/content/962162",
              "Recession/slowdown phase 2023/2024 (light blue shading): classification of 2023 and 2024 after the GDP revisions as a recession with underutilised economy-wide capacities", stand],
@@ -1188,7 +1188,7 @@ MS_FORMULAS = {
         "ind": ["Rezessionsindikator (Michaillat-Regel)",
                 "ind_t = min(du_t, dv_t) (Prozentpunkte). Positive Werte signalisieren gleichzeitig steigende Arbeitslosigkeit und fallende Vakanzrate."],
         "thresholds": ["Kalibrierte Schwellen",
-                       "Maxima des Indikators in DE_RECESSIONS (2008-04 bis 2009-06, 2012-10 bis 2013-03, 2020-01 bis 2020-06, 2022-10 bis 2025-12); untere Schwelle = 0,75 × kleinstes Maximum, obere Schwelle = 75. Perzentil der Maxima; Fallback 0,08 / 0,25 Ppkt."],
+                       "Maxima des Indikators in DE_RECESSIONS (2008-04 bis 2009-06, 2012-10 bis 2013-03, 2020-01 bis 2020-12, 2022-10 bis 2024-12); untere Schwelle = 0,75 × kleinstes Maximum, obere Schwelle = 75. Perzentil der Maxima; Fallback 0,08 / 0,25 Ppkt."],
         "prob": ["Rezessionswahrscheinlichkeit",
                  "prob_t = clip((ind_t − untere Schwelle) / (obere Schwelle − untere Schwelle) × 100, 0, 100) (in %). Untere Schwelle → 0 %, obere Schwelle → 100 %."],
         "bev_fit": ["Hyperbolische Beveridge-Anpassung",
@@ -1218,7 +1218,7 @@ MS_FORMULAS = {
         "ind": ["Recession indicator (Michaillat rule)",
                 "ind_t = min(du_t, dv_t) (percentage points). Positive values signal rising unemployment and falling vacancies at the same time."],
         "thresholds": ["Calibrated thresholds",
-                       "Maxima of the indicator in DE_RECESSIONS (2008-04 to 2009-06, 2012-10 to 2013-03, 2020-01 to 2020-06, 2022-10 to 2025-12); lower threshold = 0.75 × smallest maximum, upper threshold = 75th percentile of the maxima; fallback 0.08 / 0.25 pp."],
+                       "Maxima of the indicator in DE_RECESSIONS (2008-04 to 2009-06, 2012-10 to 2013-03, 2020-01 to 2020-12, 2022-10 to 2024-12); lower threshold = 0.75 × smallest maximum, upper threshold = 75th percentile of the maxima; fallback 0.08 / 0.25 pp."],
         "prob": ["Recession probability",
                  "prob_t = clip((ind_t − lower threshold) / (upper threshold − lower threshold) × 100, 0, 100) (in %). Lower threshold → 0%, upper threshold → 100%."],
         "bev_fit": ["Hyperbolic Beveridge fit",
@@ -1501,6 +1501,33 @@ def write_michaillat_documentation(df, thr_low, thr_high, gdp_bands):
                     else "static/downloads/documentation_business_cycle_labor_market_en.xlsx")
         pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
         pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
+        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]
+        for rng in list(ws1.merged_cells.ranges):
+            if rng.min_row == ws1.max_row and rng.min_col == 1:
+                ws1.unmerge_cells(str(rng))
+        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)
+        ws1.row_dimensions[ws1.max_row].height = 68
+        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]
+        ts_ws.column_dimensions["A"].width = 36
+        for r_idx in range(4, ts_ws.max_row + 1):
+            val = str(ts_ws.cell(r_idx, 1).value or "")
+            if re.match(r"^[1-8]\.\s+(?:Berechnungsweise im Detail|Calculation in detail)", val):
+                for rng in list(ts_ws.merged_cells.ranges):
+                    if rng.min_row == r_idx and rng.min_col == 1:
+                        ts_ws.unmerge_cells(str(rng))
+                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=8)
+                for r_det in range(r_idx + 1, ts_ws.max_row + 1):
+                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:
+                        break
+                    if ts_ws.cell(r_det, 2).value is not None:
+                        for rng in list(ts_ws.merged_cells.ranges):
+                            if rng.min_row == r_det and rng.min_col == 2:
+                                ts_ws.unmerge_cells(str(rng))
+                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=8)
+                        if r_det > r_idx + 1:
+                            text = str(ts_ws.cell(r_det, 2).value or "")
+                            lines = max(1, (len(text) + 144) // 145)
+                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
