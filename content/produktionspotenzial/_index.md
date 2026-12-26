@@ -35,8 +35,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ## Produktionspotenzial, Auslastung des Produktionspotenzials, angemessenes/nicht angemessenes Wirtschaftswachstum in der langen Frist {#lange-frist}
 
-### Produktionspotenzial {#potenzial-lang}
-
+<a id="potenzial-lang"></a>
 <iframe src="/produktionspotenzial/01_potenzial_lang.html" width="100%" height="520" frameborder="0" style="border:none;"></iframe>
 
 - [In Vollbild anzeigen](/produktionspotenzial/01_potenzial_lang.png)
@@ -46,8 +45,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ---
 
-### Auslastung des Produktionspotenzials {#auslastung-lang}
-
+<a id="auslastung-lang"></a>
 <iframe src="/produktionspotenzial/02_auslastung_lang.html" width="100%" height="510" frameborder="0" style="border:none;"></iframe>
 
 - [In Vollbild anzeigen](/produktionspotenzial/02_auslastung_lang.png)
@@ -57,8 +55,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ---
 
-### Angemessenes/nicht angemessenes Wirtschaftswachstum und Arbeitslosigkeit {#angemessen-alo-lang}
-
+<a id="angemessen-alo-lang"></a>
 <iframe src="/produktionspotenzial/03_angemessen_alo_lang.html" width="100%" height="520" frameborder="0" style="border:none;"></iframe>
 
 - [In Vollbild anzeigen](/produktionspotenzial/03_angemessen_alo_lang.png)
@@ -68,8 +65,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ---
 
-### Angemessenes/nicht angemessenes Wirtschaftswachstum und Öffentliche Haushalte {#angemessen-staat-lang}
-
+<a id="angemessen-staat-lang"></a>
 <iframe src="/produktionspotenzial/04_angemessen_staat_lang.html" width="100%" height="520" frameborder="0" style="border:none;"></iframe>
 
 - [In Vollbild anzeigen](/produktionspotenzial/04_angemessen_staat_lang.png)
@@ -81,8 +77,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ## Produktionspotenzial, Auslastung des Produktionspotenzials, angemessenes/nicht angemessenes Wirtschaftswachstum in der kürzeren Frist {#kuerzere-frist}
 
-### Auslastung des Produktionspotenzials (ab 2019) {#auslastung-kurz}
-
+<a id="auslastung-kurz"></a>
 <iframe src="/produktionspotenzial/05_auslastung_kurz.html" width="100%" height="500" frameborder="0" style="border:none;"></iframe>
 
 - [In Vollbild anzeigen](/produktionspotenzial/05_auslastung_kurz.png)
@@ -92,8 +87,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ---
 
-### Angemessenes/nicht angemessenes Wirtschaftswachstum und Arbeitslosigkeit (ab 2019) {#angemessen-alo-kurz}
-
+<a id="angemessen-alo-kurz"></a>
 <iframe src="/produktionspotenzial/06_angemessen_alo_kurz.html" width="100%" height="515" frameborder="0" style="border:none;"></iframe>
 
 - [In Vollbild anzeigen](/produktionspotenzial/06_angemessen_alo_kurz.png)
@@ -103,8 +97,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ---
 
-### Angemessenes/nicht angemessenes Wirtschaftswachstum und Öffentliche Haushalte (ab 2019) {#angemessen-staat-kurz}
-
+<a id="angemessen-staat-kurz"></a>
 <iframe src="/produktionspotenzial/07_angemessen_staat_kurz.html" width="100%" height="515" frameborder="0" style="border:none;"></iframe>
 
 - [In Vollbild anzeigen](/produktionspotenzial/07_angemessen_staat_kurz.png)
@@ -116,25 +109,23 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ## Notwendiges Wirtschaftswachstum {#notwendiges-wachstum}
 
-### Notwendiges Wirtschaftswachstum – Jahresbetrachtung {#notwendig-jahr}
-
+<a id="notwendig-jahr"></a>
 <iframe src="/produktionspotenzial/08_notwendig_jahr.html" width="100%" height="500" frameborder="0" style="border:none;"></iframe>
 
 - [In Vollbild anzeigen](/produktionspotenzial/08_notwendig_jahr.png)
 - [Tabelle als PNG](/produktionspotenzial/08_notwendig_jahr_tabelle.png)
 
-* *Erläuterung* – Ausgehend von der Arbeitslosenquote im Januar wird der Wachstumspfad zum jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 % dargestellt. wY* ist das Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit.
+* *Erläuterung* – Ausgehend von der Arbeitslosenquote im Januar wird der Wachstumspfad zum jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 % dargestellt. wY* bezeichnet das arithmetische Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten. Um die Arbeitslosigkeit schrittweise abzubauen, muss die Wirtschaft stärker wachsen als wY*: Das notwendige Wirtschaftswachstum ergibt sich aus wY* zuzüglich des Wachstumsbeitrags, der für den jährlichen Abbau der Arbeitslosenquote um einen Prozentpunkt erforderlich ist.
 
 ---
 
-### Notwendiges Wirtschaftswachstum – Quartalsaktualisierung {#notwendig-quartal}
-
+<a id="notwendig-quartal"></a>
 <iframe src="/produktionspotenzial/09_notwendig_quartal.html" width="100%" height="500" frameborder="0" style="border:none;"></iframe>
 
 - [In Vollbild anzeigen](/produktionspotenzial/09_notwendig_quartal.png)
 - [Tabelle als PNG](/produktionspotenzial/09_notwendig_quartal_tabelle.png)
 
-* *Erläuterung* – Quartalsweise aktualisierter Wachstumspfad ausgehend von der Arbeitslosenquote am Ende des letzten verfügbaren Quartals, mit einem jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 %. wY* basiert auf dem Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit.
+* *Erläuterung* – Quartalsweise aktualisierter Wachstumspfad ausgehend von der Arbeitslosenquote am Ende des letzten verfügbaren Quartals, mit einem jährlichen Abbau um einen Prozentpunkt bis auf höchstens 3,0 %. wY* bezeichnet das arithmetische Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten. Um die Arbeitslosigkeit schrittweise abzubauen, muss die Wirtschaft stärker wachsen als wY*: Das notwendige Wirtschaftswachstum ergibt sich aus wY* zuzüglich des Wachstumsbeitrags, der für den jährlichen Abbau der Arbeitslosenquote um einen Prozentpunkt erforderlich ist.
 
 ---
 

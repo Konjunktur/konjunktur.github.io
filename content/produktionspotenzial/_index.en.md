@@ -35,8 +35,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ## Potential Output, Capacity Utilization of Potential Output, Appropriate/Inappropriate Economic Growth in the Long Term
 
-### Potential Output (in EUR bn) {#potential-output-long}
-
+<a id="potential-output-long"></a>
 <iframe src="/produktionspotenzial/01_potenzial_lang_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 - [View fullscreen](/produktionspotenzial/01_potenzial_lang_en.png)
@@ -46,8 +45,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ---
 
-### 2. Capacity Utilization of Potential Output (%) {#utilization-long}
-
+<a id="utilization-long"></a>
 <iframe src="/produktionspotenzial/02_auslastung_lang_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 - [View fullscreen](/produktionspotenzial/02_auslastung_lang_en.png)
@@ -57,8 +55,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ---
 
-### 3. Appropriate / Inappropriate Economic Growth and Unemployment {#appropriate-unemployment-long}
-
+<a id="appropriate-unemployment-long"></a>
 <iframe src="/produktionspotenzial/03_angemessen_alo_lang_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 - [View fullscreen](/produktionspotenzial/03_angemessen_alo_lang_en.png)
@@ -68,8 +65,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ---
 
-### 4. Appropriate / Inappropriate Economic Growth and Public Finances {#appropriate-fiscal-long}
-
+<a id="appropriate-fiscal-long"></a>
 <iframe src="/produktionspotenzial/04_angemessen_staat_lang_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 - [View fullscreen](/produktionspotenzial/04_angemessen_staat_lang_en.png)
@@ -81,8 +77,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ## Short-Term Perspective (from 2019)
 
-### 5. Capacity Utilization of Potential Output (Short-Term) {#utilization-short}
-
+<a id="utilization-short"></a>
 <iframe src="/produktionspotenzial/05_auslastung_kurz_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 - [View fullscreen](/produktionspotenzial/05_auslastung_kurz_en.png)
@@ -92,8 +87,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ---
 
-### 6. Appropriate / Inappropriate Economic Growth and Unemployment (Short-Term) {#appropriate-unemployment-short}
-
+<a id="appropriate-unemployment-short"></a>
 <iframe src="/produktionspotenzial/06_angemessen_alo_kurz_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 - [View fullscreen](/produktionspotenzial/06_angemessen_alo_kurz_en.png)
@@ -103,8 +97,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ---
 
-### 7. Appropriate / Inappropriate Economic Growth and Public Finances (Short-Term) {#appropriate-fiscal-short}
-
+<a id="appropriate-fiscal-short"></a>
 <iframe src="/produktionspotenzial/07_angemessen_staat_kurz_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 - [View fullscreen](/produktionspotenzial/07_angemessen_staat_kurz_en.png)
@@ -116,25 +109,23 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ## Necessary Economic Growth
 
-### 8. Necessary Economic Growth — Annual Perspective {#necessary-growth-annual}
-
+<a id="necessary-growth-annual"></a>
 <iframe src="/produktionspotenzial/08_notwendig_jahr_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 - [View fullscreen](/produktionspotenzial/08_notwendig_jahr_en.png)
 - [Table as PNG](/produktionspotenzial/08_notwendig_jahr_tabelle_en.png)
 
-* *Explanation* – Starting from the unemployment rate in January, the chart shows the growth path required to reduce unemployment by one percentage point per year to 3.0% or below. wY* is the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate.
+* *Explanation* – Starting from the unemployment rate in January, the chart shows the growth path required to reduce unemployment by one percentage point per year to 3.0% or below. wY* denotes the arithmetic mean of the last five completed annual potential growth rates. To gradually reduce unemployment, the economy must grow faster than wY*: necessary economic growth equals wY* plus the additional growth contribution required to lower the unemployment rate by one percentage point per year.
 
 ---
 
-### 9. Necessary Economic Growth — Quarterly Update {#necessary-growth-quarterly}
-
+<a id="necessary-growth-quarterly"></a>
 <iframe src="/produktionspotenzial/09_notwendig_quartal_en.html" width="100%" height="515" style="border:none;" loading="lazy"></iframe>
 
 - [View fullscreen](/produktionspotenzial/09_notwendig_quartal_en.png)
 - [Table as PNG](/produktionspotenzial/09_notwendig_quartal_tabelle_en.png)
 
-* *Explanation* – Quarterly update of the growth path from the unemployment rate at the end of the latest available quarter, reducing unemployment by one percentage point per year to 3.0% or below. wY* is based on the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate.
+* *Explanation* – Quarterly update of the growth path from the unemployment rate at the end of the latest available quarter, reducing unemployment by one percentage point per year to 3.0% or below. wY* denotes the arithmetic mean of the last five completed annual potential growth rates. To gradually reduce unemployment, the economy must grow faster than wY*: necessary economic growth equals wY* plus the additional growth contribution required to lower the unemployment rate by one percentage point per year.
 
 ---
 
