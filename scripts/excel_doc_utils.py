@@ -217,6 +217,63 @@ def pp_excel_standardize_series_formats(workbook, lang):
                 if isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool):
                     cell.number_format = number_format
 
+    from openpyxl.cell.cell import MergedCell
+    if any(s in workbook.sheetnames for s in ("Methodik & Übersicht", "Methodology & Overview")):
+        pp_excel_add_recession_methodology(workbook, lang)
+
+    for ws in workbook.worksheets:
+        if ws.title in {"Zeitreihen (Daten)", "Time Series (Data)"}:
+            for r_idx in range(4, ws.max_row + 1):
+                val = str(ws.cell(r_idx, 1).value or "")
+                if val.startswith(("5. Berechnungsweise", "5. Calculation Methodology")):
+                    for rng in list(ws.merged_cells.ranges):
+                        if rng.min_row == r_idx and rng.min_col == 1:
+                            ws.unmerge_cells(str(rng))
+                    ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=6)
+                    for r_det in range(r_idx + 1, ws.max_row + 1):
+                        if ws.cell(r_det, 2).value is not None:
+                            ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)
+                    break
+
+        for col in ws.columns:
+            col_idx = col[0].column
+            col_letter = get_column_letter(col_idx)
+            max_len = 0
+            for cell in col:
+                if isinstance(cell, MergedCell) or cell.row <= 2:
+                    continue
+                if any(cell.coordinate in rng for rng in ws.merged_cells.ranges):
+                    continue
+                val = str(cell.value or "")
+                if val.startswith("="):
+                    val = "12345,6"
+                max_len = max(max_len, max((len(part) for part in val.splitlines()), default=0))
+            cap = 22 if ws.title in {"Zeitreihen (Daten)", "Time Series (Data)"} else 55
+            ws.column_dimensions[col_letter].width = min(max(max_len + 4, 14), cap)
+
+        for r_idx in range(4, ws.max_row + 1):
+            if ws.row_dimensions[r_idx].height is not None:
+                continue
+            est_lines = 1
+            for c_idx in range(1, ws.max_column + 1):
+                c = ws.cell(r_idx, c_idx)
+                if isinstance(c, MergedCell) or not isinstance(c.value, str) or c.value.startswith("="):
+                    continue
+                col_w = ws.column_dimensions[get_column_letter(c_idx)].width or 16
+                for rng in ws.merged_cells.ranges:
+                    if c.coordinate in rng and rng.min_row == r_idx and rng.min_col == c_idx:
+                        col_w = sum(
+                            ws.column_dimensions[get_column_letter(k)].width or 16
+                            for k in range(rng.min_col, rng.max_col + 1)
+                        )
+                lines = sum(
+                    max(1, (len(line) + int(col_w) - 1) // max(int(col_w), 1))
+                    for line in c.value.splitlines()
+                )
+                est_lines = max(est_lines, lines)
+            if est_lines > 1:
+                ws.row_dimensions[r_idx].height = est_lines * 16 + 8
+
 
 def pp_excel_add_recession_methodology(workbook, lang):
     sheet_name = "Methodik & Übersicht" if lang == "de" else "Methodology & Overview"
@@ -266,6 +323,11 @@ def pp_excel_period(label, lang):
 
 
 def pp_excel_title(ws, title, subtitle, columns, lang):
+    subtitle = re.sub(
+        r"\s*(?:Konjunkturschattierungen|Business-cycle shading):.*$",
+        "",
+        str(subtitle or ""),
+    ).strip()
     ws.sheet_view.showGridLines = False
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=columns)
     cell = ws.cell(1, 1, pp_excel_text(title, lang))
@@ -410,7 +472,7 @@ def pp_recession_sources(chart, is_de, stand):
             chart,
             "Statistisches Bundesamt (Destatis)" if is_de else "Federal Statistical Office (Destatis)",
             "Volkswirtschaftliche Gesamtrechnungen, Tabelle 81000-0002" if is_de else "National accounts, table 81000-0002",
-            "GENESIS-REST: VGR014, WERTORG, VGRPKM; quarters with real GDP growth below 0% year-on-year (blue shading)"
+            "GENESIS-REST: VGR014, WERTORG, VGRPKM; Quartale mit realem BIP-Rückgang unter 0 % gegenüber dem Vorjahr (hellblau schattiert)"
             if is_de else
             "GENESIS REST: VGR014, WERTORG, VGRPKM; quarters with real GDP growth below 0% year-on-year (shaded blue)",
             stand,
