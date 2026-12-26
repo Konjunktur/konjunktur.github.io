@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-pp-texts:
+  fix-pp-charts:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,37 +18,62 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Update Markdown headings and Option A text
+      - name: Install dependencies
+        run: |
+          pip install pandas numpy matplotlib openpyxl plotly requests
+
+      - name: Patch chart formatting in update_produktionspotenzial.py
         run: |
           python3 - <<'PY'
-          import pathlib, re
+          import pathlib
 
-          de_md = pathlib.Path("content/produktionspotenzial/_index.md")
-          de_txt = de_md.read_text(encoding="utf-8")
-          de_txt, c_de = re.subn(r"^### [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', de_txt, flags=re.M)
-          assert c_de == 9, f"DE headings: {c_de}"
-          de_old_1 = "wY* ist das Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit."
-          de_old_2 = "wY* basiert auf dem Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit."
-          de_new = "wY* bezeichnet das arithmetische Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten. Um die Arbeitslosigkeit schrittweise abzubauen, muss die Wirtschaft stärker wachsen als wY*: Das notwendige Wirtschaftswachstum ergibt sich aus wY* zuzüglich des Wachstumsbeitrags, der für den jährlichen Abbau der Arbeitslosenquote um einen Prozentpunkt erforderlich ist."
-          assert de_old_1 in de_txt and de_old_2 in de_txt, "DE text not found"
-          de_md.write_text(de_txt.replace(de_old_1, de_new, 1).replace(de_old_2, de_new, 1), encoding="utf-8")
+          p = pathlib.Path("scripts/update_produktionspotenzial.py")
+          txt = p.read_text(encoding="utf-8")
 
-          en_md = pathlib.Path("content/produktionspotenzial/_index.en.md")
-          en_txt = en_md.read_text(encoding="utf-8")
-          en_txt, c_en = re.subn(r"^### [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', en_txt, flags=re.M)
-          assert c_en == 9, f"EN headings: {c_en}"
-          en_old_1 = "wY* is the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate."
-          en_old_2 = "wY* is based on the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate."
-          en_new = "wY* denotes the arithmetic mean of the last five completed annual potential growth rates. To gradually reduce unemployment, the economy must grow faster than wY*: necessary economic growth equals wY* plus the additional growth contribution required to lower the unemployment rate by one percentage point per year."
-          assert en_old_1 in en_txt and en_old_2 in en_txt, "EN text not found"
-          en_md.write_text(en_txt.replace(en_old_1, en_new, 1).replace(en_old_2, en_new, 1), encoding="utf-8")
-          print("Markdown files updated successfully.")
+          old_fmt = '    s = f"{float(val):.{dec}f}"\n    return s.replace(".", ",") if comma else s'
+          new_fmt = '    s = f"{float(val):,.{dec}f}"\n    return s.replace(",", "_").replace(".", ",").replace("_", ".") if comma else s'
+          assert old_fmt in txt, "fmt_v not found"
+          txt = txt.replace(old_fmt, new_fmt, 1)
+
+          old_proj = (
+              '            cell_width = cell_end - cell_start\n'
+              '            x_start = index - 0.5 + (overlap_start - cell_start) / cell_width\n'
+              '            x_end = index - 0.5 + (overlap_end - cell_start) / cell_width'
+          )
+          new_proj = (
+              '            if kind == "Y":\n'
+              '                x_start, x_end = index - 0.5, index + 0.5\n'
+              '            else:\n'
+              '                cell_width = cell_end - cell_start\n'
+              '                x_start = index - 0.5 + (overlap_start - cell_start) / cell_width\n'
+              '                x_end = index - 0.5 + (overlap_end - cell_start) / cell_width'
+          )
+          assert old_proj in txt, "project_period not found"
+          txt = txt.replace(old_proj, new_proj, 1)
+
+          assert txt.count("rotation=90 if is_q else 45,") == 2, "rotation not found"
+          txt = txt.replace("rotation=90 if is_q else 45,", "rotation=45,")
+
+          old_leg = '        legend={"ncol": 2, "fontsize": 7.4},'
+          new_leg = '        legend={"ncol": 3 if len(shade_patches) + 2 <= 3 else 2, "fontsize": 7.4},'
+          assert txt.count(old_leg) == 2, "legend not found"
+          txt = txt.replace(old_leg, new_leg)
+
+          p.write_text(txt, encoding="utf-8")
+          print("Chart formatting patched.")
           PY
 
-      - name: Commit and push Markdown changes
+      - name: Regenerate Produktionspotenzial charts
+        env:
+          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
+          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
+        run: |
+          python3 scripts/update_produktionspotenzial.py
+
+      - name: Commit and push chart changes only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@github.com"
-          git add content/produktionspotenzial/_index.md content/produktionspotenzial/_index.en.md
-          git diff --cached --quiet || git commit -m "Remove duplicate chart headings and refine text in Produktionspotenzial"
+          git add scripts/update_produktionspotenzial.py static/produktionspotenzial/
+          git diff --cached --quiet || git commit -m "Fix Produktionspotenzial chart formatting and shading"
           git push
