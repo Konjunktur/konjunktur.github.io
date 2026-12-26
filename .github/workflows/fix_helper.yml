@@ -17,24 +17,13 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install -r scripts/requirements.txt && pip install plotly
-      - name: Refresh Spannungszahl table PNGs and wire into workflow
-        run: |
-          python3 -c '
-          import pathlib
-          wf = pathlib.Path(".github/workflows/update-spannungszahl.yml")
-          t = wf.read_text(encoding="utf-8")
-          old = "        run: |\n          python scripts/update_spannungszahl.py"
-          new = "        run: |\n          python scripts/update_spannungszahl.py\n          python scripts/finalize_chart_assets.py"
-          assert old in t, "Zeile in update-spannungszahl.yml nicht gefunden"
-          wf.write_text(t.replace(old, new, 1), encoding="utf-8")
-          print("[OK] finalize_chart_assets.py in update-spannungszahl.yml eingetragen")
-          '
-          python3 scripts/finalize_chart_assets.py
+      - name: Refresh Spannungszahl table PNGs
+        run: python3 scripts/finalize_chart_assets.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add .github/workflows/update-spannungszahl.yml static/spannungszahl/*_tabelle*.png
+          git add static/spannungszahl/*_tabelle*.png
           git diff --cached --stat
-          git commit -m "Refresh Spannungszahl table PNGs through Nov 2026 and automate in workflow"
+          git commit -m "Refresh Spannungszahl table PNGs through Nov 2026"
           git push origin main
