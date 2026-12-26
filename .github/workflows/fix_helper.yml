@@ -23,32 +23,13 @@ jobs:
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
           python3 -c '
-          import pathlib
+          import pathlib, re
           p = pathlib.Path("scripts/update_spannungszahl.py")
           t = p.read_text(encoding="utf-8")
-
-          old_block = """        pp_excel_standardize_series_formats(wb, lang)
-                  for ws in wb.worksheets:
-                      for col in ws.columns:
-                          max_len = 0
-                          col_letter = get_column_letter(col[0].column)
-                          for cell in col:
-                              if cell.row <= 2:
-                                  continue
-                              val = str(cell.value or "")
-                              if val.startswith("="):
-                                  val = "12345,6"
-                              max_len = max(max_len, len(val))
-                          ws.column_dimensions[col_letter].width = min(max(max_len + 4, 14), 55)
-                  out_path = f"static/downloads/dokumentation_spannungszahl_{lang}.xlsx"
-                  wb.save(out_path)"""
-
-          new_block = """        pp_excel_standardize_series_formats(wb, lang)
-                  out_path = f"static/downloads/dokumentation_spannungszahl_{lang}.xlsx"
-                  wb.save(out_path)"""
-
-          assert old_block in t, "old_block in update_spannungszahl.py nicht gefunden"
-          p.write_text(t.replace(old_block, new_block, 1), encoding="utf-8")
+          pattern = r"(        pp_excel_standardize_series_formats\(wb, lang\)\n).*?(        out_path = f\"static/downloads/dokumentation_spannungszahl_\{lang\}\.xlsx\")"
+          t_new, n = re.subn(pattern, r"\1\2", t, count=1, flags=re.DOTALL)
+          assert n == 1, f"Erwartet genau 1 Treffer, gefunden: {n}"
+          p.write_text(t_new, encoding="utf-8")
           print("[OK] Doppelte Schleife in update_spannungszahl.py entfernt")
           '
           python3 scripts/update_spannungszahl.py
