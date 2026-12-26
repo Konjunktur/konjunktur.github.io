@@ -25,23 +25,25 @@ jobs:
       - name: Increase bottom margin to 0.28 locally in update_produktionspotenzial.py
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
 
           p = pathlib.Path("scripts/update_produktionspotenzial.py")
           txt = p.read_text(encoding="utf-8")
 
-          target = "from chart_template import save_standard_html, save_standard_png, save_standard_table_png\n"
-          replacement = (
-              "from chart_template import save_standard_html, save_standard_png as _base_save_standard_png, save_standard_table_png\n\n"
-              "def save_standard_png(fig_or_ax, *args, **kwargs):\n"
+          assert "save_standard_png(" in txt, "save_standard_png call not found"
+          txt, cnt = re.subn(r"\bsave_standard_png\(", "_pp_save_standard_png(", txt)
+          assert cnt >= 1, "no call replaced"
+
+          helper = (
+              "\ndef _pp_save_standard_png(fig_or_ax, *args, **kwargs):\n"
               "    fig = fig_or_ax if hasattr(fig_or_ax, 'savefig') else fig_or_ax.figure\n"
               "    orig_adj = fig.subplots_adjust\n"
               "    fig.subplots_adjust = lambda *a, **kw: orig_adj(*a, **{**kw, 'bottom': 0.28})\n"
-              "    return _base_save_standard_png(fig_or_ax, *args, **kwargs)\n"
+              "    return save_standard_png(fig_or_ax, *args, **kwargs)\n"
           )
-          assert target in txt, "import target not found"
-          p.write_text(txt.replace(target, replacement, 1), encoding="utf-8")
-          print("Wrapped save_standard_png locally in update_produktionspotenzial.py.")
+          txt = txt.replace("\ndef main(", helper + "\ndef main(", 1)
+          p.write_text(txt, encoding="utf-8")
+          print(f"Wrapped {cnt} save_standard_png call(s) locally.")
           PY
 
       - name: Regenerate Produktionspotenzial PNGs only
