@@ -235,7 +235,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = "Statistisches Bundesamt" if lang == "de" else "Federal Statistical Office"
+    source_text = "Statistisches Bundesamt | Rezession: SVR/BBK; BIP: Destatis" if lang == "de" else "Federal Statistical Office | Recession: GCEE/BBK; GDP: Destatis"
 
     s_clean = ser.dropna()
     months = list(s_clean.index)
@@ -483,6 +483,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         if (!isMobile) {
             gd.style.height = desktopDivHeight;
             setContainerHeight(desktopHeight);
+            Plotly.restyle(gd, { "textfont.size": 10 }, [1]);
             Plotly.relayout(gd, desktopLayout);
             return;
         }
@@ -539,6 +540,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
                 [thKey + "y"]: -sourceOffset / plotHeight
             });
         };
+        Plotly.restyle(gd, { "textfont.size": 7.5 }, [1]);
         Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html, [srcKey + "text"]: srcLines.join("<br>") })
             .then(fitMobileLayout)
             .then(fitMobileLayout);
