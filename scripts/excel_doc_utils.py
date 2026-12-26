@@ -308,13 +308,13 @@ def pp_excel_add_recession_methodology(workbook, lang):
         "Bundesbank (BBK): 1992/93, 2001–2003, 2008/09, 2012/13, 2020 and 2022–2024."
     )
     row = ws.max_row + 2
-    columns = max(ws.max_column, 2)
+    columns = min(max(ws.max_column, 2), 5)
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
     cell = ws.cell(row, 1, note)
     cell.font = Font(italic=True, size=9, color="475569")
     cell.fill = PatternFill("solid", fgColor="F1F5F9")
     cell.alignment = Alignment(wrap_text=True, vertical="top")
-    ws.row_dimensions[row].height = 48
+    ws.row_dimensions[row].height = 68
 
 
 def pp_excel_period(label, lang):
