@@ -1254,7 +1254,7 @@ def write_excel_documentation(data):
                 [4, "Produktion & Einzelhandel", "Industrieproduktion; Bauproduktion; Einzelhandelsumsätze ohne Kfz",
                  "Vorjahresmonatsrate des realen Index: (Index_t / Index_(t-12) - 1) x 100.",
                  "Kalenderbereinigt (X13JDKB), real (preisbereinigt)", "%", "Monatlich"],
-                [5, "Leistungsbilanzsaldo", "MonatlicherSaldo der Leistungsbilanz",
+                [5, "Leistungsbilanzsaldo", "Monatlicher Saldo der Leistungsbilanz",
                  "Saldo der Leistungstransaktionen mit dem Ausland (Waren, Dienstleistungen, Primär- und Sekundäreinkommen); Positive Werte = Überschuss. Bundesbankreihe mit Skalierung 0,001 auf Mrd. Euro.",
                  "Ursprungswerte (nicht saison- oder kalenderbereinigt)", "Mrd. €", "Monatlich"],
                 [6, "Arbeitslosigkeit & Inflation", "Arbeitslosenquote; HVPI-Inflation; Vollbeschäftigung (3 %); EZB-Ziel (2 %)",
@@ -1264,7 +1264,7 @@ def write_excel_documentation(data):
             detail_headers = ["Begriff", "Definition / Formel"]
             detail = [
                 ["Vorquartalsrate", "(Wert_Q_t / Wert_Q_(t-1) - 1) x 100 – Veränderung gegenüber dem vorherigen Quartal (in den Grafiken nicht dargestellt)."],
-                ["Vorjahresquartalsrate", "(Wert_Q_t / Wert_Q_(t-4) - 1) x 100 – Veränderung gegenüber demselben Quartal des Vorjahres (dargestellt). Jahreswerte analogen mit t-1."],
+                ["Vorjahresquartalsrate", "(Wert_Q_t / Wert_Q_(t-4) - 1) x 100 – Veränderung gegenüber demselben Quartal des Vorjahres (dargestellt). Jahreswerte analog mit t-1."],
                 ["Leistungsbilanzsaldo", "Leistungsbilanz = Waren- + Dienstleistungsbilanz + Primäreinkommen + Sekundäreinkommen; monatlicher Saldo in Mrd. Euro (Ursprungswerte)."],
                 ["Arbeitslosenquote", "Anteil der Arbeitslosen an allen zivilen Erwerbspersonen, in % (Bundesagentur für Arbeit, monatlich, Ursprungswerte)."],
                 ["Verbraucherpreisindex / HVPI", "Veränderungsrate des (harmonisierten) Verbraucherpreisindex gegenüber dem Vorjahresmonat: (Index_t / Index_(t-12) - 1) x 100."],
@@ -1559,6 +1559,25 @@ def write_excel_documentation(data):
         for column in range(9, 17):
             ws.column_dimensions[chr(64 + column)].width = 26
         ws.freeze_panes = "B5"
+
+        from openpyxl.cell.cell import MergedCell
+        for sheet in wb.worksheets:
+            for r_idx in range(4, sheet.max_row + 1):
+                if sheet.row_dimensions[r_idx].height is not None:
+                    continue
+                est_lines = 1
+                for c_idx in range(1, sheet.max_column + 1):
+                    c = sheet.cell(r_idx, c_idx)
+                    if isinstance(c, MergedCell) or not isinstance(c.value, str) or c.value.startswith("="):
+                        continue
+                    col_w = sheet.column_dimensions[get_column_letter(c_idx)].width or 16
+                    lines = sum(
+                        max(1, (len(line) + int(col_w) - 1) // max(int(col_w), 1))
+                        for line in c.value.splitlines()
+                    )
+                    est_lines = max(est_lines, lines)
+                if est_lines > 1:
+                    sheet.row_dimensions[r_idx].height = est_lines * 16 + 8
 
         out_path = ("static/downloads/dokumentation_6_grafiken_de.xlsx" if is_de
                     else "static/downloads/documentation_6_charts_en.xlsx")
