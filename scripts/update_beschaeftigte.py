@@ -235,8 +235,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
-    source_text += recession_source_suffix(lang)
+    source_text = "Statistisches Bundesamt" if lang == "de" else "Federal Statistical Office"
 
     s_clean = ser.dropna()
     months = list(s_clean.index)
@@ -326,7 +325,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
     save_standard_png(
         fig, f"static/beschaeftigte/{slug}{t['sfx']}.png",
         full_title, t["sub"], source_text, now_str,
-        legend={"ncol": 2, "fontsize": 7.4},
+        legend={"ncol": 3, "fontsize": 7.4},
         handles=[series_line, *shade_patches],
         left=0.09, right=0.95,
     )
@@ -409,6 +408,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         "xaxis.ticktext": gd.layout.xaxis.ticktext,
         "xaxis.tickangle": gd.layout.xaxis.tickangle,
         "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
+        "data[1].textfont.size": 10,
         "xaxis.ticks": gd._fullLayout.xaxis.ticks,
         "xaxis.ticklen": gd._fullLayout.xaxis.ticklen,
         "xaxis.tickwidth": gd._fullLayout.xaxis.tickwidth,
@@ -434,6 +434,7 @@ def render_series_charts(lang, slug, code, title_name, ser):
         "height": 420,
         "title.y": 0.95,
         "xaxis.tickfont.size": 9,
+        "data[1].textfont.size": 8,
         [srcKey + "y"]: -0.1,
         [srcKey + "yanchor"]: "top",
         [srcKey + "align"]: "left",
@@ -737,6 +738,36 @@ def write_beschaeftigte_documentation(piv, ordered_items):
                     else "static/downloads/documentation_manufacturing_employment_en.xlsx")
         pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
         pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
+        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]
+        for rng in list(ws1.merged_cells.ranges):
+            if rng.min_row == ws1.max_row and rng.min_col == 1:
+                ws1.unmerge_cells(str(rng))
+        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)
+        ws1.row_dimensions[ws1.max_row].height = 68
+        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]
+        ts_ws.column_dimensions["A"].width = 34
+        for r_idx in range(4, ts_ws.max_row + 1):
+            c4 = ts_ws.cell(r_idx, 4)
+            if isinstance(c4.value, (int, float)):
+                c4.number_format = "#,##0.0"
+            val = str(ts_ws.cell(r_idx, 1).value or "")
+            if val.startswith(("Berechnungsweise im Detail", "Calculation in detail")):
+                for rng in list(ts_ws.merged_cells.ranges):
+                    if rng.min_row == r_idx and rng.min_col == 1:
+                        ts_ws.unmerge_cells(str(rng))
+                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=5)
+                for r_det in range(r_idx + 1, ts_ws.max_row + 1):
+                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:
+                        break
+                    if ts_ws.cell(r_det, 2).value is not None:
+                        for rng in list(ts_ws.merged_cells.ranges):
+                            if rng.min_row == r_det and rng.min_col == 2:
+                                ts_ws.unmerge_cells(str(rng))
+                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=5)
+                        if r_det > r_idx + 1:
+                            text = str(ts_ws.cell(r_det, 2).value or "")
+                            lines = max(1, (len(text) + 144) // 145)
+                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
