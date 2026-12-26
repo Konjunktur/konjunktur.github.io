@@ -2019,7 +2019,7 @@ def save_dual_chart(
             axis.spines[spine].set_visible(False)
     ax1.spines["bottom"].set_color("#94A3B8")
 
-    save_standard_png(
+    _pp_save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
         title, sub, source_text, now_s,
         handles=[lines[0], bars] + shade_patches,
@@ -2270,7 +2270,7 @@ def save_single_series_chart(
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
 
-    save_standard_png(
+    _pp_save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
         title, sub, source_text, now_s,
         handles=chart_handles + shade_patches,
@@ -2537,7 +2537,7 @@ def save_necessary_chart(
     for spine in ("top", "left", "right"):
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#94A3B8")
-    save_standard_png(
+    _pp_save_standard_png(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
         title, subtitle, source_text, now_s,
         handles=[bars, line[0]],
@@ -3455,6 +3455,12 @@ def write_produktionspotenzial_documentation(
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
+
+def _pp_save_standard_png(fig_or_ax, *args, **kwargs):
+    fig = fig_or_ax if hasattr(fig_or_ax, 'savefig') else fig_or_ax.figure
+    orig_adj = fig.subplots_adjust
+    fig.subplots_adjust = lambda *a, **kw: orig_adj(*a, **{**kw, 'bottom': 0.28})
+    return save_standard_png(fig_or_ax, *args, **kwargs)
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
