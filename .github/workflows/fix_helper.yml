@@ -17,7 +17,7 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install -r scripts/requirements.txt && pip install plotly
-      - name: Improve Excel documentation formatting and DE translation
+      - name: Update excel_doc_utils.py and rebuild Spannungszahl Excel files
         env:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
@@ -25,78 +25,60 @@ jobs:
           python3 -c '
           import pathlib
 
-          p_util = pathlib.Path("scripts/excel_doc_utils.py")
-          tu = p_util.read_text(encoding="utf-8")
+          p = pathlib.Path("scripts/excel_doc_utils.py")
+          t = p.read_text(encoding="utf-8")
+
+          old_title = """def pp_excel_title(ws, title, subtitle, columns, lang):
+              ws.sheet_view.showGridLines = False"""
+
+          new_title = """def pp_excel_title(ws, title, subtitle, columns, lang):
+              subtitle = re.sub(
+                  r"\\s*(?:Konjunkturschattierungen|Business-cycle shading):.*$",
+                  "",
+                  str(subtitle or ""),
+              ).strip()
+              ws.sheet_view.showGridLines = False"""
+
           old_src = """            "GENESIS-REST: VGR014, WERTORG, VGRPKM; quarters with real GDP growth below 0% year-on-year (blue shading)"
                       if is_de else"""
+
           new_src = """            "GENESIS-REST: VGR014, WERTORG, VGRPKM; Quartale mit realem BIP-Rückgang unter 0 % gegenüber dem Vorjahr (hellblau schattiert)"
                       if is_de else"""
-          assert old_src in tu, "Deutscher Quellentext in excel_doc_utils.py nicht gefunden"
-          p_util.write_text(tu.replace(old_src, new_src, 1), encoding="utf-8")
 
-          p_sz = pathlib.Path("scripts/update_spannungszahl.py")
-          ts = p_sz.read_text(encoding="utf-8")
+          old_end = """        for row in range(header_row + 1, ws.max_row + 1):
+                      for column in range(2, ws.max_column + 1):
+                          cell = ws.cell(row, column)
+                          if isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool):
+                              cell.number_format = number_format"""
 
-          old_sub = """        sub = (
-                  f"Automatisch erzeugt aus scripts/update_spannungszahl.py | Erstellt am: {now_str} | Stand der Daten: {now_str} | "
-                  "Dezimaltrennzeichen: Komma (DE), z. B. 2,3; alle Werte sind numerisch und direkt nachrechenbar. "
-                  "Konjunkturschattierungen: Blau = Destatis-Jahre mit realem BIP-Rückgang ggü. Vorjahr; grau = SVR-/BBK-Rezessionsphasen 1992/93, 2001–03, 2008/09, 2012/13, 2020 und 2022–24."
-                  if is_de else"""
-          new_sub = """        sub = (
-                  f"Automatisch erzeugt aus scripts/update_spannungszahl.py | Erstellt am: {now_str} | Stand der Daten: {now_str} | "
-                  "Dezimaltrennzeichen: Komma (DE), z. B. 2,3; alle Werte sind numerisch und direkt nachrechenbar."
-                  if is_de else"""
+          new_end = """        for row in range(header_row + 1, ws.max_row + 1):
+                      for column in range(2, ws.max_column + 1):
+                          cell = ws.cell(row, column)
+                          if isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool):
+                              cell.number_format = number_format
 
-          old_sub_en = """            "Generated automatically from scripts/update_spannungszahl.py | Generated on: " + now_str + " | Data as of: " + now_str + " | "
-                  "Decimal separator: point (EN), e.g. 2.3; all values are numeric and directly verifiable. "
-                  "Business-cycle shading: blue = Destatis years with negative YoY real GDP growth; grey = SVR/BBK recession phases 1992/93, 2001–03, 2008/09, 2012/13, 2020 and 2022–24."
-              )"""
-          new_sub_en = """            "Generated automatically from scripts/update_spannungszahl.py | Generated on: " + now_str + " | Data as of: " + now_str + " | "
-                  "Decimal separator: point (EN), e.g. 2.3; all values are numeric and directly verifiable."
-              )"""
+              from openpyxl.cell.cell import MergedCell
+              if any(s in workbook.sheetnames for s in ("Methodik & Übersicht", "Methodology & Overview")):
+                  pp_excel_add_recession_methodology(workbook, lang)
 
-          old_method_call = """        pp_excel_section(ws1, 4, "Übersicht der Grafiken" if is_de else "Overview of Charts", ov_h, ov_rows, lang, decimals=None)"""
-          new_method_call = """        pp_excel_section(ws1, 4, "Übersicht der Grafiken" if is_de else "Overview of Charts", ov_h, ov_rows, lang, decimals=None)
-              pp_excel_add_recession_methodology(wb, lang)"""
+              for ws in workbook.worksheets:
+                  if ws.title in {"Zeitreihen (Daten)", "Time Series (Data)"}:
+                      for r_idx in range(4, ws.max_row + 1):
+                          val = str(ws.cell(r_idx, 1).value or "")
+                          if val.startswith(("5. Berechnungsweise", "5. Calculation Methodology")):
+                              for rng in list(ws.merged_cells.ranges):
+                                  if rng.min_row == r_idx and rng.min_col == 1:
+                                      ws.unmerge_cells(str(rng))
+                              ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=6)
+                              for r_det in range(r_idx + 1, ws.max_row + 1):
+                                  if ws.cell(r_det, 2).value is not None:
+                                      ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)
+                              break
 
-          old_detail = """        pp_excel_section(
-                  ws3, row,
-                  "5. Berechnungsweise im Detail (Formel & Schritt-für-Schritt-Herleitung)" if is_de else "5. Calculation Methodology in Detail (Formulas & Step-by-Step Derivation)",
-                  ["Begriff" if is_de else "Term", "Definition / Formel" if is_de else "Definition / Formula"],
-                  detail_rows, lang, decimals=None,
-              )"""
-          new_detail = """        detail_start = row
-              pp_excel_section(
-                  ws3, row,
-                  "5. Berechnungsweise im Detail (Formel & Schritt-für-Schritt-Herleitung)" if is_de else "5. Calculation Methodology in Detail (Formulas & Step-by-Step Derivation)",
-                  ["Begriff" if is_de else "Term", "Definition / Formel" if is_de else "Definition / Formula"],
-                  detail_rows, lang, decimals=None,
-              )
-              ws3.unmerge_cells(start_row=detail_start, start_column=1, end_row=detail_start, end_column=2)
-              ws3.merge_cells(start_row=detail_start, start_column=1, end_row=detail_start, end_column=6)
-              for r_det in range(detail_start + 1, ws3.max_row + 1):
-                  if ws3.cell(r_det, 2).value is not None:
-                      ws3.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)"""
-
-          old_width_loop = """        for ws in wb.worksheets:
                   for col in ws.columns:
-                      max_len = 0
-                      col_letter = get_column_letter(col[0].column)
-                      for cell in col:
-                          if cell.row <= 2:
-                              continue
-                          val = str(cell.value or "")
-                          if val.startswith("="):
-                              val = "12345,6"
-                          max_len = max(max_len, len(val))
-                      ws.column_dimensions[col_letter].width = min(max(max_len + 4, 14), 55)"""
-
-          new_width_loop = """        from openpyxl.cell.cell import MergedCell
-              for ws in wb.worksheets:
-                  for col in ws.columns:
-                      max_len = 0
                       col_idx = col[0].column
                       col_letter = get_column_letter(col_idx)
+                      max_len = 0
                       for cell in col:
                           if isinstance(cell, MergedCell) or cell.row <= 2:
                               continue
@@ -108,6 +90,7 @@ jobs:
                           max_len = max(max_len, max((len(part) for part in val.splitlines()), default=0))
                       cap = 22 if ws.title in {"Zeitreihen (Daten)", "Time Series (Data)"} else 55
                       ws.column_dimensions[col_letter].width = min(max(max_len + 4, 14), cap)
+
                   for r_idx in range(4, ws.max_row + 1):
                       if ws.row_dimensions[r_idx].height is not None:
                           continue
@@ -119,31 +102,35 @@ jobs:
                           col_w = ws.column_dimensions[get_column_letter(c_idx)].width or 16
                           for rng in ws.merged_cells.ranges:
                               if c.coordinate in rng and rng.min_row == r_idx and rng.min_col == c_idx:
-                                  col_w = sum(ws.column_dimensions[get_column_letter(k)].width or 16 for k in range(rng.min_col, rng.max_col + 1))
-                          lines = sum(max(1, (len(line) + int(col_w) - 1) // max(int(col_w), 1)) for line in c.value.splitlines())
+                                  col_w = sum(
+                                      ws.column_dimensions[get_column_letter(k)].width or 16
+                                      for k in range(rng.min_col, rng.max_col + 1)
+                                  )
+                          lines = sum(
+                              max(1, (len(line) + int(col_w) - 1) // max(int(col_w), 1))
+                              for line in c.value.splitlines()
+                          )
                           est_lines = max(est_lines, lines)
                       if est_lines > 1:
-                          ws.row_dimensions[r_idx].height = est_lines * 15 + 6"""
+                          ws.row_dimensions[r_idx].height = est_lines * 16 + 8"""
 
-          for old_part, new_part, label in [
-              (old_sub, new_sub, "sub_de"),
-              (old_sub_en, new_sub_en, "sub_en"),
-              (old_method_call, new_method_call, "method_call"),
-              (old_detail, new_detail, "detail_merge"),
-              (old_width_loop, new_width_loop, "width_loop"),
+          for old_part, new_part, name in [
+              (old_title, new_title, "pp_excel_title"),
+              (old_src, new_src, "pp_recession_sources"),
+              (old_end, new_end, "pp_excel_standardize_series_formats"),
           ]:
-              assert old_part in ts, f"{label} nicht gefunden"
-              ts = ts.replace(old_part, new_part, 1)
+              assert old_part in t, f"{name} nicht gefunden"
+              t = t.replace(old_part, new_part, 1)
 
-          p_sz.write_text(ts, encoding="utf-8")
-          print("[OK] Excel-Dokumentation für Spannungszahl sauber aktualisiert")
+          p.write_text(t, encoding="utf-8")
+          print("[OK] excel_doc_utils.py exakt aktualisiert")
           '
           python3 scripts/update_spannungszahl.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add scripts/excel_doc_utils.py scripts/update_spannungszahl.py static/downloads/dokumentation_spannungszahl_*.xlsx
+          git config user.email "github-actions@noreply.local"
+          git add scripts/excel_doc_utils.py static/downloads/dokumentation_spannungszahl_*.xlsx
           git diff --cached --stat
-          git commit -m "Improve Spannungszahl Excel documentation layout, row heights, and DE source note"
+          git commit -m "Improve Spannungszahl Excel layout, row heights, and DE source note"
           git push origin main
