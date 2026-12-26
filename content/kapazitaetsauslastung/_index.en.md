@@ -7,7 +7,6 @@ Based on data from the European Commission – Directorate-General for Economic 
 
 {{< plotly-iframe src="/kapazitaetsauslastung/kapazitaetsauslastung_en.html" height="430" >}}
 
-
 - [View fullscreen](/kapazitaetsauslastung/kapazitaetsauslastung_en.png)
 - [Table as PNG](/kapazitaetsauslastung/kapazitaetsauslastung_tabelle_en.png)
 

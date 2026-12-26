@@ -27,7 +27,6 @@ Ausgehend vom Januar 1999, dem Beginn der EWU (Europäische Währungsunion) mit 
 
 {{< plotly-iframe src="/wechselkurse/ppp_cpi.html" height="500" title="Verbraucherpreisindizes im Vergleich" >}}
 
-
 - [In Vollbild anzeigen](/wechselkurse/ppp_cpi.png)
 - [Tabelle als PNG](/wechselkurse/ppp_cpi_tabelle.png)
 
@@ -38,7 +37,6 @@ Ausgehend vom Januar 1999, dem Beginn der EWU (Europäische Währungsunion) mit 
 ### Inflationsraten im Vergleich (Veränderung gegenüber Vorjahr in %) {#ppp-inflation}
 
 {{< plotly-iframe src="/wechselkurse/ppp_inflation.html" height="500" title="Inflationsraten im Vergleich" >}}
-
 
 - [In Vollbild anzeigen](/wechselkurse/ppp_inflation.png)
 - [Tabelle als PNG](/wechselkurse/ppp_inflation_tabelle.png)
@@ -51,7 +49,6 @@ Ausgehend vom Januar 1999, dem Beginn der EWU (Europäische Währungsunion) mit 
 
 {{< plotly-iframe src="/wechselkurse/ppp_usd_cny.html" height="500" title="USD/CNY nominal vs. KKP" >}}
 
-
 - [In Vollbild anzeigen](/wechselkurse/ppp_usd_cny.png)
 - [Tabelle als PNG](/wechselkurse/ppp_usd_cny_tabelle.png)
 
@@ -62,7 +59,6 @@ Ausgehend vom Januar 1999, dem Beginn der EWU (Europäische Währungsunion) mit 
 ### China – EWU: EUR/CNY {#ppp-eur-cny}
 
 {{< plotly-iframe src="/wechselkurse/ppp_eur_cny.html" height="500" title="EUR/CNY nominal vs. KKP" >}}
-
 
 - [In Vollbild anzeigen](/wechselkurse/ppp_eur_cny.png)
 - [Tabelle als PNG](/wechselkurse/ppp_eur_cny_tabelle.png)
@@ -75,7 +71,6 @@ Ausgehend vom Januar 1999, dem Beginn der EWU (Europäische Währungsunion) mit 
 
 {{< plotly-iframe src="/wechselkurse/ppp_eur_usd.html" height="500" title="EUR/USD nominal vs. KKP" >}}
 
-
 - [In Vollbild anzeigen](/wechselkurse/ppp_eur_usd.png)
 - [Tabelle als PNG](/wechselkurse/ppp_eur_usd_tabelle.png)
 
@@ -87,7 +82,6 @@ Ausgehend vom Januar 1999, dem Beginn der EWU (Europäische Währungsunion) mit 
 
 {{< plotly-iframe src="/wechselkurse/ppp_deu_real.html" height="500" title="Preisniveau Deutschland vs. EWU" >}}
 
-
 - [In Vollbild anzeigen](/wechselkurse/ppp_deu_real.png)
 - [Tabelle als PNG](/wechselkurse/ppp_deu_real_tabelle.png)
 
@@ -98,7 +92,6 @@ Ausgehend vom Januar 1999, dem Beginn der EWU (Europäische Währungsunion) mit 
 ### Hypothetischer KKP-Wechselkurs EUR/USD auf Basis deutscher Preise {#ppp-deu-ppp}
 
 {{< plotly-iframe src="/wechselkurse/ppp_deu_ppp.html" height="500" title="Hypothetischer KKP-Wechselkurs EUR/USD" >}}
-
 
 - [In Vollbild anzeigen](/wechselkurse/ppp_deu_ppp.png)
 - [Tabelle als PNG](/wechselkurse/ppp_deu_ppp_tabelle.png)

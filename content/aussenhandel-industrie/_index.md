@@ -26,7 +26,6 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_gesamt.html" height="445" >}}
 
-
 - [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_gesamt.png)
 - [Tabelle als PNG](/aussenhandel-industrie/aussenhandel_gesamt_tabelle.png)
 
@@ -37,7 +36,6 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 <a id="gesamt-autos"></a>
 
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_autos.html" height="445" >}}
-
 
 - [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_autos.png)
 - [Tabelle als PNG](/aussenhandel-industrie/aussenhandel_autos_tabelle.png)
@@ -50,7 +48,6 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_stahl.html" height="480" >}}
 
-
 - [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_stahl.png)
 - [Tabelle als PNG](/aussenhandel-industrie/aussenhandel_stahl_tabelle.png)
 
@@ -61,7 +58,6 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 <a id="gesamt-chemie"></a>
 
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_chemie.html" height="480" >}}
-
 
 - [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_chemie.png)
 - [Tabelle als PNG](/aussenhandel-industrie/aussenhandel_chemie_tabelle.png)
@@ -76,7 +72,6 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 
 {{< plotly-iframe src="/aussenhandel-industrie/china_gesamt.html" height="445" >}}
 
-
 - [In Vollbild anzeigen](/aussenhandel-industrie/china_gesamt.png)
 - [Tabelle als PNG](/aussenhandel-industrie/china_gesamt_tabelle.png)
 
@@ -87,7 +82,6 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 <a id="china-autos"></a>
 
 {{< plotly-iframe src="/aussenhandel-industrie/china_autos.html" height="445" >}}
-
 
 - [In Vollbild anzeigen](/aussenhandel-industrie/china_autos.png)
 - [Tabelle als PNG](/aussenhandel-industrie/china_autos_tabelle.png)
@@ -100,7 +94,6 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 
 {{< plotly-iframe src="/aussenhandel-industrie/china_stahl.html" height="480" >}}
 
-
 - [In Vollbild anzeigen](/aussenhandel-industrie/china_stahl.png)
 - [Tabelle als PNG](/aussenhandel-industrie/china_stahl_tabelle.png)
 
@@ -111,7 +104,6 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 <a id="china-chemie"></a>
 
 {{< plotly-iframe src="/aussenhandel-industrie/china_chemie.html" height="480" >}}
-
 
 - [In Vollbild anzeigen](/aussenhandel-industrie/china_chemie.png)
 - [Tabelle als PNG](/aussenhandel-industrie/china_chemie_tabelle.png)

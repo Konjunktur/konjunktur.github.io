@@ -42,8 +42,6 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 - [View fullscreen](/produktionspotenzial/01_potenzial_lang_en.png)
 - [Table as PNG](/produktionspotenzial/01_potenzial_lang_tabelle_en.png)
 
-
-
 * *Explanation* – Potential output following Claus Köhler: potential labor force (persons in employment plus registered unemployed persons) multiplied by real GDP per employed person. Only potential output is shown, in original values not seasonally or calendar adjusted: annual values through the last completed calendar year and rolling 4-quarter sums of the original quarters thereafter; annual and quarterly values are separated by a dashed line. Gray shading marks German recession and slowdown phases (GCEE/Bundesbank); light blue marks periods of negative real GDP growth year over year (real GDP < 0% YoY).
 
 ---
@@ -54,8 +52,6 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 - [View fullscreen](/produktionspotenzial/02_auslastung_lang_en.png)
 - [Table as PNG](/produktionspotenzial/02_auslastung_lang_tabelle_en.png)
-
-
 
 * *Explanation* – Real GDP as a percentage of potential output. Gray shading marks German recession and slowdown phases (GCEE/Bundesbank); light blue marks periods of negative real GDP growth year over year (real GDP < 0% YoY).
 
@@ -68,8 +64,6 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 - [View fullscreen](/produktionspotenzial/03_angemessen_alo_lang_en.png)
 - [Table as PNG](/produktionspotenzial/03_angemessen_alo_lang_tabelle_en.png)
 
-
-
 * *Explanation* – Growth is appropriate (positive) when real GDP grows faster than potential output, and inappropriate (negative) when it grows more slowly. The chart also shows the year-on-year growth rate of registered unemployed persons. Gray shading marks German recession and slowdown phases (GCEE/Bundesbank); light blue marks periods of negative real GDP growth year over year (real GDP < 0% YoY).
 
 ---
@@ -80,8 +74,6 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 - [View fullscreen](/produktionspotenzial/04_angemessen_staat_lang_en.png)
 - [Table as PNG](/produktionspotenzial/04_angemessen_staat_lang_tabelle_en.png)
-
-
 
 * *Explanation* – Appropriate (+) or inappropriate (−) growth in percentage points. Also shown is the general government balance as a percentage of nominal GDP. Gray shading marks German recession and slowdown phases (GCEE/Bundesbank); light blue marks periods of negative real GDP growth year over year (real GDP < 0% YoY).
 
@@ -96,8 +88,6 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 - [View fullscreen](/produktionspotenzial/05_auslastung_kurz_en.png)
 - [Table as PNG](/produktionspotenzial/05_auslastung_kurz_tabelle_en.png)
 
-
-
 * *Explanation* – Real GDP as a percentage of potential output from 2019, with annual values through the last completed calendar year followed by quarterly values.
 
 ---
@@ -109,8 +99,6 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 - [View fullscreen](/produktionspotenzial/06_angemessen_alo_kurz_en.png)
 - [Table as PNG](/produktionspotenzial/06_angemessen_alo_kurz_tabelle_en.png)
 
-
-
 * *Explanation* – Appropriate (+) or inappropriate (−) growth in percentage points compared with the year-on-year growth rate of registered unemployed persons.
 
 ---
@@ -121,8 +109,6 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 - [View fullscreen](/produktionspotenzial/07_angemessen_staat_kurz_en.png)
 - [Table as PNG](/produktionspotenzial/07_angemessen_staat_kurz_tabelle_en.png)
-
-
 
 * *Explanation* – Appropriate (+) or inappropriate (−) growth in percentage points. Also shown is the general government balance as a percentage of nominal GDP.
 
@@ -137,8 +123,6 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 - [View fullscreen](/produktionspotenzial/08_notwendig_jahr_en.png)
 - [Table as PNG](/produktionspotenzial/08_notwendig_jahr_tabelle_en.png)
 
-
-
 * *Explanation* – Starting from the unemployment rate in January, the chart shows the growth path required to reduce unemployment by one percentage point per year to 3.0% or below. wY* is the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate.
 
 ---
@@ -149,8 +133,6 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 - [View fullscreen](/produktionspotenzial/09_notwendig_quartal_en.png)
 - [Table as PNG](/produktionspotenzial/09_notwendig_quartal_tabelle_en.png)
-
-
 
 * *Explanation* – Quarterly update of the growth path from the unemployment rate at the end of the latest available quarter, reducing unemployment by one percentage point per year to 3.0% or below. wY* is based on the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate.
 

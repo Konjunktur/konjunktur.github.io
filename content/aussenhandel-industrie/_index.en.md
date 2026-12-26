@@ -26,7 +26,6 @@ Currently, with reference to China, there is increasing discussion about introdu
 
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_gesamt_en.html" height="445" >}}
 
-
 - [View fullscreen](/aussenhandel-industrie/aussenhandel_gesamt_en.png)
 - [Table as PNG](/aussenhandel-industrie/aussenhandel_gesamt_tabelle_en.png)
 
@@ -37,7 +36,6 @@ Currently, with reference to China, there is increasing discussion about introdu
 <a id="total-autos"></a>
 
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_autos_en.html" height="445" >}}
-
 
 - [View fullscreen](/aussenhandel-industrie/aussenhandel_autos_en.png)
 - [Table as PNG](/aussenhandel-industrie/aussenhandel_autos_tabelle_en.png)
@@ -50,7 +48,6 @@ Currently, with reference to China, there is increasing discussion about introdu
 
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_stahl_en.html" height="480" >}}
 
-
 - [View fullscreen](/aussenhandel-industrie/aussenhandel_stahl_en.png)
 - [Table as PNG](/aussenhandel-industrie/aussenhandel_stahl_tabelle_en.png)
 
@@ -61,7 +58,6 @@ Currently, with reference to China, there is increasing discussion about introdu
 <a id="total-chemicals"></a>
 
 {{< plotly-iframe src="/aussenhandel-industrie/aussenhandel_chemie_en.html" height="480" >}}
-
 
 - [View fullscreen](/aussenhandel-industrie/aussenhandel_chemie_en.png)
 - [Table as PNG](/aussenhandel-industrie/aussenhandel_chemie_tabelle_en.png)
@@ -76,7 +72,6 @@ Currently, with reference to China, there is increasing discussion about introdu
 
 {{< plotly-iframe src="/aussenhandel-industrie/china_gesamt_en.html" height="445" >}}
 
-
 - [View fullscreen](/aussenhandel-industrie/china_gesamt_en.png)
 - [Table as PNG](/aussenhandel-industrie/china_gesamt_tabelle_en.png)
 
@@ -87,7 +82,6 @@ Currently, with reference to China, there is increasing discussion about introdu
 <a id="china-autos"></a>
 
 {{< plotly-iframe src="/aussenhandel-industrie/china_autos_en.html" height="445" >}}
-
 
 - [View fullscreen](/aussenhandel-industrie/china_autos_en.png)
 - [Table as PNG](/aussenhandel-industrie/china_autos_tabelle_en.png)
@@ -100,7 +94,6 @@ Currently, with reference to China, there is increasing discussion about introdu
 
 {{< plotly-iframe src="/aussenhandel-industrie/china_stahl_en.html" height="480" >}}
 
-
 - [View fullscreen](/aussenhandel-industrie/china_stahl_en.png)
 - [Table as PNG](/aussenhandel-industrie/china_stahl_tabelle_en.png)
 
@@ -111,7 +104,6 @@ Currently, with reference to China, there is increasing discussion about introdu
 <a id="china-chemicals"></a>
 
 {{< plotly-iframe src="/aussenhandel-industrie/china_chemie_en.html" height="480" >}}
-
 
 - [View fullscreen](/aussenhandel-industrie/china_chemie_en.png)
 - [Table as PNG](/aussenhandel-industrie/china_chemie_tabelle_en.png)
