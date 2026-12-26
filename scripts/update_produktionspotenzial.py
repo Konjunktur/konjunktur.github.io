@@ -139,8 +139,8 @@ TXT = {
 def fmt_v(val, comma=True, dec=1):
     if val is None or (isinstance(val, float) and np.isnan(val)):
         return ""
-    s = f"{float(val):.{dec}f}"
-    return s.replace(".", ",") if comma else s
+    s = f"{float(val):,.{dec}f}"
+    return s.replace(",", "_").replace(".", ",").replace("_", ".") if comma else s
 
 
 def fmt_axis_tick(val, comma=False):
@@ -1304,9 +1304,12 @@ def get_recession_spans(keys, bip_chain_yoy):
             if overlap_start >= overlap_end:
                 continue
 
-            cell_width = cell_end - cell_start
-            x_start = index - 0.5 + (overlap_start - cell_start) / cell_width
-            x_end = index - 0.5 + (overlap_end - cell_start) / cell_width
+            if kind == "Y":
+                x_start, x_end = index - 0.5, index + 0.5
+            else:
+                cell_width = cell_end - cell_start
+                x_start = index - 0.5 + (overlap_start - cell_start) / cell_width
+                x_end = index - 0.5 + (overlap_end - cell_start) / cell_width
             if spans and abs(spans[-1][1] - x_start) < 1e-9:
                 spans[-1] = (spans[-1][0], x_end)
             else:
@@ -2006,7 +2009,7 @@ def save_dual_chart(
     ax1.set_xticks(tick_positions)
     ax1.set_xticklabels(
         [axis_labels[i] for i in tick_positions],
-        rotation=90 if is_q else 45,
+        rotation=45,
         fontsize=8.5,
         color="#475569",
     )
@@ -2023,7 +2026,7 @@ def save_dual_chart(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
         title, sub, source_text, now_s,
         handles=[lines[0], bars] + shade_patches,
-        legend={"ncol": 2, "fontsize": 7.4},
+        legend={"ncol": 3 if len(shade_patches) + 2 <= 3 else 2, "fontsize": 7.4},
         right=0.90,
     )
 
@@ -2260,7 +2263,7 @@ def save_single_series_chart(
     ax.set_xticks(tick_positions)
     ax.set_xticklabels(
         [axis_labels[i] for i in tick_positions],
-        rotation=90 if is_q else 45,
+        rotation=45,
         fontsize=8.5,
         color="#475569",
     )
@@ -2274,7 +2277,7 @@ def save_single_series_chart(
         fig, f"{OUT_DIR}/{fname}{t['sfx']}.png",
         title, sub, source_text, now_s,
         handles=chart_handles + shade_patches,
-        legend={"ncol": 2, "fontsize": 7.4},
+        legend={"ncol": 3 if len(shade_patches) + 2 <= 3 else 2, "fontsize": 7.4},
         right=0.96,
     )
 
