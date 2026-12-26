@@ -141,7 +141,7 @@ jobs:
               detail_rows = [
                   r for r in range(4, ws3.max_row + 1)
                   if str(ws3.cell(r, 1).value or "").endswith(("Berechnungsweise im Detail", "Calculation in detail"))
-                  or str(ws3.cell(r, 1).value or "") == ("Bereinigungsstand" if s3 == "Zeitreihen (Daten)" else "Adjustment status")
+                  or (str(ws3.cell(r, 1).value or "") == ("Bereinigungsstand" if s3 == "Zeitreihen (Daten)" else "Adjustment status") and str(ws3.cell(r, 2).value or "") == "")
               ]
               assert len(detail_rows) == 7 and set(detail_rows).issubset(merged_a_to_h), f"{path}: detail sections not merged A:H: {detail_rows}"
           print("ALL DASHBOARD EXCEL CHECKS PASSED")
@@ -150,7 +150,7 @@ jobs:
       - name: Commit and push only update_charts.py and Excel files
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
           git add scripts/update_charts.py static/downloads/dokumentation_6_grafiken_de.xlsx static/downloads/documentation_6_charts_en.xlsx
           git diff --cached --quiet || git commit -m "Unify Excel layout in Dashboard documentation"
           git push
