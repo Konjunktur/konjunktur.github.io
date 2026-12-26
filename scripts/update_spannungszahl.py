@@ -1027,6 +1027,8 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     p_bip = ax1.plot(bx, by, color="#059669", lw=2.1, marker="o", ms=2.6, label=l5_bip, zorder=4)
     p_einf = ax2.plot(x_all, y_einf, color="#1B3A6B", lw=1.9, label=l5_einf, zorder=3)
     p_erw = ax2.plot(x_all, y_erw, color="#D97706", lw=1.9, label=l5_erw, zorder=3)
+    ax1.set_xlim(-0.5, len(months_all) - 0.5)
+    ax2.set_xlim(-0.5, len(months_all) - 0.5)
     draw_year_ticks(ax1, months_all, step=5)
     handles5 = p_bip + p_einf + p_erw + sh5
     save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)
@@ -1090,7 +1092,9 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
         showgrid=False,
         secondary_y=True,
     )
+    fp5.update_xaxes(range=[-0.5, len(months_all) - 0.5])
     save_sz_plotly(fp5, t["p5_t"], t["src_all"], now_str, "05_spannungszahl_bip", t["sfx"], height_p=540, top_m=155, tick_step=60, year_ticks=True, mobile_tick_step=60, axis_top_labels=(t["p5_yl_top"], t["p5_yr_top"]), legend_y=1.12)
+    fp5.update_layout(margin=dict(l=52, r=52, t=155, b=95))
 
 
 def sz_excel_number(value):
