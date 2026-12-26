@@ -249,20 +249,22 @@ def load_all_labor_data():
     df_ba = _destatis_ffcsv("13211-0002", "2005")
     if df_ba.empty:
         raise RuntimeError("Destatis Tabelle 13211-0002 lieferte keine Daten.")
-    if "2_variable_attribute_label" in df_ba.columns:
-        df_ba = df_ba[df_ba["2_variable_attribute_label"].astype(str).str.strip() == "Insgesamt"].copy()
+    for col in [c for c in df_ba.columns if c.endswith("_attribute_label")]:
+        vc = df_ba[col].astype(str).str.strip()
+        if (vc == "Insgesamt").any(): df_ba = df_ba[vc == "Insgesamt"].copy()
+        elif (vc == "Deutschland").any(): df_ba = df_ba[vc == "Deutschland"].copy()
 
     series_map = {}
     for code_v, target_s in (("ERW007", "ste"), ("ERW006", "alo"), ("ERW112", "alq")):
         sub = df_ba[df_ba["_CODES"].apply(lambda s: code_v in s)].copy()
         sub["V"] = pd.to_numeric(sub["WERT"].astype(str).str.replace(",", "."), errors="coerce")
         sub = sub.dropna(subset=["V"]).drop_duplicates(subset=["ZEIT"], keep="first").sort_values("ZEIT")
-        vals = sub["V"].values
-        if target_s == "alq":
-            series_map[target_s] = pd.Series(vals, index=sub["ZEIT"].astype(str).str.strip().values)
-        else:
-            scale = 0.001 if np.nanmedian(vals) > 20000 else 1.0
-            series_map[target_s] = pd.Series(vals * scale, index=sub["ZEIT"].astype(str).str.strip().values)
+        vals = sub["V"].values.astype(float)
+        med = float(np.nanmedian(vals)) if len(vals) else 0.0
+        if target_s == "alq": scale = 10.0 if 0 < med < 2.0 else (100.0 if 0 < med <= 0.2 else 1.0)
+        elif target_s == "alo": scale = 0.001 if med > 100000 else (10.0 if 0 < med < 1000 else 1.0)
+        else: scale = 0.001 if med > 100000 else (10.0 if 0 < med < 100 else 1.0)
+        series_map[target_s] = pd.Series(vals * scale, index=sub["ZEIT"].astype(str).str.strip().values)
 
     comb = pd.DataFrame(series_map).dropna()
     comb = comb[(comb["alo"] > 0) & (comb["ste"] > 0) & (comb["alq"] > 0)]
@@ -673,7 +675,7 @@ def render_ts_chart(key, lang, months, gdp_bands, series_list, ref_lines=None, d
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text = "Statistisches Bundesamt (BA)" if lang == "de" else "Federal Statistical Office (BA)"
     title_t = t[f"{key}_title"]
     sub_t = t[f"{key}_sub"]
     x = np.arange(len(months))
@@ -787,7 +789,7 @@ def render_beveridge(lang, df):
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text = "Statistisches Bundesamt (BA)" if lang == "de" else "Federal Statistical Office (BA)"
     title_t = t["bev_title"]
     sub_t = t["bev_sub"]
     lbl_h = t["bev_hist"]
@@ -882,6 +884,9 @@ def render_beveridge(lang, df):
         legend={"ncol": 2, "fontsize": 7.4, "columnspacing": 0.9},
         right=0.93,
     )
+    sfx = t["sfx"]
+    bev_tbl = pd.DataFrame({("Monat" if lang == "de" else "Month"): list(df.index[-13:]), t["u_lbl"]: [fmt_num(v, use_c, 1) for v in df["u"].values[-13:]], t["v_lbl"]: [fmt_num(v, use_c, 1) for v in df["v"].values[-13:]]})
+    save_standard_table_png(bev_tbl, f"static/konjunktur-arbeitsmarkt/bev_tabelle{sfx}.png", title_t, sub_t, source_text, now_str)
 
     fp = go.Figure()
     fp.add_trace(go.Scatter(x=[0, lim], y=[0, lim], name=lbl_45, mode="lines", line=dict(color="#D97706", width=1.6, dash="dash"), hoverinfo="skip"))
