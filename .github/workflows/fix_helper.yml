@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-spannungszahl-chart5:
+  fix-spannungszahl-final:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,41 +17,41 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install -q pandas numpy matplotlib openpyxl plotly requests kaleido
-      - name: Fix Chart 5 margins and xlim in update_spannungszahl.py
+      - name: Fix Chart 5 PNG xlim and run live update
+        env:
+          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
+          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
           python3 -c '
           import pathlib
           p = pathlib.Path("scripts/update_spannungszahl.py")
           t = p.read_text(encoding="utf-8")
 
-          old_png = """    draw_year_ticks(ax1, months_all, step=5)
-              handles5 = p_bip + p_einf + p_erw + sh5
-              save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)"""
-
-          new_png = """    ax1.set_xlim(-0.5, len(months_all) - 0.5)
+          old_block = """    ax1.set_xlim(-0.5, len(months_all) - 0.5)
               ax2.set_xlim(-0.5, len(months_all) - 0.5)
               draw_year_ticks(ax1, months_all, step=5)
               handles5 = p_bip + p_einf + p_erw + sh5
               save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)"""
 
-          old_html = """    save_sz_plotly(fp5, t["p5_t"], t["src_all"], now_str, "05_spannungszahl_bip", t["sfx"], height_p=540, top_m=155, tick_step=60, year_ticks=True, mobile_tick_step=60, axis_top_labels=(t["p5_yl_top"], t["p5_yr_top"]), legend_y=1.12)"""
+          new_block = """    draw_year_ticks(ax1, months_all, step=5)
+              ax1.set_xlim(-0.5, len(months_all) - 0.5)
+              ax2.set_xlim(-0.5, len(months_all) - 0.5)
+              ax1.margins(x=0)
+              ax2.margins(x=0)
+              handles5 = p_bip + p_einf + p_erw + sh5
+              save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)"""
 
-          new_html = """    fp5.update_xaxes(range=[-0.5, len(months_all) - 0.5])
-              save_sz_plotly(fp5, t["p5_t"], t["src_all"], now_str, "05_spannungszahl_bip", t["sfx"], height_p=540, top_m=155, tick_step=60, year_ticks=True, mobile_tick_step=60, axis_top_labels=(t["p5_yl_top"], t["p5_yr_top"]), legend_y=1.12)
-              fp5.update_layout(margin=dict(l=52, r=52, t=155, b=95))"""
-
-          assert old_png in t, "old_png nicht gefunden"
-          assert old_html in t, "old_html nicht gefunden"
-          t = t.replace(old_png, new_png, 1).replace(old_html, new_html, 1)
+          assert old_block in t, "old_block nicht gefunden"
+          t = t.replace(old_block, new_block, 1)
           p.write_text(t, encoding="utf-8")
-          print("[OK] Grafik 5 exakt angepasst")
+          print("[OK] PNG xlim direkt vor save_fig gesetzt")
           '
-          git diff scripts/update_spannungszahl.py
-          python3 scripts/update_spannungszahl.py --cache
+          python3 scripts/update_spannungszahl.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git add scripts/update_spannungszahl.py static/spannungszahl/ static/downloads/
-          git commit -m "Fix right margin and x-axis bounds for Spannungszahl chart 5"
+          git diff --cached --stat
+          git commit -m "Fix Chart 5 PNG right margin and refresh live November data"
           git push origin main
