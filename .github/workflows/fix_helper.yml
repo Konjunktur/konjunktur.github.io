@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-excel:
+  fix-infobox:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,69 +22,44 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Apply verified Excel formatting fix
+      - name: Adjust info-box width and height on Sheet 1
         run: |
           python3 - <<'PY'
           import pathlib
 
-          # Fix 1: Remove recession note from subtitle in update_spannungszahl.py so the bottom info box renders
-          p_upd = pathlib.Path("scripts/update_spannungszahl.py")
-          txt_upd = p_upd.read_text(encoding="utf-8")
-          old_title = '''def sz_excel_title(ws, title, subtitle, columns, lang):
-              ws.sheet_view.showGridLines = False'''
-          new_title = '''def sz_excel_title(ws, title, subtitle, columns, lang):
-              subtitle = re.sub(
-                  r"\\s*(?:Konjunkturschattierungen|Business-cycle shading):.*$",
-                  "",
-                  str(subtitle or ""),
-              ).strip()
-              ws.sheet_view.showGridLines = False'''
-          assert old_title in txt_upd, "sz_excel_title not found"
-          p_upd.write_text(txt_upd.replace(old_title, new_title, 1), encoding="utf-8")
-
-          # Fix 2: Merge all 5 detail sections (1..5) in DE and EN across columns A:F / B:F
           p_util = pathlib.Path("scripts/excel_doc_utils.py")
           txt_util = p_util.read_text(encoding="utf-8")
-          old_merge = '''        if ws.title in {"Zeitreihen (Daten)", "Time Series (Data)"}:
-                      for r_idx in range(4, ws.max_row + 1):
-                          val = str(ws.cell(r_idx, 1).value or "")
-                          if val.startswith(("5. Berechnungsweise", "5. Calculation Methodology")):
-                              for rng in list(ws.merged_cells.ranges):
-                                  if rng.min_row == r_idx and rng.min_col == 1:
-                                      ws.unmerge_cells(str(rng))
-                              ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=6)
-                              for r_det in range(r_idx + 1, ws.max_row + 1):
-                                  if ws.cell(r_det, 2).value is not None:
-                                      ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)
-                              break'''
-          new_merge = '''        if ws.title in {"Zeitreihen (Daten)", "Time Series (Data)"}:
-                      for r_idx in range(4, ws.max_row + 1):
-                          val = str(ws.cell(r_idx, 1).value or "")
-                          if re.match(r"^[1-5]\\.\\s+(Berechnungsweise|Calculation)", val):
-                              for rng in list(ws.merged_cells.ranges):
-                                  if rng.min_row == r_idx and rng.min_col == 1:
-                                      ws.unmerge_cells(str(rng))
-                              ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=6)
-                              for r_det in range(r_idx + 1, ws.max_row + 1):
-                                  if ws.cell(r_det, 1).value is None and ws.cell(r_det, 2).value is None:
-                                      break
-                                  if ws.cell(r_det, 2).value is not None:
-                                      for rng in list(ws.merged_cells.ranges):
-                                          if rng.min_row == r_det and rng.min_col == 2:
-                                              ws.unmerge_cells(str(rng))
-                                      ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)'''
-          assert old_merge in txt_util, "merge block not found"
-          p_util.write_text(txt_util.replace(old_merge, new_merge, 1), encoding="utf-8")
+
+          old_box = '''    row = ws.max_row + 2
+              columns = max(ws.max_column, 2)
+              ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+              cell = ws.cell(row, 1, note)
+              cell.font = Font(italic=True, size=9, color="475569")
+              cell.fill = PatternFill("solid", fgColor="F1F5F9")
+              cell.alignment = Alignment(wrap_text=True, vertical="top")
+              ws.row_dimensions[row].height = 48'''
+
+          new_box = '''    row = ws.max_row + 2
+              columns = min(max(ws.max_column, 2), 5)
+              ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=columns)
+              cell = ws.cell(row, 1, note)
+              cell.font = Font(italic=True, size=9, color="475569")
+              cell.fill = PatternFill("solid", fgColor="F1F5F9")
+              cell.alignment = Alignment(wrap_text=True, vertical="top")
+              ws.row_dimensions[row].height = 68'''
+
+          assert old_box in txt_util, "info box block not found"
+          p_util.write_text(txt_util.replace(old_box, new_box, 1), encoding="utf-8")
           PY
 
-      - name: Regenerate Excel files
+      - name: Regenerate DE and EN Excel files
         env:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
           python3 scripts/update_spannungszahl.py
 
-      - name: Verify generated Excel files before committing
+      - name: Verify both DE and EN Excel files
         run: |
           python3 - <<'PY'
           import openpyxl
@@ -97,18 +72,19 @@ jobs:
               ws1 = wb[s1]
               assert marker not in str(ws1["A2"].value), f"{path}: subtitle still contains marker"
               assert marker in str(ws1.cell(ws1.max_row, 1).value), f"{path}: bottom info box missing"
+              assert ws1.row_dimensions[ws1.max_row].height == 68, f"{path}: unexpected info box height"
 
               ws3 = wb[s3]
               merged_a_to_f = {rng.min_row for rng in ws3.merged_cells.ranges if rng.min_col == 1 and rng.max_col == 6}
               detail_rows = [r for r in range(4, ws3.max_row + 1) if str(ws3.cell(r, 1).value or "").startswith(("1. ", "2. ", "3. ", "4. ", "5. ")) and ("Berechnungsweise" in str(ws3.cell(r, 1).value) or "Calculation" in str(ws3.cell(r, 1).value))]
-              assert len(detail_rows) == 5 and set(detail_rows).issubset(merged_a_to_f), f"{path}: detail blocks not all merged A:F: {detail_rows}"
-          print("ALL CHECKS PASSED")
+              assert len(detail_rows) == 5 and set(detail_rows).issubset(merged_a_to_f), f"{path}: detail blocks not all merged A:F"
+          print("ALL CHECKS PASSED FOR DE AND EN")
           PY
 
       - name: Commit and push only scripts and Excel files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add scripts/update_spannungszahl.py scripts/excel_doc_utils.py static/downloads/dokumentation_spannungszahl_de.xlsx static/downloads/documentation_tension_index_en.xlsx
-          git diff --cached --quiet || git commit -m "Fix Excel formatting in Spannungszahl documentation"
+          git add scripts/excel_doc_utils.py static/downloads/dokumentation_spannungszahl_de.xlsx static/downloads/documentation_tension_index_en.xlsx
+          git diff --cached --quiet || git commit -m "Adjust info-box wrapping on Sheet 1"
           git push
