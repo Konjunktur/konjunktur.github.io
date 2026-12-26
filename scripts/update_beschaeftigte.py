@@ -295,7 +295,6 @@ def render_series_charts(lang, slug, code, title_name, ser):
         x_idx, y_vals, color="#1B3A6B", lw=2.3,
         label=t["title_prefix"], zorder=3,
     )
-    ax.scatter([x_idx[i] for i in key_indices], [y_vals[i] for i in key_indices], color="#1B3A6B", s=22, zorder=4)
 
     for idx_k in key_indices:
         yv = y_vals[idx_k]
@@ -350,7 +349,6 @@ def render_series_charts(lang, slug, code, title_name, ser):
         name=t["title_prefix"], mode="lines", line=dict(color="#1B3A6B", width=2.4),
         hovertemplate=f"{t['title_prefix']}: <b>%{{customdata}}</b><extra></extra>"
     ))
-    fp.add_trace(go.Scatter(x=[months[i] for i in key_indices], y=[y_vals[i] for i in key_indices], mode="markers+text", text=[fmt_int(y_vals[i], use_c) for i in key_indices], textposition=["top center" if (i == 0 or y_vals[i] >= y_vals[i-1]) else "bottom center" for i in key_indices], textfont=dict(size=10, color="#0F172A"), marker=dict(color="#1B3A6B", size=6), showlegend=False, hoverinfo="skip"))
     add_plotly_recession_bands(fp, months, lang)
     t_pos = standard_time_tick_positions(months)
     t_vals = [months[i] for i in t_pos]
@@ -409,7 +407,6 @@ def render_series_charts(lang, slug, code, title_name, ser):
         "xaxis.ticktext": gd.layout.xaxis.ticktext,
         "xaxis.tickangle": gd.layout.xaxis.tickangle,
         "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,
-        "data[1].textfont.size": 10,
         "xaxis.ticks": gd._fullLayout.xaxis.ticks,
         "xaxis.ticklen": gd._fullLayout.xaxis.ticklen,
         "xaxis.tickwidth": gd._fullLayout.xaxis.tickwidth,
@@ -435,7 +432,6 @@ def render_series_charts(lang, slug, code, title_name, ser):
         "height": 420,
         "title.y": 0.95,
         "xaxis.tickfont.size": 9,
-        "data[1].textfont.size": 8,
         [srcKey + "y"]: -0.1,
         [srcKey + "yanchor"]: "top",
         [srcKey + "align"]: "left",
@@ -484,7 +480,6 @@ def render_series_charts(lang, slug, code, title_name, ser):
         if (!isMobile) {
             gd.style.height = desktopDivHeight;
             setContainerHeight(desktopHeight);
-            Plotly.restyle(gd, { "mode": "markers+text" }, [1]);
             Plotly.relayout(gd, desktopLayout);
             return;
         }
@@ -541,7 +536,6 @@ def render_series_charts(lang, slug, code, title_name, ser):
                 [thKey + "y"]: -sourceOffset / plotHeight
             });
         };
-        Plotly.restyle(gd, { "mode": "markers" }, [1]);
         Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html, [srcKey + "text"]: srcLines.join("<br>") })
             .then(fitMobileLayout)
             .then(fitMobileLayout);
