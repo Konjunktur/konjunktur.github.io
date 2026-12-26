@@ -18,6 +18,9 @@ jobs:
       - name: Install dependencies
         run: pip install -q pandas numpy matplotlib openpyxl plotly requests kaleido
       - name: Patch update_spannungszahl.py for Chart 5 PNG and HTML
+        env:
+          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
+          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
           python3 -c '
           import pathlib
