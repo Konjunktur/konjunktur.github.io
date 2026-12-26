@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-spannungszahl-final:
+  fix-chart5-png-and-html:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,41 +17,48 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: pip install -q pandas numpy matplotlib openpyxl plotly requests kaleido
-      - name: Fix Chart 5 PNG xlim and run live update
-        env:
-          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
-          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
+      - name: Patch update_spannungszahl.py for Chart 5 PNG and HTML
         run: |
           python3 -c '
           import pathlib
           p = pathlib.Path("scripts/update_spannungszahl.py")
           t = p.read_text(encoding="utf-8")
 
-          old_block = """    ax1.set_xlim(-0.5, len(months_all) - 0.5)
-              ax2.set_xlim(-0.5, len(months_all) - 0.5)
-              draw_year_ticks(ax1, months_all, step=5)
-              handles5 = p_bip + p_einf + p_erw + sh5
+          old_save_fig = """    def save_fig(fig, src_text, fname, title, handles, legend_fontsize=7.4):
+                  source_text = re.sub(r"^(Quelle|Source):\\s*", "", str(src_text).split(" | Stand: ")[0])
+                  save_standard_png(
+                      fig, f"static/spannungszahl/{fname}{t[\x27sfx\x27]}.png",
+                      title, "", source_text, now_str,
+                      handles=handles, legend={"ncol": 3, "fontsize": legend_fontsize},
+                  )"""
+
+          new_save_fig = """    def save_fig(fig, src_text, fname, title, handles, legend_fontsize=7.4, right=None):
+                  source_text = re.sub(r"^(Quelle|Source):\\s*", "", str(src_text).split(" | Stand: ")[0])
+                  save_standard_png(
+                      fig, f"static/spannungszahl/{fname}{t[\x27sfx\x27]}.png",
+                      title, "", source_text, now_str,
+                      handles=handles, legend={"ncol": 3, "fontsize": legend_fontsize}, right=right,
+                  )"""
+
+          old_c5 = """    handles5 = p_bip + p_einf + p_erw + sh5
               save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)"""
 
-          new_block = """    draw_year_ticks(ax1, months_all, step=5)
-              ax1.set_xlim(-0.5, len(months_all) - 0.5)
-              ax2.set_xlim(-0.5, len(months_all) - 0.5)
-              ax1.margins(x=0)
-              ax2.margins(x=0)
+          new_c5 = """    ax2.patch.set_visible(False)
               handles5 = p_bip + p_einf + p_erw + sh5
-              save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)"""
+              save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0, right=0.89)"""
 
-          assert old_block in t, "old_block nicht gefunden"
-          t = t.replace(old_block, new_block, 1)
+          assert old_save_fig in t, "old_save_fig nicht gefunden"
+          assert old_c5 in t, "old_c5 nicht gefunden"
+          t = t.replace(old_save_fig, new_save_fig, 1).replace(old_c5, new_c5, 1)
           p.write_text(t, encoding="utf-8")
-          print("[OK] PNG xlim direkt vor save_fig gesetzt")
+          print("[OK] Chart 5 PNG right=0.89 & ax2.patch gesetzt")
           '
+          git diff scripts/update_spannungszahl.py
           python3 scripts/update_spannungszahl.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git add scripts/update_spannungszahl.py static/spannungszahl/ static/downloads/
-          git diff --cached --stat
-          git commit -m "Fix Chart 5 PNG right margin and refresh live November data"
+          git commit -m "Fix Chart 5 PNG right margin with secondary y-axis"
           git push origin main
