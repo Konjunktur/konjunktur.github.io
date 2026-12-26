@@ -1,4 +1,4 @@
-name: Fix Spannungszahl Excel Formatting
+name: Fix Helper
 
 on:
   workflow_dispatch:
