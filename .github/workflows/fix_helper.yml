@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-beschaeftigte-visuals:
+  fix-beschaeftigte-final:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Refine PNG footer spacing and mobile label size in update_beschaeftigte.py
+      - name: Keep PNG footer single-line and hide overlapping mobile marker text in update_beschaeftigte.py
         run: |
           python3 - <<'PY'
           import pathlib
@@ -30,32 +30,19 @@ jobs:
           p = pathlib.Path("scripts/update_beschaeftigte.py")
           txt = p.read_text(encoding="utf-8")
 
-          old_src = '    source_text = "Statistisches Bundesamt" if lang == "de" else "Federal Statistical Office"'
-          new_src = '    source_text = "Statistisches Bundesamt | Rezession: SVR/BBK; BIP: Destatis" if lang == "de" else "Federal Statistical Office | Recession: GCEE/BBK; GDP: Destatis"'
+          old_src = '    source_text = "Statistisches Bundesamt | Rezession: SVR/BBK; BIP: Destatis" if lang == "de" else "Federal Statistical Office | Recession: GCEE/BBK; GDP: Destatis"'
+          new_src = '    source_text = "Destatis | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Destatis | Business-cycle shading: GCEE/BBK/Destatis"'
           assert old_src in txt, "old_src not found"
           txt = txt.replace(old_src, new_src, 1)
 
-          old_js_relayout = (
-              '        Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html, [srcKey + "text"]: srcLines.join("<br>") })\n'
-              '            .then(fitMobileLayout)\n'
-              '            .then(fitMobileLayout);'
-          )
-          new_js_relayout = (
-              '        Plotly.restyle(gd, { "textfont.size": 7.5 }, [1]);\n'
-              '        Plotly.relayout(gd, { ...mobileBase, "title.text": mobileTitle.html, [srcKey + "text"]: srcLines.join("<br>") })\n'
-              '            .then(fitMobileLayout)\n'
-              '            .then(fitMobileLayout);'
-          )
-          assert old_js_relayout in txt, "old_js_relayout not found"
-          txt = txt.replace(old_js_relayout, new_js_relayout, 1)
+          assert '        Plotly.restyle(gd, { "textfont.size": 7.5 }, [1]);\n' in txt, "mobile restyle not found"
+          txt = txt.replace('        Plotly.restyle(gd, { "textfont.size": 7.5 }, [1]);\n', '        Plotly.restyle(gd, { "mode": "markers" }, [1]);\n', 1)
 
-          old_js_desk = '            Plotly.relayout(gd, desktopLayout);\n            return;'
-          new_js_desk = '            Plotly.restyle(gd, { "textfont.size": 10 }, [1]);\n            Plotly.relayout(gd, desktopLayout);\n            return;'
-          assert old_js_desk in txt, "old_js_desk not found"
-          txt = txt.replace(old_js_desk, new_js_desk, 1)
+          assert '            Plotly.restyle(gd, { "textfont.size": 10 }, [1]);\n' in txt, "desktop restyle not found"
+          txt = txt.replace('            Plotly.restyle(gd, { "textfont.size": 10 }, [1]);\n', '            Plotly.restyle(gd, { "mode": "markers+text" }, [1]);\n', 1)
 
           p.write_text(txt, encoding="utf-8")
-          print("Patched update_beschaeftigte.py successfully.")
+          print("Patched update_beschaeftigte.py cleanly.")
           PY
 
       - name: Regenerate beschaeftigte charts only
@@ -70,5 +57,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
           git add scripts/update_beschaeftigte.py static/beschaeftigte/
-          git diff --cached --quiet || git commit -m "Refine beschaeftigte PNG footer spacing and mobile label size"
+          git diff --cached --quiet || git commit -m "Keep beschaeftigte PNG footer single-line and clean up mobile markers"
           git push
