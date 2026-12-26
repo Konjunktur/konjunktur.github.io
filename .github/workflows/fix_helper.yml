@@ -140,9 +140,8 @@ jobs:
               merged_a_to_h = {rng.min_row for rng in ws3.merged_cells.ranges if rng.min_col == 1 and rng.max_col == 8}
               detail_rows = [
                   r for r in range(4, ws3.max_row + 1)
-                  if ("Berechnungsweise im Detail" in str(ws3.cell(r, 1).value or "")
-                      or "Calculation in detail" in str(ws3.cell(r, 1).value or "")
-                      or str(ws3.cell(r, 1).value or "") in {"Bereinigungsstand", "Adjustment status"})
+                  if str(ws3.cell(r, 1).value or "").endswith(("Berechnungsweise im Detail", "Calculation in detail"))
+                  or str(ws3.cell(r, 1).value or "") == ("Bereinigungsstand" if s3 == "Zeitreihen (Daten)" else "Adjustment status")
               ]
               assert len(detail_rows) == 7 and set(detail_rows).issubset(merged_a_to_h), f"{path}: detail sections not merged A:H: {detail_rows}"
           print("ALL DASHBOARD EXCEL CHECKS PASSED")
