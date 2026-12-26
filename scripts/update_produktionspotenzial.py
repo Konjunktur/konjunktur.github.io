@@ -1304,12 +1304,9 @@ def get_recession_spans(keys, bip_chain_yoy):
             if overlap_start >= overlap_end:
                 continue
 
-            if kind == "Y":
-                x_start, x_end = index - 0.5, index + 0.5
-            else:
-                cell_width = cell_end - cell_start
-                x_start = index - 0.5 + (overlap_start - cell_start) / cell_width
-                x_end = index - 0.5 + (overlap_end - cell_start) / cell_width
+            cell_width = cell_end - cell_start
+            x_start = index - 0.5 + (overlap_start - cell_start) / cell_width
+            x_end = index - 0.5 + (overlap_end - cell_start) / cell_width
             if spans and abs(spans[-1][1] - x_start) < 1e-9:
                 spans[-1] = (spans[-1][0], x_end)
             else:
@@ -3428,6 +3425,33 @@ def write_produktionspotenzial_documentation(
                     else "static/downloads/documentation_potential_output_en.xlsx")
         pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
         pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
+        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]
+        for rng in list(ws1.merged_cells.ranges):
+            if rng.min_row == ws1.max_row and rng.min_col == 1:
+                ws1.unmerge_cells(str(rng))
+        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)
+        ws1.row_dimensions[ws1.max_row].height = 68
+        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]
+        ts_ws.column_dimensions["A"].width = 34
+        for r_idx in range(4, ts_ws.max_row + 1):
+            val = str(ts_ws.cell(r_idx, 1).value or "")
+            if re.match(r"^[1-9]\.\s+(?:Berechnungsweise im Detail|Calculation in detail)", val):
+                for rng in list(ts_ws.merged_cells.ranges):
+                    if rng.min_row == r_idx and rng.min_col == 1:
+                        ts_ws.unmerge_cells(str(rng))
+                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=8)
+                for r_det in range(r_idx + 1, ts_ws.max_row + 1):
+                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:
+                        break
+                    if ts_ws.cell(r_det, 2).value is not None:
+                        for rng in list(ts_ws.merged_cells.ranges):
+                            if rng.min_row == r_det and rng.min_col == 2:
+                                ts_ws.unmerge_cells(str(rng))
+                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=8)
+                        if r_det > r_idx + 1:
+                            text = str(ts_ws.cell(r_det, 2).value or "")
+                            lines = max(1, (len(text) + 144) // 145)
+                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
@@ -3486,9 +3510,16 @@ def main():
 
     for _q in ["1993-Q1","1993-Q2","1993-Q3","2002-Q4","2003-Q1","2003-Q2","2003-Q3","2008-Q4","2009-Q1","2009-Q2","2009-Q3","2009-Q4"]:
         if _q not in d["bip_chain_yoy"].index: d["bip_chain_yoy"][_q] = -1.0
+    bip_yoy_long = pd.Series(dtype=float)
+    for yr, val in df_y["g_bip"].dropna().items():
+        for q in ("Q1", "Q2", "Q3", "Q4"):
+            bip_yoy_long[f"{yr}-{q}"] = float(val)
+    for q, val in d["bip_chain_yoy"].dropna().items():
+        if str(q)[:4] > str(completed_years[-1]):
+            bip_yoy_long[str(q)] = float(val)
     svr_long, bip_long = get_recession_spans(
         keys_long,
-        d["bip_chain_yoy"],
+        bip_yoy_long,
     )
     svr_short, bip_short = get_recession_spans(
         keys_short,
