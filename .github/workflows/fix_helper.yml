@@ -43,10 +43,11 @@ jobs:
               '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
               '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
               '        ts_ws.column_dimensions["A"].width = 28\n'
+              '        prefixes = ("Grafik ", "Chart 1:", "Chart 2:", "Chart 3:", "Chart 4:", "Chart 5:", "Chart 6:")\n'
               '        for r_idx in range(4, ts_ws.max_row + 1):\n'
               '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
               '            is_section = (\n'
-              '                val.startswith(("Grafik ", "Chart "))\n'
+              '                val.startswith(prefixes)\n'
               '                or (val in {"Bereinigungsstand", "Adjustment status"} and ts_ws.cell(r_idx, 2).value is None)\n'
               '            )\n'
               '            if is_section:\n'
@@ -91,6 +92,7 @@ jobs:
           python3 - <<'PY'
           import openpyxl
 
+          prefixes = ("Grafik ", "Chart 1:", "Chart 2:", "Chart 3:", "Chart 4:", "Chart 5:", "Chart 6:")
           for path, s3 in [
               ("static/downloads/dokumentation_6_grafiken_de.xlsx", "Zeitreihen (Daten)"),
               ("static/downloads/documentation_6_charts_en.xlsx", "Time Series (Data)"),
@@ -101,7 +103,7 @@ jobs:
               merged_a = {rng.min_row: rng.max_col for rng in ws3.merged_cells.ranges if rng.min_col == 1}
               section_rows = [
                   r for r in range(4, ws3.max_row + 1)
-                  if str(ws3.cell(r, 1).value or "").startswith(("Grafik ", "Chart "))
+                  if str(ws3.cell(r, 1).value or "").startswith(prefixes)
                   or (str(ws3.cell(r, 1).value or "") in {"Bereinigungsstand", "Adjustment status"} and ws3.cell(r, 2).value is None)
               ]
               assert len(section_rows) == 19, f"{path}: expected 19 section headers, got {len(section_rows)}"
