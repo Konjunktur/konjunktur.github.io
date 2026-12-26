@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-beschaeftigte-final:
+  restore-beschaeftigte-standard-source:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Keep PNG footer single-line and hide overlapping mobile marker text in update_beschaeftigte.py
+      - name: Restore standard source line and horizontal x-axis ticks in update_beschaeftigte.py
         run: |
           python3 - <<'PY'
           import pathlib
@@ -30,19 +30,23 @@ jobs:
           p = pathlib.Path("scripts/update_beschaeftigte.py")
           txt = p.read_text(encoding="utf-8")
 
-          old_src = '    source_text = "Statistisches Bundesamt | Rezession: SVR/BBK; BIP: Destatis" if lang == "de" else "Federal Statistical Office | Recession: GCEE/BBK; GDP: Destatis"'
-          new_src = '    source_text = "Destatis | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Destatis | Business-cycle shading: GCEE/BBK/Destatis"'
+          old_src = '    source_text = "Destatis | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Destatis | Business-cycle shading: GCEE/BBK/Destatis"'
+          new_src = (
+              '    source_text = re.sub(r"^(Quelle|Source):\\s*", "", t["src"].split(" | Stand: ")[0])\n'
+              '    source_text += recession_source_suffix(lang)'
+          )
           assert old_src in txt, "old_src not found"
           txt = txt.replace(old_src, new_src, 1)
 
-          assert '        Plotly.restyle(gd, { "textfont.size": 7.5 }, [1]);\n' in txt, "mobile restyle not found"
-          txt = txt.replace('        Plotly.restyle(gd, { "textfont.size": 7.5 }, [1]);\n', '        Plotly.restyle(gd, { "mode": "markers" }, [1]);\n', 1)
-
-          assert '            Plotly.restyle(gd, { "textfont.size": 10 }, [1]);\n' in txt, "desktop restyle not found"
-          txt = txt.replace('            Plotly.restyle(gd, { "textfont.size": 10 }, [1]);\n', '            Plotly.restyle(gd, { "mode": "markers+text" }, [1]);\n', 1)
+          assert '    ax.set_xticklabels(tick_lbls, rotation=45, ha="right", fontsize=8.5, color="#475569")\n' in txt, "xticklabels not found"
+          txt = txt.replace(
+              '    ax.set_xticklabels(tick_lbls, rotation=45, ha="right", fontsize=8.5, color="#475569")\n',
+              '    ax.set_xticklabels(tick_lbls, rotation=0, ha="center", fontsize=8.5, color="#475569")\n',
+              1,
+          )
 
           p.write_text(txt, encoding="utf-8")
-          print("Patched update_beschaeftigte.py cleanly.")
+          print("Standard source line and horizontal x-ticks restored.")
           PY
 
       - name: Regenerate beschaeftigte charts only
@@ -57,5 +61,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
           git add scripts/update_beschaeftigte.py static/beschaeftigte/
-          git diff --cached --quiet || git commit -m "Keep beschaeftigte PNG footer single-line and clean up mobile markers"
+          git diff --cached --quiet || git commit -m "Restore standard source line and horizontal x-ticks in beschaeftigte"
           git push
