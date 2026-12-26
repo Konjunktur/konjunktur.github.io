@@ -1,36 +1,12 @@
-name: Fix Helper
-on:
-  workflow_dispatch:
-permissions:
-  contents: write
-jobs:
-  fix-chart5-labels:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install packages
-        run: pip install pandas numpy matplotlib plotly openpyxl requests
-      - name: Increase Chart 5 legend clearance above axis top labels
-        run: |
-          python3 - << 'EOF'
-          import pathlib
+python3 -c '
+md = open("content/spannungszahl/index.md", encoding="utf-8").read().splitlines()
+print("=== MARKDOWN (Grafik 3-5) ===")
+print("\n".join(f"MD:{i+1}: {l}" for i, l in enumerate(md) if "iframe" in l or "svg" in l or "png" in l))
 
-          ct_path = pathlib.Path("scripts/chart_template.py")
-          ct = ct_path.read_text(encoding="utf-8")
-          ct = ct.replace('margin_top = 4 + rows * 18 + (24 if has_axis_top else 0)', 'margin_top = 4 + rows * 18 + (46 if has_axis_top else 0)')
-          ct = ct.replace('"y": 1.09 if has_axis_top else 1.02,', '"y": 1.16 if has_axis_top else 1.02,')
-          ct_path.write_text(ct, encoding="utf-8")
-          EOF
-          python3 scripts/update_spannungszahl.py --cache
-      - name: Commit and push
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "actions@localhost"
-          git add static/spannungszahl/ scripts/chart_template.py
-          git diff --cached --quiet || git commit -m "Raise Chart 5 legend to y=1.16 above axis top labels"
-          git push
+py = open("scripts/update_spannungszahl.py", encoding="utf-8").read().splitlines()
+print("\n=== PYTHON (Chart 5 / xlim / margin / width) ===")
+for i, l in enumerate(py):
+    if any(k in l for k in ["chart5", "c5", "bip", "BIP", "set_xlim", "xaxis", "margin", "figsize", "width"]):
+        if i > len(py) - 250:
+            print(f"PY:{i+1}: {l}")
+'
