@@ -212,7 +212,7 @@ def draw_compact_month_ticks(ax, months, m_short):
     ticks = standard_time_tick_positions(months)
     labels = compact_period_labels([months[i] for i in ticks], "de" if m_short == MONATE_KURZ_DE else "en")
     ax.set_xticks(ticks)
-    ax.set_xticklabels(labels, rotation=45, ha="right")
+    ax.set_xticklabels(labels, rotation=0, ha="center")
 
 def choose_box_corner(y_vals, ymin, ymax):
     n = len(y_vals)
@@ -235,7 +235,8 @@ def render_series_charts(lang, slug, code, title_name, ser):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = "Destatis | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Destatis | Business-cycle shading: GCEE/BBK/Destatis"
+    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text += recession_source_suffix(lang)
 
     s_clean = ser.dropna()
     months = list(s_clean.index)
