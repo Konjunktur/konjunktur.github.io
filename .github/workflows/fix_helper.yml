@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Apply unified Excel layout fix in update_charts.py
+      - name: Apply Excel layout fix in update_charts.py
         run: |
           python3 - <<'PY'
           import pathlib
@@ -30,88 +30,52 @@ jobs:
           p = pathlib.Path("scripts/update_charts.py")
           txt = p.read_text(encoding="utf-8")
 
-          old_hdr = (
-              'def excel_header(ws, row, labels, lang="de"):\n'
-              '    for column, label in enumerate(labels, 1):\n'
-              '        cell = ws.cell(row, column, excel_text(label, lang))\n'
-              '        cell.font = Font(bold=True, color="FFFFFF", size=10)\n'
-              '        cell.fill = PatternFill("solid", fgColor="1E3A8A")\n'
-              '        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)\n'
-              '        cell.border = Border(bottom=Side(style="thin", color="94A3B8"))\n'
-              '    ws.row_dimensions[row].height = 30'
-          )
-
-          new_hdr = (
-              'def excel_header(ws, row, labels, lang="de"):\n'
-              '    max_lines = 1\n'
-              '    for column, label in enumerate(labels, 1):\n'
-              '        text = str(excel_text(label, lang) or "")\n'
-              '        cell = ws.cell(row, column, text)\n'
-              '        cell.font = Font(bold=True, color="FFFFFF", size=10)\n'
-              '        cell.fill = PatternFill("solid", fgColor="1E3A8A")\n'
-              '        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)\n'
-              '        cell.border = Border(bottom=Side(style="thin", color="94A3B8"))\n'
-              '        if text:\n'
-              '            max_lines = max(max_lines, (len(text) + 17) // 18)\n'
-              '    ws.row_dimensions[row].height = max(30, max_lines * 15 + 6)'
-          )
-
-          assert old_hdr in txt, "excel_header not found"
-          txt = txt.replace(old_hdr, new_hdr, 1)
-
-          old_block = (
-              '        from openpyxl.cell.cell import MergedCell\n'
-              '        for sheet in wb.worksheets:\n'
-              '            for r_idx in range(4, sheet.max_row + 1):\n'
-              '                if sheet.row_dimensions[r_idx].height is not None:\n'
-              '                    continue\n'
-              '                est_lines = 1\n'
-              '                for c_idx in range(1, sheet.max_column + 1):\n'
-              '                    c = sheet.cell(r_idx, c_idx)\n'
-              '                    if isinstance(c, MergedCell) or not isinstance(c.value, str) or c.value.startswith("="):\n'
-              '                        continue\n'
-              '                    col_w = sheet.column_dimensions[get_column_letter(c_idx)].width or 16\n'
-              '                    lines = sum(\n'
-              '                        max(1, (len(line) + int(col_w) - 1) // max(int(col_w), 1))\n'
-              '                        for line in c.value.splitlines()\n'
-              '                    )\n'
-              '                    est_lines = max(est_lines, lines)\n'
-              '                if est_lines > 1:\n'
-              '                    sheet.row_dimensions[r_idx].height = est_lines * 16 + 8\n'
-              '\n'
+          target = (
               '        out_path = ("static/downloads/dokumentation_6_grafiken_de.xlsx" if is_de\n'
               '                    else "static/downloads/documentation_6_charts_en.xlsx")\n'
               '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
               '        wb.save(out_path)'
           )
 
-          new_block = (
+          replacement = (
               '        out_path = ("static/downloads/dokumentation_6_grafiken_de.xlsx" if is_de\n'
               '                    else "static/downloads/documentation_6_charts_en.xlsx")\n'
+              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
               '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
+              '        ts_ws.column_dimensions["A"].width = 28\n'
               '        for r_idx in range(4, ts_ws.max_row + 1):\n'
               '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
-              '            if re.match(r"^(?:Grafik|Chart)\\s+[1-6]:\\s+(?:Berechnungsweise im Detail|Calculation in detail)$", val) or val in {"Bereinigungsstand", "Adjustment status"}:\n'
+              '            is_section = (\n'
+              '                val.startswith(("Grafik ", "Chart "))\n'
+              '                or (val in {"Bereinigungsstand", "Adjustment status"} and ts_ws.cell(r_idx, 2).value is None)\n'
+              '            )\n'
+              '            if is_section:\n'
+              '                cur_max = 1\n'
               '                for rng in list(ts_ws.merged_cells.ranges):\n'
               '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
-              '                        ts_ws.unmerge_cells(str(rng))\n'
-              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=8)\n'
-              '                for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
-              '                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
-              '                        break\n'
-              '                    if ts_ws.cell(r_det, 2).value is not None:\n'
-              '                        for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                            if rng.min_row == r_det and rng.min_col == 2:\n'
-              '                                ts_ws.unmerge_cells(str(rng))\n'
-              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=8)\n'
-              '\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
+              '                        cur_max = rng.max_col\n'
+              '                        if cur_max < 8:\n'
+              '                            ts_ws.unmerge_cells(str(rng))\n'
+              '                if cur_max < 8:\n'
+              '                    ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=8)\n'
+              '                if val.endswith(("Berechnungsweise im Detail", "Calculation in detail")) or val in {"Bereinigungsstand", "Adjustment status"}:\n'
+              '                    for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
+              '                        if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
+              '                            break\n'
+              '                        if ts_ws.cell(r_det, 2).value is not None:\n'
+              '                            for rng in list(ts_ws.merged_cells.ranges):\n'
+              '                                if rng.min_row == r_det and rng.min_col == 2:\n'
+              '                                    ts_ws.unmerge_cells(str(rng))\n'
+              '                            ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=8)\n'
+              '                            if r_det > r_idx + 1:\n'
+              '                                text = str(ts_ws.cell(r_det, 2).value or "")\n'
+              '                                lines = max(1, (len(text) + 144) // 145)\n'
+              '                                ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)\n'
               '        wb.save(out_path)'
           )
 
-          assert old_block in txt, "old_block not found"
-          txt = txt.replace(old_block, new_block, 1)
-          p.write_text(txt, encoding="utf-8")
+          assert target in txt, "target block not found"
+          p.write_text(txt.replace(target, replacement, 1), encoding="utf-8")
           print("Patched scripts/update_charts.py successfully.")
           PY
 
@@ -127,23 +91,22 @@ jobs:
           python3 - <<'PY'
           import openpyxl
 
-          for path, s1, s2, s3 in [
-              ("static/downloads/dokumentation_6_grafiken_de.xlsx", "Methodik & Übersicht", "Amtliche Quellen", "Zeitreihen (Daten)"),
-              ("static/downloads/documentation_6_charts_en.xlsx", "Methodology & Overview", "Official Sources", "Time Series (Data)"),
+          for path, s3 in [
+              ("static/downloads/dokumentation_6_grafiken_de.xlsx", "Zeitreihen (Daten)"),
+              ("static/downloads/documentation_6_charts_en.xlsx", "Time Series (Data)"),
           ]:
               wb = openpyxl.load_workbook(path)
-              for sname in (s1, s2):
-                  ws = wb[sname]
-                  assert ws.row_dimensions[6].height is not None and ws.row_dimensions[6].height >= 36, f"{path} ({sname}): row 6 height too small"
-
               ws3 = wb[s3]
-              merged_a_to_h = {rng.min_row for rng in ws3.merged_cells.ranges if rng.min_col == 1 and rng.max_col == 8}
-              detail_rows = [
+              assert ws3.column_dimensions["A"].width == 28
+              merged_a = {rng.min_row: rng.max_col for rng in ws3.merged_cells.ranges if rng.min_col == 1}
+              section_rows = [
                   r for r in range(4, ws3.max_row + 1)
-                  if str(ws3.cell(r, 1).value or "").endswith(("Berechnungsweise im Detail", "Calculation in detail"))
-                  or (str(ws3.cell(r, 1).value or "") == ("Bereinigungsstand" if s3 == "Zeitreihen (Daten)" else "Adjustment status") and str(ws3.cell(r, 2).value or "") == "")
+                  if str(ws3.cell(r, 1).value or "").startswith(("Grafik ", "Chart "))
+                  or (str(ws3.cell(r, 1).value or "") in {"Bereinigungsstand", "Adjustment status"} and ws3.cell(r, 2).value is None)
               ]
-              assert len(detail_rows) == 7 and set(detail_rows).issubset(merged_a_to_h), f"{path}: detail sections not merged A:H: {detail_rows}"
+              assert len(section_rows) == 19, f"{path}: expected 19 section headers, got {len(section_rows)}"
+              for r in section_rows:
+                  assert merged_a.get(r, 0) >= 8, f"{path}: row {r} merged only up to {merged_a.get(r)}"
           print("ALL DASHBOARD EXCEL CHECKS PASSED")
           PY
 
@@ -152,5 +115,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@github.com"
           git add scripts/update_charts.py static/downloads/dokumentation_6_grafiken_de.xlsx static/downloads/documentation_6_charts_en.xlsx
-          git diff --cached --quiet || git commit -m "Unify Excel layout in Dashboard documentation"
+          git diff --cached --quiet || git commit -m "Fix Excel layout on Sheet 3 in Dashboard documentation"
           git push
