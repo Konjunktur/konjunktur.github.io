@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-dashboard-excel:
+  fix-pp-texts:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,104 +18,37 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: |
-          pip install pandas numpy matplotlib openpyxl plotly requests
-
-      - name: Apply Excel layout fix in update_charts.py
+      - name: Update Markdown headings and Option A text
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
 
-          p = pathlib.Path("scripts/update_charts.py")
-          txt = p.read_text(encoding="utf-8")
+          de_md = pathlib.Path("content/produktionspotenzial/_index.md")
+          de_txt = de_md.read_text(encoding="utf-8")
+          de_txt, c_de = re.subn(r"^### [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', de_txt, flags=re.M)
+          assert c_de == 9, f"DE headings: {c_de}"
+          de_old_1 = "wY* ist das Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit."
+          de_old_2 = "wY* basiert auf dem Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten; das notwendige Wachstum ergibt sich aus wY* zuzüglich des zusätzlichen Wachstumsbeitrags der sinkenden Arbeitslosigkeit."
+          de_new = "wY* bezeichnet das arithmetische Mittel der letzten fünf abgeschlossenen jährlichen Potenzialwachstumsraten. Um die Arbeitslosigkeit schrittweise abzubauen, muss die Wirtschaft stärker wachsen als wY*: Das notwendige Wirtschaftswachstum ergibt sich aus wY* zuzüglich des Wachstumsbeitrags, der für den jährlichen Abbau der Arbeitslosenquote um einen Prozentpunkt erforderlich ist."
+          assert de_old_1 in de_txt and de_old_2 in de_txt, "DE text not found"
+          de_md.write_text(de_txt.replace(de_old_1, de_new, 1).replace(de_old_2, de_new, 1), encoding="utf-8")
 
-          target = (
-              '        out_path = ("static/downloads/dokumentation_6_grafiken_de.xlsx" if is_de\n'
-              '                    else "static/downloads/documentation_6_charts_en.xlsx")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        wb.save(out_path)'
-          )
-
-          replacement = (
-              '        out_path = ("static/downloads/dokumentation_6_grafiken_de.xlsx" if is_de\n'
-              '                    else "static/downloads/documentation_6_charts_en.xlsx")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
-              '        ts_ws.column_dimensions["A"].width = 28\n'
-              '        prefixes = ("Grafik ", "Chart 1:", "Chart 2:", "Chart 3:", "Chart 4:", "Chart 5:", "Chart 6:")\n'
-              '        for r_idx in range(4, ts_ws.max_row + 1):\n'
-              '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
-              '            is_section = (\n'
-              '                val.startswith(prefixes)\n'
-              '                or (val in {"Bereinigungsstand", "Adjustment status"} and ts_ws.cell(r_idx, 2).value is None)\n'
-              '            )\n'
-              '            if is_section:\n'
-              '                cur_max = 1\n'
-              '                for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
-              '                        cur_max = rng.max_col\n'
-              '                        if cur_max < 8:\n'
-              '                            ts_ws.unmerge_cells(str(rng))\n'
-              '                if cur_max < 8:\n'
-              '                    ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=8)\n'
-              '                if val.endswith(("Berechnungsweise im Detail", "Calculation in detail")) or val in {"Bereinigungsstand", "Adjustment status"}:\n'
-              '                    for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
-              '                        if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
-              '                            break\n'
-              '                        if ts_ws.cell(r_det, 2).value is not None:\n'
-              '                            for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                                if rng.min_row == r_det and rng.min_col == 2:\n'
-              '                                    ts_ws.unmerge_cells(str(rng))\n'
-              '                            ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=8)\n'
-              '                            if r_det > r_idx + 1:\n'
-              '                                text = str(ts_ws.cell(r_det, 2).value or "")\n'
-              '                                lines = max(1, (len(text) + 144) // 145)\n'
-              '                                ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)\n'
-              '        wb.save(out_path)'
-          )
-
-          assert target in txt, "target block not found"
-          p.write_text(txt.replace(target, replacement, 1), encoding="utf-8")
-          print("Patched scripts/update_charts.py successfully.")
+          en_md = pathlib.Path("content/produktionspotenzial/_index.en.md")
+          en_txt = en_md.read_text(encoding="utf-8")
+          en_txt, c_en = re.subn(r"^### [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', en_txt, flags=re.M)
+          assert c_en == 9, f"EN headings: {c_en}"
+          en_old_1 = "wY* is the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate."
+          en_old_2 = "wY* is based on the mean of the last five completed annual potential growth rates; necessary growth is wY* plus the additional growth contribution of the falling unemployment rate."
+          en_new = "wY* denotes the arithmetic mean of the last five completed annual potential growth rates. To gradually reduce unemployment, the economy must grow faster than wY*: necessary economic growth equals wY* plus the additional growth contribution required to lower the unemployment rate by one percentage point per year."
+          assert en_old_1 in en_txt and en_old_2 in en_txt, "EN text not found"
+          en_md.write_text(en_txt.replace(en_old_1, en_new, 1).replace(en_old_2, en_new, 1), encoding="utf-8")
+          print("Markdown files updated successfully.")
           PY
 
-      - name: Regenerate Dashboard Excel files
-        env:
-          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
-          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
-        run: |
-          python3 scripts/update_charts.py
-
-      - name: Verify generated Dashboard Excel files before committing
-        run: |
-          python3 - <<'PY'
-          import openpyxl
-
-          prefixes = ("Grafik ", "Chart 1:", "Chart 2:", "Chart 3:", "Chart 4:", "Chart 5:", "Chart 6:")
-          for path, s3 in [
-              ("static/downloads/dokumentation_6_grafiken_de.xlsx", "Zeitreihen (Daten)"),
-              ("static/downloads/documentation_6_charts_en.xlsx", "Time Series (Data)"),
-          ]:
-              wb = openpyxl.load_workbook(path)
-              ws3 = wb[s3]
-              assert ws3.column_dimensions["A"].width == 28
-              merged_a = {rng.min_row: rng.max_col for rng in ws3.merged_cells.ranges if rng.min_col == 1}
-              section_rows = [
-                  r for r in range(4, ws3.max_row + 1)
-                  if str(ws3.cell(r, 1).value or "").startswith(prefixes)
-                  or (str(ws3.cell(r, 1).value or "") in {"Bereinigungsstand", "Adjustment status"} and ws3.cell(r, 2).value is None)
-              ]
-              assert len(section_rows) == 19, f"{path}: expected 19 section headers, got {len(section_rows)}"
-              for r in section_rows:
-                  assert merged_a.get(r, 0) >= 8, f"{path}: row {r} merged only up to {merged_a.get(r)}"
-          print("ALL DASHBOARD EXCEL CHECKS PASSED")
-          PY
-
-      - name: Commit and push only update_charts.py and Excel files
+      - name: Commit and push Markdown changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@github.com"
-          git add scripts/update_charts.py static/downloads/dokumentation_6_grafiken_de.xlsx static/downloads/documentation_6_charts_en.xlsx
-          git diff --cached --quiet || git commit -m "Fix Excel layout on Sheet 3 in Dashboard documentation"
+          git add content/produktionspotenzial/_index.md content/produktionspotenzial/_index.en.md
+          git diff --cached --quiet || git commit -m "Remove duplicate chart headings and refine text in Produktionspotenzial"
           git push
