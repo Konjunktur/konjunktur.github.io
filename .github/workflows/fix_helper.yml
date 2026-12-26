@@ -1,4 +1,4 @@
-name: Fix Helper
+name: Fix Spannungszahl Excel Formatting
 
 on:
   workflow_dispatch:
@@ -7,37 +7,108 @@ permissions:
   contents: write
 
 jobs:
-  fix-spannungszahl-excel-order:
+  fix-excel:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
       - name: Install dependencies
-        run: pip install -r scripts/requirements.txt && pip install plotly
-      - name: Run standardize_series_formats last in update_spannungszahl.py
+        run: |
+          pip install pandas numpy matplotlib openpyxl plotly requests
+
+      - name: Apply verified Excel formatting fix
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          # Fix 1: Remove recession note from subtitle in update_spannungszahl.py so the bottom info box renders
+          p_upd = pathlib.Path("scripts/update_spannungszahl.py")
+          txt_upd = p_upd.read_text(encoding="utf-8")
+          old_title = '''def sz_excel_title(ws, title, subtitle, columns, lang):
+              ws.sheet_view.showGridLines = False'''
+          new_title = '''def sz_excel_title(ws, title, subtitle, columns, lang):
+              subtitle = re.sub(
+                  r"\\s*(?:Konjunkturschattierungen|Business-cycle shading):.*$",
+                  "",
+                  str(subtitle or ""),
+              ).strip()
+              ws.sheet_view.showGridLines = False'''
+          assert old_title in txt_upd, "sz_excel_title not found"
+          p_upd.write_text(txt_upd.replace(old_title, new_title, 1), encoding="utf-8")
+
+          # Fix 2: Merge all 5 detail sections (1..5) in DE and EN across columns A:F / B:F
+          p_util = pathlib.Path("scripts/excel_doc_utils.py")
+          txt_util = p_util.read_text(encoding="utf-8")
+          old_merge = '''        if ws.title in {"Zeitreihen (Daten)", "Time Series (Data)"}:
+                      for r_idx in range(4, ws.max_row + 1):
+                          val = str(ws.cell(r_idx, 1).value or "")
+                          if val.startswith(("5. Berechnungsweise", "5. Calculation Methodology")):
+                              for rng in list(ws.merged_cells.ranges):
+                                  if rng.min_row == r_idx and rng.min_col == 1:
+                                      ws.unmerge_cells(str(rng))
+                              ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=6)
+                              for r_det in range(r_idx + 1, ws.max_row + 1):
+                                  if ws.cell(r_det, 2).value is not None:
+                                      ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)
+                              break'''
+          new_merge = '''        if ws.title in {"Zeitreihen (Daten)", "Time Series (Data)"}:
+                      for r_idx in range(4, ws.max_row + 1):
+                          val = str(ws.cell(r_idx, 1).value or "")
+                          if re.match(r"^[1-5]\\.\\s+(Berechnungsweise|Calculation)", val):
+                              for rng in list(ws.merged_cells.ranges):
+                                  if rng.min_row == r_idx and rng.min_col == 1:
+                                      ws.unmerge_cells(str(rng))
+                              ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=6)
+                              for r_det in range(r_idx + 1, ws.max_row + 1):
+                                  if ws.cell(r_det, 1).value is None and ws.cell(r_det, 2).value is None:
+                                      break
+                                  if ws.cell(r_det, 2).value is not None:
+                                      for rng in list(ws.merged_cells.ranges):
+                                          if rng.min_row == r_det and rng.min_col == 2:
+                                              ws.unmerge_cells(str(rng))
+                                      ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)'''
+          assert old_merge in txt_util, "merge block not found"
+          p_util.write_text(txt_util.replace(old_merge, new_merge, 1), encoding="utf-8")
+          PY
+
+      - name: Regenerate Excel files
         env:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
-          python3 -c '
-          import pathlib, re
-          p = pathlib.Path("scripts/update_spannungszahl.py")
-          t = p.read_text(encoding="utf-8")
-          pattern = r"(        pp_excel_standardize_series_formats\(wb, lang\)\n).*?(        out_path = f\"static/downloads/dokumentation_spannungszahl_\{lang\}\.xlsx\")"
-          t_new, n = re.subn(pattern, r"\1\2", t, count=1, flags=re.DOTALL)
-          assert n == 1, f"Erwartet genau 1 Treffer, gefunden: {n}"
-          p.write_text(t_new, encoding="utf-8")
-          print("[OK] Doppelte Schleife in update_spannungszahl.py entfernt")
-          '
           python3 scripts/update_spannungszahl.py
-      - name: Commit and push
+
+      - name: Verify generated Excel files before committing
+        run: |
+          python3 - <<'PY'
+          import openpyxl
+
+          for path, s1, s3, marker in [
+              ("static/downloads/dokumentation_spannungszahl_de.xlsx", "Methodik & Übersicht", "Zeitreihen (Daten)", "Konjunkturschattierungen:"),
+              ("static/downloads/documentation_tension_index_en.xlsx", "Methodology & Overview", "Time Series (Data)", "Business-cycle shading:"),
+          ]:
+              wb = openpyxl.load_workbook(path)
+              ws1 = wb[s1]
+              assert marker not in str(ws1["A2"].value), f"{path}: subtitle still contains marker"
+              assert marker in str(ws1.cell(ws1.max_row, 1).value), f"{path}: bottom info box missing"
+
+              ws3 = wb[s3]
+              merged_a_to_f = {rng.min_row for rng in ws3.merged_cells.ranges if rng.min_col == 1 and rng.max_col == 6}
+              detail_rows = [r for r in range(4, ws3.max_row + 1) if str(ws3.cell(r, 1).value or "").startswith(("1. ", "2. ", "3. ", "4. ", "5. ")) and ("Berechnungsweise" in str(ws3.cell(r, 1).value) or "Calculation" in str(ws3.cell(r, 1).value))]
+              assert len(detail_rows) == 5 and set(detail_rows).issubset(merged_a_to_f), f"{path}: detail blocks not all merged A:F: {detail_rows}"
+          print("ALL CHECKS PASSED")
+          PY
+
+      - name: Commit and push only scripts and Excel files
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions@noreply.local"
-          git add scripts/update_spannungszahl.py static/downloads/dokumentation_spannungszahl_*.xlsx
-          git diff --cached --stat
-          git commit -m "Apply standardized Excel widths and row heights last in Spannungszahl"
-          git push origin main
+          git config user.email "github-actions[bot]@https://github.com"
+          git add scripts/update_spannungszahl.py scripts/excel_doc_utils.py static/downloads/dokumentation_spannungszahl_de.xlsx static/downloads/documentation_tension_index_en.xlsx
+          git diff --cached --quiet || git commit -m "Fix Excel formatting in Spannungszahl documentation"
+          git push
