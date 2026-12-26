@@ -225,15 +225,19 @@ def pp_excel_standardize_series_formats(workbook, lang):
         if ws.title in {"Zeitreihen (Daten)", "Time Series (Data)"}:
             for r_idx in range(4, ws.max_row + 1):
                 val = str(ws.cell(r_idx, 1).value or "")
-                if val.startswith(("5. Berechnungsweise", "5. Calculation Methodology")):
+                if re.match(r"^[1-5]\.\s+(Berechnungsweise|Calculation)", val):
                     for rng in list(ws.merged_cells.ranges):
                         if rng.min_row == r_idx and rng.min_col == 1:
                             ws.unmerge_cells(str(rng))
                     ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=6)
                     for r_det in range(r_idx + 1, ws.max_row + 1):
+                        if ws.cell(r_det, 1).value is None and ws.cell(r_det, 2).value is None:
+                            break
                         if ws.cell(r_det, 2).value is not None:
+                            for rng in list(ws.merged_cells.ranges):
+                                if rng.min_row == r_det and rng.min_col == 2:
+                                    ws.unmerge_cells(str(rng))
                             ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)
-                    break
 
         for col in ws.columns:
             col_idx = col[0].column

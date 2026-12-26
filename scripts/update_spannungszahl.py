@@ -1119,6 +1119,11 @@ def sz_excel_number_format(lang, decimals=1):
 
 
 def sz_excel_title(ws, title, subtitle, columns, lang):
+    subtitle = re.sub(
+        r"\s*(?:Konjunkturschattierungen|Business-cycle shading):.*$",
+        "",
+        str(subtitle or ""),
+    ).strip()
     ws.sheet_view.showGridLines = False
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=columns)
     cell = ws.cell(1, 1, sz_excel_text(title, lang))
