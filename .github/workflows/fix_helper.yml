@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-pp-final:
+  fix-michaillat-texts:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,118 +18,31 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: |
-          pip install pandas numpy matplotlib openpyxl plotly requests
-
-      - name: Fix annual shading and Excel layout in update_produktionspotenzial.py
+      - name: Update Michaillat Markdown headings and dates
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
 
-          p = pathlib.Path("scripts/update_produktionspotenzial.py")
-          txt = p.read_text(encoding="utf-8")
+          de_md = pathlib.Path("content/konjunktur-arbeitsmarkt/_index.md")
+          de_txt = de_md.read_text(encoding="utf-8")
+          de_txt, c_de = re.subn(r"^### [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', de_txt, flags=re.M)
+          assert c_de == 8, f"DE headings: {c_de}"
+          de_txt = de_txt.replace("von Ende 2022 bis Ende 2025", "von Ende 2022 bis Ende 2024")
+          de_md.write_text(de_txt, encoding="utf-8")
 
-          # 1. Restore exact sub-cell projection in project_period
-          bad_proj = (
-              '            if kind == "Y":\n'
-              '                x_start, x_end = index - 0.5, index + 0.5\n'
-              '            else:\n'
-              '                cell_width = cell_end - cell_start\n'
-              '                x_start = index - 0.5 + (overlap_start - cell_start) / cell_width\n'
-              '                x_end = index - 0.5 + (overlap_end - cell_start) / cell_width'
-          )
-          orig_proj = (
-              '            cell_width = cell_end - cell_start\n'
-              '            x_start = index - 0.5 + (overlap_start - cell_start) / cell_width\n'
-              '            x_end = index - 0.5 + (overlap_end - cell_start) / cell_width'
-          )
-          assert bad_proj in txt, "bad_proj not found"
-          txt = txt.replace(bad_proj, orig_proj, 1)
-
-          # 2. Expand annual negative real GDP years (from df_y['g_bip']) to Q1..Q4 for annual-axis shading
-          old_spans = (
-              '    svr_long, bip_long = get_recession_spans(\n'
-              '        keys_long,\n'
-              '        d["bip_chain_yoy"],\n'
-              '    )'
-          )
-          new_spans = (
-              '    bip_yoy_long = pd.Series(dtype=float)\n'
-              '    for yr, val in df_y["g_bip"].dropna().items():\n'
-              '        for q in ("Q1", "Q2", "Q3", "Q4"):\n'
-              '            bip_yoy_long[f"{yr}-{q}"] = float(val)\n'
-              '    for q, val in d["bip_chain_yoy"].dropna().items():\n'
-              '        if str(q)[:4] > str(completed_years[-1]):\n'
-              '            bip_yoy_long[str(q)] = float(val)\n'
-              '    svr_long, bip_long = get_recession_spans(\n'
-              '        keys_long,\n'
-              '        bip_yoy_long,\n'
-              '    )'
-          )
-          assert old_spans in txt, "old_spans not found"
-          txt = txt.replace(old_spans, new_spans, 1)
-
-          # 3. Fix Excel layout on Sheet 1 (info box) and Sheet 3 (col A width & A:H detail blocks)
-          old_xl = (
-              '        out_path = ("static/downloads/dokumentation_produktionspotenzial_de.xlsx" if is_de\n'
-              '                    else "static/downloads/documentation_potential_output_en.xlsx")\n'
-              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        wb.save(out_path)'
-          )
-          new_xl = (
-              '        out_path = ("static/downloads/dokumentation_produktionspotenzial_de.xlsx" if is_de\n'
-              '                    else "static/downloads/documentation_potential_output_en.xlsx")\n'
-              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]\n'
-              '        for rng in list(ws1.merged_cells.ranges):\n'
-              '            if rng.min_row == ws1.max_row and rng.min_col == 1:\n'
-              '                ws1.unmerge_cells(str(rng))\n'
-              '        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)\n'
-              '        ws1.row_dimensions[ws1.max_row].height = 68\n'
-              '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
-              '        ts_ws.column_dimensions["A"].width = 34\n'
-              '        for r_idx in range(4, ts_ws.max_row + 1):\n'
-              '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
-              '            if re.match(r"^[1-9]\\.\\s+(?:Berechnungsweise im Detail|Calculation in detail)", val):\n'
-              '                for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
-              '                        ts_ws.unmerge_cells(str(rng))\n'
-              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=8)\n'
-              '                for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
-              '                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
-              '                        break\n'
-              '                    if ts_ws.cell(r_det, 2).value is not None:\n'
-              '                        for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                            if rng.min_row == r_det and rng.min_col == 2:\n'
-              '                                ts_ws.unmerge_cells(str(rng))\n'
-              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=8)\n'
-              '                        if r_det > r_idx + 1:\n'
-              '                            text = str(ts_ws.cell(r_det, 2).value or "")\n'
-              '                            lines = max(1, (len(text) + 144) // 145)\n'
-              '                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)\n'
-              '        wb.save(out_path)'
-          )
-          assert old_xl in txt, "old_xl not found"
-          txt = txt.replace(old_xl, new_xl, 1)
-
-          p.write_text(txt, encoding="utf-8")
-          print("Patched scripts/update_produktionspotenzial.py successfully.")
+          en_md = pathlib.Path("content/konjunktur-arbeitsmarkt/_index.en.md")
+          en_txt = en_md.read_text(encoding="utf-8")
+          en_txt, c_en = re.subn(r"^### [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', en_txt, flags=re.M)
+          assert c_en == 8, f"EN headings: {c_en}"
+          en_txt = en_txt.replace("from late 2022 to late 2025", "from late 2022 to late 2024")
+          en_md.write_text(en_txt, encoding="utf-8")
+          print("Michaillat Markdown files updated successfully.")
           PY
 
-      - name: Regenerate Produktionspotenzial charts and Excel files
-        env:
-          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
-          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
-        run: |
-          python3 scripts/update_produktionspotenzial.py
-
-      - name: Commit and push Produktionspotenzial charts and Excel files only
+      - name: Commit and push Michaillat Markdown changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@github.com"
-          git add scripts/update_produktionspotenzial.py static/produktionspotenzial/ static/downloads/dokumentation_produktionspotenzial_de.xlsx static/downloads/documentation_potential_output_en.xlsx
-          git diff --cached --quiet || git commit -m "Fix annual shading and Excel layout in Produktionspotenzial"
+          git add content/konjunktur-arbeitsmarkt/_index.md content/konjunktur-arbeitsmarkt/_index.en.md
+          git diff --cached --quiet || git commit -m "Remove duplicate chart headings in Michaillat section"
           git push
