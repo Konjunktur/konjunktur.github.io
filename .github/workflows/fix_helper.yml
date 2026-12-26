@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  remove-beschaeftigte-peak-markers:
+  fix-pp-bottom-margin:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,42 +22,40 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Remove peak/low markers and text from PNG and HTML in update_beschaeftigte.py
+      - name: Increase bottom margin to 0.28 locally in update_produktionspotenzial.py
         run: |
           python3 - <<'PY'
           import pathlib
 
-          p = pathlib.Path("scripts/update_beschaeftigte.py")
+          p = pathlib.Path("scripts/update_produktionspotenzial.py")
           txt = p.read_text(encoding="utf-8")
 
-          target_png = '    ax.scatter([x_idx[i] for i in key_indices], [y_vals[i] for i in key_indices], color="#1B3A6B", s=22, zorder=4)\n'
-          assert target_png in txt, "ax.scatter not found"
-          txt = txt.replace(target_png, "", 1)
-
-          target_html = '    fp.add_trace(go.Scatter(x=[months[i] for i in key_indices], y=[y_vals[i] for i in key_indices], mode="markers+text", text=[fmt_int(y_vals[i], use_c) for i in key_indices], textposition=["top center" if (i == 0 or y_vals[i] >= y_vals[i-1]) else "bottom center" for i in key_indices], textfont=dict(size=10, color="#0F172A"), marker=dict(color="#1B3A6B", size=6), showlegend=False, hoverinfo="skip"))\n'
-          assert target_html in txt, "html markers trace not found"
-          txt = txt.replace(target_html, "", 1)
-
-          txt = txt.replace('        "data[1].textfont.size": 10,\n', '', 1)
-          txt = txt.replace('        "data[1].textfont.size": 8,\n', '', 1)
-          txt = txt.replace('            Plotly.restyle(gd, { "mode": "markers+text" }, [1]);\n', '', 1)
-          txt = txt.replace('        Plotly.restyle(gd, { "mode": "markers" }, [1]);\n', '', 1)
-
-          p.write_text(txt, encoding="utf-8")
-          print("Removed peak/low markers from PNG and HTML cleanly.")
+          target = "from chart_template import save_standard_html, save_standard_png, save_standard_table_png\n"
+          replacement = (
+              "from chart_template import save_standard_html, save_standard_png as _base_save_standard_png, save_standard_table_png\n\n"
+              "def save_standard_png(fig_or_ax, *args, **kwargs):\n"
+              "    fig = fig_or_ax if hasattr(fig_or_ax, 'savefig') else fig_or_ax.figure\n"
+              "    orig_adj = fig.subplots_adjust\n"
+              "    fig.subplots_adjust = lambda *a, **kw: orig_adj(*a, **{**kw, 'bottom': 0.28})\n"
+              "    return _base_save_standard_png(fig_or_ax, *args, **kwargs)\n"
+          )
+          assert target in txt, "import target not found"
+          p.write_text(txt.replace(target, replacement, 1), encoding="utf-8")
+          print("Wrapped save_standard_png locally in update_produktionspotenzial.py.")
           PY
 
-      - name: Regenerate beschaeftigte charts only
+      - name: Regenerate Produktionspotenzial PNGs only
         env:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
-          python3 scripts/update_beschaeftigte.py
+          python3 scripts/update_produktionspotenzial.py
 
-      - name: Commit and push beschaeftigte charts only
+      - name: Commit and push Produktionspotenzial PNGs only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add scripts/update_beschaeftigte.py static/beschaeftigte/
-          git diff --cached --quiet || git commit -m "Remove peak/low markers from beschaeftigte PNG and HTML charts"
+          git add scripts/update_produktionspotenzial.py static/produktionspotenzial/
+          git diff --cached --quiet || git commit -m "Increase bottom margin in Produktionspotenzial PNGs for cleaner x-tick spacing"
           git push
+
