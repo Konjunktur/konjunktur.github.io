@@ -150,7 +150,7 @@ jobs:
       - name: Commit and push only update_charts.py and Excel files
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git config user.email "github-actions@github.com"
           git add scripts/update_charts.py static/downloads/dokumentation_6_grafiken_de.xlsx static/downloads/documentation_6_charts_en.xlsx
           git diff --cached --quiet || git commit -m "Unify Excel layout in Dashboard documentation"
           git push
