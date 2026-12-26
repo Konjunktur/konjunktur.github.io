@@ -1582,6 +1582,37 @@ def write_excel_documentation(data):
         out_path = ("static/downloads/dokumentation_6_grafiken_de.xlsx" if is_de
                     else "static/downloads/documentation_6_charts_en.xlsx")
         pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
+        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]
+        ts_ws.column_dimensions["A"].width = 28
+        prefixes = ("Grafik ", "Chart 1:", "Chart 2:", "Chart 3:", "Chart 4:", "Chart 5:", "Chart 6:")
+        for r_idx in range(4, ts_ws.max_row + 1):
+            val = str(ts_ws.cell(r_idx, 1).value or "")
+            is_section = (
+                val.startswith(prefixes)
+                or (val in {"Bereinigungsstand", "Adjustment status"} and ts_ws.cell(r_idx, 2).value is None)
+            )
+            if is_section:
+                cur_max = 1
+                for rng in list(ts_ws.merged_cells.ranges):
+                    if rng.min_row == r_idx and rng.min_col == 1:
+                        cur_max = rng.max_col
+                        if cur_max < 8:
+                            ts_ws.unmerge_cells(str(rng))
+                if cur_max < 8:
+                    ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=8)
+                if val.endswith(("Berechnungsweise im Detail", "Calculation in detail")) or val in {"Bereinigungsstand", "Adjustment status"}:
+                    for r_det in range(r_idx + 1, ts_ws.max_row + 1):
+                        if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:
+                            break
+                        if ts_ws.cell(r_det, 2).value is not None:
+                            for rng in list(ts_ws.merged_cells.ranges):
+                                if rng.min_row == r_det and rng.min_col == 2:
+                                    ts_ws.unmerge_cells(str(rng))
+                            ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=8)
+                            if r_det > r_idx + 1:
+                                text = str(ts_ws.cell(r_det, 2).value or "")
+                                lines = max(1, (len(text) + 144) // 145)
+                                ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
