@@ -47,17 +47,28 @@ jobs:
           assert bad_proj in txt, "bad_proj not found"
           txt = txt.replace(bad_proj, orig_proj, 1)
 
-          # 2. Use existing annual real GDP YoY series for annual-axis shading (is_short=False)
-          old_yoy = (
-              '    bip_yoy = d.get("bip_chain_yoy")\n'
-              '    if bip_yoy is not None and not bip_yoy.empty:'
+          # 2. Expand annual negative real GDP years (from df_y['g_bip']) to Q1..Q4 for annual-axis shading
+          old_spans = (
+              '    svr_long, bip_long = get_recession_spans(\n'
+              '        keys_long,\n'
+              '        d["bip_chain_yoy"],\n'
+              '    )'
           )
-          new_yoy = (
-              '    bip_yoy = d.get("bip_chain_yoy") if is_short else (d["bip_real_y"].pct_change() * 100.0 if "bip_real_y" in d else d.get("bip_chain_yoy"))\n'
-              '    if bip_yoy is not None and not bip_yoy.empty:'
+          new_spans = (
+              '    bip_yoy_long = pd.Series(dtype=float)\n'
+              '    for yr, val in df_y["g_bip"].dropna().items():\n'
+              '        for q in ("Q1", "Q2", "Q3", "Q4"):\n'
+              '            bip_yoy_long[f"{yr}-{q}"] = float(val)\n'
+              '    for q, val in d["bip_chain_yoy"].dropna().items():\n'
+              '        if str(q)[:4] > str(completed_years[-1]):\n'
+              '            bip_yoy_long[str(q)] = float(val)\n'
+              '    svr_long, bip_long = get_recession_spans(\n'
+              '        keys_long,\n'
+              '        bip_yoy_long,\n'
+              '    )'
           )
-          assert old_yoy in txt, "old_yoy not found"
-          txt = txt.replace(old_yoy, new_yoy, 1)
+          assert old_spans in txt, "old_spans not found"
+          txt = txt.replace(old_spans, new_spans, 1)
 
           # 3. Fix Excel layout on Sheet 1 (info box) and Sheet 3 (col A width & A:H detail blocks)
           old_xl = (
@@ -105,7 +116,7 @@ jobs:
           txt = txt.replace(old_xl, new_xl, 1)
 
           p.write_text(txt, encoding="utf-8")
-          print("Patched successfully.")
+          print("Patched scripts/update_produktionspotenzial.py successfully.")
           PY
 
       - name: Regenerate Produktionspotenzial charts and Excel files
@@ -118,7 +129,7 @@ jobs:
       - name: Commit and push Produktionspotenzial charts and Excel files only
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git config user.email "github-actions@github.com"
           git add scripts/update_produktionspotenzial.py static/produktionspotenzial/ static/downloads/dokumentation_produktionspotenzial_de.xlsx static/downloads/documentation_potential_output_en.xlsx
-          git diff --cached --quiet || git commit -m "Use annual GDP series for annual shading and unify Excel layout"
+          git diff --cached --quiet || git commit -m "Fix annual shading and Excel layout in Produktionspotenzial"
           git push
