@@ -3,6 +3,9 @@ name: Fix Helper
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   fix-spannungszahl-chart5:
     runs-on: ubuntu-latest
