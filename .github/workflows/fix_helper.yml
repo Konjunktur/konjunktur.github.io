@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-pp-charts:
+  fix-pp-final:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Patch chart formatting in update_produktionspotenzial.py
+      - name: Fix annual shading and Excel layout in update_produktionspotenzial.py
         run: |
           python3 - <<'PY'
           import pathlib
@@ -30,17 +30,8 @@ jobs:
           p = pathlib.Path("scripts/update_produktionspotenzial.py")
           txt = p.read_text(encoding="utf-8")
 
-          old_fmt = '    s = f"{float(val):.{dec}f}"\n    return s.replace(".", ",") if comma else s'
-          new_fmt = '    s = f"{float(val):,.{dec}f}"\n    return s.replace(",", "_").replace(".", ",").replace("_", ".") if comma else s'
-          assert old_fmt in txt, "fmt_v not found"
-          txt = txt.replace(old_fmt, new_fmt, 1)
-
-          old_proj = (
-              '            cell_width = cell_end - cell_start\n'
-              '            x_start = index - 0.5 + (overlap_start - cell_start) / cell_width\n'
-              '            x_end = index - 0.5 + (overlap_end - cell_start) / cell_width'
-          )
-          new_proj = (
+          # 1. Restore exact sub-cell projection in project_period
+          bad_proj = (
               '            if kind == "Y":\n'
               '                x_start, x_end = index - 0.5, index + 0.5\n'
               '            else:\n'
@@ -48,32 +39,86 @@ jobs:
               '                x_start = index - 0.5 + (overlap_start - cell_start) / cell_width\n'
               '                x_end = index - 0.5 + (overlap_end - cell_start) / cell_width'
           )
-          assert old_proj in txt, "project_period not found"
-          txt = txt.replace(old_proj, new_proj, 1)
+          orig_proj = (
+              '            cell_width = cell_end - cell_start\n'
+              '            x_start = index - 0.5 + (overlap_start - cell_start) / cell_width\n'
+              '            x_end = index - 0.5 + (overlap_end - cell_start) / cell_width'
+          )
+          assert bad_proj in txt, "bad_proj not found"
+          txt = txt.replace(bad_proj, orig_proj, 1)
 
-          assert txt.count("rotation=90 if is_q else 45,") == 2, "rotation not found"
-          txt = txt.replace("rotation=90 if is_q else 45,", "rotation=45,")
+          # 2. Use existing annual real GDP YoY series for annual-axis shading (is_short=False)
+          old_yoy = (
+              '    bip_yoy = d.get("bip_chain_yoy")\n'
+              '    if bip_yoy is not None and not bip_yoy.empty:'
+          )
+          new_yoy = (
+              '    bip_yoy = d.get("bip_chain_yoy") if is_short else (d["bip_real_y"].pct_change() * 100.0 if "bip_real_y" in d else d.get("bip_chain_yoy"))\n'
+              '    if bip_yoy is not None and not bip_yoy.empty:'
+          )
+          assert old_yoy in txt, "old_yoy not found"
+          txt = txt.replace(old_yoy, new_yoy, 1)
 
-          old_leg = '        legend={"ncol": 2, "fontsize": 7.4},'
-          new_leg = '        legend={"ncol": 3 if len(shade_patches) + 2 <= 3 else 2, "fontsize": 7.4},'
-          assert txt.count(old_leg) == 2, "legend not found"
-          txt = txt.replace(old_leg, new_leg)
+          # 3. Fix Excel layout on Sheet 1 (info box) and Sheet 3 (col A width & A:H detail blocks)
+          old_xl = (
+              '        out_path = ("static/downloads/dokumentation_produktionspotenzial_de.xlsx" if is_de\n'
+              '                    else "static/downloads/documentation_potential_output_en.xlsx")\n'
+              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
+              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
+              '        wb.save(out_path)'
+          )
+          new_xl = (
+              '        out_path = ("static/downloads/dokumentation_produktionspotenzial_de.xlsx" if is_de\n'
+              '                    else "static/downloads/documentation_potential_output_en.xlsx")\n'
+              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
+              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
+              '        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]\n'
+              '        for rng in list(ws1.merged_cells.ranges):\n'
+              '            if rng.min_row == ws1.max_row and rng.min_col == 1:\n'
+              '                ws1.unmerge_cells(str(rng))\n'
+              '        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)\n'
+              '        ws1.row_dimensions[ws1.max_row].height = 68\n'
+              '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
+              '        ts_ws.column_dimensions["A"].width = 34\n'
+              '        for r_idx in range(4, ts_ws.max_row + 1):\n'
+              '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
+              '            if re.match(r"^[1-9]\\.\\s+(?:Berechnungsweise im Detail|Calculation in detail)", val):\n'
+              '                for rng in list(ts_ws.merged_cells.ranges):\n'
+              '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
+              '                        ts_ws.unmerge_cells(str(rng))\n'
+              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=8)\n'
+              '                for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
+              '                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
+              '                        break\n'
+              '                    if ts_ws.cell(r_det, 2).value is not None:\n'
+              '                        for rng in list(ts_ws.merged_cells.ranges):\n'
+              '                            if rng.min_row == r_det and rng.min_col == 2:\n'
+              '                                ts_ws.unmerge_cells(str(rng))\n'
+              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=8)\n'
+              '                        if r_det > r_idx + 1:\n'
+              '                            text = str(ts_ws.cell(r_det, 2).value or "")\n'
+              '                            lines = max(1, (len(text) + 144) // 145)\n'
+              '                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)\n'
+              '        wb.save(out_path)'
+          )
+          assert old_xl in txt, "old_xl not found"
+          txt = txt.replace(old_xl, new_xl, 1)
 
           p.write_text(txt, encoding="utf-8")
-          print("Chart formatting patched.")
+          print("Patched successfully.")
           PY
 
-      - name: Regenerate Produktionspotenzial charts
+      - name: Regenerate Produktionspotenzial charts and Excel files
         env:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
           python3 scripts/update_produktionspotenzial.py
 
-      - name: Commit and push chart changes only
+      - name: Commit and push Produktionspotenzial charts and Excel files only
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions@github.com"
-          git add scripts/update_produktionspotenzial.py static/produktionspotenzial/
-          git diff --cached --quiet || git commit -m "Fix Produktionspotenzial chart formatting and shading"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add scripts/update_produktionspotenzial.py static/produktionspotenzial/ static/downloads/dokumentation_produktionspotenzial_de.xlsx static/downloads/documentation_potential_output_en.xlsx
+          git diff --cached --quiet || git commit -m "Use annual GDP series for annual shading and unify Excel layout"
           git push
