@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-beschaeftigte-texts:
+  fix-beschaeftigte-charts-excel:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,24 +18,107 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Remove duplicate chart headings in beschaeftigte Markdown files
+      - name: Install dependencies
+        run: |
+          pip install pandas numpy matplotlib openpyxl plotly requests
+
+      - name: Patch update_beschaeftigte.py and protect beschaeftigte PNGs
         run: |
           python3 - <<'PY'
-          import pathlib, re
+          import pathlib
 
-          for md_path in ("content/beschaeftigte/_index.md", "content/beschaeftigte/_index.en.md"):
-              mp = pathlib.Path(md_path)
-              txt = mp.read_text(encoding="utf-8")
-              txt, cnt = re.subn(r"^### [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', txt, flags=re.M)
-              assert cnt == 25, f"{md_path}: expected 25 headings, got {cnt}"
-              mp.write_text(txt, encoding="utf-8")
-          print("Beschaeftigte Markdown files updated successfully.")
+          p = pathlib.Path("scripts/update_beschaeftigte.py")
+          txt = p.read_text(encoding="utf-8")
+
+          # 1. Clean PNG source text so footer never collides with T.H.
+          old_src = (
+              '    source_text = re.sub(r"^(Quelle|Source):\\s*", "", t["src"].split(" | Stand: ")[0])\n'
+              '    source_text += recession_source_suffix(lang)'
+          )
+          new_src = '    source_text = "Statistisches Bundesamt" if lang == "de" else "Federal Statistical Office"'
+          assert old_src in txt, "old_src not found"
+          txt = txt.replace(old_src, new_src, 1)
+
+          # 2. Single-row 3-item legend in PNG
+          assert '        legend={"ncol": 2, "fontsize": 7.4},' in txt, "legend not found"
+          txt = txt.replace('        legend={"ncol": 2, "fontsize": 7.4},', '        legend={"ncol": 3, "fontsize": 7.4},', 1)
+
+          # 3. Smaller marker text font on mobile HTML so adjacent peaks/lows do not overlap
+          assert '        "xaxis.tickfont.size": 9,' in txt, "mobileBase not found"
+          txt = txt.replace('        "xaxis.tickfont.size": 9,', '        "xaxis.tickfont.size": 9,\n        "data[1].textfont.size": 8,', 1)
+          assert '        "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,' in txt, "desktopLayout not found"
+          txt = txt.replace('        "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,', '        "xaxis.tickfont.size": gd.layout.xaxis.tickfont.size,\n        "data[1].textfont.size": 10,', 1)
+
+          # 4. Excel layout on Sheet 1 (info box) and Sheet 3 (col A width, thousands format, A:E detail section)
+          old_xl = (
+              '        out_path = ("static/downloads/dokumentation_beschaeftigte_industrie_de.xlsx" if is_de\n'
+              '                    else "static/downloads/documentation_manufacturing_employment_en.xlsx")\n'
+              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
+              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
+              '        wb.save(out_path)'
+          )
+          new_xl = (
+              '        out_path = ("static/downloads/dokumentation_beschaeftigte_industrie_de.xlsx" if is_de\n'
+              '                    else "static/downloads/documentation_manufacturing_employment_en.xlsx")\n'
+              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
+              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
+              '        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]\n'
+              '        for rng in list(ws1.merged_cells.ranges):\n'
+              '            if rng.min_row == ws1.max_row and rng.min_col == 1:\n'
+              '                ws1.unmerge_cells(str(rng))\n'
+              '        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)\n'
+              '        ws1.row_dimensions[ws1.max_row].height = 68\n'
+              '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
+              '        ts_ws.column_dimensions["A"].width = 34\n'
+              '        for r_idx in range(4, ts_ws.max_row + 1):\n'
+              '            c4 = ts_ws.cell(r_idx, 4)\n'
+              '            if isinstance(c4.value, (int, float)):\n'
+              '                c4.number_format = "#,##0.0"\n'
+              '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
+              '            if val.startswith(("Berechnungsweise im Detail", "Calculation in detail")):\n'
+              '                for rng in list(ts_ws.merged_cells.ranges):\n'
+              '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
+              '                        ts_ws.unmerge_cells(str(rng))\n'
+              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=5)\n'
+              '                for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
+              '                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
+              '                        break\n'
+              '                    if ts_ws.cell(r_det, 2).value is not None:\n'
+              '                        for rng in list(ts_ws.merged_cells.ranges):\n'
+              '                            if rng.min_row == r_det and rng.min_col == 2:\n'
+              '                                ts_ws.unmerge_cells(str(rng))\n'
+              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=5)\n'
+              '                        if r_det > r_idx + 1:\n'
+              '                            text = str(ts_ws.cell(r_det, 2).value or "")\n'
+              '                            lines = max(1, (len(text) + 144) // 145)\n'
+              '                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)\n'
+              '        wb.save(out_path)'
+          )
+          assert old_xl in txt, "old_xl not found"
+          txt = txt.replace(old_xl, new_xl, 1)
+          p.write_text(txt, encoding="utf-8")
+
+          # 5. Protect beschaeftigte PNGs in finalize_chart_assets.py from overwrite
+          fp = pathlib.Path("scripts/finalize_chart_assets.py")
+          ftxt = fp.read_text(encoding="utf-8")
+          if '"beschaeftigte"' not in ftxt:
+              assert '    for chart_path in html_files:\n' in ftxt
+              fp.write_text(ftxt.replace('    for chart_path in html_files:\n', '    for chart_path in html_files:\n        if chart_path.parent.name == "beschaeftigte":\n            continue\n', 1), encoding="utf-8")
+          print("Patched beschaeftigte files cleanly.")
           PY
 
-      - name: Commit and push beschaeftigte Markdown changes
+      - name: Regenerate beschaeftigte charts and Excel files
+        env:
+          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
+          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
+        run: |
+          python3 scripts/update_beschaeftigte.py
+
+      - name: Commit and push beschaeftigte files only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add content/beschaeftigte/_index.md content/beschaeftigte/_index.en.md
-          git diff --cached --quiet || git commit -m "Remove duplicate chart headings in beschaeftigte section"
+          git add scripts/update_beschaeftigte.py scripts/finalize_chart_assets.py static/beschaeftigte/ static/downloads/dokumentation_beschaeftigte_industrie_de.xlsx static/downloads/documentation_manufacturing_employment_en.xlsx
+          git diff --cached --quiet || git commit -m "Unify beschaeftigte charts, mobile labels, and Excel layout"
           git push
+
