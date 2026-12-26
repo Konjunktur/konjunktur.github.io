@@ -819,12 +819,12 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     y_erw = [float(sz_erw.loc[ym]) if ym in sz_erw.index else np.nan for ym in months_all]
     bip_int_all = get_bip_neg_intervals(bip_q, months_all)
 
-    def save_fig(fig, src_text, fname, title, handles, legend_fontsize=7.4):
+    def save_fig(fig, src_text, fname, title, handles, legend_fontsize=7.4, right=None):
         source_text = re.sub(r"^(Quelle|Source):\s*", "", str(src_text).split(" | Stand: ")[0])
         save_standard_png(
             fig, f"static/spannungszahl/{fname}{t['sfx']}.png",
             title, "", source_text, now_str,
-            handles=handles, legend={"ncol": 3, "fontsize": legend_fontsize},
+            handles=handles, legend={"ncol": 3, "fontsize": legend_fontsize}, right=right,
         )
 
     # 1. Einfache Spannungszahl (Gesamtzeitraum ab 2006, ohne Trendlinien)
@@ -1032,8 +1032,9 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     ax2.set_xlim(-0.5, len(months_all) - 0.5)
     ax1.margins(x=0)
     ax2.margins(x=0)
+    ax2.patch.set_visible(False)
     handles5 = p_bip + p_einf + p_erw + sh5
-    save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)
+    save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0, right=0.89)
 
     y_bip_full = [bip_map.get(ym, None) for ym in months_all]
     fp5 = make_subplots(specs=[[{"secondary_y": True}]])
