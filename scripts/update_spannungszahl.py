@@ -1027,9 +1027,11 @@ def build_charts_for_lang(lang, d_einf, d_erw, sz_einf, sz_erw, bip_q):
     p_bip = ax1.plot(bx, by, color="#059669", lw=2.1, marker="o", ms=2.6, label=l5_bip, zorder=4)
     p_einf = ax2.plot(x_all, y_einf, color="#1B3A6B", lw=1.9, label=l5_einf, zorder=3)
     p_erw = ax2.plot(x_all, y_erw, color="#D97706", lw=1.9, label=l5_erw, zorder=3)
+    draw_year_ticks(ax1, months_all, step=5)
     ax1.set_xlim(-0.5, len(months_all) - 0.5)
     ax2.set_xlim(-0.5, len(months_all) - 0.5)
-    draw_year_ticks(ax1, months_all, step=5)
+    ax1.margins(x=0)
+    ax2.margins(x=0)
     handles5 = p_bip + p_einf + p_erw + sh5
     save_fig(fig, t["src_all"], "05_spannungszahl_bip", t["p5_t"], handles5, 7.0)
 
