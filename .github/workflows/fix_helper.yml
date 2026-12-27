@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  tune-pp-bottom-margin:
+  fix-pp-png-and-mobile-hover:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Set bottom margin to 0.255 in update_produktionspotenzial.py
+      - name: Tune PNG_BOTTOM=0.215 and mobile hovermode locally in update_produktionspotenzial.py
         run: |
           python3 - <<'PY'
           import pathlib
@@ -30,22 +30,60 @@ jobs:
           p = pathlib.Path("scripts/update_produktionspotenzial.py")
           txt = p.read_text(encoding="utf-8")
 
-          assert "'bottom': 0.28" in txt, "bottom 0.28 not found"
-          p.write_text(txt.replace("'bottom': 0.28", "'bottom': 0.255", 1), encoding="utf-8")
-          print("Set bottom margin to 0.255.")
+          # 1. Set chart_template.PNG_BOTTOM = 0.215 locally during save_standard_png calls
+          old_wrap = (
+              "def _pp_save_standard_png(fig_or_ax, *args, **kwargs):\n"
+              "    fig = fig_or_ax if hasattr(fig_or_ax, 'savefig') else fig_or_ax.figure\n"
+              "    orig_adj = fig.subplots_adjust\n"
+              "    fig.subplots_adjust = lambda *a, **kw: orig_adj(*a, **{**kw, 'bottom': 0.255})\n"
+              "    return save_standard_png(fig_or_ax, *args, **kwargs)"
+          )
+          new_wrap = (
+              "def _pp_save_standard_png(fig_or_ax, *args, **kwargs):\n"
+              "    import chart_template as _ct\n"
+              "    orig_bottom = _ct.PNG_BOTTOM\n"
+              "    _ct.PNG_BOTTOM = 0.215\n"
+              "    try:\n"
+              "        return save_standard_png(fig_or_ax, *args, **kwargs)\n"
+              "    finally:\n"
+              "        _ct.PNG_BOTTOM = orig_bottom"
+          )
+          assert old_wrap in txt, "old_wrap not found"
+          txt = txt.replace(old_wrap, new_wrap, 1)
+
+          # 2. Switch hovermode to 'x' on mobile (< 680px) in _write_clean_html so wide unified boxes are never clipped on the left
+          old_html = (
+              "def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):\n"
+              "    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)"
+          )
+          new_html = (
+              "def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):\n"
+              "    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)\n"
+              "    html_txt = pathlib.Path(out_html).read_text(encoding='utf-8')\n"
+              "    js_inject = '<script>window.addEventListener(\"load\",function(){var m=function(){var hm=window.innerWidth<680?\"x\":\"x unified\";document.querySelectorAll(\".js-plotly-plot\").forEach(function(g){if(g.layout&&g.layout.hovermode!==hm)Plotly.relayout(g,{hovermode:hm});});};m();window.addEventListener(\"resize\",m);});</script></body>'\n"
+              "    if '</body>' in html_txt:\n"
+              "        pathlib.Path(out_html).write_text(html_txt.replace('</body>', js_inject, 1), encoding='utf-8')"
+          )
+          assert old_html in txt, "old_html not found"
+          txt = txt.replace(old_html, new_html, 1)
+          if "import pathlib" not in txt:
+              txt = "import pathlib\n" + txt
+
+          p.write_text(txt, encoding="utf-8")
+          print("Patched update_produktionspotenzial.py locally.")
           PY
 
-      - name: Regenerate Produktionspotenzial PNGs only
+      - name: Regenerate Produktionspotenzial charts only
         env:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
           python3 scripts/update_produktionspotenzial.py
 
-      - name: Commit and push Produktionspotenzial PNGs only
+      - name: Commit and push Produktionspotenzial charts only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
           git add scripts/update_produktionspotenzial.py static/produktionspotenzial/
-          git diff --cached --quiet || git commit -m "Tune bottom margin to 0.255 in Produktionspotenzial PNGs"
+          git diff --cached --quiet || git commit -m "Balance PNG_BOTTOM and mobile hovermode in Produktionspotenzial"
           git push
