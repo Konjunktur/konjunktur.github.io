@@ -123,7 +123,7 @@ def compact_month_labels(months, m_short):
 def draw_compact_month_ticks(ax, months, m_short):
     ticks = standard_time_tick_positions(months)
     ax.set_xticks(ticks)
-    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=45, ha="right")
+    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=0, ha="center")
 
 
 def add_png_data_table(fig, period_labels, rows, indicator_header, use_comma, max_cols=13):
@@ -327,8 +327,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
-    source_text += recession_source_suffix(lang)
+    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"
     months = list(s_emp.dropna().index)
     v_ums = [float(s_ums.get(m, np.nan)) for m in months]
     v_hrs = [float(s_hrs.get(m, np.nan)) for m in months]
@@ -402,7 +401,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
     )
 
     tbl_months = list(s_emp.dropna().index[-13:])
-    tbl_labels = compact_month_labels(tbl_months, t["m_short"])
+    tbl_labels = list(tbl_months)
     if lang == "de":
         tbl_rows = [
             ("Umsatz", v_ums[-len(tbl_months):]),
@@ -441,7 +440,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
             go.Scatter(
                 x=months, y=[float(v) if not np.isnan(v) else None for v in vals],
                 customdata=cd, name=name, mode="lines", line=dict(color=col, width=2.2),
-                hovertemplate=f"{name}: <b>%{{customdata}} %</b><extra></extra>"
+                hovertemplate=f"{name.split(' (')[0]}:<br><b>%{{customdata}} %</b><extra></extra>"
             ),
             secondary_y=sec_y
         )
@@ -458,7 +457,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         plot_bgcolor="#F8FAFC", paper_bgcolor="white", hovermode="x unified", dragmode=False,
         hoverlabel=dict(bgcolor="white", bordercolor="#CBD5E1", font=dict(size=10.5, color="#0F172A"), namelength=0),
         legend=dict(orientation="h", x=0.0, y=1.03, xanchor="left", yanchor="bottom", bgcolor="rgba(255,255,255,0)", font=dict(size=10, color="#1E293B")),
-        margin=dict(l=58, r=58, t=155, b=95), height=530,
+        margin=dict(l=58, r=58, t=115, b=82), height=470,
         annotations=[
             dict(text=f"{t['src']}{now_str}", x=0.0, y=-0.27, xref="paper", yref="paper", showarrow=False, font=dict(size=10, color="#64748B"), xanchor="left", align="left"),
             dict(text="T.H.", x=1.0, y=-0.27, xref="paper", yref="paper", showarrow=False, font=dict(size=10.5, color="#94A3B8"), xanchor="right", align="right")
@@ -515,7 +514,7 @@ def render_multi_charts(lang, slug, code, title_name, s_ums, s_hrs, s_wag, s_emp
         "legend.y": 1.02,
         "legend.yanchor": "top",
         "legend.font.size": 9,
-        "margin.t": 120,
+        "margin.t": 95,
         "margin.b": 60,
         "margin.l": 36,
         "margin.r": 12,
@@ -955,6 +954,37 @@ def write_industrie_kennzahlen_documentation(yoy_data, raw_piv, wage_per_emp, or
                     else "static/downloads/documentation_manufacturing_indicators_en.xlsx")
         pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
         pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
+        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]
+        for rng in list(ws1.merged_cells.ranges):
+            if rng.min_row == ws1.max_row and rng.min_col == 1:
+                ws1.unmerge_cells(str(rng))
+        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)
+        ws1.row_dimensions[ws1.max_row].height = 68
+        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]
+        ts_ws.column_dimensions["A"].width = 36
+        for r_idx in range(4, ts_ws.max_row + 1):
+            for c_num in (4, 5, 6, 7):
+                cell_v = ts_ws.cell(r_idx, c_num)
+                if isinstance(cell_v.value, (int, float)):
+                    cell_v.number_format = "#,##0.0"
+            val = str(ts_ws.cell(r_idx, 1).value or "")
+            if val.startswith(("Berechnungsweise im Detail", "Calculation in detail")):
+                for rng in list(ts_ws.merged_cells.ranges):
+                    if rng.min_row == r_idx and rng.min_col == 1:
+                        ts_ws.unmerge_cells(str(rng))
+                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=6)
+                for r_det in range(r_idx + 1, ts_ws.max_row + 1):
+                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:
+                        break
+                    if ts_ws.cell(r_det, 2).value is not None:
+                        for rng in list(ts_ws.merged_cells.ranges):
+                            if rng.min_row == r_det and rng.min_col == 2:
+                                ts_ws.unmerge_cells(str(rng))
+                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)
+                        if r_det > r_idx + 1:
+                            text = str(ts_ws.cell(r_det, 2).value or "")
+                            lines = max(1, (len(text) + 144) // 145)
+                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
