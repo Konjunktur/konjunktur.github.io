@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-pp-png-and-mobile-hover:
+  fix-pp-unified-hover-box:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Tune PNG_BOTTOM=0.215 and mobile hovermode locally in update_produktionspotenzial.py
+      - name: Keep unified hover box on mobile with compact hover labels in update_produktionspotenzial.py
         run: |
           python3 - <<'PY'
           import pathlib
@@ -30,33 +30,8 @@ jobs:
           p = pathlib.Path("scripts/update_produktionspotenzial.py")
           txt = p.read_text(encoding="utf-8")
 
-          # 1. Set chart_template.PNG_BOTTOM = 0.215 locally during save_standard_png calls
-          old_wrap = (
-              "def _pp_save_standard_png(fig_or_ax, *args, **kwargs):\n"
-              "    fig = fig_or_ax if hasattr(fig_or_ax, 'savefig') else fig_or_ax.figure\n"
-              "    orig_adj = fig.subplots_adjust\n"
-              "    fig.subplots_adjust = lambda *a, **kw: orig_adj(*a, **{**kw, 'bottom': 0.255})\n"
-              "    return save_standard_png(fig_or_ax, *args, **kwargs)"
-          )
-          new_wrap = (
-              "def _pp_save_standard_png(fig_or_ax, *args, **kwargs):\n"
-              "    import chart_template as _ct\n"
-              "    orig_bottom = _ct.PNG_BOTTOM\n"
-              "    _ct.PNG_BOTTOM = 0.215\n"
-              "    try:\n"
-              "        return save_standard_png(fig_or_ax, *args, **kwargs)\n"
-              "    finally:\n"
-              "        _ct.PNG_BOTTOM = orig_bottom"
-          )
-          assert old_wrap in txt, "old_wrap not found"
-          txt = txt.replace(old_wrap, new_wrap, 1)
-
-          # 2. Switch hovermode to 'x' on mobile (< 680px) in _write_clean_html so wide unified boxes are never clipped on the left
+          # 1. Restore unified hovermode and compact hoverlabel font on mobile (< 680px)
           old_html = (
-              "def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):\n"
-              "    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)"
-          )
-          new_html = (
               "def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):\n"
               "    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)\n"
               "    html_txt = pathlib.Path(out_html).read_text(encoding='utf-8')\n"
@@ -64,26 +39,38 @@ jobs:
               "    if '</body>' in html_txt:\n"
               "        pathlib.Path(out_html).write_text(html_txt.replace('</body>', js_inject, 1), encoding='utf-8')"
           )
+          new_html = (
+              "def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):\n"
+              "    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)\n"
+              "    html_txt = pathlib.Path(out_html).read_text(encoding='utf-8')\n"
+              "    js_inject = '<script>window.addEventListener(\"load\",function(){var m=function(){var fs=window.innerWidth<680?8.5:11;document.querySelectorAll(\".js-plotly-plot\").forEach(function(g){if(g.layout)Plotly.relayout(g,{\"hovermode\":\"x unified\",\"hoverlabel.font.size\":fs});});};m();window.addEventListener(\"resize\",m);});</script></body>'\n"
+              "    if '</body>' in html_txt:\n"
+              "        pathlib.Path(out_html).write_text(html_txt.replace('</body>', js_inject, 1), encoding='utf-8')"
+          )
           assert old_html in txt, "old_html not found"
           txt = txt.replace(old_html, new_html, 1)
-          if "import pathlib" not in txt:
-              txt = "import pathlib\n" + txt
+
+          # 2. Use concise hovertemplate labels so the unified hover box always fits on mobile screens
+          txt = txt.replace('hovertemplate=f"{bar_name}: <b>%{customdata} %</b><extra></extra>"', 'hovertemplate=f"{bar_name.split(\' (\')[0]}: <b>%{{customdata}} %</b><extra></extra>"')
+          txt = txt.replace('f"{line_name}: <b>%{customdata} {pp_unit}</b>"', 'f"{(\'Angemessenes Wachstum\' if \'Angemessenes\' in line_name else (\'Suitable growth\' if \'Suitable\' in line_name else line_name.split(\' (\')[0]))}: <b>%{{customdata}} {pp_unit}</b>"')
+          txt = txt.replace('f"{lbl}: <b>%{customdata} {unit_str}</b>"', 'f"{lbl.split(\' (\')[0]}: <b>%{{customdata}} {unit_str}</b>"')
 
           p.write_text(txt, encoding="utf-8")
-          print("Patched update_produktionspotenzial.py locally.")
+          print("Restored unified hover box with compact hover labels.")
           PY
 
-      - name: Regenerate Produktionspotenzial charts only
+      - name: Regenerate Produktionspotenzial HTML charts only
         env:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
           python3 scripts/update_produktionspotenzial.py
 
-      - name: Commit and push Produktionspotenzial charts only
+      - name: Commit and push Produktionspotenzial HTML charts only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
           git add scripts/update_produktionspotenzial.py static/produktionspotenzial/
-          git diff --cached --quiet || git commit -m "Balance PNG_BOTTOM and mobile hovermode in Produktionspotenzial"
+          git diff --cached --quiet || git commit -m "Keep unified hover box with compact labels on mobile in Produktionspotenzial"
           git push
+
