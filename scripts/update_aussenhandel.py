@@ -491,7 +491,7 @@ def _set_mobile_axis(months, tick_pos, lang):
 def save_period_table(key, lang, title, subtitle, source_text, stand_date, months, rows):
     t = TEXTS[lang]
     periods = list(months[-13:])
-    labels = compact_month_labels(periods, lang)
+    labels = list(periods)
     table = pd.DataFrame(
         [
             [fmt_num(value, t["comma"]) for value in list(values)[-len(periods):]]
@@ -514,8 +514,7 @@ def render_single(key, lang, exp, imp, bal):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
-    source_text += recession_source_suffix(lang)
+    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"
     months = list(exp.index)
     x = np.arange(len(months))
     ve, vi, vb = exp.values, imp.values, bal.values
@@ -536,7 +535,7 @@ def render_single(key, lang, exp, imp, bal):
     ax.set_xlim(-0.8, len(months) + 3.2)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_axis_tick(v, use_c)))
     ax.tick_params(axis="y", colors="#475569", labelsize=8.2, length=0)
-    ax.tick_params(axis="x", colors="#475569", labelsize=7.8, rotation=45, length=3, color="#CBD5E1")
+    ax.tick_params(axis="x", colors="#475569", labelsize=7.8, rotation=0, length=3, color="#CBD5E1")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.axhline(0, color="#94A3B8", lw=0.9, zorder=1)
     ax.set_axisbelow(True)
@@ -558,11 +557,10 @@ def render_single(key, lang, exp, imp, bal):
         if placed_y and y_pos - placed_y[-1] < min_gap:
             y_pos = placed_y[-1] + min_gap
         placed_y.append(y_pos)
-        ax.scatter([x[-1]], [val_y], color=col, s=18, zorder=6)
         ax.text(x[-1] + 0.6, y_pos, fmt_num(val_y, use_c), fontsize=7.3, fontweight="bold", color=col, va="center", ha="left", zorder=6)
 
     ax.set_xticks(tick_pos)
-    ax.set_xticklabels(tick_labels, rotation=45, ha="right")
+    ax.set_xticklabels(tick_labels, rotation=0, ha="center")
     save_standard_png(
         fig, os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"),
         ct["title"], ct["sub"], source_text, now_str,
@@ -608,8 +606,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
-    source_text += recession_source_suffix(lang)
+    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"
     months = list(exp_a.index)
     x = np.arange(len(months))
     vea, via, vba = exp_a.values, imp_a.values, bal_a.values
@@ -632,7 +629,7 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
     ax.set_xlim(-0.8, len(months) + 3.2)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, pos: fmt_axis_tick(v, use_c)))
     ax.tick_params(axis="y", colors="#475569", labelsize=8.2, length=0)
-    ax.tick_params(axis="x", colors="#475569", labelsize=7.8, rotation=45, length=3, color="#CBD5E1")
+    ax.tick_params(axis="x", colors="#475569", labelsize=7.8, rotation=0, length=3, color="#CBD5E1")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.axhline(0, color="#94A3B8", lw=0.9, zorder=1)
     ax.set_axisbelow(True)
@@ -659,11 +656,10 @@ def render_dual(key, lang, exp_a, imp_a, bal_a, exp_b, imp_b, bal_b):
         if placed_y and y_pos - placed_y[-1] < min_gap:
             y_pos = placed_y[-1] + min_gap
         placed_y.append(y_pos)
-        ax.scatter([x[-1]], [val_y], color=col, s=15, zorder=6)
         ax.text(x[-1] + 0.6, y_pos, fmt_num(val_y, use_c), fontsize=7.0, fontweight="bold", color=col, va="center", ha="left", zorder=6)
 
     ax.set_xticks(tick_pos)
-    ax.set_xticklabels(tick_labels, rotation=45, ha="right")
+    ax.set_xticklabels(tick_labels, rotation=0, ha="center")
     save_standard_png(
         fig, os.path.join(OUT_DIR, f"{key}{t['sfx']}.png"),
         ct["title"], ct["sub"], source_text, now_str,
@@ -959,6 +955,33 @@ def write_aussenhandel_documentation(singles, duals):
                     else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_foreign_trade_en.xlsx"))
         pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
         pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
+        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]
+        for rng in list(ws1.merged_cells.ranges):
+            if rng.min_row == ws1.max_row and rng.min_col == 1:
+                ws1.unmerge_cells(str(rng))
+        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)
+        ws1.row_dimensions[ws1.max_row].height = 68
+        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]
+        ts_ws.column_dimensions["A"].width = 36
+        for r_idx in range(4, ts_ws.max_row + 1):
+            val = str(ts_ws.cell(r_idx, 1).value or "")
+            if val.startswith(("Berechnungsweise im Detail", "Calculation in detail")):
+                for rng in list(ts_ws.merged_cells.ranges):
+                    if rng.min_row == r_idx and rng.min_col == 1:
+                        ts_ws.unmerge_cells(str(rng))
+                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=10)
+                for r_det in range(r_idx + 1, ts_ws.max_row + 1):
+                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:
+                        break
+                    if ts_ws.cell(r_det, 2).value is not None:
+                        for rng in list(ts_ws.merged_cells.ranges):
+                            if rng.min_row == r_det and rng.min_col == 2:
+                                ts_ws.unmerge_cells(str(rng))
+                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=10)
+                        if r_det > r_idx + 1:
+                            text = str(ts_ws.cell(r_det, 2).value or "")
+                            lines = max(1, (len(text) + 144) // 145)
+                            ts_ws.row_dimensions[r_det].height = max(28, lines * 18 + 10)
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
