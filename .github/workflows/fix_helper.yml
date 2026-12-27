@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-caputil-charts-excel:
+  fix-caputil-table-mean-and-excel-row:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Patch update_kapazitaetsauslastung.py and strip recession shading from table footers
+      - name: Add mean column to PNG table and increase detail row height in update_kapazitaetsauslastung.py
         run: |
           python3 - <<'PY'
           import pathlib
@@ -30,107 +30,52 @@ jobs:
           p = pathlib.Path("scripts/update_kapazitaetsauslastung.py")
           txt = p.read_text(encoding="utf-8")
 
-          # 1. Single-line PNG source text so nothing gets clipped on the right
-          old_src = (
-              '    source_text = re.sub(r"^(Quelle|Source):\\s*", "", t["src"].split(" | Stand: ")[0])\n'
-              '    source_text += recession_source_suffix(lang)'
+          old_tbl = (
+              '    table_df = pd.DataFrame({\n'
+              '        ("Quartal" if lang == "de" else "Quarter"): list(plot_ser.index[-13:]),\n'
+              '        ("Auslastung in %" if lang == "de" else "Utilisation in %"): [\n'
+              '            fmt_val(v, use_c) for v in plot_ser.values[-13:]\n'
+              '        ],\n'
+              '    })'
           )
-          new_src = '    source_text = "Deutsche Bundesbank (EU-Kommission / DG ECFIN) | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Deutsche Bundesbank (European Commission / DG ECFIN) | Business-cycle shading: GCEE/BBK/Destatis"'
-          assert old_src in txt, "old_src not found"
-          txt = txt.replace(old_src, new_src, 1)
-
-          # 2. Horizontal PNG x-axis labels and remove unlabeled scatter dots
-          txt = txt.replace('ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=45, length=3, color="#CBD5E1")', 'ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=0, length=3, color="#CBD5E1")', 1)
-          old_xt = '    ax.set_xticklabels([quarter_label(quarters[i], lang) for i in tick_pos], ha="right")'
-          new_xt = '    ax.set_xticklabels([quarter_label(quarters[i], lang) for i in tick_pos], rotation=0, ha="center")'
-          assert old_xt in txt, "old_xt not found"
-          txt = txt.replace(old_xt, new_xt, 1)
-          txt = txt.replace('    ax.scatter([x_idx[i] for i in key_indices], [y_vals[i] for i in key_indices], color="#1B3A6B", s=22, zorder=4)\n', '', 1)
-
-          # 3. Remove outdated marker sentence in Excel detail rows
-          txt = txt.replace(' Beschriftet sind Startpunkt, Haupttief, Zwischenhoch, jüngstes lokales Minimum danach und aktueller Wert.', '')
-          txt = txt.replace(' Labelled are the starting point, the main low, the intermediate high, the most recent local low thereafter and the current value.', '')
-
-          # 4. Fix factor-10 scaling bug in Excel and standardize Sheet 1 & Sheet 3 layout
-          old_xl = (
-              '        out_path = ("static/downloads/dokumentation_kapazitaetsauslastung_de.xlsx" if is_de\n'
-              '                    else "static/downloads/documentation_capacity_utilization_en.xlsx")\n'
-              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        wb.save(out_path)'
+          new_tbl = (
+              '    table_df = pd.DataFrame({\n'
+              '        ("Quartal" if lang == "de" else "Quarter"): list(plot_ser.index[-13:]),\n'
+              '        ("Auslastung in %" if lang == "de" else "Utilisation in %"): [\n'
+              '            fmt_val(v, use_c) for v in plot_ser.values[-13:]\n'
+              '        ],\n'
+              '        ("Mittelwert 1991–2019 in %" if lang == "de" else "Mean 1991–2019 in %"): [\n'
+              '            fmt_val(mean_val, use_c) for _ in plot_ser.values[-13:]\n'
+              '        ],\n'
+              '    })'
           )
-          new_xl = (
-              '        out_path = ("static/downloads/dokumentation_kapazitaetsauslastung_de.xlsx" if is_de\n'
-              '                    else "static/downloads/documentation_capacity_utilization_en.xlsx")\n'
-              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]\n'
-              '        for rng in list(ws1.merged_cells.ranges):\n'
-              '            if rng.min_row == ws1.max_row and rng.min_col == 1:\n'
-              '                ws1.unmerge_cells(str(rng))\n'
-              '        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)\n'
-              '        ws1.row_dimensions[ws1.max_row].height = 68\n'
-              '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
-              '        ts_ws.column_dimensions["A"].width = 36\n'
-              '        for r_idx in range(4, ts_ws.max_row + 1):\n'
-              '            for c_num in (2, 3):\n'
-              '                cell_v = ts_ws.cell(r_idx, c_num)\n'
-              '                if isinstance(cell_v.value, (int, float)) and 0 < cell_v.value < 15:\n'
-              '                    cell_v.value = round(cell_v.value * 10.0, 2)\n'
-              '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
-              '            if val.startswith(("Berechnungsweise/Methodik im Detail", "Calculation and methodology in detail")):\n'
-              '                for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
-              '                        ts_ws.unmerge_cells(str(rng))\n'
-              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=3)\n'
-              '                for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
-              '                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
-              '                        break\n'
-              '                    if ts_ws.cell(r_det, 2).value is not None:\n'
-              '                        for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                            if rng.min_row == r_det and rng.min_col == 2:\n'
-              '                                ts_ws.unmerge_cells(str(rng))\n'
-              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=3)\n'
-              '                        if r_det > r_idx + 1:\n'
-              '                            text = str(ts_ws.cell(r_det, 2).value or "")\n'
+          assert old_tbl in txt, "old_tbl not found"
+          txt = txt.replace(old_tbl, new_tbl, 1)
+
+          old_h = (
               '                            lines = max(1, (len(text) + 94) // 95)\n'
-              '                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)\n'
-              '        wb.save(out_path)'
+              '                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)'
           )
-          assert old_xl in txt, "old_xl not found"
-          txt = txt.replace(old_xl, new_xl, 1)
+          new_h = (
+              '                            lines = max(1, (len(text) + 64) // 65)\n'
+              '                            ts_ws.row_dimensions[r_det].height = max(28, lines * 18 + 10)'
+          )
+          assert old_h in txt, "old_h not found"
+          txt = txt.replace(old_h, new_h, 1)
+
           p.write_text(txt, encoding="utf-8")
-
-          # 5. Strip recession shading note from table PNG footers centrally in save_standard_table_png
-          ct = pathlib.Path("scripts/chart_template.py")
-          ct_txt = ct.read_text(encoding="utf-8")
-          target_ct = "def save_standard_table_png(\n"
-          if "re.sub(r'\\s*\\|\\s*(?:Konjunkturschattierungen|Business-cycle shading):.*$', '', str(source_text))" not in ct_txt:
-              assert target_ct in ct_txt, "save_standard_table_png not found"
-              idx_fn = ct_txt.index(target_ct)
-              idx_colon = ct_txt.index("):\n", idx_fn) + 3
-              strip_line = "    source_text = re.sub(r'\\s*\\|\\s*(?:Konjunkturschattierungen|Business-cycle shading):.*$', '', str(source_text))\n"
-              ct_txt = ct_txt[:idx_colon] + strip_line + ct_txt[idx_colon:]
-              ct.write_text(ct_txt, encoding="utf-8")
-
-          # 6. Protect kapazitaetsauslastung assets in finalize_chart_assets.py
-          fp = pathlib.Path("scripts/finalize_chart_assets.py")
-          ftxt = fp.read_text(encoding="utf-8")
-          if '"kapazitaetsauslastung"' not in ftxt:
-              ftxt = ftxt.replace('{"beschaeftigte", "industrie"}', '{"beschaeftigte", "industrie", "kapazitaetsauslastung"}', 1)
-              fp.write_text(ftxt, encoding="utf-8")
-          print("Patched kapazitaetsauslastung and table footer cleanly.")
+          print("Updated PNG table with mean column and increased Excel detail row heights.")
           PY
 
-      - name: Regenerate kapazitaetsauslastung charts and Excel files
+      - name: Regenerate kapazitaetsauslastung assets
         run: |
           python3 scripts/update_kapazitaetsauslastung.py
 
-      - name: Commit and push kapazitaetsauslastung files only
+      - name: Commit and push kapazitaetsauslastung assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add scripts/update_kapazitaetsauslastung.py scripts/chart_template.py scripts/finalize_chart_assets.py static/kapazitaetsauslastung/ static/downloads/dokumentation_kapazitaetsauslastung_de.xlsx static/downloads/documentation_capacity_utilization_en.xlsx
-          git diff --cached --quiet || git commit -m "Fix kapazitaetsauslastung charts, Excel scaling, and table footers"
+          git add scripts/update_kapazitaetsauslastung.py static/kapazitaetsauslastung/ static/downloads/dokumentation_kapazitaetsauslastung_de.xlsx static/downloads/documentation_capacity_utilization_en.xlsx
+          git diff --cached --quiet || git commit -m "Add mean column to kapazitaetsauslastung PNG table and expand Excel detail rows"
           git push
 
