@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-aussenhandel-charts-excel:
+  fix-umsatz-industrie:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,47 +22,66 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Patch update_aussenhandel.py and protect aussenhandel-industrie assets
+      - name: Patch update_industrie_umsatz.py and protect umsatz-industrie assets
         run: |
           python3 - <<'PY'
           import pathlib
 
-          p = pathlib.Path("scripts/update_aussenhandel.py")
+          p = pathlib.Path("scripts/update_industrie_umsatz.py")
           txt = p.read_text(encoding="utf-8")
 
-          # 1. Consistent ISO month labels (YYYY-MM) in PNG table headers
-          old_tbl = "    labels = compact_month_labels(periods, lang)"
-          new_tbl = "    labels = list(periods)"
+          # 1. Keep dual-sector titles and subtitles on 1 line so they never overlap the legend in PNGs
+          title_sub_repls = [
+              ('"g3_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 24 Ausland {f1_sh} % (Inland {d1_sh} %) | WZ 24+25 Ausland {f2_sh} % (Inland {d2_sh} %)",',
+               '"g3_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 24 Ausl. {f1_sh} % / Inl. {d1_sh} % | WZ 24+25 Ausl. {f2_sh} % / Inl. {d2_sh} %",'),
+              ('"g3_yoy_t": "Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25): Veränderung gg. Vj.",',
+               '"g3_yoy_t": "Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25), gg. Vj.",'),
+              ('"g4_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 20 Ausland {f1_sh} % (Inland {d1_sh} %) | WZ 20+21 Ausland {f2_sh} % (Inland {d2_sh} %)",',
+               '"g4_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 20 Ausl. {f1_sh} % / Inl. {d1_sh} % | WZ 20+21 Ausl. {f2_sh} % / Inl. {d2_sh} %",'),
+              ('"g4_yoy_t": "Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21): Veränderung gg. Vj.",',
+               '"g4_yoy_t": "Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21), gg. Vj.",'),
+              ('"g3_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 24 Foreign {f1_sh}% (Domestic {d1_sh}%) | WZ 24+25 Foreign {f2_sh}% (Domestic {d2_sh}%)",',
+               '"g3_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 24 For. {f1_sh}% / Dom. {d1_sh}% | WZ 24+25 For. {f2_sh}% / Dom. {d2_sh}%",'),
+              ('"g3_yoy_t": "Basic Metals (WZ 24) vs. Basic Metals incl. Fabricated Metal Products (WZ 24+25): YoY Change",',
+               '"g3_yoy_t": "Basic Metals (WZ 24) vs. incl. Fabricated Metal Products (WZ 24+25), YoY Change",'),
+              ('"g4_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 20 Foreign {f1_sh}% (Domestic {d1_sh}%) | WZ 20+21 Foreign {f2_sh}% (Domestic {d2_sh}%)",',
+               '"g4_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 20 For. {f1_sh}% / Dom. {d1_sh}% | WZ 20+21 For. {f2_sh}% / Dom. {d2_sh}%",'),
+              ('"g4_yoy_t": "Chemicals and Chemical Products (WZ 20) vs. Chemicals incl. Pharmaceuticals (WZ 20+21): YoY Change",',
+               '"g4_yoy_t": "Chemicals (WZ 20) vs. Chemicals incl. Pharmaceuticals (WZ 20+21), YoY Change",'),
+          ]
+          for o, n in title_sub_repls:
+              assert o in txt, f"Missing: {o}"
+              txt = txt.replace(o, n, 1)
+
+          # 2. Horizontal PNG x-axis labels
+          old_xt = '    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=45, ha="right")'
+          new_xt = '    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=0, ha="center")'
+          assert old_xt in txt, "old_xt not found"
+          txt = txt.replace(old_xt, new_xt, 1)
+
+          # 3. Concise single-line PNG source text in all 4 builders
+          old_src = '    source_text = re.sub(r"^(Quelle|Source):\\s*", "", t["src"].split(" | Stand: ")[0])'
+          new_src = '    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"'
+          assert txt.count(old_src) == 4, f"old_src count: {txt.count(old_src)}"
+          txt = txt.replace(old_src, new_src)
+
+          # 4. Consistent ISO month labels (YYYY-MM) in PNG table headers
+          old_tbl = '    labels = compact_month_labels(periods, t["m_short"])'
+          new_tbl = '    labels = list(periods)'
           assert old_tbl in txt, "old_tbl not found"
           txt = txt.replace(old_tbl, new_tbl, 1)
 
-          # 2. Concise single-line PNG source text in both render_single and render_dual
-          old_src = (
-              '    source_text = re.sub(r"^(Quelle|Source):\\s*", "", t["src"].split(" | Stand: ")[0])\n'
-              '    source_text += recession_source_suffix(lang)'
-          )
-          new_src = '    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"'
-          assert txt.count(old_src) == 2, f"old_src count: {txt.count(old_src)}"
-          txt = txt.replace(old_src, new_src)
-
-          # 3. Horizontal PNG x-axis labels and remove unlabeled right-edge scatter dots
-          txt = txt.replace('ax.tick_params(axis="x", colors="#475569", labelsize=7.8, rotation=45, length=3, color="#CBD5E1")', 'ax.tick_params(axis="x", colors="#475569", labelsize=7.8, rotation=0, length=3, color="#CBD5E1")')
-          assert txt.count('    ax.set_xticklabels(tick_labels, rotation=45, ha="right")') == 2
-          txt = txt.replace('    ax.set_xticklabels(tick_labels, rotation=45, ha="right")', '    ax.set_xticklabels(tick_labels, rotation=0, ha="center")')
-          txt = txt.replace('        ax.scatter([x[-1]], [val_y], color=col, s=18, zorder=6)\n', '', 1)
-          txt = txt.replace('        ax.scatter([x[-1]], [val_y], color=col, s=15, zorder=6)\n', '', 1)
-
-          # 4. Excel layout on Sheet 1 (info box) and Sheet 3 (col A width & A:J detail section)
+          # 5. Excel layout on Sheet 1 (info box) and Sheet 3 (col A width & A:Q detail section)
           old_xl = (
-              '        out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_aussenhandel_industrie_de.xlsx") if is_de\n'
-              '                    else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_foreign_trade_en.xlsx"))\n'
+              '        out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_industrie_umsatz_de.xlsx") if is_de\n'
+              '                    else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_turnover_en.xlsx"))\n'
               '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
               '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
               '        wb.save(out_path)'
           )
           new_xl = (
-              '        out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_aussenhandel_industrie_de.xlsx") if is_de\n'
-              '                    else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_foreign_trade_en.xlsx"))\n'
+              '        out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_industrie_umsatz_de.xlsx") if is_de\n'
+              '                    else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_turnover_en.xlsx"))\n'
               '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
               '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
               '        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]\n'
@@ -79,7 +98,7 @@ jobs:
               '                for rng in list(ts_ws.merged_cells.ranges):\n'
               '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
               '                        ts_ws.unmerge_cells(str(rng))\n'
-              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=10)\n'
+              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=17)\n'
               '                for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
               '                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
               '                        break\n'
@@ -87,7 +106,7 @@ jobs:
               '                        for rng in list(ts_ws.merged_cells.ranges):\n'
               '                            if rng.min_row == r_det and rng.min_col == 2:\n'
               '                                ts_ws.unmerge_cells(str(rng))\n'
-              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=10)\n'
+              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=17)\n'
               '                        if r_det > r_idx + 1:\n'
               '                            text = str(ts_ws.cell(r_det, 2).value or "")\n'
               '                            lines = max(1, (len(text) + 144) // 145)\n'
@@ -98,28 +117,27 @@ jobs:
           txt = txt.replace(old_xl, new_xl, 1)
           p.write_text(txt, encoding="utf-8")
 
-          # 5. Protect aussenhandel-industrie assets in finalize_chart_assets.py
+          # 6. Protect umsatz-industrie assets in finalize_chart_assets.py
           fp = pathlib.Path("scripts/finalize_chart_assets.py")
           ftxt = fp.read_text(encoding="utf-8")
-          if '"aussenhandel-industrie"' not in ftxt:
-              ftxt = ftxt.replace('{"beschaeftigte", "industrie", "kapazitaetsauslastung"}', '{"beschaeftigte", "industrie", "kapazitaetsauslastung", "aussenhandel-industrie"}', 1)
+          if '"umsatz-industrie"' not in ftxt:
+              ftxt = ftxt.replace('{"beschaeftigte", "industrie", "kapazitaetsauslastung", "aussenhandel-industrie"}', '{"beschaeftigte", "industrie", "kapazitaetsauslastung", "aussenhandel-industrie", "umsatz-industrie"}', 1)
               fp.write_text(ftxt, encoding="utf-8")
-          print("Patched aussenhandel files cleanly.")
+          print("Patched umsatz-industrie files cleanly.")
           PY
 
-      - name: Regenerate aussenhandel charts and Excel files
+      - name: Regenerate umsatz-industrie charts and Excel files
         env:
           DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
           DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
         run: |
-          python3 scripts/update_aussenhandel.py --cache
+          python3 scripts/update_industrie_umsatz.py --cache
 
-      - name: Commit and push aussenhandel files only
+      - name: Commit and push umsatz-industrie files only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add scripts/update_aussenhandel.py scripts/finalize_chart_assets.py static/aussenhandel-industrie/ static/downloads/dokumentation_aussenhandel_industrie_de.xlsx static/downloads/documentation_manufacturing_foreign_trade_en.xlsx
-          git diff --cached --quiet || git commit -m "Unify aussenhandel-industrie charts, table headers, and Excel layout"
+          git add scripts/update_industrie_umsatz.py scripts/finalize_chart_assets.py static/umsatz-industrie/ static/downloads/dokumentation_industrie_umsatz_de.xlsx static/downloads/documentation_manufacturing_turnover_en.xlsx
+          git diff --cached --quiet || git commit -m "Unify umsatz-industrie charts, titles, table headers, and Excel layout"
           git push
-
 
