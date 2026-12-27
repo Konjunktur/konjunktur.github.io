@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-umsatz-industrie:
+  fix-loehne-markdowns:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,126 +18,69 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: |
-          pip install pandas numpy matplotlib openpyxl plotly requests
-
-      - name: Patch update_industrie_umsatz.py and protect umsatz-industrie assets
+      - name: Update loehne overview texts and remove duplicate chart headings
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
 
-          p = pathlib.Path("scripts/update_industrie_umsatz.py")
-          txt = p.read_text(encoding="utf-8")
-
-          # 1. Keep dual-sector titles and subtitles on 1 line so they never overlap the legend in PNGs
-          title_sub_repls = [
-              ('"g3_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 24 Ausland {f1_sh} % (Inland {d1_sh} %) | WZ 24+25 Ausland {f2_sh} % (Inland {d2_sh} %)",',
-               '"g3_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 24 Ausl. {f1_sh} % / Inl. {d1_sh} % | WZ 24+25 Ausl. {f2_sh} % / Inl. {d2_sh} %",'),
-              ('"g3_yoy_t": "Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25): Veränderung gg. Vj.",',
-               '"g3_yoy_t": "Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25), gg. Vj.",'),
-              ('"g4_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 20 Ausland {f1_sh} % (Inland {d1_sh} %) | WZ 20+21 Ausland {f2_sh} % (Inland {d2_sh} %)",',
-               '"g4_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 20 Ausl. {f1_sh} % / Inl. {d1_sh} % | WZ 20+21 Ausl. {f2_sh} % / Inl. {d2_sh} %",'),
-              ('"g4_yoy_t": "Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21): Veränderung gg. Vj.",',
-               '"g4_yoy_t": "Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21), gg. Vj.",'),
-              ('"g3_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 24 Foreign {f1_sh}% (Domestic {d1_sh}%) | WZ 24+25 Foreign {f2_sh}% (Domestic {d2_sh}%)",',
-               '"g3_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 24 For. {f1_sh}% / Dom. {d1_sh}% | WZ 24+25 For. {f2_sh}% / Dom. {d2_sh}%",'),
-              ('"g3_yoy_t": "Basic Metals (WZ 24) vs. Basic Metals incl. Fabricated Metal Products (WZ 24+25): YoY Change",',
-               '"g3_yoy_t": "Basic Metals (WZ 24) vs. incl. Fabricated Metal Products (WZ 24+25), YoY Change",'),
-              ('"g4_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 20 Foreign {f1_sh}% (Domestic {d1_sh}%) | WZ 20+21 Foreign {f2_sh}% (Domestic {d2_sh}%)",',
-               '"g4_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 20 For. {f1_sh}% / Dom. {d1_sh}% | WZ 20+21 For. {f2_sh}% / Dom. {d2_sh}%",'),
-              ('"g4_yoy_t": "Chemicals and Chemical Products (WZ 20) vs. Chemicals incl. Pharmaceuticals (WZ 20+21): YoY Change",',
-               '"g4_yoy_t": "Chemicals (WZ 20) vs. Chemicals incl. Pharmaceuticals (WZ 20+21), YoY Change",'),
-          ]
-          for o, n in title_sub_repls:
-              assert o in txt, f"Missing: {o}"
-              txt = txt.replace(o, n, 1)
-
-          # 2. Horizontal PNG x-axis labels
-          old_xt = '    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=45, ha="right")'
-          new_xt = '    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=0, ha="center")'
-          assert old_xt in txt, "old_xt not found"
-          txt = txt.replace(old_xt, new_xt, 1)
-
-          # 3. Concise single-line PNG source text in all 4 builders
-          old_src = '    source_text = re.sub(r"^(Quelle|Source):\\s*", "", t["src"].split(" | Stand: ")[0])'
-          new_src = '    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"'
-          assert txt.count(old_src) == 4, f"old_src count: {txt.count(old_src)}"
-          txt = txt.replace(old_src, new_src)
-
-          # 4. Consistent ISO month labels (YYYY-MM) in PNG table headers
-          old_tbl = '    labels = compact_month_labels(periods, t["m_short"])'
-          new_tbl = '    labels = list(periods)'
-          assert old_tbl in txt, "old_tbl not found"
-          txt = txt.replace(old_tbl, new_tbl, 1)
-
-          # 5. Excel layout on Sheet 1 (info box) and Sheet 3 (col A width & A:Q detail section)
-          old_xl = (
-              '        out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_industrie_umsatz_de.xlsx") if is_de\n'
-              '                    else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_turnover_en.xlsx"))\n'
-              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        wb.save(out_path)'
+          # 1. German overview
+          de_p = pathlib.Path("content/loehne/_index.md")
+          de_txt = de_p.read_text(encoding="utf-8")
+          old_de_lit = "- Thorsten Hild, [Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann](https://x.com)"
+          new_de_lit = old_de_lit + "\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022"
+          assert old_de_lit in de_txt, "old_de_lit not found"
+          de_txt = de_txt.replace(old_de_lit, new_de_lit, 1)
+          de_txt = de_txt.replace(
+              "Wachsen die Löhne im selben Tempo wie die Produktivität, bleiben die Lohnstückkosten konstant; die Lohnentwicklung ist kostenneutral.",
+              "Wachsen die Löhne im selben Tempo wie die Produktivität, ist die Lohnentwicklung kostenneutral.",
+              1,
           )
-          new_xl = (
-              '        out_path = (os.path.join(ROOT, "static", "downloads", "dokumentation_industrie_umsatz_de.xlsx") if is_de\n'
-              '                    else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_turnover_en.xlsx"))\n'
-              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]\n'
-              '        for rng in list(ws1.merged_cells.ranges):\n'
-              '            if rng.min_row == ws1.max_row and rng.min_col == 1:\n'
-              '                ws1.unmerge_cells(str(rng))\n'
-              '        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)\n'
-              '        ws1.row_dimensions[ws1.max_row].height = 68\n'
-              '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
-              '        ts_ws.column_dimensions["A"].width = 36\n'
-              '        for r_idx in range(4, ts_ws.max_row + 1):\n'
-              '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
-              '            if val.startswith(("Berechnungsweise im Detail", "Calculation in detail")):\n'
-              '                for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
-              '                        ts_ws.unmerge_cells(str(rng))\n'
-              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=17)\n'
-              '                for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
-              '                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
-              '                        break\n'
-              '                    if ts_ws.cell(r_det, 2).value is not None:\n'
-              '                        for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                            if rng.min_row == r_det and rng.min_col == 2:\n'
-              '                                ts_ws.unmerge_cells(str(rng))\n'
-              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=17)\n'
-              '                        if r_det > r_idx + 1:\n'
-              '                            text = str(ts_ws.cell(r_det, 2).value or "")\n'
-              '                            lines = max(1, (len(text) + 144) // 145)\n'
-              '                            ts_ws.row_dimensions[r_det].height = max(28, lines * 18 + 10)\n'
-              '        wb.save(out_path)'
+          de_txt = de_txt.replace(
+              "Die Inflationsrate, gemessen am Verbraucherpreisindex (VPI), bzw. das 2-%-Ziel der EZB.",
+              "Die Inflationsrate, gemessen am Verbraucherpreisindex (VPI) oder am Harmonisierten Verbraucherpreisindex (HVPI), bzw. das 2-%-Ziel der EZB.",
+              1,
           )
-          assert old_xl in txt, "old_xl not found"
-          txt = txt.replace(old_xl, new_xl, 1)
-          p.write_text(txt, encoding="utf-8")
+          de_p.write_text(de_txt, encoding="utf-8")
 
-          # 6. Protect umsatz-industrie assets in finalize_chart_assets.py
-          fp = pathlib.Path("scripts/finalize_chart_assets.py")
-          ftxt = fp.read_text(encoding="utf-8")
-          if '"umsatz-industrie"' not in ftxt:
-              ftxt = ftxt.replace('{"beschaeftigte", "industrie", "kapazitaetsauslastung", "aussenhandel-industrie"}', '{"beschaeftigte", "industrie", "kapazitaetsauslastung", "aussenhandel-industrie", "umsatz-industrie"}', 1)
-              fp.write_text(ftxt, encoding="utf-8")
-          print("Patched umsatz-industrie files cleanly.")
+          # 2. English overview
+          en_p = pathlib.Path("content/loehne/_index.en.md")
+          en_txt = en_p.read_text(encoding="utf-8")
+          old_en_lit = "- Thorsten Hild, [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com)"
+          new_en_lit = old_en_lit + "\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022"
+          assert old_en_lit in en_txt, "old_en_lit not found"
+          en_txt = en_txt.replace(old_en_lit, new_en_lit, 1)
+          en_txt = en_txt.replace(
+              "If wages grow at the same pace as productivity, unit labour costs remain constant; wage development is cost-neutral.",
+              "If wages grow at the same pace as productivity, wage development is cost-neutral.",
+              1,
+          )
+          en_txt = en_txt.replace(
+              "The inflation rate, measured by the consumer price index (CPI), or the ECB's 2% target.",
+              "The inflation rate, measured by the consumer price index (CPI) or the Harmonised Index of Consumer Prices (HICP), or the ECB's 2% target.",
+              1,
+          )
+          en_p.write_text(en_txt, encoding="utf-8")
+
+          # 3. Remove duplicate chart headings in verteilung & nachfrage (DE & EN)
+          for sub_path, expected in (
+              ("content/loehne/verteilung/_index.md", 4),
+              ("content/loehne/verteilung/_index.en.md", 4),
+              ("content/loehne/nachfrage/_index.md", 6),
+              ("content/loehne/nachfrage/_index.en.md", 6),
+          ):
+              sp = pathlib.Path(sub_path)
+              stxt = sp.read_text(encoding="utf-8")
+              stxt, cnt = re.subn(r"^## [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', stxt, flags=re.M)
+              assert cnt == expected, f"{sub_path}: expected {expected}, got {cnt}"
+              sp.write_text(stxt, encoding="utf-8")
+
+          print("All 6 loehne Markdown files updated cleanly.")
           PY
 
-      - name: Regenerate umsatz-industrie charts and Excel files
-        env:
-          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
-          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
-        run: |
-          python3 scripts/update_industrie_umsatz.py --cache
-
-      - name: Commit and push umsatz-industrie files only
+      - name: Commit and push loehne Markdown files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add scripts/update_industrie_umsatz.py scripts/finalize_chart_assets.py static/umsatz-industrie/ static/downloads/dokumentation_industrie_umsatz_de.xlsx static/downloads/documentation_manufacturing_turnover_en.xlsx
-          git diff --cached --quiet || git commit -m "Unify umsatz-industrie charts, titles, table headers, and Excel layout"
+          git add content/loehne/_index.md content/loehne/_index.en.md content/loehne/verteilung/_index.md content/loehne/verteilung/_index.en.md content/loehne/nachfrage/_index.md content/loehne/nachfrage/_index.en.md
+          git diff --cached --quiet || git commit -m "Update loehne overview texts and remove duplicate chart headings"
           git push
-
