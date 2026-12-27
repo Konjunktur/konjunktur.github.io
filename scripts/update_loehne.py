@@ -107,9 +107,9 @@ TXT = {
         "c1_e": "Arbeitnehmerentgelt je Stunde, Verteilungsspielraum aus VPI und Arbeitsproduktivität sowie stabilitätsorientierter Verteilungsspielraum aus 2-%-Ziel und Arbeitsproduktivität, jeweils 1991 = 100. Die auseinanderlaufenden Linien zeigen den anhaltenden Lohnrückstand.",
         "c2_t": "Ausschöpfung des Verteilungsspielraums",
         "c2_s": "Verteilungsspielraum ausgeschöpft (+) / nicht ausgeschöpft (-)",
-        "c2_l": ["Lohnlücke gegenüber 2-%-Ziel-Verteilungsspielraum",
-                 "Lohnlücke gegenüber VPI-Verteilungsspielraum"],
-        "c2_e": "Lohnzuwachsminus des kosten- und preisneutralen Verteilungsspielraums in Prozentpunkten; negative Werte zeigen einen nicht ausgeschöpften Verteilungsspielraum. Jahreswerte ab 1992 und die vorliegenden Quartale des laufenden Jahres.",
+        "c2_l": ["Gegenüber 2-%-Ziel-Verteilungsspielraum",
+                 "Gegenüber VPI-Verteilungsspielraum"],
+        "c2_e": "Lohnzuwachs minus kosten- und preisneutraler Verteilungsspielraums in Prozentpunkten; negative Werte zeigen einen nicht ausgeschöpften Verteilungsspielraum. Jahreswerte ab 1992 und die vorliegenden Quartale des laufenden Jahres.",
         "c3_t": "Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU",
         "c3_s": "Index 1999 = 100",
         "c3_l": ["Arbeitnehmerentgelt je Arbeitnehmerstunde (Inland)",
@@ -119,8 +119,9 @@ TXT = {
         "c4_t": "Löhne und Konsumausgaben der privaten Haushalte",
         "c4_s": "Veränderung gegenüber dem Vorjahr in %",
         "c4_l": ["Arbeitnehmerentgelt je Stunde (Inland)",
-                 "Konsumausgaben der privaten Haushalte",
-                 "Reallohn (Nominallohn minus VPI-Teuerung)"],
+                 "Konsumausgaben der privaten Haushalte (nominal)",
+                 "Reallohn (Nominallohn minus VPI-Teuerung)",
+                 "Reale Konsumausgaben der privaten Haushalte (nominal minus VPI-Teuerung)"],
         "c4_e": "Nominale Veränderungsraten des Arbeitnehmerentgelts je Stunde und der Konsumausgaben der privaten Haushalte laufen eng gleich; der Reallohn zeigt die Kaufkraftentwicklung. Jahreswerte ab 1992 und die vorliegenden Quartale.",
         "c5_t": "Reale Lohnentwicklung, 2019–aktuell",
         "c5_s": "Index 2019 = 100",
@@ -172,8 +173,8 @@ TXT = {
         "c1_e": "Compensation per hour, scope for distribution based on CPI and labour productivity, and stability-oriented scope based on the ECB's 2% target and productivity, all 1991 = 100. The diverging lines show the persistent wage shortfall.",
         "c2_t": "Utilisation of the Scope for Distribution",
         "c2_s": "Scope for distribution utilised (+) / not utilised (-)",
-        "c2_l": ["Wage gap vs. 2% target scope for distribution",
-                 "Wage gap vs. CPI-based scope for distribution"],
+        "c2_l": ["Vs. 2% target scope for distribution",
+                 "Vs. CPI-based scope for distribution"],
         "c2_e": "Wage growth minus the cost- and price-neutral scope for distribution in percentage points; negative values indicate an unused scope for distribution. Annual values from 1992 and the available quarters of the current year.",
         "c3_t": "Wage Trends and Scope for Distribution since the Start of EMU",
         "c3_s": "Index 1999 = 100",
@@ -184,8 +185,9 @@ TXT = {
         "c4_t": "Wages and Private Household Consumption Expenditure",
         "c4_s": "Change on the previous year in %",
         "c4_l": ["Compensation per hour (domestic)",
-                 "Private household consumption expenditure",
-                 "Real wage (nominal wage minus CPI inflation)"],
+                 "Private household consumption expenditure (nominal)",
+                 "Real wage (nominal wage minus CPI inflation)",
+                 "Real private household consumption expenditure (nominal minus CPI inflation)"],
         "c4_e": "Nominal growth rates of compensation per hour and private household consumption expenditure move closely together; the real wage shows the purchasing-power trend. Annual values from 1992 and the available quarters.",
         "c5_t": "Real Wage Trends, 2019–Present",
         "c5_s": "Index 2019 = 100",
@@ -1054,6 +1056,7 @@ def build_charts(cache, s):
     scope_vpi = {p: prod_growth.get(p, np.nan) + infl.get(p, np.nan) for p in periods if p}
     scope_2 = {p: prod_growth.get(p, np.nan) + 2.0 for p in periods if p}
     real_wage_growth = {p: wage_growth.get(p, np.nan) - infl.get(p, np.nan) for p in periods if p}
+    real_cons_growth = {p: cons_growth.get(p, np.nan) - infl.get(p, np.nan) for p in periods if p}
 
     wage_91, wage_99 = chained_index(s["comp"], 1991), chained_index(s["comp"], 1999)
     vpi_91 = cumulative_index(scope_vpi, periods, 1991)
@@ -1195,7 +1198,8 @@ def build_charts(cache, s):
           series(ecb_label, ecb_99, AMBER, "dot", 1.8)]
     c4 = [series(TXT["de"]["c4_l"][0], wage_growth, NAVY),
           series(TXT["de"]["c4_l"][1], cons_growth, TEAL),
-          series(TXT["de"]["c4_l"][2], real_wage_growth, GREEN, "dash")]
+          series(TXT["de"]["c4_l"][2], real_wage_growth, GREEN, "dash"),
+          series(TXT["de"]["c4_l"][3], real_cons_growth, AMBER, "dash")]
     c5 = [series(TXT["de"]["c5_l"][0], comp19, NAVY),
           series(TXT["de"]["c5_l"][1], vpi19, AMBER, "dash"),
           series(TXT["de"]["c5_l"][2], real_comp19, TEAL, "dot", 1.8)]
@@ -1483,7 +1487,7 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
     )
     ticks += list(range(quarter_start, len(plot_periods)))
     comma = t["comma"]
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t[chart.get("src_key", "src")].split(" | Stand: ")[0])
+    source_text = "Statistisches Bundesamt (Destatis) | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office (Destatis) | Business-cycle shading: GCEE/BBK/Destatis"
     if chart.get("src_key") == "src_mw":
         source_text = (
             "Statistisches Bundesamt (Destatis), Bundesregierung / Mindestlohnkommission, eigene Berechnungen"
@@ -1537,13 +1541,9 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
             handle, = ax.plot(x, values, color=item["color"], lw=item["width"],
                               linestyle=mpl_linestyle(item["dash"]), label=item["label"], zorder=3)
             qmask = np.isfinite(values) & (np.arange(len(values)) >= quarter_start)
-            if qmask.any():
-                ax.scatter(x[qmask], values[qmask], color=item["color"], s=18,
-                           edgecolors="white", linewidths=0.5, zorder=5)
             finite = np.where(np.isfinite(values))[0]
             if len(finite):
                 last = finite[-1]
-                ax.scatter([x[last]], [values[last]], color=item["color"], s=16, zorder=5)
                 end_labels.append({"x": x[last], "value": values[last],
                                    "text": fmt_num_1(values[last], comma), "color": item["color"]})
         handles.append(handle)
@@ -1594,7 +1594,9 @@ def render(chart, cfg, lang, periods, years_all, qtrs, bip_chain_yoy):
         dash = {"solid": None, "dash": "dash", "dot": "dot"}.get(item["dash"])
         custom = [fmt_num_1(v, comma) if np.isfinite(v) else "" for v in values]
         ys = [float(v) if np.isfinite(v) else None for v in values]
-        hover = f"{item['label']}: <b>%{{customdata}}</b><extra></extra>"
+        import textwrap as _tw
+        _hlbl = "<br>".join(_tw.wrap(item["label"], width=30, break_long_words=False, break_on_hyphens=False))
+        hover = f"{_hlbl}:<br><b>%{{customdata}}</b><extra></extra>"
         if bars:
             fp.add_trace(go.Bar(x=plotly_x, y=ys, name=item["label"], customdata=custom,
                                 marker={"color": item["color"]}, hovertemplate=hover))
