@@ -10,7 +10,7 @@ Based on data from the European Commission – Directorate-General for Economic 
 - [View fullscreen](/kapazitaetsauslastung/kapazitaetsauslastung_en.png)
 - [Table as PNG](/kapazitaetsauslastung/kapazitaetsauslastung_tabelle_en.png)
 
-- *Explanation* – Quarterly capacity utilisation from 2019 onwards compared with the long-term average for 1991–2019; labelled are the starting point, the main low, the intermediate high, the most recent local low thereafter, and the current value.
+- *Explanation* – Quarterly capacity utilisation from 2019 onwards compared with the long-term average for 1991–2019.
 
 ---
 
