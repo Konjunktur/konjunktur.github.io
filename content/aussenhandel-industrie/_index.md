@@ -29,7 +29,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 - [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_gesamt.png)
 - [Tabelle als PNG](/aussenhandel-industrie/aussenhandel_gesamt_tabelle.png)
 
-* *Erläuterung* – Monatliche Exporte und Importe (Linien) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung; die Beschriftung am rechten Rand markiert den letzten verfügbaren Monat.
+* *Erläuterung* – Monatliche Exporte und Importe (Linien) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung.
 
 ---
 
@@ -40,7 +40,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 - [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_autos.png)
 - [Tabelle als PNG](/aussenhandel-industrie/aussenhandel_autos_tabelle.png)
 
-* *Erläuterung* – Warenverzeichnis WAM2, Kapitel 87 (Kraftwagen und Kraftwagenteile): monatliche Exporte, Importe und Saldo in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung.
+* *Erläuterung* – Warenverzeichnis WAM2, Kapitel 87 (Kraftwagen und Kraftwagenteile): monatliche Exporte und Importe (Linien) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung.
 
 ---
 
@@ -51,7 +51,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 - [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_stahl.png)
 - [Tabelle als PNG](/aussenhandel-industrie/aussenhandel_stahl_tabelle.png)
 
-* *Erläuterung* – WAM2 Kapitel 72 (Eisen und Stahl) im Vergleich zu Kapitel 72+73 (einschließlich Waren daraus); durchgezogene Linien bezeichnen Kapitel 72, gestrichelte Linien Kapitel 72+73, die Balken zeigen die jeweiligen Salden in Mrd. € (Ursprungswerte).
+* *Erläuterung* – WAM2 Kapitel 72 (Eisen und Stahl) im Vergleich zu Kapitel 72+73 (einschließlich Waren daraus): monatliche Exporte und Importe (durchgezogene Linien: Kapitel 72; gestrichelte Linien: Kapitel 72+73) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte).
 
 ---
 
@@ -62,7 +62,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 - [In Vollbild anzeigen](/aussenhandel-industrie/aussenhandel_chemie.png)
 - [Tabelle als PNG](/aussenhandel-industrie/aussenhandel_chemie_tabelle.png)
 
-* *Erläuterung* – WAM2 Kapitel 28–38 ohne Kapitel 30 (pharmazeutische Erzeugnisse) im Vergleich zu Kapitel 28–38 inklusive Kapitel 30; durchgezogene Linien bezeichnen die Variante ohne Pharma, gestrichelte Linien die Variante inklusive Pharma, die Balken zeigen die Salden in Mrd. € (Ursprungswerte).
+* *Erläuterung* – WAM2 Kapitel 28–38 ohne Kapitel 30 (pharmazeutische Erzeugnisse) im Vergleich zu Kapitel 28–38 inklusive Kapitel 30: monatliche Exporte und Importe (durchgezogene Linien: Variante ohne Pharma; gestrichelte Linien: Variante inklusive Pharma) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte).
 
 ---
 
@@ -75,7 +75,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 - [In Vollbild anzeigen](/aussenhandel-industrie/china_gesamt.png)
 - [Tabelle als PNG](/aussenhandel-industrie/china_gesamt_tabelle.png)
 
-* *Erläuterung* – Monatliche Exporte nach China, Importe aus China und daraus resultierender Saldo (Exporte minus Importe) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung; die Partnerlandabgrenzung umfasst China (STLAH720).
+* *Erläuterung* – Handel mit China (STLAH720): monatliche Exporte und Importe (Linien) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung.
 
 ---
 
@@ -86,7 +86,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 - [In Vollbild anzeigen](/aussenhandel-industrie/china_autos.png)
 - [Tabelle als PNG](/aussenhandel-industrie/china_autos_tabelle.png)
 
-* *Erläuterung* – Handel mit China (STLAH720) im Warenverzeichnis WAM2, Kapitel 87 (Kraftwagen und Kraftwagenteile): monatliche Exporte, Importe und Saldo in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung.
+* *Erläuterung* – Handel mit China (STLAH720) im Warenverzeichnis WAM2, Kapitel 87 (Kraftwagen und Kraftwagenteile): monatliche Exporte und Importe (Linien) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung.
 
 ---
 
@@ -97,7 +97,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 - [In Vollbild anzeigen](/aussenhandel-industrie/china_stahl.png)
 - [Tabelle als PNG](/aussenhandel-industrie/china_stahl_tabelle.png)
 
-* *Erläuterung* – Handel mit China (STLAH720), WAM2 Kapitel 72 (Eisen und Stahl) im Vergleich zu Kapitel 72+73 (einschließlich Waren daraus); durchgezogene Linien bezeichnen Kapitel 72, gestrichelte Linien Kapitel 72+73, die Balken zeigen die Salden in Mrd. € (Ursprungswerte).
+* *Erläuterung* – Handel mit China (STLAH720), WAM2 Kapitel 72 (Eisen und Stahl) im Vergleich zu Kapitel 72+73 (einschließlich Waren daraus): monatliche Exporte und Importe (durchgezogene Linien: Kapitel 72; gestrichelte Linien: Kapitel 72+73) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte).
 
 ---
 
@@ -108,7 +108,7 @@ Aktuell wird mit Verweis auf China verstärkt diskutiert, "local content"-Auflag
 - [In Vollbild anzeigen](/aussenhandel-industrie/china_chemie.png)
 - [Tabelle als PNG](/aussenhandel-industrie/china_chemie_tabelle.png)
 
-* *Erläuterung* – Handel mit China (STLAH720), WAM2 Kapitel 28–38 ohne Kapitel 30 (pharmazeutische Erzeugnisse) im Vergleich zu Kapitel 28–38 inklusive Kapitel 30; durchgezogene Linien bezeichnen die Variante ohne Pharma, gestrichelte Linien die Variante inklusive Pharma, die Balken zeigen die Salden in Mrd. € (Ursprungswerte). Der extreme Import- und Defizitausschlag im Frühjahr/Sommer 2022 geht maßgeblich auf einmalig hohe Einfuhren von COVID-19-Diagnostika/Schnelltests und pharmazeutisch-chemischen Vorprodukten aus China zurück.
+* *Erläuterung* – Handel mit China (STLAH720), WAM2 Kapitel 28–38 ohne Kapitel 30 (pharmazeutische Erzeugnisse) im Vergleich zu Kapitel 28–38 inklusive Kapitel 30: monatliche Exporte und Importe (durchgezogene Linien: Variante ohne Pharma; gestrichelte Linien: Variante inklusive Pharma) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte). Der extreme Import- und Defizitausschlag im Frühjahr/Sommer 2022 geht maßgeblich auf einmalig hohe Einfuhren von COVID-19-Diagnostika/Schnelltests und pharmazeutisch-chemischen Vorprodukten aus China zurück.
 
 ---
 
