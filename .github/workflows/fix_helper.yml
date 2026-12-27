@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-industrie-charts-excel:
+  fix-caputil-texts:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,122 +18,37 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: |
-          pip install pandas numpy matplotlib openpyxl plotly requests
-
-      - name: Patch update_industrie_kennzahlen.py and protect industrie assets
+      - name: Clean explanation text in kapazitaetsauslastung Markdown files
         run: |
           python3 - <<'PY'
           import pathlib
 
-          p = pathlib.Path("scripts/update_industrie_kennzahlen.py")
-          txt = p.read_text(encoding="utf-8")
+          de_p = pathlib.Path("content/kapazitaetsauslastung/_index.md")
+          de_txt = de_p.read_text(encoding="utf-8")
+          old_de = "Quartalswerte der Kapazitätsauslastung ab 2019 im Vergleich zum langfristigen Mittelwert 1991–2019; beschriftet sind Startpunkt, Haupttief, Zwischenhoch, das jüngste lokale Minimum danach und der aktuelle Wert."
+          new_de = "Quartalswerte der Kapazitätsauslastung ab 2019 im Vergleich zum langfristigen Mittelwert 1991–2019."
+          assert old_de in de_txt, "old_de not found"
+          de_p.write_text(de_txt.replace(old_de, new_de, 1), encoding="utf-8")
 
-          # 1. Horizontal PNG x-axis labels
-          old_xt = '    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=45, ha="right")'
-          new_xt = '    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=0, ha="center")'
-          assert old_xt in txt, "old_xt not found"
-          txt = txt.replace(old_xt, new_xt, 1)
-
-          # 2. Concise single-line PNG source text so nothing gets clipped on the right
-          old_src = (
-              '    source_text = re.sub(r"^(Quelle|Source):\\s*", "", t["src"].split(" | Stand: ")[0])\n'
-              '    source_text += recession_source_suffix(lang)'
-          )
-          new_src = '    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"'
-          assert old_src in txt, "old_src not found"
-          txt = txt.replace(old_src, new_src, 1)
-
-          # 3. Consistent ISO month labels (YYYY-MM) in PNG table headers
-          old_tbl = '    tbl_labels = compact_month_labels(tbl_months, t["m_short"])'
-          new_tbl = '    tbl_labels = list(tbl_months)'
-          assert old_tbl in txt, "old_tbl not found"
-          txt = txt.replace(old_tbl, new_tbl, 1)
-
-          # 4. Eliminate excess whitespace between title and legend in HTML & wrap long hover labels
-          old_ht = '                hovertemplate=f"{name}: <b>%{{customdata}} %</b><extra></extra>"'
-          new_ht = '                hovertemplate=f"{name.split(\' (\')[0]}:<br><b>%{{customdata}} %</b><extra></extra>"'
-          assert old_ht in txt, "old_ht not found"
-          txt = txt.replace(old_ht, new_ht, 1)
-
-          old_m = '        margin=dict(l=58, r=58, t=155, b=95), height=530,'
-          new_m = '        margin=dict(l=58, r=58, t=115, b=82), height=470,'
-          assert old_m in txt, "old_m not found"
-          txt = txt.replace(old_m, new_m, 1)
-          txt = txt.replace('"margin.t": 120,', '"margin.t": 95,', 1)
-
-          # 5. Excel layout fixes (Sheet 1 info box, Sheet 3 thousands separators, col A width & A:F detail section)
-          old_xl = (
-              '        out_path = ("static/downloads/dokumentation_industrie_kennzahlen_de.xlsx" if is_de\n'
-              '                    else "static/downloads/documentation_manufacturing_indicators_en.xlsx")\n'
-              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        wb.save(out_path)'
-          )
-          new_xl = (
-              '        out_path = ("static/downloads/dokumentation_industrie_kennzahlen_de.xlsx" if is_de\n'
-              '                    else "static/downloads/documentation_manufacturing_indicators_en.xlsx")\n'
-              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
-              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
-              '        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]\n'
-              '        for rng in list(ws1.merged_cells.ranges):\n'
-              '            if rng.min_row == ws1.max_row and rng.min_col == 1:\n'
-              '                ws1.unmerge_cells(str(rng))\n'
-              '        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)\n'
-              '        ws1.row_dimensions[ws1.max_row].height = 68\n'
-              '        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]\n'
-              '        ts_ws.column_dimensions["A"].width = 36\n'
-              '        for r_idx in range(4, ts_ws.max_row + 1):\n'
-              '            for c_num in (4, 5, 6, 7):\n'
-              '                cell_v = ts_ws.cell(r_idx, c_num)\n'
-              '                if isinstance(cell_v.value, (int, float)):\n'
-              '                    cell_v.number_format = "#,##0.0"\n'
-              '            val = str(ts_ws.cell(r_idx, 1).value or "")\n'
-              '            if val.startswith(("Berechnungsweise im Detail", "Calculation in detail")):\n'
-              '                for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                    if rng.min_row == r_idx and rng.min_col == 1:\n'
-              '                        ts_ws.unmerge_cells(str(rng))\n'
-              '                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=6)\n'
-              '                for r_det in range(r_idx + 1, ts_ws.max_row + 1):\n'
-              '                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:\n'
-              '                        break\n'
-              '                    if ts_ws.cell(r_det, 2).value is not None:\n'
-              '                        for rng in list(ts_ws.merged_cells.ranges):\n'
-              '                            if rng.min_row == r_det and rng.min_col == 2:\n'
-              '                                ts_ws.unmerge_cells(str(rng))\n'
-              '                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=6)\n'
-              '                        if r_det > r_idx + 1:\n'
-              '                            text = str(ts_ws.cell(r_det, 2).value or "")\n'
-              '                            lines = max(1, (len(text) + 144) // 145)\n'
-              '                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)\n'
-              '        wb.save(out_path)'
-          )
-          assert old_xl in txt, "old_xl not found"
-          txt = txt.replace(old_xl, new_xl, 1)
-          p.write_text(txt, encoding="utf-8")
-
-          # 6. Protect industrie assets in finalize_chart_assets.py
-          fp = pathlib.Path("scripts/finalize_chart_assets.py")
-          ftxt = fp.read_text(encoding="utf-8")
-          if '"industrie"' not in ftxt:
-              assert '    for chart_path in html_files:\n' in ftxt
-              fp.write_text(ftxt.replace('    for chart_path in html_files:\n', '    for chart_path in html_files:\n        if chart_path.parent.name in {"beschaeftigte", "industrie"}:\n            continue\n', 1), encoding="utf-8")
-          print("Patched industrie files cleanly.")
+          en_p = pathlib.Path("content/kapazitaetsauslastung/_index.en.md")
+          en_txt = en_p.read_text(encoding="utf-8")
+          old_en = "Quarterly capacity utilisation values from 2019 compared with the long-term average 1991–2019; labelled are the starting point, main low, intermediate high, most recent local low thereafter and current value."
+          new_en = "Quarterly capacity utilisation values from 2019 compared with the long-term average 1991–2019."
+          if old_en in en_txt:
+              en_p.write_text(en_txt.replace(old_en, new_en, 1), encoding="utf-8")
+          else:
+              import re
+              en_txt, n = re.subn(r"Quarterly capacity utili[sz]ation values from 2019 compared with the long-term average 1991[–-]2019;[^.\n]*\.", new_en, en_txt)
+              assert n == 1, f"EN note not matched: {n}"
+              en_p.write_text(en_txt, encoding="utf-8")
+          print("Kapazitaetsauslastung Markdown files updated.")
           PY
 
-      - name: Regenerate industrie charts and Excel files
-        env:
-          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
-          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
-        run: |
-          python3 scripts/update_industrie_kennzahlen.py
-
-      - name: Commit and push industrie files only
+      - name: Commit and push kapazitaetsauslastung Markdown changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add scripts/update_industrie_kennzahlen.py scripts/finalize_chart_assets.py static/industrie/ static/downloads/dokumentation_industrie_kennzahlen_de.xlsx static/downloads/documentation_manufacturing_indicators_en.xlsx
-          git diff --cached --quiet || git commit -m "Unify industrie charts, table headers, and Excel layout"
+          git add content/kapazitaetsauslastung/_index.md content/kapazitaetsauslastung/_index.en.md
+          git diff --cached --quiet || git commit -m "Remove outdated marker note in kapazitaetsauslastung section"
           git push
 
