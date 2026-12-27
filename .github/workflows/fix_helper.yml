@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-pp-bottom-margin:
+  tune-pp-bottom-margin:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,28 +22,17 @@ jobs:
         run: |
           pip install pandas numpy matplotlib openpyxl plotly requests
 
-      - name: Increase bottom margin to 0.28 locally in update_produktionspotenzial.py
+      - name: Set bottom margin to 0.255 in update_produktionspotenzial.py
         run: |
           python3 - <<'PY'
-          import pathlib, re
+          import pathlib
 
           p = pathlib.Path("scripts/update_produktionspotenzial.py")
           txt = p.read_text(encoding="utf-8")
 
-          assert "save_standard_png(" in txt, "save_standard_png call not found"
-          txt, cnt = re.subn(r"\bsave_standard_png\(", "_pp_save_standard_png(", txt)
-          assert cnt >= 1, "no call replaced"
-
-          helper = (
-              "\ndef _pp_save_standard_png(fig_or_ax, *args, **kwargs):\n"
-              "    fig = fig_or_ax if hasattr(fig_or_ax, 'savefig') else fig_or_ax.figure\n"
-              "    orig_adj = fig.subplots_adjust\n"
-              "    fig.subplots_adjust = lambda *a, **kw: orig_adj(*a, **{**kw, 'bottom': 0.28})\n"
-              "    return save_standard_png(fig_or_ax, *args, **kwargs)\n"
-          )
-          txt = txt.replace("\ndef main(", helper + "\ndef main(", 1)
-          p.write_text(txt, encoding="utf-8")
-          print(f"Wrapped {cnt} save_standard_png call(s) locally.")
+          assert "'bottom': 0.28" in txt, "bottom 0.28 not found"
+          p.write_text(txt.replace("'bottom': 0.28", "'bottom': 0.255", 1), encoding="utf-8")
+          print("Set bottom margin to 0.255.")
           PY
 
       - name: Regenerate Produktionspotenzial PNGs only
@@ -58,6 +47,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
           git add scripts/update_produktionspotenzial.py static/produktionspotenzial/
-          git diff --cached --quiet || git commit -m "Increase bottom margin in Produktionspotenzial PNGs for cleaner x-tick spacing"
+          git diff --cached --quiet || git commit -m "Tune bottom margin to 0.255 in Produktionspotenzial PNGs"
           git push
-
