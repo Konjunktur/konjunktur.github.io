@@ -21,7 +21,7 @@ jobs:
       - name: Clean explanation text in kapazitaetsauslastung Markdown files
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
 
           de_p = pathlib.Path("content/kapazitaetsauslastung/_index.md")
           de_txt = de_p.read_text(encoding="utf-8")
@@ -32,15 +32,9 @@ jobs:
 
           en_p = pathlib.Path("content/kapazitaetsauslastung/_index.en.md")
           en_txt = en_p.read_text(encoding="utf-8")
-          old_en = "Quarterly capacity utilisation values from 2019 compared with the long-term average 1991–2019; labelled are the starting point, main low, intermediate high, most recent local low thereafter and current value."
-          new_en = "Quarterly capacity utilisation values from 2019 compared with the long-term average 1991–2019."
-          if old_en in en_txt:
-              en_p.write_text(en_txt.replace(old_en, new_en, 1), encoding="utf-8")
-          else:
-              import re
-              en_txt, n = re.subn(r"Quarterly capacity utili[sz]ation values from 2019 compared with the long-term average 1991[–-]2019;[^.\n]*\.", new_en, en_txt)
-              assert n == 1, f"EN note not matched: {n}"
-              en_p.write_text(en_txt, encoding="utf-8")
+          en_txt, n = re.subn(r"(\*Explanation\*[^\n;]*);[^\n]+\.", r"\1.", en_txt)
+          assert n == 1, f"EN explanation line not matched: {n}"
+          en_p.write_text(en_txt, encoding="utf-8")
           print("Kapazitaetsauslastung Markdown files updated.")
           PY
 
