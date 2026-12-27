@@ -1797,12 +1797,18 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
 
 
 
+def _fmt_hover(label):
+    base = re.sub(r'\s*\((?:Ppkt\., links|%, rechts|% nom\. BIP, rechts|pp, left|%, right|% of nom\. GDP, right|%)\)\s*$', '', str(label)).strip()
+    parts = [s.strip() for s in base.split(' / ')]
+    wrapped = []
+    for idx, part in enumerate(parts):
+        suffix = ' /' if idx < len(parts) - 1 else ''
+        wrapped.extend(textwrap.wrap(part + suffix, width=30, break_long_words=False, break_on_hyphens=False))
+    return '<br>'.join(wrapped)
+
+
 def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):
     save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)
-    html_txt = pathlib.Path(out_html).read_text(encoding='utf-8')
-    js_inject = '<script>window.addEventListener("load",function(){var m=function(){var fs=window.innerWidth<680?8.5:11;document.querySelectorAll(".js-plotly-plot").forEach(function(g){if(g.layout)Plotly.relayout(g,{"hovermode":"x unified","hoverlabel.font.size":fs});});};m();window.addEventListener("resize",m);});</script></body>'
-    if '</body>' in html_txt:
-        pathlib.Path(out_html).write_text(html_txt.replace('</body>', js_inject, 1), encoding='utf-8')
 
 
 def compute_necessary_growth(d, df_y, completed_years, mode="year"):
@@ -2041,7 +2047,7 @@ def save_dual_chart(
             name=bar_name,
             marker_color=bar_color,
             opacity=0.82,
-            hovertemplate=f"{bar_name}: <b>%{{customdata}} %</b><extra></extra>",
+            hovertemplate=f"{_fmt_hover(bar_name)}:<br><b>%{{customdata}} %</b><extra></extra>",
         ),
         secondary_y=True,
     )
@@ -2058,7 +2064,7 @@ def save_dual_chart(
             line=dict(color="#1B3A6B", width=2.4),
             connectgaps=False,
             hovertemplate=(
-                f"{line_name}: <b>%{{customdata}} {pp_unit}</b>"
+                f"{_fmt_hover(line_name)}:<br><b>%{{customdata}} {pp_unit}</b>"
                 "<extra></extra>"
             ),
         ),
@@ -2302,7 +2308,7 @@ def save_single_series_chart(
                     text=custom_values,
                     textposition="outside",
                     hovertemplate=(
-                        f"{lbl}: <b>%{{customdata}} {unit_str}</b>"
+                        f"{_fmt_hover(lbl)}:<br><b>%{{customdata}} {unit_str}</b>"
                         "<extra></extra>"
                     ),
                 )
@@ -2318,7 +2324,7 @@ def save_single_series_chart(
                     line=dict(color=col, width=2.3),
                     connectgaps=False,
                     hovertemplate=(
-                        f"{lbl}: <b>%{{customdata}} {unit_str}</b>"
+                        f"{_fmt_hover(lbl)}:<br><b>%{{customdata}} {unit_str}</b>"
                         "<extra></extra>"
                     ),
                 )
@@ -2336,7 +2342,7 @@ def save_single_series_chart(
                 mode="lines",
                 line=dict(color="#D97706", width=1.8, dash="dash"),
                 hovertemplate=(
-                    f"{m_full}: <b>%{{customdata}} %</b>"
+                    f"{_fmt_hover(m_full)}:<br><b>%{{customdata}} %</b>"
                     "<extra></extra>"
                 ),
             )
@@ -2564,7 +2570,7 @@ def save_necessary_chart(
             marker_line_color="#1B3A6B",
             marker_line_width=1.2,
             hovertemplate=(
-                f"{alq_label}: <b>%{{customdata}} %</b>"
+                f"{_fmt_hover(alq_label)}:<br><b>%{{customdata}} %</b>"
                 "<extra></extra>"
             ),
         )
@@ -2581,7 +2587,7 @@ def save_necessary_chart(
             mode="lines+markers",
             line=dict(color="#D97706", width=2.6),
             hovertemplate=(
-                f"{necessary_label}: "
+                f"{_fmt_hover(necessary_label)}:<br>"
                 "<b>%{customdata} %</b><extra></extra>"
             ),
         )
