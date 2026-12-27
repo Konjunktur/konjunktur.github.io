@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-pp-wrapped-hover-box:
+  fix-industrie-texts:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,76 +18,26 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: |
-          pip install pandas numpy matplotlib openpyxl plotly requests
-
-      - name: Format unified hover box with line breaks before values in update_produktionspotenzial.py
+      - name: Clean intro text, remove duplicate headings, and set iframe height in industrie Markdown files
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
 
-          p = pathlib.Path("scripts/update_produktionspotenzial.py")
-          txt = p.read_text(encoding="utf-8")
-
-          # 1. Restore standard _write_clean_html and add _fmt_hover helper for clean line breaks
-          old_html = (
-              "def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):\n"
-              "    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)\n"
-              "    html_txt = pathlib.Path(out_html).read_text(encoding='utf-8')\n"
-              "    js_inject = '<script>window.addEventListener(\"load\",function(){var m=function(){var fs=window.innerWidth<680?8.5:11;document.querySelectorAll(\".js-plotly-plot\").forEach(function(g){if(g.layout)Plotly.relayout(g,{\"hovermode\":\"x unified\",\"hoverlabel.font.size\":fs});});};m();window.addEventListener(\"resize\",m);});</script></body>'\n"
-              "    if '</body>' in html_txt:\n"
-              "        pathlib.Path(out_html).write_text(html_txt.replace('</body>', js_inject, 1), encoding='utf-8')"
-          )
-          new_html = (
-              "def _fmt_hover(label):\n"
-              "    base = re.sub(r'\\s*\\((?:Ppkt\\., links|%, rechts|% nom\\. BIP, rechts|pp, left|%, right|% of nom\\. GDP, right|%)\\)\\s*$', '', str(label)).strip()\n"
-              "    parts = [s.strip() for s in base.split(' / ')]\n"
-              "    wrapped = []\n"
-              "    for idx, part in enumerate(parts):\n"
-              "        suffix = ' /' if idx < len(parts) - 1 else ''\n"
-              "        wrapped.extend(textwrap.wrap(part + suffix, width=30, break_long_words=False, break_on_hyphens=False))\n"
-              "    return '<br>'.join(wrapped)\n\n\n"
-              "def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):\n"
-              "    save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)"
-          )
-          assert old_html in txt, "old_html not found"
-          txt = txt.replace(old_html, new_html, 1)
-
-          # 2. Insert <br> right before the bold value in all hovertemplates
-          replacements = [
-              ('hovertemplate=f"{bar_name}: <b>%{{customdata}} %</b><extra></extra>",',
-               'hovertemplate=f"{_fmt_hover(bar_name)}:<br><b>%{{customdata}} %</b><extra></extra>",'),
-              ('f"{line_name}: <b>%{{customdata}} {pp_unit}</b>"',
-               'f"{_fmt_hover(line_name)}:<br><b>%{{customdata}} {pp_unit}</b>"'),
-              ('f"{lbl}: <b>%{{customdata}} {unit_str}</b>"',
-               'f"{_fmt_hover(lbl)}:<br><b>%{{customdata}} {unit_str}</b>"'),
-              ('f"{m_full}: <b>%{{customdata}} %</b>"',
-               'f"{_fmt_hover(m_full)}:<br><b>%{{customdata}} %</b>"'),
-              ('f"{alq_label}: <b>%{{customdata}} %</b>"',
-               'f"{_fmt_hover(alq_label)}:<br><b>%{{customdata}} %</b>"'),
-              ('f"{necessary_label}: "',
-               'f"{_fmt_hover(necessary_label)}:<br>"'),
-          ]
-          for old_s, new_s in replacements:
-              assert old_s in txt, f"Target not found: {old_s}"
-              txt = txt.replace(old_s, new_s)
-
-          p.write_text(txt, encoding="utf-8")
-          print("Updated all hovertemplates with clean line breaks before values.")
+          for md_path in ("content/industrie/_index.md", "content/industrie/_index.en.md"):
+              mp = pathlib.Path(md_path)
+              txt = mp.read_text(encoding="utf-8")
+              txt = txt.replace(" (VST003)", "").replace(" (ERW012)", "")
+              txt, cnt = re.subn(r"^### [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', txt, flags=re.M)
+              assert cnt == 25, f"{md_path}: expected 25 headings, got {cnt}"
+              txt = txt.replace('height="530"', 'height="470"')
+              mp.write_text(txt, encoding="utf-8")
+          print("Industrie Markdown files updated successfully.")
           PY
 
-      - name: Regenerate Produktionspotenzial HTML charts only
-        env:
-          DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
-          DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
-        run: |
-          python3 scripts/update_produktionspotenzial.py
-
-      - name: Commit and push Produktionspotenzial HTML charts only
+      - name: Commit and push industrie Markdown changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add scripts/update_produktionspotenzial.py static/produktionspotenzial/
-          git diff --cached --quiet || git commit -m "Format unified hover box with line breaks in Produktionspotenzial"
+          git add content/industrie/_index.md content/industrie/_index.en.md
+          git diff --cached --quiet || git commit -m "Remove duplicate chart headings and code tags in industrie section"
           git push
