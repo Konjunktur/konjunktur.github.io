@@ -1800,7 +1800,7 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
 def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):
     save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)
     html_txt = pathlib.Path(out_html).read_text(encoding='utf-8')
-    js_inject = '<script>window.addEventListener("load",function(){var m=function(){var hm=window.innerWidth<680?"x":"x unified";document.querySelectorAll(".js-plotly-plot").forEach(function(g){if(g.layout&&g.layout.hovermode!==hm)Plotly.relayout(g,{hovermode:hm});});};m();window.addEventListener("resize",m);});</script></body>'
+    js_inject = '<script>window.addEventListener("load",function(){var m=function(){var fs=window.innerWidth<680?8.5:11;document.querySelectorAll(".js-plotly-plot").forEach(function(g){if(g.layout)Plotly.relayout(g,{"hovermode":"x unified","hoverlabel.font.size":fs});});};m();window.addEventListener("resize",m);});</script></body>'
     if '</body>' in html_txt:
         pathlib.Path(out_html).write_text(html_txt.replace('</body>', js_inject, 1), encoding='utf-8')
 
