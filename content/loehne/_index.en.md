@@ -17,12 +17,13 @@ For many years, Germany experienced weak wage growth, accompanied by low private
 For more on this topic, see:
 - Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day
 - Thorsten Hild, [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com/ThorstenHild/status/1885785315383648512)
+- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022
 
 ## Methodology and Macroeconomic Significance
 
 Whether wage development is appropriate is measured against two benchmarks:
 
-1. Labour productivity per hour worked. If wages grow at the same pace as productivity, unit labour costs remain constant; wage development is cost-neutral.
-2. The inflation rate, measured by the consumer price index (CPI), or the ECB's 2% target. If wages rose only in line with productivity, employees would bear the entire burden of inflation. The price-neutral, stability-oriented scope for distribution therefore accounts for inflation or the inflation target so that neither wage-price nor deflationary spirals emerge.
+1. Labour productivity per hour worked. If wages grow at the same pace as productivity, wage development is cost-neutral.
+2. The inflation rate, measured by the consumer price index (CPI) or the Harmonised Index of Consumer Prices (HICP), or the ECB's 2% target. If wages rose only in line with productivity, employees would bear the entire burden of inflation. The price-neutral, stability-oriented scope for distribution therefore accounts for inflation or the inflation target so that neither wage-price nor deflationary spirals emerge.
 
 If wage development persistently falls short of this scope, it affects the economy through several channels: private consumption is weakened and production potential underutilised; the state loses revenue while social spending rises; without the “spur” of wages, companies lose the incentive to invest in labour-saving technical progress and in process and product innovation; and low inflation rates below the inflation target lead to a real depreciation and external imbalances.

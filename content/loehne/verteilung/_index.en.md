@@ -15,8 +15,7 @@ description: "Wages and scope for distribution, utilisation of the scope for dis
 
 ---
 
-## Wages and Scope for Distribution {#chart-1}
-
+<a id="chart-1"></a>
 {{< plotly-iframe src="/loehne/01_loehne_verteilungsspielraum_en.html" height="465" title="Wages and Scope for Distribution" >}}
 
 - [View fullscreen](/loehne/01_loehne_verteilungsspielraum_en.png)
@@ -24,8 +23,7 @@ description: "Wages and scope for distribution, utilisation of the scope for dis
 
 ---
 
-## Utilisation of the Scope for Distribution {#chart-2}
-
+<a id="chart-2"></a>
 {{< plotly-iframe src="/loehne/02_verteilungsspielraum_luecke_en.html" height="465" title="Utilisation of the Scope for Distribution" >}}
 
 - [View fullscreen](/loehne/02_verteilungsspielraum_luecke_en.png)
@@ -33,8 +31,7 @@ description: "Wages and scope for distribution, utilisation of the scope for dis
 
 ---
 
-## Wage Trends and Scope for Distribution since the Start of EMU {#chart-3}
-
+<a id="chart-3"></a>
 {{< plotly-iframe src="/loehne/03_lohnentwicklung_ewu_en.html" height="465" title="Wage Trends and Scope for Distribution since the Start of EMU" >}}
 
 - [View fullscreen](/loehne/03_lohnentwicklung_ewu_en.png)
@@ -42,8 +39,7 @@ description: "Wages and scope for distribution, utilisation of the scope for dis
 
 ---
 
-## Wages and Private Household Consumption Expenditure {#chart-4}
-
+<a id="chart-4"></a>
 {{< plotly-iframe src="/loehne/04_loehne_konsum_en.html" height="465" title="Wages and Private Household Consumption Expenditure" >}}
 
 - [View fullscreen](/loehne/04_loehne_konsum_en.png)

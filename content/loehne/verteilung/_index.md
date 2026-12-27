@@ -15,8 +15,7 @@ description: "Löhne und Verteilungsspielraum, Ausschöpfung des Verteilungsspie
 
 ---
 
-## Löhne und Verteilungsspielraum {#grafik-1}
-
+<a id="grafik-1"></a>
 {{< plotly-iframe src="/loehne/01_loehne_verteilungsspielraum.html" height="465" title="Löhne und Verteilungsspielraum" >}}
 
 - [In Vollbild anzeigen](/loehne/01_loehne_verteilungsspielraum.png)
@@ -24,8 +23,7 @@ description: "Löhne und Verteilungsspielraum, Ausschöpfung des Verteilungsspie
 
 ---
 
-## Ausschöpfung des Verteilungsspielraums {#grafik-2}
-
+<a id="grafik-2"></a>
 {{< plotly-iframe src="/loehne/02_verteilungsspielraum_luecke.html" height="465" title="Ausschöpfung des Verteilungsspielraums" >}}
 
 - [In Vollbild anzeigen](/loehne/02_verteilungsspielraum_luecke.png)
@@ -33,8 +31,7 @@ description: "Löhne und Verteilungsspielraum, Ausschöpfung des Verteilungsspie
 
 ---
 
-## Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU {#grafik-3}
-
+<a id="grafik-3"></a>
 {{< plotly-iframe src="/loehne/03_lohnentwicklung_ewu.html" height="465" title="Lohnentwicklung und Verteilungsspielraum seit Beginn der EWU" >}}
 
 - [In Vollbild anzeigen](/loehne/03_lohnentwicklung_ewu.png)
@@ -42,8 +39,7 @@ description: "Löhne und Verteilungsspielraum, Ausschöpfung des Verteilungsspie
 
 ---
 
-## Löhne und Konsumausgaben der privaten Haushalte {#grafik-4}
-
+<a id="grafik-4"></a>
 {{< plotly-iframe src="/loehne/04_loehne_konsum.html" height="465" title="Löhne und Konsumausgaben der privaten Haushalte" >}}
 
 - [In Vollbild anzeigen](/loehne/04_loehne_konsum.png)
