@@ -1,3 +1,4 @@
+import pathlib
 #!/usr/bin/env python3
 """
 Aktualisiert alle 9 Grafiken (DE & EN, .png & .html) fuer die Rubrik:
@@ -1798,6 +1799,10 @@ _MOBILE_POST_SCRIPT = """(function(gd) {
 
 def _write_clean_html(fp, out_html, title, subtitle, source_text, stand_date):
     save_standard_html(fp, out_html, title, subtitle, source_text, stand_date)
+    html_txt = pathlib.Path(out_html).read_text(encoding='utf-8')
+    js_inject = '<script>window.addEventListener("load",function(){var m=function(){var hm=window.innerWidth<680?"x":"x unified";document.querySelectorAll(".js-plotly-plot").forEach(function(g){if(g.layout&&g.layout.hovermode!==hm)Plotly.relayout(g,{hovermode:hm});});};m();window.addEventListener("resize",m);});</script></body>'
+    if '</body>' in html_txt:
+        pathlib.Path(out_html).write_text(html_txt.replace('</body>', js_inject, 1), encoding='utf-8')
 
 
 def compute_necessary_growth(d, df_y, completed_years, mode="year"):
@@ -3457,10 +3462,13 @@ def write_produktionspotenzial_documentation(
 
 
 def _pp_save_standard_png(fig_or_ax, *args, **kwargs):
-    fig = fig_or_ax if hasattr(fig_or_ax, 'savefig') else fig_or_ax.figure
-    orig_adj = fig.subplots_adjust
-    fig.subplots_adjust = lambda *a, **kw: orig_adj(*a, **{**kw, 'bottom': 0.255})
-    return save_standard_png(fig_or_ax, *args, **kwargs)
+    import chart_template as _ct
+    orig_bottom = _ct.PNG_BOTTOM
+    _ct.PNG_BOTTOM = 0.215
+    try:
+        return save_standard_png(fig_or_ax, *args, **kwargs)
+    finally:
+        _ct.PNG_BOTTOM = orig_bottom
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
