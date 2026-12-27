@@ -3459,7 +3459,7 @@ def write_produktionspotenzial_documentation(
 def _pp_save_standard_png(fig_or_ax, *args, **kwargs):
     fig = fig_or_ax if hasattr(fig_or_ax, 'savefig') else fig_or_ax.figure
     orig_adj = fig.subplots_adjust
-    fig.subplots_adjust = lambda *a, **kw: orig_adj(*a, **{**kw, 'bottom': 0.28})
+    fig.subplots_adjust = lambda *a, **kw: orig_adj(*a, **{**kw, 'bottom': 0.255})
     return save_standard_png(fig_or_ax, *args, **kwargs)
 
 def main():
