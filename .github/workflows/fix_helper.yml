@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-aussenhandel-de:
+  fix-aussenhandel-en:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,28 +18,28 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Unify German chart explanations in aussenhandel-industrie
+      - name: Unify English chart explanations in aussenhandel-industrie
         run: |
           python3 - <<'PY'
           import pathlib, re
 
-          p = pathlib.Path("content/aussenhandel-industrie/_index.md")
+          p = pathlib.Path("content/aussenhandel-industrie/_index.en.md")
           txt = p.read_text(encoding="utf-8")
-          new_s = "monatliche Exporte und Importe (Linien) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung."
-          txt = txt.replace("; die Beschriftung am rechten Rand markiert den letzten verfügbaren Monat.", ".")
-          txt = txt.replace("Monatliche Exporte nach China, Importe aus China und daraus resultierender Saldo (Exporte minus Importe) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung; die Partnerlandabgrenzung umfasst China (STLAH720).", "Handel mit China (STLAH720): " + new_s)
-          txt = re.sub(r"monatliche Exporte, Importe und Saldo in Mrd\. €, Ursprungswerte ohne Saison- und Kalenderbereinigung\.", new_s, txt, flags=re.I)
-          txt = re.sub(r"; durchgezogene Linien bezeichnen Kapitel 72, gestrichelte Linien Kapitel 72\+73, die Balken zeigen (?:die jeweiligen |die )?Salden in Mrd\. € \(Ursprungswerte\)\.", ": monatliche Exporte und Importe (durchgezogene Linien: Kapitel 72; gestrichelte Linien: Kapitel 72+73) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte).", txt)
-          txt = re.sub(r"; durchgezogene Linien bezeichnen die Variante ohne Pharma, gestrichelte Linien die Variante inklusive Pharma, die Balken zeigen (?:die jeweiligen |die )?Salden in Mrd\. € \(Ursprungswerte\)\.", ": monatliche Exporte und Importe (durchgezogene Linien: Variante ohne Pharma; gestrichelte Linien: Variante inklusive Pharma) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte).", txt)
-          assert txt.count("Balken; grün = Überschuss, rot = Defizit") == 8, f"DE count: {txt.count('Balken; grün = Überschuss, rot = Defizit')}"
+          new_s = "monthly exports and imports (lines) and the trade balance as exports minus imports (bars; green = surplus, red = deficit) in bn €, unadjusted data not seasonally or calendar adjusted."
+          txt = txt.replace("; the label at the right-hand edge marks the latest available month.", ".")
+          txt = txt.replace("Monthly exports to China, imports from China and the resulting balance (exports minus imports) in bn €, unadjusted data not seasonally or calendar adjusted; the partner country definition covers China (STLAH720).", "Trade with China (STLAH720): " + new_s)
+          txt = re.sub(r"monthly exports, imports and balance in bn €, unadjusted data not seasonally or calendar adjusted\.", new_s, txt, flags=re.I)
+          txt = re.sub(r"; solid lines denote Chapter 72, dashed lines Chapters 72\+73, and the bars show (?:the respective |the )?balances in bn € \(unadjusted data\)\.", ": monthly exports and imports (solid lines: Chapter 72; dashed lines: Chapters 72+73) and the trade balance as exports minus imports (bars; green = surplus, red = deficit) in bn € (unadjusted data).", txt)
+          txt = re.sub(r"; solid lines denote the variant excluding pharma, dashed lines the variant including pharma, and the bars show (?:the respective |the )?balances in bn € \(unadjusted data\)\.", ": monthly exports and imports (solid lines: variant excluding pharma; dashed lines: variant including pharma) and the trade balance as exports minus imports (bars; green = surplus, red = deficit) in bn € (unadjusted data).", txt)
+          assert txt.count("bars; green = surplus, red = deficit") == 8, f"EN count: {txt.count('bars; green = surplus, red = deficit')}"
           p.write_text(txt, encoding="utf-8")
           PY
 
-      - name: Commit and push German aussenhandel Markdown
+      - name: Commit and push English aussenhandel Markdown
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add content/aussenhandel-industrie/_index.md
-          git diff --cached --quiet || git commit -m "Unify German explanations in aussenhandel-industrie"
+          git add content/aussenhandel-industrie/_index.en.md
+          git diff --cached --quiet || git commit -m "Unify English explanations in aussenhandel-industrie"
           git push
 
