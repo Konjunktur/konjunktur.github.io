@@ -47,17 +47,11 @@ jobs:
           txt = txt.replace(old_xt, new_xt, 1)
           txt = txt.replace('    ax.scatter([x_idx[i] for i in key_indices], [y_vals[i] for i in key_indices], color="#1B3A6B", s=22, zorder=4)\n', '', 1)
 
-          # 3. Consistent ISO quarter labels (YYYY-Q#) in PNG table headers
-          old_tbl = '        ("Quartal" if lang == "de" else "Quarter"): [quarter_label(q, lang) for q in plot_ser.index[-13:]],'
-          new_tbl = '        ("Quartal" if lang == "de" else "Quarter"): list(plot_ser.index[-13:]),'
-          assert old_tbl in txt, "old_tbl not found"
-          txt = txt.replace(old_tbl, new_tbl, 1)
-
-          # 4. Remove outdated marker sentence in Excel detail rows
+          # 3. Remove outdated marker sentence in Excel detail rows
           txt = txt.replace(' Beschriftet sind Startpunkt, Haupttief, Zwischenhoch, jüngstes lokales Minimum danach und aktueller Wert.', '')
           txt = txt.replace(' Labelled are the starting point, the main low, the intermediate high, the most recent local low thereafter and the current value.', '')
 
-          # 5. Fix factor-10 scaling bug in Excel and standardize Sheet 1 & Sheet 3 layout
+          # 4. Fix factor-10 scaling bug in Excel and standardize Sheet 1 & Sheet 3 layout
           old_xl = (
               '        out_path = ("static/downloads/dokumentation_kapazitaetsauslastung_de.xlsx" if is_de\n'
               '                    else "static/downloads/documentation_capacity_utilization_en.xlsx")\n'
@@ -107,7 +101,7 @@ jobs:
           txt = txt.replace(old_xl, new_xl, 1)
           p.write_text(txt, encoding="utf-8")
 
-          # 6. Strip recession shading note from table PNG footers centrally in save_standard_table_png
+          # 5. Strip recession shading note from table PNG footers centrally in save_standard_table_png
           ct = pathlib.Path("scripts/chart_template.py")
           ct_txt = ct.read_text(encoding="utf-8")
           target_ct = "def save_standard_table_png(\n"
@@ -119,7 +113,7 @@ jobs:
               ct_txt = ct_txt[:idx_colon] + strip_line + ct_txt[idx_colon:]
               ct.write_text(ct_txt, encoding="utf-8")
 
-          # 7. Protect kapazitaetsauslastung assets in finalize_chart_assets.py
+          # 6. Protect kapazitaetsauslastung assets in finalize_chart_assets.py
           fp = pathlib.Path("scripts/finalize_chart_assets.py")
           ftxt = fp.read_text(encoding="utf-8")
           if '"kapazitaetsauslastung"' not in ftxt:
@@ -139,3 +133,4 @@ jobs:
           git add scripts/update_kapazitaetsauslastung.py scripts/chart_template.py scripts/finalize_chart_assets.py static/kapazitaetsauslastung/ static/downloads/dokumentation_kapazitaetsauslastung_de.xlsx static/downloads/documentation_capacity_utilization_en.xlsx
           git diff --cached --quiet || git commit -m "Fix kapazitaetsauslastung charts, Excel scaling, and table footers"
           git push
+
