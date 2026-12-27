@@ -667,6 +667,7 @@ def save_standard_table_png(
     fontsize=8.0,
     dpi=300,
 ):
+    source_text = re.sub(r'\s*\|\s*(?:Konjunkturschattierungen|Business-cycle shading):.*$', '', str(source_text))
     """Schreibt eine eigenstaendige, gestochen scharfe Tabelle im Standard-Design.
 
     Vier Zonen wie bei ``save_standard_png``: Titel, Untertitel, Zebrastreifen-

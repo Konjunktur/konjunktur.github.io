@@ -287,8 +287,7 @@ def render_caputil_charts(lang, ser):
     use_c = t["comma"]
     plt.rcParams.update({"font.sans-serif": "DejaVu Sans"})
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
-    source_text += recession_source_suffix(lang)
+    source_text = "Deutsche Bundesbank (EU-Kommission / DG ECFIN) | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Deutsche Bundesbank (European Commission / DG ECFIN) | Business-cycle shading: GCEE/BBK/Destatis"
 
     mean_ser = ser[(ser.index >= "1991-Q1") & (ser.index <= "2019-Q4")].dropna()
     mean_val = float(mean_ser.mean())
@@ -326,7 +325,7 @@ def render_caputil_charts(lang, ser):
     ax.set_xlim(-0.8, len(quarters) + 1.4)
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, pos: fmt_axis_tick(x)))
     ax.tick_params(axis="y", colors="#475569", labelsize=8.5, length=0)
-    ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=45, length=3, color="#CBD5E1")
+    ax.tick_params(axis="x", colors="#475569", labelsize=8.0, rotation=0, length=3, color="#CBD5E1")
     ax.yaxis.grid(True, color="#E2E8F0", linewidth=0.8, zorder=0)
     ax.set_axisbelow(True)
     shade_patches = add_mpl_recession_bands(ax, quarters, lang)
@@ -336,7 +335,6 @@ def render_caputil_charts(lang, ser):
 
     ax.plot(x_idx, y_vals, color="#1B3A6B", lw=2.3, label=t["leg_q"], zorder=3)
     ax.axhline(mean_val, color="#D97706", lw=1.8, linestyle="--", label=t["leg_mean"], zorder=2)
-    ax.scatter([x_idx[i] for i in key_indices], [y_vals[i] for i in key_indices], color="#1B3A6B", s=22, zorder=4)
 
     mean_x = len(quarters) * 0.78
     ax.text(mean_x, mean_val + (ymax - ymin) * 0.022, fmt_val(mean_val, use_c), fontsize=7.6, color="#D97706", ha="center", va="bottom", zorder=5)
@@ -353,7 +351,7 @@ def render_caputil_charts(lang, ser):
         ax.text(x_idx[idx_k], yv + dy, fmt_val(yv, use_c), fontsize=7.6, fontweight="bold", color="#0F172A", ha=ha, va=va, zorder=5)
 
     ax.set_xticks(tick_pos)
-    ax.set_xticklabels([quarter_label(quarters[i], lang) for i in tick_pos], ha="right")
+    ax.set_xticklabels([quarter_label(quarters[i], lang) for i in tick_pos], rotation=0, ha="center")
 
     ax.text(-0.01, 1.02, t["ylabel"], transform=ax.transAxes, ha="right", va="bottom", fontsize=7.8, color="#475569")
     save_standard_png(
@@ -554,7 +552,7 @@ def write_kapazitaetsauslastung_documentation(ser):
                 ["Langfristiger Mittelwert",
                  "Mittelwert = arithmetisches Mittel aller verfügbaren Quartalswerte von 1991-Q1 bis 2019-Q4; wird als konstante Referenzlinie in der Grafik ausgegeben."],
                 ["Darstellungszeitraum und Markierungen",
-                 "Die Grafik zeigt die Quartalswerte ab 2019-Q1. Beschriftet sind Startpunkt, Haupttief, Zwischenhoch, jüngstes lokales Minimum danach und aktueller Wert."],
+                 "Die Grafik zeigt die Quartalswerte ab 2019-Q1."],
                 ["Bereinigungsstand",
                  "Ursprungswerte ohne Saison- und Kalenderbereinigung im Skript. Grau: Rezessions-/Schwächephasen (SVR/Bundesbank); blau: reales BIP-Wachstum unter 0 % (Destatis)."],
             ]
@@ -570,7 +568,7 @@ def write_kapazitaetsauslastung_documentation(ser):
                 ["Long-term average",
                  "Mean = arithmetic mean of all available quarterly values from 1991-Q1 to 2019-Q4; shown as a constant reference line in the chart."],
                 ["Display period and markers",
-                 "The chart shows quarterly values from 2019-Q1 onwards. Labelled are the starting point, the main low, the intermediate high, the most recent local low thereafter and the current value."],
+                 "The chart shows quarterly values from 2019-Q1 onwards."],
                 ["Adjustment status",
                  "Unadjusted, without seasonal or calendar adjustment in the script. Grey: recession/weakness phases (GCEE/Bundesbank); blue: real GDP growth below 0% (Destatis)."],
             ]
@@ -616,6 +614,37 @@ def write_kapazitaetsauslastung_documentation(ser):
                     else "static/downloads/documentation_capacity_utilization_en.xlsx")
         pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
         pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
+        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]
+        for rng in list(ws1.merged_cells.ranges):
+            if rng.min_row == ws1.max_row and rng.min_col == 1:
+                ws1.unmerge_cells(str(rng))
+        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)
+        ws1.row_dimensions[ws1.max_row].height = 68
+        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]
+        ts_ws.column_dimensions["A"].width = 36
+        for r_idx in range(4, ts_ws.max_row + 1):
+            for c_num in (2, 3):
+                cell_v = ts_ws.cell(r_idx, c_num)
+                if isinstance(cell_v.value, (int, float)) and 0 < cell_v.value < 15:
+                    cell_v.value = round(cell_v.value * 10.0, 2)
+            val = str(ts_ws.cell(r_idx, 1).value or "")
+            if val.startswith(("Berechnungsweise/Methodik im Detail", "Calculation and methodology in detail")):
+                for rng in list(ts_ws.merged_cells.ranges):
+                    if rng.min_row == r_idx and rng.min_col == 1:
+                        ts_ws.unmerge_cells(str(rng))
+                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=3)
+                for r_det in range(r_idx + 1, ts_ws.max_row + 1):
+                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:
+                        break
+                    if ts_ws.cell(r_det, 2).value is not None:
+                        for rng in list(ts_ws.merged_cells.ranges):
+                            if rng.min_row == r_det and rng.min_col == 2:
+                                ts_ws.unmerge_cells(str(rng))
+                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=3)
+                        if r_det > r_idx + 1:
+                            text = str(ts_ws.cell(r_det, 2).value or "")
+                            lines = max(1, (len(text) + 94) // 95)
+                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
