@@ -26,10 +26,13 @@ jobs:
           # 1. German overview
           de_p = pathlib.Path("content/loehne/_index.md")
           de_txt = de_p.read_text(encoding="utf-8")
-          old_de_lit = "- Thorsten Hild, [Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann](https://x.com)"
-          new_de_lit = old_de_lit + "\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022"
-          assert old_de_lit in de_txt, "old_de_lit not found"
-          de_txt = de_txt.replace(old_de_lit, new_de_lit, 1)
+          de_txt, n1 = re.subn(
+              r"(- Thorsten Hild, \[Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann\]\([^\)]+\))",
+              r"\1\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022",
+              de_txt,
+              count=1,
+          )
+          assert n1 == 1, "DE literature line not found"
           de_txt = de_txt.replace(
               "Wachsen die Löhne im selben Tempo wie die Produktivität, bleiben die Lohnstückkosten konstant; die Lohnentwicklung ist kostenneutral.",
               "Wachsen die Löhne im selben Tempo wie die Produktivität, ist die Lohnentwicklung kostenneutral.",
@@ -45,10 +48,13 @@ jobs:
           # 2. English overview
           en_p = pathlib.Path("content/loehne/_index.en.md")
           en_txt = en_p.read_text(encoding="utf-8")
-          old_en_lit = "- Thorsten Hild, [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com)"
-          new_en_lit = old_en_lit + "\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022"
-          assert old_en_lit in en_txt, "old_en_lit not found"
-          en_txt = en_txt.replace(old_en_lit, new_en_lit, 1)
+          en_txt, n2 = re.subn(
+              r"(- Thorsten Hild, \[Trade policy: How Germany can avoid a trade war with Trump and save its own economy\]\([^\)]+\))",
+              r"\1\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022",
+              en_txt,
+              count=1,
+          )
+          assert n2 == 1, "EN literature line not found"
           en_txt = en_txt.replace(
               "If wages grow at the same pace as productivity, unit labour costs remain constant; wage development is cost-neutral.",
               "If wages grow at the same pace as productivity, wage development is cost-neutral.",
@@ -84,3 +90,4 @@ jobs:
           git add content/loehne/_index.md content/loehne/_index.en.md content/loehne/verteilung/_index.md content/loehne/verteilung/_index.en.md content/loehne/nachfrage/_index.md content/loehne/nachfrage/_index.en.md
           git diff --cached --quiet || git commit -m "Update loehne overview texts and remove duplicate chart headings"
           git push
+
