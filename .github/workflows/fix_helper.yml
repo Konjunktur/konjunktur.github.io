@@ -21,17 +21,16 @@ jobs:
       - name: Unify German chart explanations in aussenhandel-industrie
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
 
           p = pathlib.Path("content/aussenhandel-industrie/_index.md")
           txt = p.read_text(encoding="utf-8")
-          old_s = "monatliche Exporte, Importe und Saldo in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung."
           new_s = "monatliche Exporte und Importe (Linien) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung."
           txt = txt.replace("; die Beschriftung am rechten Rand markiert den letzten verfügbaren Monat.", ".")
           txt = txt.replace("Monatliche Exporte nach China, Importe aus China und daraus resultierender Saldo (Exporte minus Importe) in Mrd. €, Ursprungswerte ohne Saison- und Kalenderbereinigung; die Partnerlandabgrenzung umfasst China (STLAH720).", "Handel mit China (STLAH720): " + new_s)
-          txt = txt.replace(old_s, new_s)
-          txt = txt.replace("; durchgezogene Linien bezeichnen Kapitel 72, gestrichelte Linien Kapitel 72+73, die Balken zeigen die jeweiligen Salden in Mrd. € (Ursprungswerte).", ": monatliche Exporte und Importe (durchgezogene Linien: Kapitel 72; gestrichelte Linien: Kapitel 72+73) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte).")
-          txt = txt.replace("; durchgezogene Linien bezeichnen die Variante ohne Pharma, gestrichelte Linien die Variante inklusive Pharma, die Balken zeigen die Salden in Mrd. € (Ursprungswerte).", ": monatliche Exporte und Importe (durchgezogene Linien: Variante ohne Pharma; gestrichelte Linien: Variante inklusive Pharma) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte).")
+          txt = re.sub(r"monatliche Exporte, Importe und Saldo in Mrd\. €, Ursprungswerte ohne Saison- und Kalenderbereinigung\.", new_s, txt, flags=re.I)
+          txt = re.sub(r"; durchgezogene Linien bezeichnen Kapitel 72, gestrichelte Linien Kapitel 72\+73, die Balken zeigen (?:die jeweiligen |die )?Salden in Mrd\. € \(Ursprungswerte\)\.", ": monatliche Exporte und Importe (durchgezogene Linien: Kapitel 72; gestrichelte Linien: Kapitel 72+73) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte).", txt)
+          txt = re.sub(r"; durchgezogene Linien bezeichnen die Variante ohne Pharma, gestrichelte Linien die Variante inklusive Pharma, die Balken zeigen (?:die jeweiligen |die )?Salden in Mrd\. € \(Ursprungswerte\)\.", ": monatliche Exporte und Importe (durchgezogene Linien: Variante ohne Pharma; gestrichelte Linien: Variante inklusive Pharma) sowie Außenhandelssaldo als Exporte minus Importe (Balken; grün = Überschuss, rot = Defizit) in Mrd. € (Ursprungswerte).", txt)
           assert txt.count("Balken; grün = Überschuss, rot = Defizit") == 8, f"DE count: {txt.count('Balken; grün = Überschuss, rot = Defizit')}"
           p.write_text(txt, encoding="utf-8")
           PY
@@ -43,3 +42,4 @@ jobs:
           git add content/aussenhandel-industrie/_index.md
           git diff --cached --quiet || git commit -m "Unify German explanations in aussenhandel-industrie"
           git push
+
