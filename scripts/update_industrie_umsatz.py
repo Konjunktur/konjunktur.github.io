@@ -78,8 +78,8 @@ TEXTS = {
         "g2_yoy_sub": "Monatswerte (Januar 2019 bis {end_lbl}), Veränderung gegenüber dem Vorjahresmonat in %",
         "g2_l": ["Umsatz insgesamt", "Inlandsumsatz", "Auslandsumsatz"],
         "g3_t": "Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25)",
-        "g3_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 24 Ausland {f1_sh} % (Inland {d1_sh} %) | WZ 24+25 Ausland {f2_sh} % (Inland {d2_sh} %)",
-        "g3_yoy_t": "Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25): Veränderung gg. Vj.",
+        "g3_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 24 Ausl. {f1_sh} % / Inl. {d1_sh} % | WZ 24+25 Ausl. {f2_sh} % / Inl. {d2_sh} %",
+        "g3_yoy_t": "Metallerzeugung/-bearbeitung (WZ 24) vs. inkl. Metallerzeugnisse (WZ 24+25), gg. Vj.",
         "g3_yoy_sub": "Monatswerte (Januar 2019 bis {end_lbl}), Veränderung gegenüber dem Vorjahresmonat in %",
         "g3_l": [
             "Umsatz gesamt (WZ 24)",
@@ -90,8 +90,8 @@ TEXTS = {
             "Auslandsumsatz (WZ 24+25)",
         ],
         "g4_t": "Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21)",
-        "g4_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 20 Ausland {f1_sh} % (Inland {d1_sh} %) | WZ 20+21 Ausland {f2_sh} % (Inland {d2_sh} %)",
-        "g4_yoy_t": "Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21): Veränderung gg. Vj.",
+        "g4_sub": "Monatswerte in Mrd. € | Aktuell ({end_lbl}): WZ 20 Ausl. {f1_sh} % / Inl. {d1_sh} % | WZ 20+21 Ausl. {f2_sh} % / Inl. {d2_sh} %",
+        "g4_yoy_t": "Chemische Erzeugnisse (WZ 20) vs. Chemie inkl. Pharmazeutika (WZ 20+21), gg. Vj.",
         "g4_yoy_sub": "Monatswerte (Januar 2019 bis {end_lbl}), Veränderung gegenüber dem Vorjahresmonat in %",
         "g4_l": [
             "Umsatz gesamt (WZ 20)",
@@ -122,8 +122,8 @@ TEXTS = {
         "g2_yoy_sub": "Monthly values (January 2019 to {end_lbl}), year-on-year change in %",
         "g2_l": ["Total turnover", "Domestic turnover", "Foreign turnover"],
         "g3_t": "Basic Metals (WZ 24) vs. Basic Metals incl. Fabricated Metal Products (WZ 24+25)",
-        "g3_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 24 Foreign {f1_sh}% (Domestic {d1_sh}%) | WZ 24+25 Foreign {f2_sh}% (Domestic {d2_sh}%)",
-        "g3_yoy_t": "Basic Metals (WZ 24) vs. Basic Metals incl. Fabricated Metal Products (WZ 24+25): YoY Change",
+        "g3_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 24 For. {f1_sh}% / Dom. {d1_sh}% | WZ 24+25 For. {f2_sh}% / Dom. {d2_sh}%",
+        "g3_yoy_t": "Basic Metals (WZ 24) vs. incl. Fabricated Metal Products (WZ 24+25), YoY Change",
         "g3_yoy_sub": "Monthly values (January 2019 to {end_lbl}), year-on-year change in %",
         "g3_l": [
             "Total turnover (WZ 24)",
@@ -134,8 +134,8 @@ TEXTS = {
             "Foreign turnover (WZ 24+25)",
         ],
         "g4_t": "Chemicals and Chemical Products (WZ 20) vs. Chemicals incl. Pharmaceuticals (WZ 20+21)",
-        "g4_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 20 Foreign {f1_sh}% (Domestic {d1_sh}%) | WZ 20+21 Foreign {f2_sh}% (Domestic {d2_sh}%)",
-        "g4_yoy_t": "Chemicals and Chemical Products (WZ 20) vs. Chemicals incl. Pharmaceuticals (WZ 20+21): YoY Change",
+        "g4_sub": "Monthly values in EUR bn | Latest ({end_lbl}): WZ 20 For. {f1_sh}% / Dom. {d1_sh}% | WZ 20+21 For. {f2_sh}% / Dom. {d2_sh}%",
+        "g4_yoy_t": "Chemicals (WZ 20) vs. Chemicals incl. Pharmaceuticals (WZ 20+21), YoY Change",
         "g4_yoy_sub": "Monthly values (January 2019 to {end_lbl}), year-on-year change in %",
         "g4_l": [
             "Total turnover (WZ 20)",
@@ -178,7 +178,7 @@ def compact_month_labels(months, m_short):
 def draw_compact_month_ticks(ax, months, m_short):
     ticks = standard_time_tick_positions(months)
     ax.set_xticks(ticks)
-    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=45, ha="right")
+    ax.set_xticklabels(compact_period_labels([months[i] for i in ticks], "de" if m_short[2] == "Mrz" else "en"), rotation=0, ha="center")
 
 
 def ym_label(ym, lang="de"):
@@ -903,7 +903,7 @@ def calc_yoy_bounds(series_list, step=10):
 def save_period_table(lang, fname, title, subtitle, source_text, months, rows):
     t = TEXTS[lang]
     periods = months[-13:]
-    labels = compact_month_labels(periods, t["m_short"])
+    labels = list(periods)
     table = pd.DataFrame(
         [
             [fmt_num(values[-len(periods) + index], t["comma"], 1) for index in range(len(periods))]
@@ -926,7 +926,7 @@ def build_single_sector_chart(lang, fname, title_key, sub_key, labels_key, data_
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"
     months = list(data_dict["tot"].index)
     x = np.arange(len(months))
     y_tot = [float(data_dict["tot"].loc[ym]) for ym in months]
@@ -1006,7 +1006,7 @@ def build_single_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"
     months = list(data_dict["tot_yoy"].index)
     x = np.arange(len(months))
     y_tot = [float(data_dict["tot_yoy"].loc[ym]) for ym in months]
@@ -1084,7 +1084,7 @@ def build_dual_sector_chart(lang, fname, title_key, sub_key, labels_key, d_narro
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"
     months = list(d_narrow["tot"].index.intersection(d_broad["tot"].index).sort_values())
     x = np.arange(len(months))
 
@@ -1165,7 +1165,7 @@ def build_dual_sector_yoy_chart(lang, fname, title_key, sub_key, labels_key, d_n
     t = TEXTS[lang]
     use_c = t["comma"]
     now_str = datetime.now().strftime(t["date_fmt"])
-    source_text = re.sub(r"^(Quelle|Source):\s*", "", t["src"].split(" | Stand: ")[0])
+    source_text = "Statistisches Bundesamt | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office | Business-cycle shading: GCEE/BBK/Destatis"
     months = list(d_narrow["tot_yoy"].index.intersection(d_broad["tot_yoy"].index).sort_values())
     x = np.arange(len(months))
 
@@ -1509,6 +1509,33 @@ def write_umsatz_documentation(series_by_key):
                     else os.path.join(ROOT, "static", "downloads", "documentation_manufacturing_turnover_en.xlsx"))
         pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
         pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
+        ws1 = wb["Methodik & Übersicht" if is_de else "Methodology & Overview"]
+        for rng in list(ws1.merged_cells.ranges):
+            if rng.min_row == ws1.max_row and rng.min_col == 1:
+                ws1.unmerge_cells(str(rng))
+        ws1.merge_cells(start_row=ws1.max_row, start_column=1, end_row=ws1.max_row, end_column=5)
+        ws1.row_dimensions[ws1.max_row].height = 68
+        ts_ws = wb["Zeitreihen (Daten)" if is_de else "Time Series (Data)"]
+        ts_ws.column_dimensions["A"].width = 36
+        for r_idx in range(4, ts_ws.max_row + 1):
+            val = str(ts_ws.cell(r_idx, 1).value or "")
+            if val.startswith(("Berechnungsweise im Detail", "Calculation in detail")):
+                for rng in list(ts_ws.merged_cells.ranges):
+                    if rng.min_row == r_idx and rng.min_col == 1:
+                        ts_ws.unmerge_cells(str(rng))
+                ts_ws.merge_cells(start_row=r_idx, start_column=1, end_row=r_idx, end_column=17)
+                for r_det in range(r_idx + 1, ts_ws.max_row + 1):
+                    if ts_ws.cell(r_det, 1).value is None and ts_ws.cell(r_det, 2).value is None:
+                        break
+                    if ts_ws.cell(r_det, 2).value is not None:
+                        for rng in list(ts_ws.merged_cells.ranges):
+                            if rng.min_row == r_det and rng.min_col == 2:
+                                ts_ws.unmerge_cells(str(rng))
+                        ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=17)
+                        if r_det > r_idx + 1:
+                            text = str(ts_ws.cell(r_det, 2).value or "")
+                            lines = max(1, (len(text) + 144) // 145)
+                            ts_ws.row_dimensions[r_det].height = max(28, lines * 18 + 10)
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
