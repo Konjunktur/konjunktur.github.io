@@ -3,7 +3,7 @@ title: "Turnover, Hours Worked, Employees, Wages in Manufacturing by Economic Se
 description: "Monthly automatically updated trends in turnover, hours worked, employees, and gross wages and salaries per employee by economic sector."
 ---
 
-Updated automatically on a monthly basis, the following charts compare year-on-year changes in turnover, hours worked, employees, and gross wages and salaries per employee. Gross wages and salaries per employee are calculated as gross wages and salaries (VST003) divided by the number of employees (ERW012); the script verifies this quotient against the source data before computing the year-on-year rate. The economic sectors are sorted in descending order by current employment (largest industries first).
+Updated automatically on a monthly basis, the following charts compare year-on-year changes in turnover, hours worked, employees, and gross wages and salaries per employee. Gross wages and salaries per employee are calculated as gross wages and salaries divided by the number of employees; the script verifies this quotient against the source data before computing the year-on-year rate. The economic sectors are sorted in descending order by current employment (largest industries first).
 
 ### Table of contents
 
@@ -59,9 +59,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacturing total (WZ08-C) {#wz08-c-gesamt}
-
-{{< plotly-iframe src="/industrie/00_wz08_c_gesamt_en.html" height="530" >}}
+<a id="wz08-c-gesamt"></a>
+{{< plotly-iframe src="/industrie/00_wz08_c_gesamt_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/00_wz08_c_gesamt_en.png)
 - [Table as PNG](/industrie/00_wz08_c_gesamt_tabelle_en.png)
@@ -70,9 +69,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of machinery and equipment n.e.c. (WZ08-28) {#wz08-28}
-
-{{< plotly-iframe src="/industrie/01_wz08_28_en.html" height="530" >}}
+<a id="wz08-28"></a>
+{{< plotly-iframe src="/industrie/01_wz08_28_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/01_wz08_28_en.png)
 - [Table as PNG](/industrie/01_wz08_28_tabelle_en.png)
@@ -81,9 +79,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of motor vehicles, trailers and semi-trailers (WZ08-29) {#wz08-29}
-
-{{< plotly-iframe src="/industrie/02_wz08_29_en.html" height="530" >}}
+<a id="wz08-29"></a>
+{{< plotly-iframe src="/industrie/02_wz08_29_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/02_wz08_29_en.png)
 - [Table as PNG](/industrie/02_wz08_29_tabelle_en.png)
@@ -92,9 +89,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of food products (WZ08-10) {#wz08-10}
-
-{{< plotly-iframe src="/industrie/03_wz08_10_en.html" height="530" >}}
+<a id="wz08-10"></a>
+{{< plotly-iframe src="/industrie/03_wz08_10_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/03_wz08_10_en.png)
 - [Table as PNG](/industrie/03_wz08_10_tabelle_en.png)
@@ -103,9 +99,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of fabricated metal products (except machinery and equipment) (WZ08-25) {#wz08-25}
-
-{{< plotly-iframe src="/industrie/04_wz08_25_en.html" height="530" >}}
+<a id="wz08-25"></a>
+{{< plotly-iframe src="/industrie/04_wz08_25_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/04_wz08_25_en.png)
 - [Table as PNG](/industrie/04_wz08_25_tabelle_en.png)
@@ -114,9 +109,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of electrical equipment (WZ08-27) {#wz08-27}
-
-{{< plotly-iframe src="/industrie/05_wz08_27_en.html" height="530" >}}
+<a id="wz08-27"></a>
+{{< plotly-iframe src="/industrie/05_wz08_27_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/05_wz08_27_en.png)
 - [Table as PNG](/industrie/05_wz08_27_tabelle_en.png)
@@ -125,9 +119,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of rubber and plastic products (WZ08-22) {#wz08-22}
-
-{{< plotly-iframe src="/industrie/06_wz08_22_en.html" height="530" >}}
+<a id="wz08-22"></a>
+{{< plotly-iframe src="/industrie/06_wz08_22_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/06_wz08_22_en.png)
 - [Table as PNG](/industrie/06_wz08_22_tabelle_en.png)
@@ -136,9 +129,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of chemicals and chemical products (WZ08-20) {#wz08-20}
-
-{{< plotly-iframe src="/industrie/07_wz08_20_en.html" height="530" >}}
+<a id="wz08-20"></a>
+{{< plotly-iframe src="/industrie/07_wz08_20_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/07_wz08_20_en.png)
 - [Table as PNG](/industrie/07_wz08_20_tabelle_en.png)
@@ -147,9 +139,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of computer, electronic and optical products (WZ08-26) {#wz08-26}
-
-{{< plotly-iframe src="/industrie/08_wz08_26_en.html" height="530" >}}
+<a id="wz08-26"></a>
+{{< plotly-iframe src="/industrie/08_wz08_26_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/08_wz08_26_en.png)
 - [Table as PNG](/industrie/08_wz08_26_tabelle_en.png)
@@ -158,9 +149,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of basic metals (WZ08-24) {#wz08-24}
-
-{{< plotly-iframe src="/industrie/09_wz08_24_en.html" height="530" >}}
+<a id="wz08-24"></a>
+{{< plotly-iframe src="/industrie/09_wz08_24_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/09_wz08_24_en.png)
 - [Table as PNG](/industrie/09_wz08_24_tabelle_en.png)
@@ -169,9 +159,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Repair and installation of machinery and equipment (WZ08-33) {#wz08-33}
-
-{{< plotly-iframe src="/industrie/10_wz08_33_en.html" height="530" >}}
+<a id="wz08-33"></a>
+{{< plotly-iframe src="/industrie/10_wz08_33_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/10_wz08_33_en.png)
 - [Table as PNG](/industrie/10_wz08_33_tabelle_en.png)
@@ -180,9 +169,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of other transport equipment (WZ08-30) {#wz08-30}
-
-{{< plotly-iframe src="/industrie/11_wz08_30_en.html" height="530" >}}
+<a id="wz08-30"></a>
+{{< plotly-iframe src="/industrie/11_wz08_30_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/11_wz08_30_en.png)
 - [Table as PNG](/industrie/11_wz08_30_tabelle_en.png)
@@ -191,9 +179,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Other manufacturing (WZ08-32) {#wz08-32}
-
-{{< plotly-iframe src="/industrie/12_wz08_32_en.html" height="530" >}}
+<a id="wz08-32"></a>
+{{< plotly-iframe src="/industrie/12_wz08_32_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/12_wz08_32_en.png)
 - [Table as PNG](/industrie/12_wz08_32_tabelle_en.png)
@@ -202,9 +189,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of other non-metallic mineral products (WZ08-23) {#wz08-23}
-
-{{< plotly-iframe src="/industrie/13_wz08_23_en.html" height="530" >}}
+<a id="wz08-23"></a>
+{{< plotly-iframe src="/industrie/13_wz08_23_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/13_wz08_23_en.png)
 - [Table as PNG](/industrie/13_wz08_23_tabelle_en.png)
@@ -213,9 +199,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of basic pharmaceutical products and pharmaceutical preparations (WZ08-21) {#wz08-21}
-
-{{< plotly-iframe src="/industrie/14_wz08_21_en.html" height="530" >}}
+<a id="wz08-21"></a>
+{{< plotly-iframe src="/industrie/14_wz08_21_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/14_wz08_21_en.png)
 - [Table as PNG](/industrie/14_wz08_21_tabelle_en.png)
@@ -224,9 +209,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of paper and paper products (WZ08-17) {#wz08-17}
-
-{{< plotly-iframe src="/industrie/15_wz08_17_en.html" height="530" >}}
+<a id="wz08-17"></a>
+{{< plotly-iframe src="/industrie/15_wz08_17_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/15_wz08_17_en.png)
 - [Table as PNG](/industrie/15_wz08_17_tabelle_en.png)
@@ -235,9 +219,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of furniture (WZ08-31) {#wz08-31}
-
-{{< plotly-iframe src="/industrie/16_wz08_31_en.html" height="530" >}}
+<a id="wz08-31"></a>
+{{< plotly-iframe src="/industrie/16_wz08_31_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/16_wz08_31_en.png)
 - [Table as PNG](/industrie/16_wz08_31_tabelle_en.png)
@@ -246,9 +229,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of wood and of products of wood and cork (except furniture) (WZ08-16) {#wz08-16}
-
-{{< plotly-iframe src="/industrie/17_wz08_16_en.html" height="530" >}}
+<a id="wz08-16"></a>
+{{< plotly-iframe src="/industrie/17_wz08_16_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/17_wz08_16_en.png)
 - [Table as PNG](/industrie/17_wz08_16_tabelle_en.png)
@@ -257,9 +239,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of beverages (WZ08-11) {#wz08-11}
-
-{{< plotly-iframe src="/industrie/18_wz08_11_en.html" height="530" >}}
+<a id="wz08-11"></a>
+{{< plotly-iframe src="/industrie/18_wz08_11_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/18_wz08_11_en.png)
 - [Table as PNG](/industrie/18_wz08_11_tabelle_en.png)
@@ -268,9 +249,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Printing and reproduction of recorded media (WZ08-18) {#wz08-18}
-
-{{< plotly-iframe src="/industrie/19_wz08_18_en.html" height="530" >}}
+<a id="wz08-18"></a>
+{{< plotly-iframe src="/industrie/19_wz08_18_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/19_wz08_18_en.png)
 - [Table as PNG](/industrie/19_wz08_18_tabelle_en.png)
@@ -279,9 +259,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of textiles (WZ08-13) {#wz08-13}
-
-{{< plotly-iframe src="/industrie/20_wz08_13_en.html" height="530" >}}
+<a id="wz08-13"></a>
+{{< plotly-iframe src="/industrie/20_wz08_13_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/20_wz08_13_en.png)
 - [Table as PNG](/industrie/20_wz08_13_tabelle_en.png)
@@ -290,9 +269,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of wearing apparel (WZ08-14) {#wz08-14}
-
-{{< plotly-iframe src="/industrie/21_wz08_14_en.html" height="530" >}}
+<a id="wz08-14"></a>
+{{< plotly-iframe src="/industrie/21_wz08_14_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/21_wz08_14_en.png)
 - [Table as PNG](/industrie/21_wz08_14_tabelle_en.png)
@@ -301,9 +279,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of coke and refined petroleum products (WZ08-19) {#wz08-19}
-
-{{< plotly-iframe src="/industrie/22_wz08_19_en.html" height="530" >}}
+<a id="wz08-19"></a>
+{{< plotly-iframe src="/industrie/22_wz08_19_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/22_wz08_19_en.png)
 - [Table as PNG](/industrie/22_wz08_19_tabelle_en.png)
@@ -312,9 +289,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of leather and related products (WZ08-15) {#wz08-15}
-
-{{< plotly-iframe src="/industrie/23_wz08_15_en.html" height="530" >}}
+<a id="wz08-15"></a>
+{{< plotly-iframe src="/industrie/23_wz08_15_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/23_wz08_15_en.png)
 - [Table as PNG](/industrie/23_wz08_15_tabelle_en.png)
@@ -323,9 +299,8 @@ Updated automatically on a monthly basis, the following charts compare year-on-y
 
 ---
 
-### Manufacture of tobacco products (WZ08-12) {#wz08-12}
-
-{{< plotly-iframe src="/industrie/24_wz08_12_en.html" height="530" >}}
+<a id="wz08-12"></a>
+{{< plotly-iframe src="/industrie/24_wz08_12_en.html" height="470" >}}
 
 - [View fullscreen](/industrie/24_wz08_12_en.png)
 - [Table as PNG](/industrie/24_wz08_12_tabelle_en.png)
