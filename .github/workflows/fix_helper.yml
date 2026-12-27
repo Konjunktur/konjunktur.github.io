@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-loehne-markdowns:
+  fix-loehne-part-a:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,76 +18,71 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Update loehne overview texts and remove duplicate chart headings
+      - name: Update PDF links, chart 2 & 4 labels/series, mobile hover, and PNG footer
         run: |
           python3 - <<'PY'
           import pathlib, re
 
-          # 1. German overview
-          de_p = pathlib.Path("content/loehne/_index.md")
-          de_txt = de_p.read_text(encoding="utf-8")
-          de_txt, n1 = re.subn(
-              r"(- Thorsten Hild, \[Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann\]\([^\)]+\))",
-              r"\1\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022",
-              de_txt,
-              count=1,
-          )
-          assert n1 == 1, "DE literature line not found"
-          de_txt = de_txt.replace(
-              "Wachsen die Löhne im selben Tempo wie die Produktivität, bleiben die Lohnstückkosten konstant; die Lohnentwicklung ist kostenneutral.",
-              "Wachsen die Löhne im selben Tempo wie die Produktivität, ist die Lohnentwicklung kostenneutral.",
-              1,
-          )
-          de_txt = de_txt.replace(
-              "Die Inflationsrate, gemessen am Verbraucherpreisindex (VPI), bzw. das 2-%-Ziel der EZB.",
-              "Die Inflationsrate, gemessen am Verbraucherpreisindex (VPI) oder am Harmonisierten Verbraucherpreisindex (HVPI), bzw. das 2-%-Ziel der EZB.",
-              1,
-          )
-          de_p.write_text(de_txt, encoding="utf-8")
+          pdf_url = "https://econstor.eu"
+          for md_path in ("content/loehne/_index.md", "content/loehne/_index.en.md"):
+              mp = pathlib.Path(md_path)
+              mp.write_text(mp.read_text(encoding="utf-8").replace("](https://econstor.eu)", f"]({pdf_url})"), encoding="utf-8")
 
-          # 2. English overview
-          en_p = pathlib.Path("content/loehne/_index.en.md")
-          en_txt = en_p.read_text(encoding="utf-8")
-          en_txt, n2 = re.subn(
-              r"(- Thorsten Hild, \[Trade policy: How Germany can avoid a trade war with Trump and save its own economy\]\([^\)]+\))",
-              r"\1\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022",
-              en_txt,
-              count=1,
-          )
-          assert n2 == 1, "EN literature line not found"
-          en_txt = en_txt.replace(
-              "If wages grow at the same pace as productivity, unit labour costs remain constant; wage development is cost-neutral.",
-              "If wages grow at the same pace as productivity, wage development is cost-neutral.",
+          p = pathlib.Path("scripts/update_loehne.py")
+          txt = p.read_text(encoding="utf-8")
+
+          txt = txt.replace('"Lohnlücke gegenüber 2-%-Ziel-Verteilungsspielraum"', '"Gegenüber 2-%-Ziel-Verteilungsspielraum"', 1)
+          txt = txt.replace('"Lohnlücke gegenüber VPI-Verteilungsspielraum"', '"Gegenüber VPI-Verteilungsspielraum"', 1)
+          txt = txt.replace('"Lohnzuwachsminus des kosten- und preisneutralen', '"Lohnzuwachs minus kosten- und preisneutraler', 1)
+          txt = txt.replace('"Wage gap vs. 2% target scope for distribution"', '"Vs. 2% target scope for distribution"', 1)
+          txt = txt.replace('"Wage gap vs. CPI-based scope for distribution"', '"Vs. CPI-based scope for distribution"', 1)
+
+          txt = txt.replace(
+              '"c4_l": ["Arbeitnehmerentgelt je Stunde (Inland)",\n                 "Konsumausgaben der privaten Haushalte",\n                 "Reallohn (Nominallohn minus VPI-Teuerung)"],',
+              '"c4_l": ["Arbeitnehmerentgelt je Stunde (Inland)",\n                 "Konsumausgaben der privaten Haushalte (nominal)",\n                 "Reallohn (Nominallohn minus VPI-Teuerung)",\n                 "Reale Konsumausgaben der privaten Haushalte (nominal minus VPI-Teuerung)"],',
               1,
           )
-          en_txt = en_txt.replace(
-              "The inflation rate, measured by the consumer price index (CPI), or the ECB's 2% target.",
-              "The inflation rate, measured by the consumer price index (CPI) or the Harmonised Index of Consumer Prices (HICP), or the ECB's 2% target.",
+          txt = txt.replace(
+              '"c4_l": ["Compensation per hour (domestic)",\n                 "Private household consumption expenditure",\n                 "Real wage (nominal wage minus CPI inflation)"],',
+              '"c4_l": ["Compensation per hour (domestic)",\n                 "Private household consumption expenditure (nominal)",\n                 "Real wage (nominal wage minus CPI inflation)",\n                 "Real private household consumption expenditure (nominal minus CPI inflation)"],',
               1,
           )
-          en_p.write_text(en_txt, encoding="utf-8")
+          txt = txt.replace(
+              'real_wage_growth = {p: wage_growth.get(p, np.nan) - infl.get(p, np.nan) for p in periods if p}',
+              'real_wage_growth = {p: wage_growth.get(p, np.nan) - infl.get(p, np.nan) for p in periods if p}\n    real_cons_growth = {p: cons_growth.get(p, np.nan) - infl.get(p, np.nan) for p in periods if p}',
+              1,
+          )
+          txt = txt.replace(
+              'series(TXT["de"]["c4_l"][2], real_wage_growth, GREEN, "dash")]',
+              'series(TXT["de"]["c4_l"][2], real_wage_growth, GREEN, "dash"),\n          series(TXT["de"]["c4_l"][3], real_cons_growth, AMBER, "dash")]',
+              1,
+          )
 
-          # 3. Remove duplicate chart headings in verteilung & nachfrage (DE & EN)
-          for sub_path, expected in (
-              ("content/loehne/verteilung/_index.md", 4),
-              ("content/loehne/verteilung/_index.en.md", 4),
-              ("content/loehne/nachfrage/_index.md", 6),
-              ("content/loehne/nachfrage/_index.en.md", 6),
-          ):
-              sp = pathlib.Path(sub_path)
-              stxt = sp.read_text(encoding="utf-8")
-              stxt, cnt = re.subn(r"^## [^\n]+{#([a-z0-9-]+)}\s*$", lambda m: f'<a id="{m.group(1)}"></a>', stxt, flags=re.M)
-              assert cnt == expected, f"{sub_path}: expected {expected}, got {cnt}"
-              sp.write_text(stxt, encoding="utf-8")
+          old_src = 'source_text = re.sub(r"^(Quelle|Source):\\s*", "", t[chart.get("src_key", "src")].split(" | Stand: ")[0])'
+          new_src = 'source_text = "Statistisches Bundesamt (Destatis) | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office (Destatis) | Business-cycle shading: GCEE/BBK/Destatis"'
+          assert old_src in txt
+          txt = txt.replace(old_src, new_src, 1)
 
-          print("All 6 loehne Markdown files updated cleanly.")
+          txt = txt.replace('            if qmask.any():\n                ax.scatter(x[qmask], values[qmask], color=item["color"], s=18,\n                           edgecolors="white", linewidths=0.5, zorder=5)\n', '', 1)
+          txt = txt.replace('                ax.scatter([x[last]], [values[last]], color=item["color"], s=16, zorder=5)\n', '', 1)
+
+          old_hov = '        hover = f"{item[\'label\']}: <b>%{{customdata}}</b><extra></extra>"'
+          new_hov = (
+              '        import textwrap as _tw\n'
+              '        _hlbl = "<br>".join(_tw.wrap(item["label"], width=30, break_long_words=False, break_on_hyphens=False))\n'
+              '        hover = f"{_hlbl}:<br><b>%{{customdata}}</b><extra></extra>"'
+          )
+          assert old_hov in txt
+          txt = txt.replace(old_hov, new_hov, 1)
+
+          p.write_text(txt, encoding="utf-8")
+          print("Step 2A patched cleanly.")
           PY
 
-      - name: Commit and push loehne Markdown files
+      - name: Commit and push Step 2A
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add content/loehne/_index.md content/loehne/_index.en.md content/loehne/verteilung/_index.md content/loehne/verteilung/_index.en.md content/loehne/nachfrage/_index.md content/loehne/nachfrage/_index.en.md
-          git diff --cached --quiet || git commit -m "Update loehne overview texts and remove duplicate chart headings"
+          git add content/loehne/_index.md content/loehne/_index.en.md scripts/update_loehne.py
+          git diff --cached --quiet || git commit -m "Update loehne chart 2 & 4, mobile hover, and PDF links"
           git push
-
