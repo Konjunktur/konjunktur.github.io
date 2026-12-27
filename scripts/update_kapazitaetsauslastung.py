@@ -367,6 +367,9 @@ def render_caputil_charts(lang, ser):
         ("Auslastung in %" if lang == "de" else "Utilisation in %"): [
             fmt_val(v, use_c) for v in plot_ser.values[-13:]
         ],
+        ("Mittelwert 1991–2019 in %" if lang == "de" else "Mean 1991–2019 in %"): [
+            fmt_val(mean_val, use_c) for _ in plot_ser.values[-13:]
+        ],
     })
     save_standard_table_png(
         table_df, f"static/kapazitaetsauslastung/kapazitaetsauslastung_tabelle{t['sfx']}.png",
@@ -643,8 +646,8 @@ def write_kapazitaetsauslastung_documentation(ser):
                         ts_ws.merge_cells(start_row=r_det, start_column=2, end_row=r_det, end_column=3)
                         if r_det > r_idx + 1:
                             text = str(ts_ws.cell(r_det, 2).value or "")
-                            lines = max(1, (len(text) + 94) // 95)
-                            ts_ws.row_dimensions[r_det].height = max(24, lines * 17 + 8)
+                            lines = max(1, (len(text) + 64) // 65)
+                            ts_ws.row_dimensions[r_det].height = max(28, lines * 18 + 10)
         wb.save(out_path)
         print(f"Excel-Dokumentation erstellt: {out_path}")
 
