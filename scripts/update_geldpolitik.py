@@ -210,7 +210,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-from chart_template import save_plotly_responsive_html
+from chart_template import save_standard_html, save_standard_png
 
 def fmt_num(v, dec=1, lang="de", na="#NV"):
     if v is None or (isinstance(v, float) and (np.isnan(v) or np.isinf(v))):
@@ -218,18 +218,11 @@ def fmt_num(v, dec=1, lang="de", na="#NV"):
     s = f"{v:.{dec}f}"
     return s.replace(".", ",") if lang == "de" else s
 
-def write_dual_chart(fig_mpl, fig_py, base_name):
+def write_dual_chart(fig_mpl, fig_py, base_name, title, subtitle, source_text, stand_date):
     os.makedirs(OUT_DIR, exist_ok=True)
-    fig_mpl.savefig(os.path.join(OUT_DIR, f"{base_name}.png"), dpi=220, bbox_inches="tight")
-    plt.close(fig_mpl)
-    fig_py.update_layout(
-        template="plotly_white",
-        hovermode="x unified",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-        margin=dict(l=55, r=30, t=75, b=55),
-        font=dict(family="Arial, sans-serif", size=12),
-    )
-    save_plotly_responsive_html(fig_py, os.path.join(OUT_DIR, f"{base_name}.html"))
+    fig_py.update_layout(template="plotly_white", hovermode="x unified", font=dict(family="Arial, sans-serif", size=12))
+    save_standard_png(fig_mpl, os.path.join(OUT_DIR, f"{base_name}.png"), title, subtitle, source_text, stand_date)
+    save_standard_html(fig_py, os.path.join(OUT_DIR, f"{base_name}.html"), title, subtitle, source_text, stand_date)
 
 def plot_lines(x_vals, df, cols, labs, colors, title, src, base_name, tick_idx, tick_lbl, scale=1.0, dec=1, ylim=None):
     fig, ax = plt.subplots(figsize=(10.5, 5.2))
@@ -257,7 +250,9 @@ def plot_lines(x_vals, df, cols, labs, colors, title, src, base_name, tick_idx, 
     fpy.update_layout(title=title)
     if ylim:
         fpy.update_layout(yaxis=dict(range=[ylim[0] - 1, ylim[1] + 1]))
-    write_dual_chart(fig, fpy, base_name)
+    sub = "Ursprungswerte der EZB, eigene Berechnungen nach Claus Köhler" if "Quelle:" in src else "Unadjusted ECB series, own calculations following Claus Köhler"
+    st = src.split("Stand: ")[-1] if "Stand: " in src else src.split("As of: ")[-1]
+    write_dual_chart(fig, fpy, base_name, title, sub, src, st)
 
 def build_charts(df_m, df_q, df_orient, stand):
     xm = df_m.index.tolist()
@@ -312,7 +307,8 @@ def build_charts(df_m, df_q, df_orient, stand):
         fpy.add_trace(go.Bar(x=xq, y=df_q["app_growth"].round(1), name=l4a, marker_color=["#2ca02c" if (pd.notna(v) and v >= 0) else "#d62728" for v in df_q["app_growth"]], opacity=0.6), secondary_y=False)
         fpy.add_trace(go.Scatter(x=xq, y=df_q["ur"].round(1), name=l4b, line=dict(color="#1f77b4", width=2.2)), secondary_y=True)
         fpy.update_layout(title=t4)
-        write_dual_chart(fig, fpy, f"angemessenes_wachstum_ewu{suf}")
+        sub4 = "Ursprungswerte der EZB, eigene Berechnungen nach Claus Köhler" if lang == "de" else "Unadjusted ECB series, own calculations following Claus Köhler"
+        write_dual_chart(fig, fpy, f"angemessenes_wachstum_ewu{suf}", t4, sub4, s4, stand)
 
         # Chart 5: Orientierungsgroessen-Pfad
         xo = df_orient["year"].tolist()
