@@ -72,17 +72,25 @@ def load_data():
         json.dump(cached, f, indent=2, sort_keys=True)
     return {k: pd.Series(v, dtype=float).sort_index() for k, v in cached.items()}
 
+def normalize_q_index(s):
+    if s is None or s.empty:
+        return pd.Series(dtype=float)
+    idx = s.index.astype(str).str.replace("-", "", regex=False)
+    return pd.Series(s.values, index=idx).groupby(level=0).mean().sort_index()
+
 def to_monthly(s):
     if s is None or s.empty:
         return pd.Series(dtype=float)
     idx = s.index.astype(str)
-    if idx[0].find("-W") != -1:
+    if "-W" in idx[0]:
         dt_idx = pd.to_datetime(idx + "-3", format="%G-W%V-%u", errors="coerce")
-    else:
-        dt_idx = pd.to_datetime(idx, errors="coerce")
-    valid = ~dt_idx.isna()
-    s2 = pd.Series(s.values[valid], index=dt_idx[valid].to_period("M").astype(str))
-    return s2.groupby(level=0).mean().sort_index()
+        valid = ~dt_idx.isna()
+        s2 = pd.Series(s.values[valid], index=dt_idx[valid].to_period("M").astype(str))
+        return s2.groupby(level=0).mean().sort_index()
+    if "Q" in idx[0]:
+        return pd.Series(dtype=float)
+    p_idx = pd.PeriodIndex(idx.str[:7], freq="M").astype(str)
+    return pd.Series(s.values, index=p_idx).groupby(level=0).mean().sort_index()
 
 def monthly_to_quarterly(s, agg="mean"):
     if s is None or s.empty:
@@ -124,12 +132,15 @@ def compute_all(raw):
     df_m = df_m[df_m.index >= "2000-01"].copy()
 
     # Quartalsdaten (Ursprungswerte)
-    q_keys = sorted(raw["gdp_n"].index)
+    q_raw = {k: normalize_q_index(raw[k]) for k in ["gdp_n", "gdp_r", "emp", "prod"]}
+    q_keys = sorted(q_raw["gdp_n"].index)
     df_q = pd.DataFrame(index=q_keys)
     for k in ["gdp_n", "gdp_r", "emp", "prod"]:
-        df_q[k] = raw[k].reindex(q_keys)
-    df_q["unemp"] = monthly_to_quarterly(m["unemp"], "mean").reindex(q_keys)
-    df_q["ur"] = monthly_to_quarterly(m["ur"], "mean").reindex(q_keys)
+        df_q[k] = q_raw[k].reindex(q_keys)
+    unemp_q = normalize_q_index(raw["unemp"]) if (not raw["unemp"].empty and "Q" in str(raw["unemp"].index[0])) else monthly_to_quarterly(m["unemp"], "mean")
+    ur_q = normalize_q_index(raw["ur"]) if (not raw["ur"].empty and "Q" in str(raw["ur"].index[0])) else monthly_to_quarterly(m["ur"], "mean")
+    df_q["unemp"] = unemp_q.reindex(q_keys)
+    df_q["ur"] = ur_q.reindex(q_keys)
     for col in ["market_factors", "liq_policy", "liq_balance", "liq_effect", "excess_res", "credit", "overnight", "m3_g"]:
         df_q[col] = monthly_to_quarterly(df_m[col], "mean").reindex(q_keys)
 
