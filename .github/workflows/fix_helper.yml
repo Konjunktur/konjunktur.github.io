@@ -8,70 +8,103 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - run: |
           python3 - <<'EOF'
           import os, subprocess, textwrap
 
+          os.makedirs("scripts", exist_ok=True)
           os.makedirs("docs/geldpolitik_entwurf", exist_ok=True)
-          doc = textwrap.dedent("""\
-          # Dokumentation, Quellen und EZB-Datenlinks: Geldpolitik in der EWU
 
-          ## 1. Theoretische Grundlagen und Textauszüge nach Claus Köhler
+          part1 = textwrap.dedent("""\
+          #!/usr/bin/env python3
+          import concurrent.futures
+          import datetime as dt
+          import io
+          import os
+          import time
+          import numpy as np
+          import pandas as pd
+          import requests
 
-          - **Geldstromanalyse (1968):** Zerlegung des Bankenliquiditätssaldos in autonome **Marktfaktoren** (Netto-Auslandsaktiva, Banknotenumlauf, Einlagen der Zentralstaaten, sonstige Faktoren) und **kreditpolitische Liquiditätstransaktionen** (Refinanzierungsgeschäfte, geldpolitische Wertpapierkäufe, Spitzenrefinanzierungs- und Einlagenfazilität).
-          - **Potentialorientierte Kreditpolitik (Berlin 1971, S. 7–33):**
-            - Verknüpfung von Potentialanalyse, Nachfrageanalyse und monetärer Analyse; Notwendigkeit der Kooperation von Geld-/Kreditpolitik und Finanzpolitik (S. 7–9).
-            - Endogenität der Geldmenge M3: Nichtbanken passen ihre Kassenhaltung an Umsätze und Zahlungsgewohnheiten an; die Zentralbank steuert über den Liquiditätssaldo der Banken die **zusätzliche Kreditgewährung** (S. 11–12, 27–28).
-            - **Kredite = Mittelbereitstellung insgesamt:** Gesamte Bilanzsumme der MFIs abzüglich Sachanlagen und sonstiger Aktivpositionen (S. 21, Fn. 5; sowie *Wirtschaftspolitisches Umdenken*, 2019, S. 66).
-            - **Finanzierungsrelation:** Differenz aus Zuwachsrate des nominalen BIP und Zuwachsrate der Kredite (im Trend leicht negativ, da Kredite neben der Wertschöpfung auch Vorleistungen und Vermögenstransaktionen finanzieren; S. 8, 18, 33).
-          - **Orientierungshilfen für die Wirtschaftspolitik (Berlin 2004, S. 88–104):**
-            - Fünfstufiges Transmissionsschema mit Elastizitäten und Vorzeichenwechseln bei Konjunktur- und Regimewechseln (Tabelle 8, S. 96).
-            - Ableitung der **Orientierungsgrößen** (Übersicht 7, S. 101–104): Schrittweise Senkung der Erwerbslosenquote um 1,0 %-Punkt p. a. bis zur Vollbeschäftigungs-Referenz von **3,0 %** (2 % saisonale + 1 % friktionelle Arbeitslosigkeit): $w_{Y^r} = w_{Y^*} - w_{(1+\text{ALQ})}$; Addition von **2,0 %** EZB-Inflationsziel ($w_{Y^n} = w_{Y^r} + 2{,}0\,\%$) und der Finanzierungsrelation (3-Jahres-Durchschnitt) zur **Orientierungsgröße für das Kreditwachstum**.
+          BASE_URL = "https://" + "data-api.ecb.europa.eu/service/data"
+          OUT_DIR = "docs/geldpolitik_entwurf"
 
-          ## 2. Referenz-Threads und Arbeitsgrundlagen
+          SERIES = [
+              ("mrr_req", "Zu deckender Liquiditätsbedarf (MindResSoll)", "BSI", "M.U2.N.R.MRR.X.1.A1.3000.Z01.E", "Mio. EUR"),
+              ("nfa", "Gold und Devisen (Netto-Auslandsaktiva)", "ILM", "W.U2.C.AN00001.Z5.Z01", "Mio. EUR"),
+              ("notes", "Banknotenumlauf", "ILM", "W.U2.C.L010000.Z5.EUR", "Mio. EUR"),
+              ("gov", "Einlagen von Zentralstaaten", "ILM", "W.U2.C.L050100.U2.EUR", "Mio. EUR"),
+              ("oth", "Sonstige Faktoren (netto)", "ILM", "W.U2.C.AN00002.Z5.Z01", "Mio. EUR"),
+              ("mro", "HauptrefGeschäfte", "ILM", "W.U2.C.A050100.U2.EUR", "Mio. EUR"),
+              ("ltro", "Längerfr. Refinanzierung", "ILM", "W.U2.C.A050200.U2.EUR", "Mio. EUR"),
+              ("sec", "Kauf von Wertpapieren (geldpolitisch)", "ILM", "W.U2.C.A070100.U2.EUR", "Mio. EUR"),
+              ("mlf", "SpitzenrefFazilität", "ILM", "W.U2.C.A050500.U2.EUR", "Mio. EUR"),
+              ("df", "Einlagenfazilität", "ILM", "W.U2.C.L020200.U2.EUR", "Mio. EUR"),
+              ("ca", "Girokonten der Kreditinstitute", "ILM", "W.U2.C.L020100.U2.EUR", "Mio. EUR"),
+              ("assets", "MFI Aktiva insgesamt", "BSI", "M.U2.N.U.N00.A.1.Z5.0000.Z01.E", "Mio. EUR"),
+              ("nfa_mfi", "Sachanlagen (Non-financial assets)", "BSI", "M.U2.N.U.A60.X.1.Z5.0000.Z01.E", "Mio. EUR"),
+              ("rem_mfi", "Sonstige Aktivpositionen (Remaining assets)", "BSI", "M.U2.N.U.A70.X.1.Z5.0000.Z01.E", "Mio. EUR"),
+              ("m3_g", "Geldmenge M3 (Zuwachsrate gg. Vj.)", "BSI", "M.U2.N.V.M30.X.I.U2.2300.Z01.A", "% p.a."),
+              ("rate_mro", "Leitzins (Hauptrefinanzierungssatz)", "FM", "B.U2.EUR.4F.KR.MRR_FR.LEV", "% p.a."),
+              ("rate_mlf", "Spitzenrefinanzierungsfazilität (Zins)", "FM", "B.U2.EUR.4F.KR.MLFR.LEV", "% p.a."),
+              ("rate_df", "Einlagenfazilität (Zins)", "FM", "B.U2.EUR.4F.KR.DFR.LEV", "% p.a."),
+              ("eonia", "Tagesgeld (EONIA bis Dez. 2021)", "FM", "M.U2.EUR.4F.MM.EONIA.HSTA", "% p.a."),
+              ("estr", "Tagesgeld (€STR ab Jan. 2022)", "EST", "B.EU000A2X2A25.WT", "% p.a."),
+              ("gdp_n", "BIP nominal (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N", "Mio. EUR"),
+              ("gdp_r", "BIP real (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N", "Mio. EUR"),
+              ("emp", "Erwerbstätige (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N", "Tsd. Pers."),
+              ("prod", "Arbeitsproduktivität je Erwerbstätigen", "MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N", "Index"),
+              ("unemp", "Erwerbslose (EWU, Quartale)", "LFSI", "Q.I9.N.UNEMPL.TOTAL0.15_74.T", "Tsd. Pers."),
+              ("ur", "Erwerbslosenquote (EWU, Quartale)", "LFSI", "Q.I9.N.UNEHRT.TOTAL0.15_74.T", "%"),
+          ]
 
-          - X-Thread 1 (Transmissionsprozess in der EWU nach Claus Köhler): Siehe Archiv-Notizen & Excel-Vorlage `vorlage_geldpolitik.xlsx` in diesem Ordner.
-          - X-Thread 2 (Orientierungsgrößen für die Geldpolitik in der EWU): Siehe Archiv-Notizen & Excel-Vorlage `vorlage_geldpolitik.xlsx` in diesem Ordner.
+          def fetch_series(row):
+              code, label, flow, key, unit = row
+              url = f"{BASE_URL}/{flow}/{key}?startPeriod=1999-01"
+              for attempt in range(3):
+                  try:
+                      r = requests.get(url, headers={"Accept": "text/csv"}, timeout=90)
+                      if r.status_code == 200 and r.text.strip():
+                          df = pd.read_csv(io.StringIO(r.text))
+                          s = df.set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
+                          print(f"[OK] {code}: {s.index[0]} -> {s.index[-1]} (n={len(s)})")
+                          return code, s
+                  except Exception:
+                      time.sleep(2 * (attempt + 1))
+              print(f"[FAIL] {code}")
+              return code, pd.Series(dtype=float)
 
-          ## 3. Verifizierte EZB-Zeitreihen (ECB Data Portal, reine Ursprungswerte `N`, ab 1999)
+          def to_monthly(s):
+              if s.empty:
+                  return pd.Series(dtype=float)
+              idx = s.index.astype(str)
+              if "-W" in idx[0]:
+                  dt_idx = pd.to_datetime(idx + "-3", format="%G-W%V-%u", errors="coerce")
+                  valid = ~dt_idx.isna()
+                  p_idx = dt_idx[valid].to_period("M").astype(str)
+                  return pd.Series(s.values[valid], index=p_idx).groupby(level=0).mean().sort_index()
+              if "Q" in idx[0]:
+                  return pd.Series(dtype=float)
+              p_idx = pd.PeriodIndex(idx.str[:7], freq="M").astype(str)
+              return pd.Series(s.values, index=p_idx).groupby(level=0).mean().sort_index()
 
-          | Bezeichnung (Excel-Vorlage) | ECB Series Key | Takt |
-          |---|---|---|
-          | Zu deckender Liquiditätsbedarf (MindResSoll) | `BSI.M.U2.N.R.MRR.X.1.A1.3000.Z01.E` | Monatlich |
-          | Gold und Devisen (Netto-Auslandsaktiva) | `ILM.W.U2.C.AN00001.Z5.Z01` | Wöchentlich -> Monat |
-          | Banknotenumlauf | `ILM.W.U2.C.L010000.Z5.EUR` | Wöchentlich -> Monat |
-          | Einlagen von Zentralstaaten | `ILM.W.U2.C.L050100.U2.EUR` | Wöchentlich -> Monat |
-          | Sonstige Faktoren (netto) | `ILM.W.U2.C.AN00002.Z5.Z01` | Wöchentlich -> Monat |
-          | HauptrefGeschäfte | `ILM.W.U2.C.A050100.U2.EUR` | Wöchentlich -> Monat |
-          | Längerfr. Refinanzierung | `ILM.W.U2.C.A050200.U2.EUR` | Wöchentlich -> Monat |
-          | Kauf von Wertpapieren (geldpolitisch) | `ILM.W.U2.C.A070100.U2.EUR` | Wöchentlich -> Monat |
-          | SpitzenrefFazilität | `ILM.W.U2.C.A050500.U2.EUR` | Wöchentlich -> Monat |
-          | Einlagenfazilität | `ILM.W.U2.C.L020200.U2.EUR` | Wöchentlich -> Monat |
-          | Girokonten der Kreditinstitute | `ILM.W.U2.C.L020100.U2.EUR` | Wöchentlich -> Monat |
-          | MFI Aktiva insgesamt | `BSI.M.U2.N.U.N00.A.1.Z5.0000.Z01.E` | Monatlich |
-          | Sachanlagen (Non-financial assets) | `BSI.M.U2.N.U.A60.X.1.Z5.0000.Z01.E` | Monatlich |
-          | Sonstige Aktivpositionen (Remaining assets) | `BSI.M.U2.N.U.A70.X.1.Z5.0000.Z01.E` | Monatlich |
-          | Geldmenge M3 (Zuwachsrate gg. Vj.) | `BSI.M.U2.N.V.M30.X.I.U2.2300.Z01.A` | Monatlich |
-          | Leitzins (Hauptrefinanzierungssatz) | `FM.B.U2.EUR.4F.KR.MRR_FR.LEV` | Täglich -> Monat |
-          | Spitzenrefinanzierungsfazilität (Zins) | `FM.B.U2.EUR.4F.KR.MLFR.LEV` | Täglich -> Monat |
-          | Einlagenfazilität (Zins) | `FM.B.U2.EUR.4F.KR.DFR.LEV` | Täglich -> Monat |
-          | Tagesgeld (EONIA bis Dez. 2021) | `FM.M.U2.EUR.4F.MM.EONIA.HSTA` | Monatlich |
-          | Tagesgeld (€STR ab Jan. 2022) | `EST.B.EU000A2X2A25.WT` | Täglich -> Monat |
-          | BIP nominal (EWU, Quartale) | `MNA.Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N` | Quartal |
-          | BIP real (EWU, Quartale) | `MNA.Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N` | Quartal |
-          | Erwerbstätige (EWU, Quartale) | `MNA.Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N` | Quartal |
-          | Arbeitsproduktivität (EWU, Quartale) | `MNA.Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N` | Quartal |
-          | Erwerbslose (EWU, Quartale) | `LFSI.Q.I9.N.UNEMPL.TOTAL0.15_74.T` | Quartal |
-          | Erwerbslosenquote (EWU, Quartale) | `LFSI.Q.I9.N.UNEHRT.TOTAL0.15_74.T` | Quartal |
+          def norm_q(s):
+              if s.empty:
+                  return pd.Series(dtype=float)
+              idx = s.index.astype(str).str.replace("-", "", regex=False)
+              return pd.Series(s.values, index=idx).groupby(level=0).mean().sort_index()
           """)
 
-          with open("docs/geldpolitik_entwurf/quellen_und_methodik.md", "w", encoding="utf-8") as f:
-              f.write(doc)
+          with open("scripts/build_geldpolitik_entwurf.py", "w", encoding="utf-8") as f:
+              f.write(part1)
 
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
-          subprocess.run(["git", "add", "docs/geldpolitik_entwurf/quellen_und_methodik.md"], check=True)
-          subprocess.run(["git", "commit", "-m", "Archive Koehler methodology and verified ECB series keys in docs"], check=True)
+          subprocess.run(["git", "add", "scripts/build_geldpolitik_entwurf.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add standalone Geldpolitik draft builder (part 1/2)"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
