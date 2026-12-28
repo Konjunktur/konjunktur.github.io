@@ -1,8 +1,6 @@
 name: Fix Helper
 on:
   workflow_dispatch:
-permissions:
-  contents: write
 jobs:
   fix:
     runs-on: ubuntu-latest
@@ -14,21 +12,18 @@ jobs:
       - run: |
           pip install pandas numpy requests openpyxl
           python3 -c '
-          import subprocess, numpy as np, pandas as pd
+          import concurrent.futures, numpy as np, pandas as pd
           with open("scripts/build_gp_xlsx.py", "r", encoding="utf-8") as f:
-              s = f.read().replace("        try:\n        r =", "        try:\n            r =")
-          with open("scripts/build_gp_xlsx.py", "w", encoding="utf-8") as f:
-              f.write(s)
-          em = "actions-bot" + chr(64) + "example.org"
-          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
-          subprocess.run(["git", "config", "user.email", em], check=True)
-          subprocess.run(["git", "add", "scripts/build_gp_xlsx.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Fix indentation in build_gp_xlsx.py"], check=True)
-          subprocess.run(["git", "push"], check=True)
-          import concurrent.futures
-          from scripts.build_gp_xlsx import SERIES, fetch_best
+              lines = f.readlines()
+          fixed = []
+          for i, ln in enumerate(lines):
+              if i > 0 and lines[i-1].rstrip().endswith("try:") and not ln.startswith("            "):
+                  ln = "            " + ln.lstrip()
+              fixed.append(ln)
+          ns = {}
+          exec("".join(fixed), ns)
           with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-              res = dict(ex.map(fetch_best, SERIES))
+              res = dict(ex.map(ns["fetch_best"], ns["SERIES"]))
           def to_m(s):
               if s.empty: return pd.Series(dtype=float)
               idx = s.index.astype(str)
