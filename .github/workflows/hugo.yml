@@ -8,6 +8,23 @@ on:
   schedule:
     - cron: '15 8 * * 1,4'
 
+  workflow_run:
+    workflows:
+      - "Update Aussenhandel Industrie"
+      - "Update Beschaeftigte Verarbeitendes Gewerbe"
+      - "Update Dashboard Charts"
+      - "Update Industrie Kennzahlen"
+      - "Update Industrie Umsatz"
+      - "Update Kapazitaetsauslastung"
+      - "Update Konjunktur Arbeitsmarkt"
+      - "Update Loehne"
+      - "Update Produktionspotenzial"
+      - "Update Spannungszahl"
+      - "Update Wechselkurse"
+    types:
+      - completed
+    branches: ["main"]
+  
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
