@@ -8,75 +8,101 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - run: |
+          pip install pandas numpy requests matplotlib openpyxl
           python3 - <<'EOF'
-          import subprocess, textwrap
+          import py_compile, subprocess, textwrap
 
-          part2b_a = textwrap.dedent("""\
+          part2b_b = textwrap.dedent("""\
 
-          def style_sheet(ws, ncols):
-              hdr_fill = PatternFill("solid", fgColor="1E3A8A")
-              hdr_font = Font(bold=True, color="FFFFFF", size=10)
-              for c in range(1, ncols + 1):
-                  cell = ws.cell(1, c)
-                  cell.fill = hdr_fill
-                  cell.font = hdr_font
-              for col in ws.columns:
-                  letter = col[0].column_letter
-                  mlen = max((len(str(c.value or "")) for c in col if not str(c.value or "").startswith("=")), default=10)
-                  ws.column_dimensions[letter].width = min(max(mlen + 3, 13), 42)
+          def export_charts(df_m, df_q, df_orient, stand):
+              xm = df_m.index.tolist()
+              tim = [i for i, d in enumerate(xm) if d.endswith("-01") and int(d[:4]) % 5 == 0]
+              tlm = [xm[i][:4] for i in tim]
+              xq = df_q.index.tolist()
+              tiq = [i for i, d in enumerate(xq) if d.endswith("Q1") and int(d[:4]) % 5 == 0]
+              tlq = [xq[i][:4] for i in tiq]
 
-          def export_excel(df_m, df_q, df_y, df_orient, stand):
-              wb = openpyxl.Workbook()
-              ws1 = wb.active
-              ws1.title = "1_EZB_Links_Quellen"
-              ws1.append(["Code", "Bezeichnung (Excel-Vorlage)", "Dataset", "ECB Series Key", "Einheit", "ECB Data Portal URL", "CSV API URL", "Stand"])
-              for code, label, flow, key, unit in SERIES:
-                  ws1.append([code, label, flow, key, unit, f"https://europa.eu{flow}/{key}", f"https://europa.eu{flow}/{key}?format=csvdata", stand])
-              style_sheet(ws1, 8)
+              specs = [
+                  ("01_liquiditaet_ezb.png", xm, df_m, ["liq_policy", "market_factors", "liq_balance", "excess_res"], ["Liquiditätspolitik", "Marktfaktoren", "Liquiditätssaldo", "Überschussreserve"], "Liquiditätspolitik und Marktfaktoren des Eurosystems (Mrd. EUR)", 1000.0, tim, tlm, None),
+                  ("02_zinsen_kredite.png", xm, df_m, ["rate_mro", "rate_df", "overnight", "credit_g"], ["Hauptrefinanzierungssatz", "Einlagenfazilität", "Tagesgeld (EONIA/€STR)", "Kredite (gg. Vorjahr)"], "Leitzinsen, Tagesgeldzins und Kreditwachstum in der EWU (%)", 1.0, tim, tlm, None),
+                  ("03_elastizitaeten.png", xq, df_q, ["el_rate_liq", "el_cred_rate", "el_price_rate", "el_gdpr_rate"], ["Zinselastizität Liquidität", "Kreditelastizität Zins", "Preiselastizität Zins", "Real-BIP-Elastizität Zins"], "Elastizitäten entlang des Transmissionsprozesses in der EWU", 1.0, tiq, tlq, (-15, 15)),
+              ]
+              for fname, xv, df, cols, labs, title, sc, ti, tl, ylim in specs:
+                  fig, ax = plt.subplots(figsize=(10.5, 5.2))
+                  for c, lb in zip(cols, labs):
+                      y = df[c] / sc
+                      if ylim:
+                          y = y.clip(ylim[0], ylim[1])
+                      ax.plot(range(len(xv)), y, label=lb, linewidth=1.8)
+                  ax.axhline(0, color="#666666", linewidth=0.8)
+                  ax.set_xticks(ti)
+                  ax.set_xticklabels(tl)
+                  if ylim:
+                      ax.set_ylim(ylim[0] - 1, ylim[1] + 1)
+                  ax.set_title(title, fontsize=12, fontweight="bold")
+                  ax.grid(True, linestyle="--", alpha=0.35)
+                  ax.legend(loc="upper left", frameon=False, ncol=2)
+                  fig.text(0.01, -0.02, f"Quelle: EZB, eigene Berechnungen nach Claus Köhler. Stand: {stand}", fontsize=8.5, color="#555555")
+                  fig.savefig(os.path.join(OUT_DIR, fname), dpi=220, bbox_inches="tight")
+                  plt.close(fig)
 
-              ws2 = wb.create_sheet("2_Monatsdaten_1999_heute")
-              cols_m = ["Monat", "MindResSoll", "Gold_Devisen", "Banknotenumlauf", "Einlagen_Zentralstaaten", "Sonstige_Faktoren", "Marktfaktoren_insg", "HauptrefGeschaefte", "Laengerfr_Refinanzierung", "Kauf_Wertpapiere", "SpitzenrefFazilitaet", "Einlagenfazilitaet", "Liquiditaetspolitik_insg", "Liquiditaetssaldo", "Liquiditaetseffekt", "Ueberschussreserve", "MFI_Aktiva_insg", "Sachanlagen", "Sonstige_Aktiva", "Kredite_Mittelbereitstellung", "Kredite_gg_Vj_pct", "M3_gg_Vj_pct", "Leitzins_MRO", "Einlagenfazilitaet_Zins", "Tagesgeld_EONIA_ESTR"]
-              ws2.append(cols_m)
-              for idx, r in df_m.iterrows():
-                  row_vals = [idx, r["mrr_req"], r["nfa"], r["notes"], r["gov"], r["oth"], r["market_factors"], r["mro"], r["ltro"], r["sec"], r["mlf"], r["df"], r["liq_policy"], r["liq_balance"], r["liq_effect"], r["excess_res"], r["assets"], r["nfa_mfi"], r["rem_mfi"], r["credit"], r["credit_g"], r["m3_g"], r["rate_mro"], r["rate_df"], r["overnight"]]
-                  ws2.append([None if pd.isna(v) else (round(float(v), 4) if isinstance(v, (int, float, np.floating)) else v) for v in row_vals])
-              style_sheet(ws2, len(cols_m))
+              fig, ax1 = plt.subplots(figsize=(10.5, 5.2))
+              ax2 = ax1.twinx()
+              gvals = df_q["app_growth"].fillna(0)
+              ax1.bar(range(len(xq)), gvals, color=["#2ca02c" if v >= 0 else "#d62728" for v in gvals], alpha=0.55, label="BIP real − Potenzial (%-Pkt.)")
+              ax2.plot(range(len(xq)), df_q["ur"], color="#1f77b4", linewidth=2.0, label="Erwerbslosenquote (%)")
+              ax1.axhline(0, color="#666666", linewidth=0.8)
+              ax1.set_xticks(tiq)
+              ax1.set_xticklabels(tlq)
+              ax1.set_title("Angemessenes Wirtschaftswachstum und Erwerbslosenquote in der EWU", fontsize=12, fontweight="bold")
+              ax1.grid(True, linestyle="--", alpha=0.35)
+              fig.text(0.01, -0.02, f"Quelle: EZB (MNA, LFSI), eigene Berechnungen. Stand: {stand}", fontsize=8.5, color="#555555")
+              fig.savefig(os.path.join(OUT_DIR, "04_angemessenes_wachstum_ewu.png"), dpi=220, bbox_inches="tight")
+              plt.close(fig)
 
-              ws3 = wb.create_sheet("3_Transmission_Quartale")
-              cols_q = ["Quartal", "Marktfaktoren", "Liquiditaetspolitik", "Liquiditaetssaldo", "Liquiditaetseffekt", "Tagesgeld_pct", "Kredite_Mio_EUR", "BIP_nom_Mio_EUR", "BIP_real_Mio_EUR", "g_Liquiditaet_pct", "g_Tagesgeld_pct", "Zinselastizitaet_Liq", "g_Kredite_pct", "Kreditelastizitaet_Zins", "g_BIP_nom_pct", "Finanzierungsrelation", "BIP_Elastizitaet_Kredite", "g_BIP_real_pct", "BIP_Deflator_pct", "Preiselastizitaet_Zins", "RealBIP_Elastizitaet_Zins", "g_M3_pct", "Umlaufgeschwindigkeit", "g_Prodpot_pct", "Angemessenes_Wachstum_Diff", "Erwerbslosenquote_pct"]
-              ws3.append(cols_q)
-              for idx, r in df_q.iterrows():
-                  vals = [idx, r["market_factors"], r["liq_policy"], r["liq_balance"], r["liq_effect"], r["overnight"], r["credit"], r["gdp_n"], r["gdp_r"], r["g_liq_bal"], r["g_rate"], r["el_rate_liq"], r["g_credit"], r["el_cred_rate"], r["g_gdp_n"], r["fin_rel"], r["el_gdp_cred"], r["g_gdp_r"], r["deflator"], r["el_price_rate"], r["el_gdpr_rate"], r["m3_g"], r["velocity"], r["g_pot"], r["app_growth"], r["ur"]]
-                  ws3.append([None if pd.isna(v) else (round(float(v), 4) if isinstance(v, (int, float, np.floating)) else v) for v in vals])
-              style_sheet(ws3, len(cols_q))
+              fig, ax = plt.subplots(figsize=(10.5, 5.0))
+              xo = df_orient["year"].tolist()
+              for c, lb in [("w_yr", "Notwendiges reales BIP-Wachstum"), ("w_yn", "Angemessenes nominales BIP-Wachstum"), ("w_cred", "Orientierungsgröße Kreditwachstum")]:
+                  ax.plot(xo, df_orient[c], marker="o", label=lb, linewidth=2.0)
+              ax.set_title("Orientierungsgrößen für die Geldpolitik in der EWU (Vollbeschäftigungs-Referenz 3,0 %)", fontsize=12, fontweight="bold")
+              ax.grid(True, linestyle="--", alpha=0.35)
+              ax.legend(loc="upper right", frameon=False)
+              fig.text(0.01, -0.02, f"Quelle: EZB, eigene Berechnungen nach Claus Köhler. Stand: {stand}", fontsize=8.5, color="#555555")
+              fig.savefig(os.path.join(OUT_DIR, "05_orientierungsgroessen_ewu.png"), dpi=220, bbox_inches="tight")
+              plt.close(fig)
 
-              ws4 = wb.create_sheet("4_Orientierungsgroessen")
-              cols_o = ["Zieljahr", "ALQ_Start_pct", "ALQ_Ziel_pct", "Potenzialwachstum_pct", "Notw_reales_BIP_pct", "EZB_Inflationsziel_pct", "Angem_nom_BIP_pct", "Finanzierungsrel_3J_pct", "Orientierungsgroesse_Kredite_pct"]
-              ws4.append(cols_o)
-              for i, (_, r) in enumerate(df_orient.iterrows()):
-                  er = 2 + i
-                  ws4.append([r["year"], round(r["ur_start"], 2), round(r["ur_end"], 2), round(r["g_pot"], 2), f"=D{er}-100*((1+C{er}/100)/(1+B{er}/100)-1)", 2.0, f"=E{er}+F{er}", round(r["fin_rel_3y"], 2), f"=G{er}-H{er}"])
-              style_sheet(ws4, len(cols_o))
+          def main():
+              stand = dt.date.today().strftime("%d.%m.%Y")
+              with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+                  raw = dict(ex.map(fetch_series, SERIES))
+              df_m, df_q, df_y, df_orient = compute_datasets(raw)
+              export_excel(df_m, df_q, df_y, df_orient, stand)
+              export_charts(df_m, df_q, df_orient, stand)
+              print("DONE: Excel + 5 charts saved in", OUT_DIR)
 
-              ws5 = wb.create_sheet("5_Jahreswerte_EWU")
-              cols_y = ["Jahr", "BIP_nom_Mio_EUR", "BIP_real_Mio_EUR", "g_BIP_nom_pct", "g_BIP_real_pct", "Kredite_Mio_EUR", "g_Kredite_pct", "Finanzierungsrelation", "g_Prodpot_pct", "ALQ_pct", "g_M3_pct", "Tagesgeld_pct"]
-              ws5.append(cols_y)
-              for idx, r in df_y.iterrows():
-                  vals = [idx, r["gdp_n"], r["gdp_r"], r["g_gdp_n"], r["g_gdp_r"], r["credit"], r["g_credit"], r["fin_rel"], r["g_pot"], r["ur"], r["m3_g"], r["overnight"]]
-                  ws5.append([None if pd.isna(v) else (round(float(v), 4) if isinstance(v, (int, float, np.floating)) else v) for v in vals])
-              style_sheet(ws5, len(cols_y))
-
-              wb.save(os.path.join(OUT_DIR, "geldpolitik_daten_und_grafiken.xlsx"))
+          if __name__ == "__main__":
+              main()
           """)
 
           with open("scripts/build_geldpolitik_entwurf.py", "a", encoding="utf-8") as f:
-              f.write(part2b_a)
+              f.write(part2b_b)
 
+          py_compile.compile("scripts/build_geldpolitik_entwurf.py", doraise=True)
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/build_geldpolitik_entwurf.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Add Excel export function to build_geldpolitik_entwurf.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Complete standalone Geldpolitik draft builder"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
+          python scripts/build_geldpolitik_entwurf.py
+          git config user.name "github-actions[bot]"
+          git config user.email "actions-bot@example.org"
+          git add docs/geldpolitik_entwurf/
+          git commit -m "Generate Geldpolitik Excel workbook and PNG charts in docs/geldpolitik_entwurf"
+          git push
+
