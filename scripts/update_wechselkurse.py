@@ -114,7 +114,7 @@ def sdr_basket(period):
     return SDR_BASKETS[-1][2]
 
 FX_COUNTRIES = {
-    "EA20": ("EWU (Euro, 21 Mitgliedstaaten)", "Euro area (Euro, 21 member states)"),
+    "EA20": ("EWU (Euro)", "Euro area (Euro)"),
     "USA": ("USA (US-Dollar)", "USA (US dollar)"),
     "CHN": ("China (Yuan)", "China (yuan)"),
     "JPN": ("Japan (Yen)", "Japan (yen)"),
@@ -189,8 +189,8 @@ def hybrid_tick_positions(labels, gap_index):
         index for index in range(gap_position + 1, len(labels))
         if str(labels[index]).strip()
     ]
-    if gap_position <= 10 and len(current_period_positions) > 6:
-        step = int(np.ceil(len(current_period_positions) / 6))
+    if gap_position <= 10 and len(current_period_positions) > 3:
+        step = int(np.ceil(len(current_period_positions) / 3))
         current_period_positions = current_period_positions[::step]
         latest = len(labels) - 1
         if latest not in current_period_positions:
@@ -559,8 +559,8 @@ def save_chart(
     ax.set_xticks([x_values[p] for p in positions])
     ax.set_xticklabels(
         [x_labels[p] for p in positions],
-        rotation=0 if short_annual_series else -45,
-        ha="center" if short_annual_series else "left",
+        rotation=0,
+        ha="center",
         fontsize=8.5,
         color="#475569",
     )
@@ -568,8 +568,8 @@ def save_chart(
         gap_position = int(round(gap_index + 0.5))
         for label, position in zip(ax.get_xticklabels(), positions):
             if position >= gap_position:
-                label.set_rotation(-45)
-                label.set_ha("left")
+                label.set_rotation(0)
+                label.set_ha("center")
     if y_ticks is not None:
         ax.set_yticks(y_ticks)
         ax.set_yticklabels([fmt_axis(v, use_comma) for v in y_ticks], fontsize=8.5, color="#475569")
@@ -600,7 +600,7 @@ def save_chart(
         source_text,
         stand_date,
         handles=handles,
-        legend={"ncol": 2, "fontsize": 7.4, "labels": labels},
+        legend={"ncol": 3 if len(labels) > 6 else 2, "fontsize": 7.4, "labels": labels},
         end_labels=end_label_candidates(x_values, items, use_comma) if end_labels else None,
         end_label_options={"min_gap": 12, "fontsize": 7.0, "above": 12, "below": 24},
     )
@@ -621,7 +621,7 @@ def save_chart(
                 "width": 2.1,
                 "dash": plotly_dash(item.get("style")),
             },
-            hovertemplate=f"{item['label']}: <b>%{{customdata}}</b><extra></extra>",
+            hovertemplate=f"{item['label']}<br><b>%{{customdata}}</b><extra></extra>",
         )
     if secondary is not None:
         sec_values = np.asarray(secondary["values"], dtype=float)
@@ -688,7 +688,7 @@ def save_chart(
     figure.update_xaxes(
         type="category",
         fixedrange=True,
-        tickangle=-45,
+        tickangle=0,
         showgrid=False,
         linecolor="#94A3B8",
         tickmode="array",
@@ -785,7 +785,7 @@ def render_szr(data, lang):
 
 def render_ppp(cpi, rebased, infl, data, lang):
     periods = list(rebased.index)
-    labels = compact_period_labels(periods, lang)
+    labels = [p[:4] for p in periods]
     primary_ticks = standard_time_tick_positions(periods)
 
     title = "Verbraucherpreisindizes im Vergleich" if lang == "de" else "Consumer price indices in comparison"
@@ -794,7 +794,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
     items = [
         {"label": "China" if lang == "de" else "China", "color": COLORS["CHN"], "values": rebased["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": rebased["USA"].values},
-        {"label": "EWU (21 Mitgliedstaaten)" if lang == "de" else "Euro area (21 member states)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
+        {"label": "EWU" if lang == "de" else "Euro area", "color": COLORS["EA20"], "values": rebased["EA20"].values},
         {"label": "Deutschland" if lang == "de" else "Germany", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
     ]
     values = [np.asarray(item["values"], dtype=float) for item in items]
@@ -807,7 +807,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
     items = [
         {"label": "China", "color": COLORS["CHN"], "values": infl["CHN"].values},
         {"label": "USA", "color": COLORS["USA"], "values": infl["USA"].values},
-        {"label": "EWU (21 Mitgliedstaaten)" if lang == "de" else "Euro area (21 member states)", "color": COLORS["EA20"], "values": infl["EA20"].values},
+        {"label": "EWU" if lang == "de" else "Euro area", "color": COLORS["EA20"], "values": infl["EA20"].values},
         {"label": "Deutschland" if lang == "de" else "Germany", "color": COLORS["DEU"], "values": infl["DEU"].values, "style": "--"},
     ]
     values = [np.asarray(item["values"], dtype=float) for item in items]
@@ -867,7 +867,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
            "German consumer price index vs. euro-area average, from January 1999")
     items = [
         {"label": "Deutschland (DEU)" if lang == "de" else "Germany (DEU)", "color": COLORS["DEU"], "values": rebased["DEU"].values, "style": "--"},
-        {"label": "EWU (21 Mitgliedstaaten)" if lang == "de" else "Euro area (21 member states)", "color": COLORS["EA20"], "values": rebased["EA20"].values},
+        {"label": "EWU" if lang == "de" else "Euro area", "color": COLORS["EA20"], "values": rebased["EA20"].values},
     ]
     price_values = [np.asarray(item["values"], dtype=float) for item in items]
     price_ticks = nice_ticks(*bounds(*price_values))
@@ -925,7 +925,7 @@ def excel_formula_if_available(formula, *values):
     return formula
 
 
-METHOD_WIDTHS = {"A": 30, "B": 90, "C": 25, "D": 90, "E": 25}
+METHOD_WIDTHS = {"A": 30, "B": 105, "C": 55, "D": 75, "E": 25}
 
 
 def workbook_szr(lang, data, fx, stand):
@@ -1058,6 +1058,20 @@ def workbook_szr(lang, data, fx, stand):
     excel_style_sheet(sheet, first_row=start, last_data_row=start + len(periods) - 1)
     path = os.path.join(DOWNLOADS_DIR, "dokumentation_wechselkurse_szr_de.xlsx" if is_de else "documentation_exchange_rates_sdr_en.xlsx")
     pp_excel_standardize_series_formats(wb, lang)
+    from openpyxl.styles import Alignment
+    for sh in wb.worksheets[:2]:
+        for r in sh.iter_rows(min_row=5):
+            for c in r:
+                c.alignment = Alignment(wrap_text=True, vertical="center")
+    ws3 = wb.worksheets[2]
+    ws3.row_dimensions[6].height = 30
+    for col_i in range(2, ws3.max_column + 1):
+        col_l = get_column_letter(col_i)
+        ws3.column_dimensions[col_l].width = 13
+        hdr = str(ws3[f"{col_l}6"].value or "")
+        fmt = "0.00" if ("/" in hdr or "USD" in hdr or "EUR" in hdr or "CNY" in hdr or "JPY" in hdr or "GBP" in hdr or "BRL" in hdr or "MXN" in hdr or "RUB" in hdr) and "Index" not in hdr and "Abw" not in hdr and "Dev" not in hdr and "%" not in hdr else "0.0"
+        for r in range(7, ws3.max_row + 1):
+            ws3[f"{col_l}{r}"].number_format = fmt
     wb.save(path)
     print(f"[OK] {os.path.basename(path)}")
 
@@ -1196,6 +1210,20 @@ def workbook_ppp(lang, rebased, infl, data, stand):
     excel_style_sheet(sheet, first_row=start, last_data_row=start + len(periods) - 1)
     path = os.path.join(DOWNLOADS_DIR, "dokumentation_wechselkurse_ppp_de.xlsx" if is_de else "documentation_exchange_rates_ppp_en.xlsx")
     pp_excel_standardize_series_formats(wb, lang)
+    from openpyxl.styles import Alignment
+    for sh in wb.worksheets[:2]:
+        for r in sh.iter_rows(min_row=5):
+            for c in r:
+                c.alignment = Alignment(wrap_text=True, vertical="center")
+    ws3 = wb.worksheets[2]
+    ws3.row_dimensions[6].height = 30
+    for col_i in range(2, ws3.max_column + 1):
+        col_l = get_column_letter(col_i)
+        ws3.column_dimensions[col_l].width = 13
+        hdr = str(ws3[f"{col_l}6"].value or "")
+        fmt = "0.00" if ("/" in hdr or "USD" in hdr or "EUR" in hdr or "CNY" in hdr or "JPY" in hdr or "GBP" in hdr or "BRL" in hdr or "MXN" in hdr or "RUB" in hdr) and "Index" not in hdr and "Abw" not in hdr and "Dev" not in hdr and "%" not in hdr else "0.0"
+        for r in range(7, ws3.max_row + 1):
+            ws3[f"{col_l}{r}"].number_format = fmt
     wb.save(path)
     print(f"[OK] {os.path.basename(path)}")
 
