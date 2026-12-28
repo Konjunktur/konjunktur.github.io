@@ -419,3 +419,85 @@ def update_orient_tables(df_y, df_orient, stand):
     )
     replace_block("content/geldpolitik/orientierungsgroessen/_index.md", "GP_ORIENT_SUMMARY_DE", sum_de)
     replace_block("content/geldpolitik/orientierungsgroessen/_index.en.md", "GP_ORIENT_SUMMARY_EN", sum_en)
+
+import openpyxl
+from excel_doc_utils import pp_excel_create_workbook, pp_excel_section, pp_excel_finalize_sheet, pp_excel_standardize_series_formats
+
+def build_excel_docs(df_m, df_q, df_orient, stand):
+    os.makedirs(DL_DIR, exist_ok=True)
+    for lang, fname in [("de", "dokumentation_geldpolitik_de.xlsx"), ("en", "documentation_monetary_policy_en.xlsx")]:
+        path = os.path.join(DL_DIR, fname)
+        title = "Geldpolitik EWU: Transmissionsprozess & Orientierungsgrößen" if lang == "de" else "Monetary Policy EA: Transmission Process & Reference Values"
+        sub = "Amtliche EZB-Ursprungsdaten (N); berechnete Kennzahlen als Excel-Formeln." if lang == "de" else "Official ECB unadjusted series (N); calculated indicators as Excel formulas."
+        wb = pp_excel_create_workbook(title, sub, stand, lang=lang)
+        ws1, ws2, ws3 = wb.worksheets[0], wb.worksheets[1], wb.worksheets[2]
+        ws4 = wb.create_sheet("Orientierungsgrößen" if lang == "de" else "Reference Values")
+
+        m_rows = [
+            ["Liquiditätssaldo", "Liquiditätspolitik + Marktfaktoren (Mio. EUR)"] if lang == "de" else ["Liquidity balance", "Liquidity policy + market factors (EUR mn)"],
+            ["Liquiditätseffekt", "Liquiditätspolitik − Marktfaktoren (Mio. EUR)"] if lang == "de" else ["Liquidity effect", "Liquidity policy − market factors (EUR mn)"],
+            ["Überschussreserve", "Liquiditätssaldo − Mindestreserve-Soll (Mio. EUR)"] if lang == "de" else ["Excess reserves", "Liquidity balance − minimum reserve requirements (EUR mn)"],
+            ["Kredite (Mittelbereitstellung)", "MFI-Aktiva insgesamt − Sachanlagen − Sonstige Aktiva (Köhler 1971/2019)"] if lang == "de" else ["Credit (funds provision)", "Total MFI assets − non-financial assets − remaining assets"],
+            ["Finanzierungsrelation", "Zuwachsrate nominales BIP − Zuwachsrate Kredite (%-Punkte)"] if lang == "de" else ["Financing relation", "Nominal GDP growth − credit growth (pp)"],
+            ["Umlaufgeschwindigkeit", "Zuwachsrate nominales BIP − Zuwachsrate Geldmenge M3 (%-Punkte)"] if lang == "de" else ["Velocity of money", "Nominal GDP growth − M3 growth (pp)"],
+            ["Orientierungsgrößen", "Abbau ALQ um 1,0 %-Pkt. p.a. bis 3,0 %; +2,0 % EZB-Ziel + Finanzierungsrelation (3J-Ø)"] if lang == "de" else ["Reference values", "1.0 pp/yr UR reduction to 3.0%; +2.0% ECB target + financing relation (3Y avg)"],
+        ]
+        pp_excel_section(ws1, "Methodik & Formeln" if lang == "de" else "Methodology & Formulas", ["Kennzahl", "Definition"] if lang == "de" else ["Indicator", "Definition"], m_rows, start_row=5, lang=lang)
+        pp_excel_finalize_sheet(ws1)
+
+        s_rows = [[k, f"{v[0]}.{v[1]}", "EZB Data Portal (SDMX, Ursprungswerte N)" if lang == "de" else "ECB Data Portal (SDMX, unadjusted N)"] for k, v in SERIES.items()]
+        pp_excel_section(ws2, "Amtliche Datenquellen" if lang == "de" else "Official Data Sources", ["Kurzname", "ECB Series Key", "Quelle"] if lang == "de" else ["Code", "ECB Series Key", "Source"], s_rows, start_row=5, lang=lang)
+        pp_excel_finalize_sheet(ws2)
+
+        hdr3 = ["Quartal", "Marktfaktoren", "Liquiditätspolitik", "Liquiditätssaldo", "Liquiditätseffekt", "Tagesgeld (%)", "Kredite (Mio. €)", "BIP nom. (Mio. €)", "BIP real (Mio. €)", "g Liquidität (%)", "g Zins (%)", "Zinselastizität", "g Kredite (%)", "Kreditelastizität", "g BIP nom. (%)", "Finanzierungsrel.", "g BIP real (%)", "Deflator (%)", "g M3 (%)", "Umlaufgeschw."] if lang == "de" else ["Quarter", "Market factors", "Liquidity policy", "Liquidity balance", "Liquidity effect", "Overnight (%)", "Credit (EUR mn)", "GDP nom. (EUR mn)", "GDP real (EUR mn)", "g Liquidity (%)", "g Rate (%)", "Interest elast.", "g Credit (%)", "Credit elast.", "g GDP nom. (%)", "Financing rel.", "g GDP real (%)", "Deflator (%)", "g M3 (%)", "Velocity"]
+        rows3 = []
+        for i, (p, r) in enumerate(df_q.iterrows()):
+            er = 7 + i
+            f_bal = f"=B{er}+C{er}"
+            f_eff = f"=C{er}-B{er}"
+            f_gliq = f"=100*(D{er}/D{er-4}-1)" if i >= 4 else None
+            f_grate = f"=100*(F{er}/F{er-4}-1)" if i >= 4 else None
+            f_el1 = f"=IF(K{er}/J{er}>0,NA(),K{er}/J{er})" if i >= 4 else None
+            f_gcred = f"=100*(G{er}/G{er-4}-1)" if i >= 4 else None
+            f_el2 = f"=M{er}/K{er}" if i >= 4 else None
+            f_ggdpn = f"=100*(H{er}/H{er-4}-1)" if i >= 4 else None
+            f_fin = f"=O{er}-M{er}" if i >= 4 else None
+            f_ggdpr = f"=100*(I{er}/I{er-4}-1)" if i >= 4 else None
+            f_def = f"=O{er}-Q{er}" if i >= 4 else None
+            f_vel = f"=O{er}-S{er}" if i >= 4 else None
+            rows3.append([p, round(r["market_factors"], 1), round(r["liq_policy"], 1), f_bal, f_eff, round(r["overnight"], 3), round(r["credit"], 1), round(r["gdp_n"], 1), round(r["gdp_r"], 1), f_gliq, f_grate, f_el1, f_gcred, f_el2, f_ggdpn, f_fin, f_ggdpr, f_def, round(r["m3_g"], 2) if pd.notna(r["m3_g"]) else None, f_vel])
+        pp_excel_section(ws3, "Quartalsreihen & Transmission" if lang == "de" else "Quarterly Series & Transmission", hdr3, rows3, start_row=5, lang=lang)
+        pp_excel_finalize_sheet(ws3)
+
+        hdr4 = ["Jahr", "ALQ Start (%)", "ALQ Ziel (%)", "Potenzialwachstum (%)", "Notw. reales BIP (%)", "EZB-Ziel (%)", "Angem. nom. BIP (%)", "Finanzierungsrel. (3J-Ø)", "Orientierungsgröße Kredite (%)"] if lang == "de" else ["Year", "UR Start (%)", "UR Target (%)", "Potential growth (%)", "Req. real GDP (%)", "ECB target (%)", "Appr. nom. GDP (%)", "Financing rel. (3Y)", "Ref. credit growth (%)"]
+        rows4 = []
+        for i, (_, r) in enumerate(df_orient.iterrows()):
+            er = 7 + i
+            f_wyr = f"=D{er}-100*((1+C{er}/100)/(1+B{er}/100)-1)"
+            f_wyn = f"=E{er}+F{er}"
+            f_wcr = f"=G{er}-H{er}"
+            rows4.append([r["year"], round(r["ur_start"], 2), round(r["ur_end"], 2), round(r["g_pot"], 2), f_wyr, 2.0, f_wyn, round(r["fin_rel_3y"], 2), f_wcr])
+        pp_excel_section(ws4, "Orientierungsgrößen EWU" if lang == "de" else "Euro Area Reference Values", hdr4, rows4, start_row=5, lang=lang)
+        pp_excel_finalize_sheet(ws4)
+
+        pp_excel_standardize_series_formats(wb, lang)
+        for sh in wb.worksheets:
+            for row in sh.iter_rows():
+                for cell in row:
+                    if isinstance(cell.value, str) and (cell.value.startswith("Konjunkturschattierungen:") or cell.value.startswith("Recession shading:")):
+                        cell.value = None
+                    elif isinstance(cell.value, str) and cell.value.startswith("="):
+                        cell.data_type = "f"
+        wb.save(path)
+
+def main():
+    stand = dt.date.today().strftime("%d.%m.%Y")
+    raw = load_data()
+    df_m, df_q, df_y, df_orient = compute_all(raw)
+    build_charts(df_m, df_q, df_orient, stand)
+    update_markdown_tables(df_q, df_orient, stand)
+    build_excel_docs(df_m, df_q, df_orient, stand)
+    print("Geldpolitik update completed successfully.")
+
+if __name__ == "__main__":
+    main()
