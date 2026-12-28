@@ -17,19 +17,51 @@ jobs:
           import py_compile, subprocess
 
           with open("scripts/update_geldpolitik.py", "r", encoding="utf-8") as f:
-              lines = f.read().splitlines()
+              s = f.read()
 
-          bs_n = chr(92) + "n"
-          for _ in range(25):
-              with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
-                  f.write("\n".join(lines) + "\n")
-              try:
-                  py_compile.compile("scripts/update_geldpolitik.py", doraise=True)
-                  break
-              except py_compile.PyCompileError as exc:
-                  ln = exc.exc_value.lineno - 1
-                  lines[ln] = lines[ln] + bs_n + lines[ln + 1]
-                  del lines[ln + 1]
+          old_imp = "from chart_template import save_plotly_responsive_html"
+          new_imp = "from chart_template import save_standard_html, save_standard_png"
+          assert old_imp in s
+          s = s.replace(old_imp, new_imp, 1)
+
+          old_wdc = (
+              "def write_dual_chart(fig_mpl, fig_py, base_name):\n"
+              "    os.makedirs(OUT_DIR, exist_ok=True)\n"
+              "    fig_mpl.savefig(os.path.join(OUT_DIR, f\"{base_name}.png\"), dpi=220, bbox_inches=\"tight\")\n"
+              "    plt.close(fig_mpl)\n"
+              "    fig_py.update_layout(\n"
+              "        template=\"plotly_white\",\n"
+              "        hovermode=\"x unified\",\n"
+              "        legend=dict(orientation=\"h\", yanchor=\"bottom\", y=1.02, xanchor=\"left\", x=0),\n"
+              "        margin=dict(l=55, r=30, t=75, b=55),\n"
+              "        font=dict(family=\"Arial, sans-serif\", size=12),\n"
+              "    )\n"
+              "    save_plotly_responsive_html(fig_py, os.path.join(OUT_DIR, f\"{base_name}.html\"))"
+          )
+          new_wdc = (
+              "def write_dual_chart(fig_mpl, fig_py, base_name, title, subtitle, source_text, stand_date):\n"
+              "    os.makedirs(OUT_DIR, exist_ok=True)\n"
+              "    fig_py.update_layout(template=\"plotly_white\", hovermode=\"x unified\", font=dict(family=\"Arial, sans-serif\", size=12))\n"
+              "    save_standard_png(fig_mpl, os.path.join(OUT_DIR, f\"{base_name}.png\"), title, subtitle, source_text, stand_date)\n"
+              "    save_standard_html(fig_py, os.path.join(OUT_DIR, f\"{base_name}.html\"), title, subtitle, source_text, stand_date)"
+          )
+          assert old_wdc in s
+          s = s.replace(old_wdc, new_wdc, 1)
+
+          s = s.replace(
+              "    write_dual_chart(fig, fpy, base_name)",
+              "    sub = \"Ursprungswerte der EZB, eigene Berechnungen nach Claus Köhler\" if \"Quelle:\" in src else \"Unadjusted ECB series, own calculations following Claus Köhler\"\n"
+              "    st = src.split(\"Stand: \")[-1] if \"Stand: \" in src else src.split(\"As of: \")[-1]\n"
+              "    write_dual_chart(fig, fpy, base_name, title, sub, src, st)"
+          )
+          s = s.replace(
+              "        write_dual_chart(fig, fpy, f\"angemessenes_wachstum_ewu{suf}\")",
+              "        sub4 = \"Ursprungswerte der EZB, eigene Berechnungen nach Claus Köhler\" if lang == \"de\" else \"Unadjusted ECB series, own calculations following Claus Köhler\"\n"
+              "        write_dual_chart(fig, fpy, f\"angemessenes_wachstum_ewu{suf}\", t4, sub4, s4, stand)"
+          )
+
+          with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
+              f.write(s)
 
           py_compile.compile("scripts/update_geldpolitik.py", doraise=True)
           print("COMPILE OK")
@@ -38,7 +70,7 @@ jobs:
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Fix all broken newline literals in update_geldpolitik.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Use save_standard_html and save_standard_png from chart_template"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
           PYTHONPATH=scripts python scripts/update_geldpolitik.py
@@ -49,5 +81,4 @@ jobs:
             git commit -m "Generate initial Geldpolitik charts, tables, and Excel documentation"
             git push
           fi
-
 
