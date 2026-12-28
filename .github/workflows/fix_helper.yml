@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-loehne-part-a:
+  fix-loehne-part-b:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,71 +18,73 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Update PDF links, chart 2 & 4 labels/series, mobile hover, and PNG footer
+      - name: Install dependencies
+        run: |
+          pip install pandas numpy matplotlib openpyxl plotly requests
+
+      - name: Fix Excel scaling/formats in update_loehne.py and protect loehne assets
         run: |
           python3 - <<'PY'
-          import pathlib, re
-
-          pdf_url = "https://econstor.eu"
-          for md_path in ("content/loehne/_index.md", "content/loehne/_index.en.md"):
-              mp = pathlib.Path(md_path)
-              mp.write_text(mp.read_text(encoding="utf-8").replace("](https://econstor.eu)", f"]({pdf_url})"), encoding="utf-8")
+          import pathlib
 
           p = pathlib.Path("scripts/update_loehne.py")
           txt = p.read_text(encoding="utf-8")
 
-          txt = txt.replace('"Lohnlücke gegenüber 2-%-Ziel-Verteilungsspielraum"', '"Gegenüber 2-%-Ziel-Verteilungsspielraum"', 1)
-          txt = txt.replace('"Lohnlücke gegenüber VPI-Verteilungsspielraum"', '"Gegenüber VPI-Verteilungsspielraum"', 1)
-          txt = txt.replace('"Lohnzuwachsminus des kosten- und preisneutralen', '"Lohnzuwachs minus kosten- und preisneutraler', 1)
-          txt = txt.replace('"Wage gap vs. 2% target scope for distribution"', '"Vs. 2% target scope for distribution"', 1)
-          txt = txt.replace('"Wage gap vs. CPI-based scope for distribution"', '"Vs. CPI-based scope for distribution"', 1)
-
-          txt = txt.replace(
-              '"c4_l": ["Arbeitnehmerentgelt je Stunde (Inland)",\n                 "Konsumausgaben der privaten Haushalte",\n                 "Reallohn (Nominallohn minus VPI-Teuerung)"],',
-              '"c4_l": ["Arbeitnehmerentgelt je Stunde (Inland)",\n                 "Konsumausgaben der privaten Haushalte (nominal)",\n                 "Reallohn (Nominallohn minus VPI-Teuerung)",\n                 "Reale Konsumausgaben der privaten Haushalte (nominal minus VPI-Teuerung)"],',
-              1,
+          old_xl = (
+              '    for output_dir in (DOWN_DIR, OUT_DIR):\n'
+              '        os.makedirs(output_dir, exist_ok=True)\n'
+              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
+              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
+              '        wb.save(os.path.join(output_dir, name))'
           )
-          txt = txt.replace(
-              '"c4_l": ["Compensation per hour (domestic)",\n                 "Private household consumption expenditure",\n                 "Real wage (nominal wage minus CPI inflation)"],',
-              '"c4_l": ["Compensation per hour (domestic)",\n                 "Private household consumption expenditure (nominal)",\n                 "Real wage (nominal wage minus CPI inflation)",\n                 "Real private household consumption expenditure (nominal minus CPI inflation)"],',
-              1,
+          new_xl = (
+              '    for output_dir in (DOWN_DIR, OUT_DIR):\n'
+              '        os.makedirs(output_dir, exist_ok=True)\n'
+              '        pp_excel_add_recession_methodology(wb, "de" if is_de else "en")\n'
+              '        pp_excel_standardize_series_formats(wb, "de" if is_de else "en")\n'
+              '        ws_g.column_dimensions["E"].width = 68\n'
+              '        for r_idx in range(7, 7 + len(data_periods)):\n'
+              '            for c_num in range(2, 12):\n'
+              '                cv = ws3.cell(r_idx, c_num)\n'
+              '                if isinstance(cv.value, (int, float)):\n'
+              '                    cv.value = round(float(cv.value) * 10.0, 2)\n'
+              '                    cv.number_format = "#,##0.0"\n'
+              '        for i in range(len(frows)):\n'
+              '            fr = formula_start + i\n'
+              '            for c_num in (2, 3, 4, 5, 6, 14, 15, 16, 17, 18, 20):\n'
+              '                ws3.cell(fr, c_num).number_format = "0.0%"\n'
+              '            for c_num in (7, 8, 9, 10, 11, 12, 13, 19):\n'
+              '                ws3.cell(fr, c_num).number_format = "#,##0.0"\n'
+              '        wb.save(os.path.join(output_dir, name))'
           )
-          txt = txt.replace(
-              'real_wage_growth = {p: wage_growth.get(p, np.nan) - infl.get(p, np.nan) for p in periods if p}',
-              'real_wage_growth = {p: wage_growth.get(p, np.nan) - infl.get(p, np.nan) for p in periods if p}\n    real_cons_growth = {p: cons_growth.get(p, np.nan) - infl.get(p, np.nan) for p in periods if p}',
-              1,
-          )
-          txt = txt.replace(
-              'series(TXT["de"]["c4_l"][2], real_wage_growth, GREEN, "dash")]',
-              'series(TXT["de"]["c4_l"][2], real_wage_growth, GREEN, "dash"),\n          series(TXT["de"]["c4_l"][3], real_cons_growth, AMBER, "dash")]',
-              1,
-          )
+          assert old_xl in txt, "old_xl not found"
+          txt = txt.replace(old_xl, new_xl, 1)
 
-          old_src = 'source_text = re.sub(r"^(Quelle|Source):\\s*", "", t[chart.get("src_key", "src")].split(" | Stand: ")[0])'
-          new_src = 'source_text = "Statistisches Bundesamt (Destatis) | Konjunkturschattierungen: SVR/BBK/Destatis" if lang == "de" else "Federal Statistical Office (Destatis) | Business-cycle shading: GCEE/BBK/Destatis"'
-          assert old_src in txt
-          txt = txt.replace(old_src, new_src, 1)
-
-          txt = txt.replace('            if qmask.any():\n                ax.scatter(x[qmask], values[qmask], color=item["color"], s=18,\n                           edgecolors="white", linewidths=0.5, zorder=5)\n', '', 1)
-          txt = txt.replace('                ax.scatter([x[last]], [values[last]], color=item["color"], s=16, zorder=5)\n', '', 1)
-
-          old_hov = '        hover = f"{item[\'label\']}: <b>%{{customdata}}</b><extra></extra>"'
-          new_hov = (
-              '        import textwrap as _tw\n'
-              '        _hlbl = "<br>".join(_tw.wrap(item["label"], width=30, break_long_words=False, break_on_hyphens=False))\n'
-              '        hover = f"{_hlbl}:<br><b>%{{customdata}}</b><extra></extra>"'
-          )
-          assert old_hov in txt
-          txt = txt.replace(old_hov, new_hov, 1)
-
+          # Sync INDEX_TEMPLATES from updated Markdown files so future runs preserve them
+          de_md = pathlib.Path("content/loehne/_index.md").read_text(encoding="utf-8")
+          en_md = pathlib.Path("content/loehne/_index.en.md").read_text(encoding="utf-8")
+          idx_start = txt.index("INDEX_TEMPLATES = {")
+          idx_end = txt.index("\ndef sync_index_markdown():")
+          txt = txt[:idx_start] + f'INDEX_TEMPLATES = {{\n    "de": {de_md!r},\n    "en": {en_md!r},\n}}\n' + txt[idx_end:]
           p.write_text(txt, encoding="utf-8")
-          print("Step 2A patched cleanly.")
+
+          fp = pathlib.Path("scripts/finalize_chart_assets.py")
+          ftxt = fp.read_text(encoding="utf-8")
+          if '"loehne"' not in ftxt:
+              ftxt = ftxt.replace('{"beschaeftigte", "industrie", "kapazitaetsauslastung", "aussenhandel-industrie", "umsatz-industrie"}', '{"beschaeftigte", "industrie", "kapazitaetsauslastung", "aussenhandel-industrie", "umsatz-industrie", "loehne"}', 1)
+              fp.write_text(ftxt, encoding="utf-8")
+          print("Step 2B patched cleanly.")
           PY
 
-      - name: Commit and push Step 2A
+      - name: Regenerate all 10 loehne charts and Excel files
+        run: |
+          python3 scripts/update_loehne.py --cache
+
+      - name: Commit and push loehne assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add content/loehne/_index.md content/loehne/_index.en.md scripts/update_loehne.py
-          git diff --cached --quiet || git commit -m "Update loehne chart 2 & 4, mobile hover, and PDF links"
+          git add scripts/update_loehne.py scripts/finalize_chart_assets.py static/loehne/ static/downloads/dokumentation_loehne_verteilung_de.xlsx static/downloads/documentation_wages_distribution_en.xlsx static/downloads/dokumentation_loehne_nachfrage_de.xlsx static/downloads/documentation_wages_demand_en.xlsx
+          git diff --cached --quiet || git commit -m "Fix loehne Excel scaling/formats and regenerate all 10 charts"
           git push
+
