@@ -15,50 +15,91 @@ jobs:
           python3 - <<'EOF'
           import os, subprocess, textwrap
 
-          os.makedirs("content/geldpolitik/orientierungsgroessen", exist_ok=True)
-          or_en = textwrap.dedent("""\
-          ---
-          title: "Reference Values for Monetary Policy in the Euro Area"
-          ---
+          os.makedirs("scripts", exist_ok=True)
+          part1 = textwrap.dedent("""\
+          #!/usr/bin/env python3
+          import concurrent.futures
+          import datetime as dt
+          import io
+          import json
+          import os
+          import re
+          import time
+          import numpy as np
+          import pandas as pd
+          import requests
 
-          Derivation of appropriate real and nominal GDP growth and the reference growth rate for credit provision in the Euro Area following Claus Köhler.
+          BASE_URL = "https://" + "data-api.ecb.europa.eu/service/data"
+          CACHE_PATH = "data/cache/geldpolitik_snapshot.json"
+          OUT_DIR = "static/geldpolitik"
+          DL_DIR = "static/downloads"
 
-          [← Back to Monetary Policy Overview](/en/geldpolitik/) · [Download Excel Documentation (EN)](/downloads/documentation_monetary_policy_en.xlsx)
+          SERIES = {
+              "nfa": ("ILM", "M.U2.C.AN00001MP.Z5.Z0Z"),
+              "notes": ("ILM", "W.U2.C.L010000.Z5.EUR"),
+              "gov": ("ILM", "W.U2.C.L050100.U2.EUR"),
+              "oth": ("ILM", "M.U2.C.AN00002MP.Z5.Z0Z"),
+              "mro": ("ILM", "W.U2.C.A050100.U2.EUR"),
+              "ltro": ("ILM", "W.U2.C.A050200.U2.EUR"),
+              "mlf": ("ILM", "W.U2.C.A050500.U2.EUR"),
+              "sec": ("ILM", "W.U2.C.A070100.U2.EUR"),
+              "df": ("ILM", "W.U2.C.L020200.U2.EUR"),
+              "ca": ("ILM", "M.U2.C.L020100MP.U2.EUR"),
+              "mrr_req": ("BSI", "M.U2.N.R.MRR.X.1.A1.3000.Z01.E"),
+              "assets": ("BSI", "M.U2.N.U.N00.A.1.Z5.0000.Z01.E"),
+              "nfa_mfi": ("BSI", "M.U2.N.U.A60.X.1.Z5.0000.Z01.E"),
+              "rem_mfi": ("BSI", "M.U2.N.U.A70.X.1.Z5.0000.Z01.E"),
+              "m3_g": ("BSI", "M.U2.N.V.M30.X.I.U2.2300.Z01.A"),
+              "rate_mro": ("FM", "B.U2.EUR.4F.KR.MRR_FR.LEV"),
+              "rate_mlf": ("FM", "B.U2.EUR.4F.KR.MLFR.LEV"),
+              "rate_df": ("FM", "B.U2.EUR.4F.KR.DFR.LEV"),
+              "eonia": ("FM", "M.U2.EUR.4F.MM.EONIA.HSTA"),
+              "estr": ("EST", "B.EU000A2X2A25.WT"),
+              "gdp_n": ("MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"),
+              "gdp_r": ("MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"),
+              "emp": ("MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"),
+              "prod": ("MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"),
+              "unemp": ("LFSI", "M.I9.N.UNEMPL.TOTAL0.15_74.T"),
+              "ur": ("LFSI", "M.I9.N.UNEHRT.TOTAL0.15_74.T"),
+          }
 
-          ## 1. Appropriate Economic Growth and Unemployment in the Euro Area
+          def fetch_one(item):
+              name, (flow, key) = item
+              url = f"{BASE_URL}/{flow}/{key}?startPeriod=1999-01"
+              for attempt in range(3):
+                  try:
+                      r = requests.get(url, headers={"Accept": "text/csv"}, timeout=90)
+                      if r.status_code == 200 and r.text.strip():
+                          df = pd.read_csv(io.StringIO(r.text))
+                          s = df.set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
+                          return name, s.to_dict()
+                  except Exception:
+                      time.sleep(2 * (attempt + 1))
+              return name, None
 
-          {{< plotly-iframe src="/geldpolitik/angemessenes_wachstum_ewu_en.html" title="Appropriate Economic Growth and Unemployment in the Euro Area" >}}
-
-          ### Explanation
-
-          Whenever real GDP growth exceeds potential output growth ($w_{Y^r} > w_{Y^*}$), economic growth is **appropriate** and unemployment declines. Conversely, when real GDP growth falls short of potential growth, unemployment rises.
-
-          ## 2. Monetary Policy Reference Values (3.0% Full-Employment Benchmark)
-
-          <!--GP_ORIENT_TABLE_EN-->
-
-          {{< plotly-iframe src="/geldpolitik/orientierungsgroessen_ewu_en.html" title="Reference Values for Monetary Policy in the Euro Area" >}}
-
-          ### Methodology and Reader's Guide
-
-          <!--GP_ORIENT_SUMMARY_EN-->Current figures are updated automatically on the next data run.<!--/GP_ORIENT_SUMMARY_EN-->
-
-          1. **Required Real GDP Growth ($w_{Y^r}$):** Starting from the current Euro Area unemployment rate, the path models a stepwise reduction of 1.0 percentage point per year down to the **3.0%** full-employment benchmark (2.0% seasonal and 1.0% frictional unemployment): $w_{Y^r} = w_{Y^*} - w_{(1+\text{UR})}$.
-          2. **Appropriate Nominal GDP Growth ($w_{Y^n}$):** Adding the ECB's medium-term inflation target of **2.0%** ($w_{Y^n} = w_{Y^r} + 2.0\%$).
-          3. **Reference Growth Rate for Credit Provision:** Adding the three-year moving average of the **financing relation** ($\Delta\% \text{GDP}_{\text{nom}} - \Delta\% \text{Credit}$) to determine the pace of credit expansion required to finance appropriate nominal growth (Köhler 1971, pp. 27–33; 2004, pp. 101–104).
-
-          ---
-
-          [← Back to Monetary Policy Overview](/en/geldpolitik/)
+          def load_data():
+              os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
+              cached = {}
+              if os.path.exists(CACHE_PATH):
+                  with open(CACHE_PATH, "r", encoding="utf-8") as f:
+                      cached = json.load(f)
+              with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+                  for name, vals in ex.map(fetch_one, SERIES.items()):
+                      if vals:
+                          cached[name] = vals
+              with open(CACHE_PATH, "w", encoding="utf-8") as f:
+                  json.dump(cached, f, indent=2, sort_keys=True)
+              return {k: pd.Series(v, dtype=float).sort_index() for k, v in cached.items()}
           """)
 
-          with open("content/geldpolitik/orientierungsgroessen/_index.en.md", "w", encoding="utf-8") as f:
-              f.write(or_en)
+          with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
+              f.write(part1)
 
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
-          subprocess.run(["git", "add", "content/geldpolitik/orientierungsgroessen/_index.en.md"], check=True)
-          subprocess.run(["git", "commit", "-m", "Add English Monetary Policy reference values page"], check=True)
+          subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add Geldpolitik data fetcher with ECB cache (part 1/3)"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
+
