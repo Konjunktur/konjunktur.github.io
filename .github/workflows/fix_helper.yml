@@ -12,52 +12,77 @@ jobs:
         with:
           python-version: "3.11"
       - run: |
-          pip install pandas requests
           python3 - <<'EOF'
-          import io, pandas as pd, requests
+          import os, subprocess, textwrap
 
-          BASE = "https://" + "data-api.ecb.europa.eu/service/data"
-          HDR = {"Accept": "text/csv"}
-          SERIES = {
-              "ilm_w_gold": ("ILM", "W.U2.C.A010000.Z5.Z01"),
-              "ilm_w_fx": ("ILM", "W.U2.C.A020000.U4.Z06"),
-              "ilm_w_notes": ("ILM", "W.U2.C.L010000.Z5.EUR"),
-              "ilm_w_gov": ("ILM", "W.U2.C.L050100.U2.EUR"),
-              "ilm_w_mro": ("ILM", "W.U2.C.A050100.U2.EUR"),
-              "ilm_w_ltro": ("ILM", "W.U2.C.A050200.U2.EUR"),
-              "ilm_w_mlf": ("ILM", "W.U2.C.A050500.U2.EUR"),
-              "ilm_w_sec": ("ILM", "W.U2.C.A070100.U2.EUR"),
-              "ilm_w_df": ("ILM", "W.U2.C.L020200.U2.EUR"),
-              "ilm_w_ca": ("ILM", "W.U2.C.L020100.U2.EUR"),
-              "ilm_mp_nfa": ("ILM", "M.U2.C.AN00001MP.Z5.Z0Z"),
-              "ilm_mp_oth": ("ILM", "M.U2.C.AN00002MP.Z5.Z0Z"),
-              "ilm_mp_ca": ("ILM", "M.U2.C.L020100MP.U2.EUR"),
-              "bsi_lrr": ("BSI", "M.U2.N.R.LRR.X.1.A1.3000.Z01.E"),
-              "bsi_n00": ("BSI", "M.U2.N.U.N00.A.1.Z5.0000.Z01.E"),
-              "bsi_a60": ("BSI", "M.U2.N.U.A60.X.1.Z5.0000.Z01.E"),
-              "bsi_a70": ("BSI", "M.U2.N.U.A70.X.1.Z5.0000.Z01.E"),
-              "bsi_m3": ("BSI", "M.U2.N.V.M30.X.I.U2.2300.Z01.A"),
-              "fm_mrr": ("FM", "B.U2.EUR.4F.KR.MRR_FR.LEV"),
-              "fm_eonia": ("FM", "M.U2.EUR.4F.MM.EONIA.HSTA"),
-              "est_estr": ("EST", "B.EU000A2X2A25.WT"),
-              "mna_gdp_n": ("MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"),
-              "mna_gdp_r": ("MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"),
-              "mna_emp": ("MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"),
-              "mna_prod": ("MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"),
-              "lfsi_unemp": ("LFSI", "Q.I9.N.UNEMPL.TOTAL0.15_74.T"),
-              "lfsi_ur": ("LFSI", "Q.I9.N.UNEHRT.TOTAL0.15_74.T"),
-          }
+          os.makedirs("content/geldpolitik/transmission", exist_ok=True)
+          os.makedirs("content/geldpolitik/orientierungsgroessen", exist_ok=True)
 
-          for name, (flow, key) in SERIES.items():
-              url = f"{BASE}/{flow}/{key}?startPeriod=2019-01"
-              try:
-                  r = requests.get(url, headers=HDR, timeout=90)
-                  if r.status_code != 200 or not r.text.strip():
-                      print(f"[MISS] {name}: status={r.status_code}")
-                      continue
-                  df = pd.read_csv(io.StringIO(r.text))
-                  s = df.set_index("TIME_PERIOD")["OBS_VALUE"].dropna()
-                  print(f"[OK] {name}: first={s.index[0]} ({s.iloc[0]}), last={s.index[-1]} ({s.iloc[-1]}), n={len(s)}")
-              except Exception as exc:
-                  print(f"[ERR] {name}: {exc}")
+          with open("content/_index.md", "r", encoding="utf-8") as f:
+              idx_de = f.read()
+          entry_de = (
+              '      <li><a href="/geldpolitik/"><strong>Geldpolitik</strong></a><br>'
+              'Der geldpolitische Transmissionsprozess in der Europäischen Währungsunion nach Claus Köhler '
+              '(Liquidität, Zinsen, Kreditgewährung, BIP, Preise und Geldmenge M3) sowie geldpolitische Orientierungsgrößen.</li>\n'
+          )
+          if "/geldpolitik/" not in idx_de:
+              target = '    <h2>Internationale Wirtschaftsprobleme</h2>\n    <ul>\n'
+              assert target in idx_de
+              idx_de = idx_de.replace(target, target + entry_de, 1)
+              with open("content/_index.md", "w", encoding="utf-8") as f:
+                  f.write(idx_de)
+
+          ov_de = textwrap.dedent("""\
+          ---
+          title: "Geldpolitik"
+          ---
+
+          Der geldpolitische Transmissionsprozess in der Europäischen Währungsunion (EWU) sowie Orientierungsgrößen für die Geld- und Finanzpolitik auf Basis amtlicher Daten der Europäischen Zentralbank (EZB).
+
+          ### Inhaltsverzeichnis
+
+          1. [Lesehilfe: Wie wirkt Geldpolitik in der EWU?](#lesehilfe)
+          2. [Der geldpolitische Transmissionsprozess in der EWU](/geldpolitik/transmission/)
+          3. [Orientierungsgrößen für die Geldpolitik in der EWU](/geldpolitik/orientierungsgroessen/)
+
+          ## Lesehilfe: Wie wirkt Geldpolitik in der EWU? {#lesehilfe}
+
+          > *„Um ein hohes Beschäftigungsniveau zu erreichen und gleichzeitig Preisstabilität zu gewährleisten, kommt es darauf an, dass die Finanzpolitik und die Geld- und Kreditpolitik kooperieren. … Für die angemessene Zuwachsrate des realen BIP sorgt die Finanzpolitik bzw. die Regierung, um die Arbeitslosigkeit zu verringern. Die angemessene Zuwachsrate des nominalen BIP muss die Zentralbank verwirklichen, um Preisstabilität zu sichern.“* — Claus Köhler, *Orientierungshilfen für die Wirtschaftspolitik*, Volkswirtschaftliche Schriften, Band 537, Berlin 2004, S. 101 und S. 103.
+
+          ### 1. Warum Geldpolitik nicht unmittelbar auf Preise und Wachstum wirkt
+
+          Wie Claus Köhler bereits in seinen grundlegenden Arbeiten (*Erfahrungen mit der Geldstromanalyse*, 1968; *Potentialorientierte Kreditpolitik*, Arbeitspapiere des Instituts für Empirische Wirtschaftsforschung, Heft 1, Berlin 1971, S. 7–15) herausgearbeitet hat, kann eine Zentralbank weder die Ausgaben von Unternehmen und Haushalten noch die Geldmenge M3 direkt festlegen. Unternehmen und private Haushalte passen ihre Kassenhaltung vielmehr an ihre laufenden Umsätze und Zahlungsgewohnheiten an. Ansetzen kann die Zentralbank hingegen bei der **Liquiditätsausstattung der Banken** und damit bei den Bedingungen für die **zusätzliche Kreditgewährung**.
+
+          ### 2. Der Transmissionsprozess in fünf verständlichen Schritten
+
+          In seinen Analysen für den Euroraum (*Orientierungshilfen für die Wirtschaftspolitik*, 2004, S. 88–104; *Wirtschaftspolitisches Umdenken in der globalen Welt*, 2019, S. 66 f.) zerlegt Köhler den geldpolitischen Wirkungsweg in fünf empirisch messbare Teilschritte:
+
+          1. **Schritt 1 – Liquidität der Banken und Geldmarktzins:** Die EZB steuert durch Refinanzierungsgeschäfte, geldpolitische Wertpapierkäufe und die Einlagenfazilität (**Liquiditätspolitik**) im Zusammenspiel mit den autonomen **Marktfaktoren** (Netto-Auslandsaktiva, Banknotenumlauf, Einlagen der Zentralstaaten und sonstige Faktoren) die Liquiditätsausstattung der Banken (**Liquiditätssaldo**). Das beeinflusst den Zinssatz am Geldmarkt (**Tagesgeldzins**: EONIA bis Ende 2021, €STR ab 2022).
+          2. **Schritt 2 – Geldmarktzins und Kreditgewährung (Mittelbereitstellung):** Niedrigere Zinsen verbilligen die Refinanzierung der Banken und erleichtern Unternehmen und Haushalten die Kreditaufnahme. Gemessen wird hier die gesamte **Mittelbereitstellung** der Monetären Finanzinstitute (Bilanzsumme abzüglich Sachanlagen und sonstiger Aktivpositionen; vgl. Köhler 1971, S. 21, Fußnote 5).
+          3. **Schritt 3 – Kredite und gesamtwirtschaftliche Nachfrage (nominales BIP):** Mit zusätzlichen Krediten werden Investitionen, Konsum sowie Vorleistungen und Vermögenstransaktionen finanziert. Die Differenz zwischen dem Wachstum des nominalen Bruttoinlandsprodukts und dem Kreditwachstum heißt **Finanzierungsrelation** – sie ist im Trend leicht negativ, weil das gesamte Zahlungsvolumen einer Volkswirtschaft größer ist als die reine Wertschöpfung (BIP).
+          4. **Schritt 4 – Aufteilung auf reale Produktion und Preisniveau:** Ob ein höheres nominales BIP-Wachstum zu mehr Produktion und Beschäftigung (**reales BIP**) führt oder in steigenden Preisen (**BIP-Deflator**) verpufft, hängt von der Auslastung des Produktionspotenzials und dem Zusammenspiel mit der Finanzpolitik ab.
+          5. **Schritt 5 – Geldmenge M3 und Umlaufgeschwindigkeit:** Parallel dazu schlägt sich die gesamtwirtschaftliche Aktivität in der **Geldmenge M3** nieder; die Differenz zwischen nominalem BIP-Wachstum und M3-Wachstum entspricht der Veränderungsrate der **Umlaufgeschwindigkeit des Geldes**.
+
+          ### 3. Warum Zinspolitik allein im Abschwung nicht ausreicht
+
+          An jedem Übergang messen **Elastizitäten**, um wie viel Prozent sich die Zielgröße bei einer einprozentigen Veränderung der vorgelagerten Größe bewegt. Da Verhaltensgrößen wie Umlaufgeschwindigkeit und Liquiditätsneigung im Konjunkturverlauf schwanken (Köhler 1971, S. 10, 19), wechseln Elastizitäten bei Regimewechseln ihr Vorzeichen. In einer Rezession reichen niedrige Zinsen allein nicht aus, um Investitionen anzustoßen, wenn Unternehmen keine Absatzchancen sehen – deshalb bedarf es der **Kooperation von Geld- und Finanzpolitik**.
+
+          ### 4. Datenbasis und Dokumentation
+
+          Alle Berechnungen beruhen ausschließlich auf **reinen Ursprungswerten** (weder saison- noch kalenderbereinigt, Anpassungscode `N`) aus dem **ECB Data Portal** der Europäischen Zentralbank für den Euroraum (EWU). Die vollständigen Zeitreihen, Formeln und Quellen stehen in der [Excel-Dokumentation (DE)](/downloads/dokumentation_geldpolitik_de.xlsx) bereit.
+
+          ---
+
+          [← Zurück zur Übersicht](/)
+          """)
+
+          with open("content/geldpolitik/_index.md", "w", encoding="utf-8") as f:
+              f.write(ov_de)
+
+          email = "actions-bot" + chr(64) + "example.org"
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", email], check=True)
+          subprocess.run(["git", "add", "content/_index.md", "content/geldpolitik/_index.md"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add German Geldpolitik overview page and homepage link"], check=True)
+          subprocess.run(["git", "push"], check=True)
           EOF
