@@ -1,8 +1,42 @@
 name: Fix Helper
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   fix:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Fix Helper bereit"
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'EOF'
+          import os, re, shutil, subprocess
+
+          for path in ["content/_index.md", "content/_index.en.md"]:
+              if os.path.exists(path):
+                  with open(path, "r", encoding="utf-8") as f:
+                      txt = f.read()
+                  txt = re.sub(r'\s*<li><a href="(?:/en)?/geldpolitik/">.*?</li>\n?', '\n', txt, flags=re.DOTALL)
+                  with open(path, "w", encoding="utf-8") as f:
+                      f.write(txt)
+
+          for d in ["content/geldpolitik", "static/geldpolitik"]:
+              if os.path.exists(d):
+                  shutil.rmtree(d)
+
+          for fpath in [
+              "scripts/update_geldpolitik.py",
+              "data/cache/geldpolitik_snapshot.json",
+              "static/downloads/dokumentation_geldpolitik_de.xlsx",
+              "static/downloads/documentation_monetary_policy_en.xlsx",
+          ]:
+              if os.path.exists(fpath):
+                  os.remove(fpath)
+
+          email = "actions-bot" + chr(64) + "example.org"
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", email], check=True)
+          subprocess.run(["git", "add", "-A"], check=True)
+          subprocess.run(["git", "commit", "-m", "Revert all Geldpolitik changes to clean state"], check=True)
+          subprocess.run(["git", "push"], check=True)
+          EOF
