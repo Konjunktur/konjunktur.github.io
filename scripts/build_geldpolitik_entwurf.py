@@ -75,3 +75,98 @@ def norm_q(s):
         return pd.Series(dtype=float)
     idx = s.index.astype(str).str.replace("-", "", regex=False)
     return pd.Series(s.values, index=idx).groupby(level=0).mean().sort_index()
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import openpyxl
+from openpyxl.styles import Font, PatternFill
+
+def yoy(s, p):
+    return (s / s.shift(p) - 1.0) * 100.0
+
+def compute_datasets(raw):
+    m = {k: to_monthly(v) for k, v in raw.items()}
+    idx_m = sorted(set().union(*[m[k].index for k in ["nfa", "notes", "gov", "oth", "mro", "ltro", "mlf", "sec", "df", "ca", "mrr_req", "assets", "nfa_mfi", "rem_mfi", "m3_g"]]))
+    df_m = pd.DataFrame(index=idx_m)
+    for k in ["nfa", "notes", "gov", "oth", "mro", "ltro", "mlf", "sec", "df", "ca", "mrr_req", "assets", "nfa_mfi", "rem_mfi", "m3_g", "rate_mro", "rate_mlf", "rate_df"]:
+        df_m[k] = m[k].reindex(idx_m)
+    for k in ["rate_mro", "rate_mlf", "rate_df"]:
+        df_m[k] = df_m[k].ffill()
+    df_m["overnight"] = np.where(df_m.index < "2022-01", m["eonia"].reindex(idx_m), m["estr"].reindex(idx_m))
+
+    df_m["market_factors"] = df_m["nfa"] - df_m["notes"] - df_m["gov"] - df_m["oth"]
+    df_m["liq_policy"] = df_m["mro"] + df_m["ltro"] + df_m["mlf"] + df_m["sec"] - df_m["df"]
+    df_m["liq_balance"] = df_m["liq_policy"] + df_m["market_factors"]
+    df_m["liq_effect"] = df_m["liq_policy"] - df_m["market_factors"]
+    df_m["excess_res"] = df_m["liq_balance"] - df_m["mrr_req"]
+    df_m["credit"] = df_m["assets"] - df_m["nfa_mfi"] - df_m["rem_mfi"]
+    df_m["credit_g"] = yoy(df_m["credit"], 12)
+    df_m["liq_bal_g"] = yoy(df_m["liq_balance"], 12)
+    df_m["liq_eff_g"] = yoy(df_m["liq_effect"], 12)
+    df_m = df_m[df_m.index >= "1999-01"].copy()
+
+    q_raw = {k: norm_q(raw[k]) for k in ["gdp_n", "gdp_r", "emp", "prod", "unemp", "ur"]}
+    q_keys = sorted(q_raw["gdp_n"].index)
+    df_q = pd.DataFrame(index=q_keys)
+    for k in ["gdp_n", "gdp_r", "emp", "prod", "unemp", "ur"]:
+        df_q[k] = q_raw[k].reindex(q_keys)
+    q_map = pd.PeriodIndex(df_m.index, freq="M").to_timestamp().to_period("Q").astype(str)
+    for col in ["market_factors", "liq_policy", "liq_balance", "liq_effect", "excess_res", "credit", "overnight", "m3_g"]:
+        grp = df_m[col].groupby(q_map)
+        s_q = grp.mean()
+        s_q = s_q[grp.count() == 3]
+        df_q[col] = s_q.reindex(q_keys)
+
+    df_q["g_liq_bal"] = yoy(df_q["liq_balance"], 4)
+    df_q["g_liq_eff"] = yoy(df_q["liq_effect"], 4)
+    df_q["g_rate"] = yoy(df_q["overnight"], 4)
+    df_q["g_credit"] = yoy(df_q["credit"], 4)
+    df_q["g_gdp_n"] = yoy(df_q["gdp_n"], 4)
+    df_q["g_gdp_r"] = yoy(df_q["gdp_r"], 4)
+    df_q["deflator"] = df_q["g_gdp_n"] - df_q["g_gdp_r"]
+    df_q["fin_rel"] = df_q["g_gdp_n"] - df_q["g_credit"]
+    df_q["velocity"] = df_q["g_gdp_n"] - df_q["m3_g"]
+    df_q["el_rate_liq"] = df_q["g_rate"] / df_q["g_liq_bal"]
+    df_q["el_cred_rate"] = df_q["g_credit"] / df_q["g_rate"]
+    df_q["el_gdp_cred"] = df_q["g_gdp_n"] / df_q["g_credit"]
+    df_q["el_price_rate"] = df_q["deflator"] / df_q["g_rate"]
+    df_q["el_gdpr_rate"] = df_q["g_gdp_r"] / df_q["g_rate"]
+
+    pot_raw = (df_q["emp"] + df_q["unemp"]) * df_q["prod"]
+    base_2010 = pot_raw.loc[pot_raw.index.str.startswith("2010")].mean()
+    df_q["pot_idx"] = 100.0 * pot_raw / base_2010
+    df_q["g_pot"] = yoy(df_q["pot_idx"], 4)
+    df_q["app_growth"] = df_q["g_gdp_r"] - df_q["g_pot"]
+    df_q = df_q[df_q.index >= "1999Q1"].copy()
+
+    df_q["year"] = df_q.index.str[:4]
+    full_years = [y for y, cnt in df_q.groupby("year")["gdp_n"].count().items() if cnt == 4]
+    df_y = pd.DataFrame(index=full_years)
+    for c in ["gdp_n", "gdp_r"]:
+        df_y[c] = df_q[df_q["year"].isin(full_years)].groupby("year")[c].sum()
+    for c in ["emp", "unemp", "prod", "ur", "credit", "m3_g", "overnight"]:
+        df_y[c] = df_q[df_q["year"].isin(full_years)].groupby("year")[c].mean()
+    df_y["g_gdp_n"] = yoy(df_y["gdp_n"], 1)
+    df_y["g_gdp_r"] = yoy(df_y["gdp_r"], 1)
+    df_y["g_credit"] = yoy(df_y["credit"], 1)
+    df_y["fin_rel"] = df_y["g_gdp_n"] - df_y["g_credit"]
+    df_y["g_pot"] = yoy((df_y["emp"] + df_y["unemp"]) * df_y["prod"], 1)
+
+    valid_ur = df_y["ur"].dropna()
+    last_y = int(valid_ur.index[-1])
+    ur_prev = float(valid_ur.iloc[-1])
+    g_pot_ref = float(df_y["g_pot"].dropna().iloc[-3:].mean())
+    fin_rel_3y = float(df_y["fin_rel"].dropna().iloc[-3:].mean())
+    orient_rows = []
+    step = 0
+    while ur_prev > 3.0001 and step < 12:
+        step += 1
+        ur_next = max(3.0, ur_prev - 1.0)
+        w_1_alq = ((1.0 + ur_next / 100.0) / (1.0 + ur_prev / 100.0) - 1.0) * 100.0
+        w_yr = g_pot_ref - w_1_alq
+        w_yn = w_yr + 2.0
+        w_cred = w_yn - fin_rel_3y
+        orient_rows.append({"year": str(last_y + step), "ur_start": ur_prev, "ur_end": ur_next, "g_pot": g_pot_ref, "w_yr": w_yr, "infl": 2.0, "w_yn": w_yn, "fin_rel_3y": fin_rel_3y, "w_cred": w_cred})
+        ur_prev = ur_next
+    return df_m, df_q, df_y, pd.DataFrame(orient_rows)
