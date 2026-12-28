@@ -16,36 +16,28 @@ jobs:
           with open("scripts/update_wechselkurse.py", "r", encoding="utf-8") as f:
               s = f.read()
 
-          s = s.replace("x_labels = [p[:4] for p in periods]", "x_labels = compact_period_labels(periods, lang)")
+          s = s.replace("labels = [p[:4] for p in periods]", "labels = compact_period_labels(periods, lang)")
           s = s.replace(
-              "    tick_positions = standard_time_tick_positions(periods)",
-              "    tick_positions = standard_time_tick_positions(periods)\n"
-              "    if len(tick_positions) >= 2 and (tick_positions[-1] - tick_positions[-2]) < 24:\n"
-              "        tick_positions = tick_positions[:-1]"
+              "primary_ticks = standard_time_tick_positions(periods)",
+              "primary_ticks = standard_time_tick_positions(periods)\n"
+              "    if len(primary_ticks) >= 2 and (primary_ticks[-1] - primary_ticks[-2]) < 24:\n"
+              "        primary_ticks = primary_ticks[:-1]"
           )
           s = s.replace(
-              "        axes.set_xticks(tick_positions)\n"
-              "        axes.set_xticklabels([x_labels[i] for i in tick_positions]",
-              "        axes.set_xticks(tick_positions)\n"
-              "        axes.set_xticklabels([periods[i][:4] for i in tick_positions]"
+              "ax.set_xticklabels(\n        [x_labels[p] for p in positions],",
+              "ax.set_xticklabels(\n        [('20' + x_labels[p][-2:] if gap_index is None else x_labels[p]) for p in positions],"
           )
           s = s.replace(
-              "        tickvals=tick_positions,\n"
-              "        ticktext=[x_labels[i] for i in tick_positions],",
-              "        tickvals=tick_positions,\n"
-              "        ticktext=[periods[i][:4] for i in tick_positions],"
+              "ticktext=[x_labels[p] for p in primary],",
+              "ticktext=[('20' + x_labels[p][-2:] if gap_index is None else x_labels[p]) for p in primary],"
           )
           s = s.replace(
-              'title2 = (\n'
-              '        "Erweiterter Kreis: USA, EWU, China, Japan, Brasilien, Mexiko, Russland gegenüber dem IWF-SZR"\n'
-              '        if lang == "de"\n'
-              '        else "Extended group: USA, Euro area, China, Japan, Brazil, Mexico, Russia vs. the IMF SDR"\n'
-              '    )',
-              'title2 = (\n'
-              '        "Erweiterter Länderkreis gegenüber dem IWF-SZR"\n'
-              '        if lang == "de"\n'
-              '        else "Extended country group versus the IMF SDR"\n'
-              '    )'
+              '"Erweiterter Kreis: USA, EWU, China, Japan, Brasilien, Mexiko, Russland gegenüber dem IWF-SZR"',
+              '"Erweiterter Länderkreis gegenüber dem IWF-SZR"'
+          )
+          s = s.replace(
+              '"Extended group: USA, Euro area, China, Japan, Brazil, Mexico, Russia versus the IMF SDR"',
+              '"Extended country group versus the IMF SDR"'
           )
 
           with open("scripts/update_wechselkurse.py", "w", encoding="utf-8") as f:
@@ -54,5 +46,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add scripts/update_wechselkurse.py
-          git commit -m "Fix monthly X-axis continuity, 5-year tick labels, and SZR 7-country title"
+          git commit -m "Restore monthly series continuity, 5-year X-axis labels, and single-line SZR 7-country title"
           git push
