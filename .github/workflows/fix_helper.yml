@@ -15,39 +15,40 @@ jobs:
           python3 - <<'EOF'
           import subprocess
 
-          with open("scripts/update_wechselkurse.py", "r", encoding="utf-8") as f:
+          with open(".github/workflows/hugo.yml", "r", encoding="utf-8") as f:
               s = f.read()
 
-          target = "    wb.save(path)"
-          patch = (
-              "    for sh in wb.worksheets:\n"
-              "        for r in sh.iter_rows():\n"
-              "            for c in r:\n"
-              "                if isinstance(c.value, str) and (c.value.startswith('Konjunkturschattierungen:') or c.value.startswith('Recession shading:')):\n"
-              "                    c.value = None\n"
-              "    start_row = 7\n"
-              "    for r in range(1, ws3.max_row + 1):\n"
-              "        if ws3.cell(row=r, column=1).value in ('Periode', 'Period'):\n"
-              "            start_row = r + 1\n"
-              "            break\n"
-              "    for row_idx, row_vals in enumerate(rows, start=start_row):\n"
-              "        for col_idx, val in enumerate(row_vals, start=1):\n"
-              "            if isinstance(val, str) and val.startswith('='):\n"
-              "                cell = ws3.cell(row=row_idx, column=col_idx)\n"
-              "                cell.value = val\n"
-              "                cell.data_type = 'f'\n"
-              "    wb.save(path)"
+          old = "  schedule:\n    - cron: '15 8 * * 1,4'\n"
+          new = (
+              "  schedule:\n"
+              "    - cron: '15 8 * * 1,4'\n"
+              "  workflow_run:\n"
+              "    workflows:\n"
+              "      - \"Update Aussenhandel Industrie\"\n"
+              "      - \"Update Beschaeftigte Verarbeitendes Gewerbe\"\n"
+              "      - \"Update Dashboard Charts\"\n"
+              "      - \"Update Industrie Kennzahlen\"\n"
+              "      - \"Update Industrie Umsatz\"\n"
+              "      - \"Update Kapazitaetsauslastung\"\n"
+              "      - \"Update Konjunktur Arbeitsmarkt\"\n"
+              "      - \"Update Loehne\"\n"
+              "      - \"Update Produktionspotenzial\"\n"
+              "      - \"Update Spannungszahl\"\n"
+              "      - \"Update Wechselkurse\"\n"
+              "    types:\n"
+              "      - completed\n"
+              "    branches: [\"main\"]\n"
           )
-          assert target in s, "wb.save(path) not found"
-          s = s.replace(target, patch)
+          assert old in s, "Target block not found"
+          s = s.replace(old, new)
 
-          with open("scripts/update_wechselkurse.py", "w", encoding="utf-8") as f:
+          with open(".github/workflows/hugo.yml", "w", encoding="utf-8") as f:
               f.write(s)
 
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
-          subprocess.run(["git", "add", "scripts/update_wechselkurse.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Finalize Excel formulas and remove shading note in Wechselkurse"], check=True)
+          subprocess.run(["git", "add", ".github/workflows/hugo.yml"], check=True)
+          subprocess.run(["git", "commit", "-m", "Auto-deploy Pages after data update workflows"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
