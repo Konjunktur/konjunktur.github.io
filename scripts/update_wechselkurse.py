@@ -558,7 +558,7 @@ def save_chart(
     positions = [p for p in positions if 0 <= p < len(x_labels)]
     ax.set_xticks([x_values[p] for p in positions])
     ax.set_xticklabels(
-        [x_labels[p] for p in positions],
+        [('20' + x_labels[p][-2:] if gap_index is None else x_labels[p]) for p in positions],
         rotation=0,
         ha="center",
         fontsize=8.5,
@@ -693,7 +693,7 @@ def save_chart(
         linecolor="#94A3B8",
         tickmode="array",
         tickvals=[x_labels[p] for p in primary],
-        ticktext=[x_labels[p] for p in primary],
+        ticktext=[('20' + x_labels[p][-2:] if gap_index is None else x_labels[p]) for p in primary],
         tickfont={"size": 10.0, "color": "#475569"},
     )
     yaxis_kwargs = {
@@ -752,9 +752,9 @@ def render_szr(data, lang):
     )
 
     title2 = (
-        "Erweiterter Kreis: USA, EWU, China, Japan, Brasilien, Mexiko, Russland gegenüber dem IWF-SZR"
+        "Erweiterter Länderkreis gegenüber dem IWF-SZR"
         if lang == "de"
-        else "Extended group: USA, Euro area, China, Japan, Brazil, Mexico, Russia versus the IMF SDR"
+        else "Extended country group versus the IMF SDR"
     )
     sub2 = (
         "Wert einer Währungseinheit in SZR (Cross-Rates), Index 2010 = 100 · Jahresdurchschnitte ab 2019 und jüngste 12 Monate"
@@ -785,8 +785,10 @@ def render_szr(data, lang):
 
 def render_ppp(cpi, rebased, infl, data, lang):
     periods = list(rebased.index)
-    labels = [p[:4] for p in periods]
+    labels = compact_period_labels(periods, lang)
     primary_ticks = standard_time_tick_positions(periods)
+    if len(primary_ticks) >= 2 and (primary_ticks[-1] - primary_ticks[-2]) < 24:
+        primary_ticks = primary_ticks[:-1]
 
     title = "Verbraucherpreisindizes im Vergleich" if lang == "de" else "Consumer price indices in comparison"
     sub = ("Januar 1999 = 100 · China, USA, EWU und Deutschland"
