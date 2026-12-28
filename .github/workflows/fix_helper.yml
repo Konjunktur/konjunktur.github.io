@@ -14,9 +14,33 @@ jobs:
       - run: |
           pip install pandas numpy requests matplotlib plotly openpyxl
           python3 - <<'EOF'
-          import py_compile, sys
-          sys.path.insert(0, "scripts")
+          import py_compile, subprocess
+
+          with open("scripts/update_geldpolitik.py", "r", encoding="utf-8") as f:
+              s = f.read()
+
+          s = s.replace('lines.append(f"\n*Quelle:', 'lines.append(f"\\n*Quelle:')
+          s = s.replace('lines.append(f"\n*Source:', 'lines.append(f"\\n*Source:')
+          s = s.replace('src = f"\n*Quelle:', 'src = f"\\n*Quelle:')
+          s = s.replace('src = f"\n*Source:', 'src = f"\\n*Source:')
+
+          with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
+              f.write(s)
+
           py_compile.compile("scripts/update_geldpolitik.py", doraise=True)
-          import update_geldpolitik
-          print("SYNTAX & IMPORT OK:", len(update_geldpolitik.SERIES), "series ready")
+          print("COMPILE OK")
+
+          email = "actions-bot" + chr(64) + "example.org"
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", email], check=True)
+          subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Fix escaped newlines in update_geldpolitik.py"], check=True)
+          subprocess.run(["git", "push"], check=True)
           EOF
+          python scripts/update_geldpolitik.py
+          git add static/geldpolitik/ static/downloads/dokumentation_geldpolitik_de.xlsx static/downloads/documentation_monetary_policy_en.xlsx data/cache/geldpolitik_snapshot.json content/geldpolitik/
+          if ! git diff --staged --quiet; then
+            git commit -m "Generate initial Geldpolitik charts, tables, and Excel documentation"
+            git push
+          fi
+
