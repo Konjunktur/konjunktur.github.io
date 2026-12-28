@@ -1,6 +1,8 @@
 name: Fix Helper
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   fix:
     runs-on: ubuntu-latest
@@ -12,24 +14,29 @@ jobs:
       - run: |
           pip install pandas numpy requests openpyxl
           python3 -c '
-          import concurrent.futures, numpy as np, pandas as pd
+          import subprocess, numpy as np, pandas as pd
+          with open("scripts/build_gp_xlsx.py", "r", encoding="utf-8") as f:
+              s = f.read().replace("        try:\n        r =", "        try:\n            r =")
+          with open("scripts/build_gp_xlsx.py", "w", encoding="utf-8") as f:
+              f.write(s)
+          em = "actions-bot" + chr(64) + "example.org"
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", em], check=True)
+          subprocess.run(["git", "add", "scripts/build_gp_xlsx.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Fix indentation in build_gp_xlsx.py"], check=True)
+          subprocess.run(["git", "push"], check=True)
+          import concurrent.futures
           from scripts.build_gp_xlsx import SERIES, fetch_best
-
           with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
               res = dict(ex.map(fetch_best, SERIES))
-
           def to_m(s):
-              if s.empty:
-                  return pd.Series(dtype=float)
+              if s.empty: return pd.Series(dtype=float)
               idx = s.index.astype(str)
               if "-W" in idx[0]:
                   d = pd.to_datetime(idx + "-3", format="%G-W%V-%u", errors="coerce")
                   v = ~d.isna()
-                  p = d[v].to_period("M").astype(str)
-                  return pd.Series(s.values[v], index=p).groupby(level=0).mean().sort_index()
-              p = pd.PeriodIndex(idx.str[:7], freq="M").astype(str)
-              return pd.Series(s.values, index=p).groupby(level=0).mean().sort_index()
-
+                  return pd.Series(s.values[v], index=d[v].to_period("M").astype(str)).groupby(level=0).mean().sort_index()
+              return pd.Series(s.values, index=pd.PeriodIndex(idx.str[:7], freq="M").astype(str)).groupby(level=0).mean().sort_index()
           m = {k: to_m(v[1]) for k, v in res.items()}
           idx = sorted(set().union(*[m[k].index for k in ["nfa", "notes", "gov", "oth", "mro", "ltro", "sec", "mlf", "df"]]))
           df = pd.DataFrame({k: m[k].reindex(idx) for k in ["mrr", "nfa", "notes", "gov", "oth", "mro", "ltro", "sec", "mlf", "df", "act", "fix", "rem", "m3"]})
@@ -40,8 +47,7 @@ jobs:
           df["cr"] = df["act"] - df["fix"] - df["rem"]
           qm = pd.PeriodIndex(df.index, freq="M").to_timestamp().to_period("Q").astype(str)
           q = df[["ls", "ov", "cr", "m3"]].groupby(qm).mean()
-          for c in ["ls", "ov", "cr"]:
-              q[f"g_{c}"] = (q[c] / q[c].shift(4) - 1.0) * 100.0
+          for c in ["ls", "ov", "cr"]: q[f"g_{c}"] = (q[c] / q[c].shift(4) - 1.0) * 100.0
           print("=== CHECKPOINT-VERGLEICH ===")
           for p in ["2000Q1", "2001Q1", "2002Q1", "2020Q1", "2020Q2", "2021Q2", "2022Q4", "2023Q4", "2025Q4"]:
               if p in q.index:
