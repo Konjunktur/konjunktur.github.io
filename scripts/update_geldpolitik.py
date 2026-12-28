@@ -324,3 +324,64 @@ def build_charts(df_m, df_q, df_orient, stand):
             f"Quelle: EZB (MNA, LFSI, BSI), eigene Berechnungen (Vollbesch.-Referenz 3,0 %). Stand: {stand}" if lang == "de" else f"Source: ECB (MNA, LFSI, BSI), own calculations (3.0% benchmark). As of: {stand}",
             f"orientierungsgroessen_ewu{suf}", list(range(len(xo))), xo, scale=1.0, dec=1
         )
+
+def replace_block(path, tag, content):
+    with open(path, "r", encoding="utf-8") as f:
+        txt = f.read()
+    pat = re.compile(rf"<!--{tag}-->.*?<!--/{tag}-->", re.DOTALL)
+    if pat.search(txt):
+        txt = pat.sub(f"<!--{tag}-->\n{content}\n<!--/{tag}-->", txt)
+    else:
+        txt = txt.replace(f"<!--{tag}-->", f"<!--{tag}-->\n{content}\n<!--/{tag}-->")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(txt)
+
+def update_markdown_tables(df_q, df_orient, stand):
+    q_sub = df_q.dropna(subset=["g_gdp_n", "g_credit"]).tail(6)
+    periods = q_sub.index.tolist()
+    rows_spec = [
+        ("1. Liquiditätstransaktionen & Geldmarktzinsen", "1. Liquidity Operations & Money Market Rates", None, 1),
+        ("Zuwachsrate Liquiditätssaldo (%)", "Liquidity balance growth (%)", "g_liq_bal", 1),
+        ("Zuwachsrate Liquiditätseffekt (%)", "Liquidity effect growth (%)", "g_liq_eff", 1),
+        ("Zuwachsrate Tagesgeldzins (%)", "Overnight rate growth (%)", "g_rate", 1),
+        ("Zinselastizität Liquidität", "Interest elasticity of liquidity", "el_rate_liq", 2),
+        ("2. Geldmarktzinsen & Kreditgewährung", "2. Money Market Rates & Credit Provision", None, 1),
+        ("Tagesgeldzins EONIA/€STR (% p. a.)", "Overnight rate EONIA/€STR (% p.a.)", "overnight", 2),
+        ("Kreditelastizität des Zinses", "Interest elasticity of credit", "el_cred_rate", 2),
+        ("Zuwachsrate Kredite (Mittelbereitstellung, %)", "Credit growth (funds provision, %)", "g_credit", 1),
+        ("3. Finanzierung gesamtwirtschaftlicher Leistung", "3. Financing of Aggregate Output", None, 1),
+        ("Finanzierungsrelation (%-Punkte)", "Financing relation (pp)", "fin_rel", 1),
+        ("BIP-Elastizität der Kredite", "GDP elasticity of credit", "el_gdp_cred", 2),
+        ("Zuwachsrate nominales BIP (%)", "Nominal GDP growth (%)", "g_gdp_n", 1),
+        ("4. Verteilung auf reale Leistungen & Preise", "4. Split Between Real Output & Prices", None, 1),
+        ("Preiselastizität in Bezug auf Zinsen", "Price elasticity wrt interest rates", "el_price_rate", 2),
+        ("Preissteigerungsrate (BIP-Deflator, %)", "Price change (GDP deflator, %)", "deflator", 1),
+        ("Real-BIP-Elastizität in Bezug auf Zinsen", "Real GDP elasticity wrt interest rates", "el_gdpr_rate", 2),
+        ("Zuwachsrate reales BIP (%)", "Real GDP growth (%)", "g_gdp_r", 1),
+        ("5. Einfluss auf die Geldmenge M3", "5. Impact on Broad Money M3", None, 1),
+        ("Umlaufgeschwindigkeit des Geldes (%-Pkt.)", "Velocity of money (pp)", "velocity", 1),
+        ("Zuwachsrate Geldmenge M3 (%)", "M3 money supply growth (%)", "m3_g", 1),
+    ]
+    for lang, path, tag in [("de", "content/geldpolitik/transmission/_index.md", "GP_TRANS_TABLE_DE"), ("en", "content/geldpolitik/transmission/_index.en.md", "GP_TRANS_TABLE_EN")]:
+        hdr = "| " + ("Transmissionsstufe / Kennzahl" if lang == "de" else "Transmission Step / Indicator") + " | " + " | ".join(periods) + " |"
+        sep = "|---|" + "|".join(["---:"] * len(periods)) + "|"
+        lines = [hdr, sep]
+        for lb_de, lb_en, col, dec in rows_spec:
+            lb = lb_de if lang == "de" else lb_en
+            if col is None:
+                lines.append(f"| **{lb}** | " + " | ".join([""] * len(periods)) + " |")
+            else:
+                vals = [fmt_num(q_sub.loc[p, col], dec=dec, lang=lang) for p in periods]
+                lines.append(f"| {lb} | " + " | ".join(vals) + " |")
+        lines.append(f"
+*Quelle: EZB (ILM, BSI, FM, EST, MNA), eigene Berechnungen nach Claus Köhler. Stand: {stand}.*" if lang == "de" else f"
+*Source: ECB (ILM, BSI, FM, EST, MNA), own calculations following Claus Köhler. As of: {stand}.*")
+        replace_block(path, tag, "
+".join(lines))
+
+    lp = periods[-1]
+    r_last = q_sub.loc[lp]
+    sum_de = f"Im jüngsten verfügbaren Quartal **{lp}** lag der Tagesgeldzins bei **{fmt_num(r_last['overnight'], 2, 'de')} %**, das Kreditwachstum bei **{fmt_num(r_last['g_credit'], 1, 'de')} %**, das nominale BIP-Wachstum bei **{fmt_num(r_last['g_gdp_n'], 1, 'de')} %** (real **{fmt_num(r_last['g_gdp_r'], 1, 'de')} %**, BIP-Deflator **{fmt_num(r_last['deflator'], 1, 'de')} %**) und das M3-Wachstum bei **{fmt_num(r_last['m3_g'], 1, 'de')} %**."
+    sum_en = f"In the latest available quarter **{lp}**, the overnight rate stood at **{fmt_num(r_last['overnight'], 2, 'en')}%**, credit growth at **{fmt_num(r_last['g_credit'], 1, 'en')}%**, nominal GDP growth at **{fmt_num(r_last['g_gdp_n'], 1, 'en')}%** (real **{fmt_num(r_last['g_gdp_r'], 1, 'en')}%**, GDP deflator **{fmt_num(r_last['deflator'], 1, 'en')}%**), and M3 growth at **{fmt_num(r_last['m3_g'], 1, 'en')}%**."
+    replace_block("content/geldpolitik/transmission/_index.md", "GP_TRANS_SUMMARY_DE", sum_de)
+    replace_block("content/geldpolitik/transmission/_index.en.md", "GP_TRANS_SUMMARY_EN", sum_en)
