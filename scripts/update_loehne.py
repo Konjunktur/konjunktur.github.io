@@ -1946,71 +1946,27 @@ def write_excel(lang, cache, s, kind):
         os.makedirs(output_dir, exist_ok=True)
         pp_excel_add_recession_methodology(wb, "de" if is_de else "en")
         pp_excel_standardize_series_formats(wb, "de" if is_de else "en")
+        ws_g.column_dimensions["E"].width = 68
+        for r_idx in range(7, 7 + len(data_periods)):
+            for c_num in range(2, 12):
+                cv = ws3.cell(r_idx, c_num)
+                if isinstance(cv.value, (int, float)):
+                    cv.value = round(float(cv.value) * 10.0, 2)
+                    cv.number_format = "#,##0.0"
+        for i in range(len(frows)):
+            fr = formula_start + i
+            for c_num in (2, 3, 4, 5, 6, 14, 15, 16, 17, 18, 20):
+                ws3.cell(fr, c_num).number_format = "0.0%"
+            for c_num in (7, 8, 9, 10, 11, 12, 13, 19):
+                ws3.cell(fr, c_num).number_format = "#,##0.0"
         wb.save(os.path.join(output_dir, name))
         print(f"Excel-Dokumentation erstellt: {os.path.relpath(output_dir, ROOT)}/{name}")
 
 
 INDEX_TEMPLATES = {
-    "de": """---
-title: "Schwerpunkt: Löhne"
----
-
-Aktuelle Daten zu den Größen Lohnentwicklung, Verteilungsspielraum, Reallöhne, Tarifverdienste, Mindestlohn und gesamtwirtschaftliche Nachfrage in Deutschland seit 1991.
-
-### Inhaltsverzeichnis
-
-- [Einführung](#einfuehrung)
-- [1. Verteilungsspielraum, Tarifverdienste, Mindestlohn und Reallöhne](/loehne/verteilung/)
-- [2. Lohnentwicklung und gesamtwirtschaftliche Nachfrage (BIP-Anteile)](/loehne/nachfrage/)
-
-## Einführung
-
-Deutschland verzeichnete über viele Jahre eine schwache Lohnentwicklung, begleitet von geringem privaten Konsum und einer schwachen Investitionstätigkeit – den Hauptursachen der schwachen Binnennachfrage. Die Löhne sind in jenen Jahren hinter die Produktivitäts- und Preisentwicklung bzw. das 2-%-Inflationsziel der EZB zurückgefallen. Der Verteilungsspielraum wurde nicht ausgeschöpft. Die darüber beeinflussten niedrigen Inflationsraten haben zu einer realen Abwertung gegenüber den Handelspartnern sowie zu hohen Export- und Leistungsbilanzüberschüssen geführt. Die aktuelle internationale Debatte um außenwirtschaftliche Ungleichgewichte Chinas – schwacher Binnenkonsum, hohe Exportüberschüsse und die im Fall Chinas unterstellte reale Unterbewertung der Währung (vgl. dazu die Rubrik [Wechselkurse](/wechselkurse/)) – beschreibt damit im Kern ein Problem, das Deutschland seit Jahrzehnten selbst prägt. Dieser Schwerpunkt analysiert die Löhne in Deutschland seit 1991 auf Basis amtlicher Daten des Statistischen Bundesamtes (Destatis).
-
-Zum Themenschwerpunkt vgl. a.:
-- Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day
-- Thorsten Hild, [Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann](https://x.com/ThorstenHild/status/1885768953596948617)
-
-## Zur Methodik und gesamtwirtschaftlichen Bedeutung
-
-Ob eine Lohnentwicklung angemessen ist, bemisst sich an zwei Maßstäben:
-
-1. Die Arbeitsproduktivität je Erwerbstätigenstunde. Wachsen die Löhne im selben Tempo wie die Produktivität, bleiben die Lohnstückkosten konstant; die Lohnentwicklung ist kostenneutral.
-2. Die Inflationsrate, gemessen am Verbraucherpreisindex (VPI), bzw. das 2-%-Ziel der EZB. Würden die Löhne nur mit der Produktivität steigen, trügen die Beschäftigten die gesamte Inflationslast. Der preisneutrale, stabilitätsorientierte Verteilungspielraum berücksichtigt daher die Teuerung bzw. das Inflationsziel, damit weder Lohn-Preis- noch Deflationsspiralen entstehen.
-
-Bleibt die Lohnentwicklung dauerhaft hinter diesem Spielraum zurück, wirkt das über mehrere Kanäle: Der private Konsum wird geschwächt und das Produktionspotenzial unterausgelastet; dem Staat entgehen Einnahmen, während die Sozialausgaben steigen; Fehlt der „Stachel“ des Lohns, verlieren Unternehmen den Anreiz, in den arbeitssparenden technischen Fortschritt, in Prozess- und Produktinnovationen zu investieren; über niedrige, unter dem Inflationsziel liegende Inflationsraten kommt es zur realen Abwertung sowie zu außenwirtschaftlichen Ungleichgewichten.
-""",
-    "en": """---
-title: "Focus: Wages"
----
-
-Current data on wage trends, scope for distribution, real wages, collectively agreed earnings, minimum wage, and aggregate demand in Germany since 1991.
-
-### Table of contents
-
-- [Introduction](#introduction)
-- [1. Scope for Distribution, Collectively Agreed Earnings, Minimum Wage, and Real Wages](/en/wages/distribution/)
-- [2. Wage Trends and Aggregate Demand (GDP Shares)](/en/wages/demand/)
-
-## Introduction
-
-For many years, Germany experienced weak wage growth, accompanied by low private consumption and weak investment activity—the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB's 2% inflation target. The scope for distribution was not exhausted. The low inflation rates influenced by this led to a real depreciation against trading partners as well as high export and current account surpluses. The current international debate about China's external imbalances—weak domestic consumption, high export surpluses and the real undervaluation of the currency alleged in China's case (see the [Exchange Rates](/en/exchange-rates/) section)—thus describes, at its core, a problem that has shaped Germany itself for decades. This focus analyses wages in Germany since 1991 on the basis of official data from the Federal Statistical Office (Destatis).
-
-For more on this topic, see:
-- Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day
-- Thorsten Hild, [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com/ThorstenHild/status/1885785315383648512)
-
-## Methodology and Macroeconomic Significance
-
-Whether wage development is appropriate is measured against two benchmarks:
-
-1. Labour productivity per hour worked. If wages grow at the same pace as productivity, unit labour costs remain constant; wage development is cost-neutral.
-2. The inflation rate, measured by the consumer price index (CPI), or the ECB's 2% target. If wages rose only in line with productivity, employees would bear the entire burden of inflation. The price-neutral, stability-oriented scope for distribution therefore accounts for inflation or the inflation target so that neither wage-price nor deflationary spirals emerge.
-
-If wage development persistently falls short of this scope, it affects the economy through several channels: private consumption is weakened and production potential underutilised; the state loses revenue while social spending rises; without the “spur” of wages, companies lose the incentive to invest in labour-saving technical progress and in process and product innovation; and low inflation rates below the inflation target lead to a real depreciation and external imbalances.
-""",
+    "de": '---\ntitle: "Schwerpunkt: Löhne"\n---\n\nAktuelle Daten zu den Größen Lohnentwicklung, Verteilungsspielraum, Reallöhne, Tarifverdienste, Mindestlohn und gesamtwirtschaftliche Nachfrage in Deutschland seit 1991.\n\n### Inhaltsverzeichnis\n\n- [Einführung](#einfuehrung)\n- [1. Verteilungsspielraum, Tarifverdienste, Mindestlohn und Reallöhne](/loehne/verteilung/)\n- [2. Lohnentwicklung und gesamtwirtschaftliche Nachfrage (BIP-Anteile)](/loehne/nachfrage/)\n\n## Einführung\n\nDeutschland verzeichnete über viele Jahre eine schwache Lohnentwicklung, begleitet von geringem privaten Konsum und einer schwachen Investitionstätigkeit – den Hauptursachen der schwachen Binnennachfrage. Die Löhne sind in jenen Jahren hinter die Produktivitäts- und Preisentwicklung bzw. das 2-%-Inflationsziel der EZB zurückgefallen. Der Verteilungsspielraum wurde nicht ausgeschöpft. Die darüber beeinflussten niedrigen Inflationsraten haben zu einer realen Abwertung gegenüber den Handelspartnern sowie zu hohen Export- und Leistungsbilanzüberschüssen geführt. Die aktuelle internationale Debatte um außenwirtschaftliche Ungleichgewichte Chinas – schwacher Binnenkonsum, hohe Exportüberschüsse und die im Fall Chinas unterstellte reale Unterbewertung der Währung (vgl. dazu die Rubrik [Wechselkurse](/wechselkurse/)) – beschreibt damit im Kern ein Problem, das Deutschland seit Jahrzehnten selbst prägt. Dieser Schwerpunkt analysiert die Löhne in Deutschland seit 1991 auf Basis amtlicher Daten des Statistischen Bundesamtes (Destatis).\n\nZum Themenschwerpunkt vgl. a.:\n- Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day\n- Thorsten Hild, [Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann](https://x.com/ThorstenHild/status/1885768953596948617)\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022\n\n## Zur Methodik und gesamtwirtschaftlichen Bedeutung\n\nOb eine Lohnentwicklung angemessen ist, bemisst sich an zwei Maßstäben:\n\n1. Die Arbeitsproduktivität je Erwerbstätigenstunde. Wachsen die Löhne im selben Tempo wie die Produktivität, ist die Lohnentwicklung kostenneutral.\n2. Die Inflationsrate, gemessen am Verbraucherpreisindex (VPI) oder am Harmonisierten Verbraucherpreisindex (HVPI), bzw. das 2-%-Ziel der EZB. Würden die Löhne nur mit der Produktivität steigen, trügen die Beschäftigten die gesamte Inflationslast. Der preisneutrale, stabilitätsorientierte Verteilungspielraum berücksichtigt daher die Teuerung bzw. das Inflationsziel, damit weder Lohn-Preis- noch Deflationsspiralen entstehen.\n\nBleibt die Lohnentwicklung dauerhaft hinter diesem Spielraum zurück, wirkt das über mehrere Kanäle: Der private Konsum wird geschwächt und das Produktionspotenzial unterausgelastet; dem Staat entgehen Einnahmen, während die Sozialausgaben steigen; Fehlt der „Stachel“ des Lohns, verlieren Unternehmen den Anreiz, in den arbeitssparenden technischen Fortschritt, in Prozess- und Produktinnovationen zu investieren; über niedrige, unter dem Inflationsziel liegende Inflationsraten kommt es zur realen Abwertung sowie zu außenwirtschaftlichen Ungleichgewichten.\n',
+    "en": '---\ntitle: "Focus: Wages"\n---\n\nCurrent data on wage trends, scope for distribution, real wages, collectively agreed earnings, minimum wage, and aggregate demand in Germany since 1991.\n\n### Table of contents\n\n- [Introduction](#introduction)\n- [1. Scope for Distribution, Collectively Agreed Earnings, Minimum Wage, and Real Wages](/en/wages/distribution/)\n- [2. Wage Trends and Aggregate Demand (GDP Shares)](/en/wages/demand/)\n\n## Introduction\n\nFor many years, Germany experienced weak wage growth, accompanied by low private consumption and weak investment activity—the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB\'s 2% inflation target. The scope for distribution was not exhausted. The low inflation rates influenced by this led to a real depreciation against trading partners as well as high export and current account surpluses. The current international debate about China\'s external imbalances—weak domestic consumption, high export surpluses and the real undervaluation of the currency alleged in China\'s case (see the [Exchange Rates](/en/exchange-rates/) section)—thus describes, at its core, a problem that has shaped Germany itself for decades. This focus analyses wages in Germany since 1991 on the basis of official data from the Federal Statistical Office (Destatis).\n\nFor more on this topic, see:\n- Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day\n- Thorsten Hild, [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com/ThorstenHild/status/1885785315383648512)\n- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu), Berlin 2022\n\n## Methodology and Macroeconomic Significance\n\nWhether wage development is appropriate is measured against two benchmarks:\n\n1. Labour productivity per hour worked. If wages grow at the same pace as productivity, wage development is cost-neutral.\n2. The inflation rate, measured by the consumer price index (CPI) or the Harmonised Index of Consumer Prices (HICP), or the ECB\'s 2% target. If wages rose only in line with productivity, employees would bear the entire burden of inflation. The price-neutral, stability-oriented scope for distribution therefore accounts for inflation or the inflation target so that neither wage-price nor deflationary spirals emerge.\n\nIf wage development persistently falls short of this scope, it affects the economy through several channels: private consumption is weakened and production potential underutilised; the state loses revenue while social spending rises; without the “spur” of wages, companies lose the incentive to invest in labour-saving technical progress and in process and product innovation; and low inflation rates below the inflation target lead to a real depreciation and external imbalances.\n',
 }
-
 
 def sync_index_markdown():
     """Schreibt die im Skript verankerte Markdown-Vorlage in alle Index-Dateien.

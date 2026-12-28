@@ -208,7 +208,7 @@ def main():
     html_files = sorted(STATIC.rglob("*.html"))
     png_count = 0
     for chart_path in html_files:
-        if chart_path.parent.name in {"beschaeftigte", "industrie", "kapazitaetsauslastung", "aussenhandel-industrie", "umsatz-industrie"}:
+        if chart_path.parent.name in {"beschaeftigte", "industrie", "kapazitaetsauslastung", "aussenhandel-industrie", "umsatz-industrie", "loehne"}:
             continue
         if chart_path.parent.name == "beschaeftigte":
             continue
