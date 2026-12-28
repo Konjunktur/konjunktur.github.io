@@ -225,3 +225,72 @@ def export_excel(df_m, df_q, df_y, df_orient, stand):
     style_sheet(ws5, len(cols_y))
 
     wb.save(os.path.join(OUT_DIR, "geldpolitik_daten_und_grafiken.xlsx"))
+
+def export_charts(df_m, df_q, df_orient, stand):
+    xm = df_m.index.tolist()
+    tim = [i for i, d in enumerate(xm) if d.endswith("-01") and int(d[:4]) % 5 == 0]
+    tlm = [xm[i][:4] for i in tim]
+    xq = df_q.index.tolist()
+    tiq = [i for i, d in enumerate(xq) if d.endswith("Q1") and int(d[:4]) % 5 == 0]
+    tlq = [xq[i][:4] for i in tiq]
+
+    specs = [
+        ("01_liquiditaet_ezb.png", xm, df_m, ["liq_policy", "market_factors", "liq_balance", "excess_res"], ["Liquiditätspolitik", "Marktfaktoren", "Liquiditätssaldo", "Überschussreserve"], "Liquiditätspolitik und Marktfaktoren des Eurosystems (Mrd. EUR)", 1000.0, tim, tlm, None),
+        ("02_zinsen_kredite.png", xm, df_m, ["rate_mro", "rate_df", "overnight", "credit_g"], ["Hauptrefinanzierungssatz", "Einlagenfazilität", "Tagesgeld (EONIA/€STR)", "Kredite (gg. Vorjahr)"], "Leitzinsen, Tagesgeldzins und Kreditwachstum in der EWU (%)", 1.0, tim, tlm, None),
+        ("03_elastizitaeten.png", xq, df_q, ["el_rate_liq", "el_cred_rate", "el_price_rate", "el_gdpr_rate"], ["Zinselastizität Liquidität", "Kreditelastizität Zins", "Preiselastizität Zins", "Real-BIP-Elastizität Zins"], "Elastizitäten entlang des Transmissionsprozesses in der EWU", 1.0, tiq, tlq, (-15, 15)),
+    ]
+    for fname, xv, df, cols, labs, title, sc, ti, tl, ylim in specs:
+        fig, ax = plt.subplots(figsize=(10.5, 5.2))
+        for c, lb in zip(cols, labs):
+            y = df[c] / sc
+            if ylim:
+                y = y.clip(ylim[0], ylim[1])
+            ax.plot(range(len(xv)), y, label=lb, linewidth=1.8)
+        ax.axhline(0, color="#666666", linewidth=0.8)
+        ax.set_xticks(ti)
+        ax.set_xticklabels(tl)
+        if ylim:
+            ax.set_ylim(ylim[0] - 1, ylim[1] + 1)
+        ax.set_title(title, fontsize=12, fontweight="bold")
+        ax.grid(True, linestyle="--", alpha=0.35)
+        ax.legend(loc="upper left", frameon=False, ncol=2)
+        fig.text(0.01, -0.02, f"Quelle: EZB, eigene Berechnungen nach Claus Köhler. Stand: {stand}", fontsize=8.5, color="#555555")
+        fig.savefig(os.path.join(OUT_DIR, fname), dpi=220, bbox_inches="tight")
+        plt.close(fig)
+
+    fig, ax1 = plt.subplots(figsize=(10.5, 5.2))
+    ax2 = ax1.twinx()
+    gvals = df_q["app_growth"].fillna(0)
+    ax1.bar(range(len(xq)), gvals, color=["#2ca02c" if v >= 0 else "#d62728" for v in gvals], alpha=0.55, label="BIP real − Potenzial (%-Pkt.)")
+    ax2.plot(range(len(xq)), df_q["ur"], color="#1f77b4", linewidth=2.0, label="Erwerbslosenquote (%)")
+    ax1.axhline(0, color="#666666", linewidth=0.8)
+    ax1.set_xticks(tiq)
+    ax1.set_xticklabels(tlq)
+    ax1.set_title("Angemessenes Wirtschaftswachstum und Erwerbslosenquote in der EWU", fontsize=12, fontweight="bold")
+    ax1.grid(True, linestyle="--", alpha=0.35)
+    fig.text(0.01, -0.02, f"Quelle: EZB (MNA, LFSI), eigene Berechnungen. Stand: {stand}", fontsize=8.5, color="#555555")
+    fig.savefig(os.path.join(OUT_DIR, "04_angemessenes_wachstum_ewu.png"), dpi=220, bbox_inches="tight")
+    plt.close(fig)
+
+    fig, ax = plt.subplots(figsize=(10.5, 5.0))
+    xo = df_orient["year"].tolist()
+    for c, lb in [("w_yr", "Notwendiges reales BIP-Wachstum"), ("w_yn", "Angemessenes nominales BIP-Wachstum"), ("w_cred", "Orientierungsgröße Kreditwachstum")]:
+        ax.plot(xo, df_orient[c], marker="o", label=lb, linewidth=2.0)
+    ax.set_title("Orientierungsgrößen für die Geldpolitik in der EWU (Vollbeschäftigungs-Referenz 3,0 %)", fontsize=12, fontweight="bold")
+    ax.grid(True, linestyle="--", alpha=0.35)
+    ax.legend(loc="upper right", frameon=False)
+    fig.text(0.01, -0.02, f"Quelle: EZB, eigene Berechnungen nach Claus Köhler. Stand: {stand}", fontsize=8.5, color="#555555")
+    fig.savefig(os.path.join(OUT_DIR, "05_orientierungsgroessen_ewu.png"), dpi=220, bbox_inches="tight")
+    plt.close(fig)
+
+def main():
+    stand = dt.date.today().strftime("%d.%m.%Y")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        raw = dict(ex.map(fetch_series, SERIES))
+    df_m, df_q, df_y, df_orient = compute_datasets(raw)
+    export_excel(df_m, df_q, df_y, df_orient, stand)
+    export_charts(df_m, df_q, df_orient, stand)
+    print("DONE: Excel + 5 charts saved in", OUT_DIR)
+
+if __name__ == "__main__":
+    main()
