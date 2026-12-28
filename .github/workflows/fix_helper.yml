@@ -13,38 +13,32 @@ jobs:
           python-version: "3.11"
       - run: |
           python3 - <<'EOF'
+          import subprocess
+
           with open("scripts/update_wechselkurse.py", "r", encoding="utf-8") as f:
               s = f.read()
 
-          s = s.replace("labels = [p[:4] for p in periods]", "labels = compact_period_labels(periods, lang)")
-          s = s.replace(
-              "primary_ticks = standard_time_tick_positions(periods)",
-              "primary_ticks = standard_time_tick_positions(periods)\n"
-              "    if len(primary_ticks) >= 2 and (primary_ticks[-1] - primary_ticks[-2]) < 24:\n"
-              "        primary_ticks = primary_ticks[:-1]"
+          old = "    ws3 = wb.worksheets[2]\n    ws3.row_dimensions[6].height = 30"
+          new = (
+              "    ws3 = wb.worksheets[2]\n"
+              "    for row_idx, row_vals in enumerate(rows, start=start):\n"
+              "        for col_idx, val in enumerate(row_vals, start=1):\n"
+              "            if isinstance(val, str) and val.startswith('='):\n"
+              "                cell = ws3.cell(row=row_idx, column=col_idx)\n"
+              "                cell.value = val\n"
+              "                cell.data_type = 'f'\n"
+              "    ws3.row_dimensions[6].height = 30"
           )
-          s = s.replace(
-              "ax.set_xticklabels(\n        [x_labels[p] for p in positions],",
-              "ax.set_xticklabels(\n        [('20' + x_labels[p][-2:] if gap_index is None else x_labels[p]) for p in positions],"
-          )
-          s = s.replace(
-              "ticktext=[x_labels[p] for p in primary],",
-              "ticktext=[('20' + x_labels[p][-2:] if gap_index is None else x_labels[p]) for p in primary],"
-          )
-          s = s.replace(
-              '"Erweiterter Kreis: USA, EWU, China, Japan, Brasilien, Mexiko, Russland gegenüber dem IWF-SZR"',
-              '"Erweiterter Länderkreis gegenüber dem IWF-SZR"'
-          )
-          s = s.replace(
-              '"Extended group: USA, Euro area, China, Japan, Brazil, Mexico, Russia versus the IMF SDR"',
-              '"Extended country group versus the IMF SDR"'
-          )
+          assert old in s, "Target block not found"
+          s = s.replace(old, new)
 
           with open("scripts/update_wechselkurse.py", "w", encoding="utf-8") as f:
               f.write(s)
+
+          email = "actions-bot" + chr(64) + "example.org"
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", email], check=True)
+          subprocess.run(["git", "add", "scripts/update_wechselkurse.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Ensure Excel formulas in Wechselkurse workbooks"], check=True)
+          subprocess.run(["git", "push"], check=True)
           EOF
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add scripts/update_wechselkurse.py
-          git commit -m "Restore monthly series continuity, 5-year X-axis labels, and single-line SZR 7-country title"
-          git push
