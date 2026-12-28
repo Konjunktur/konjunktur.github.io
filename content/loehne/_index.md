@@ -22,4 +22,4 @@ Zwei Indikatoren sind relevant, um zu beurteilen, ob die Lohnentwicklung angemes
 Zum Themenschwerpunkt vgl. a.:
 - Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day
 - Thorsten Hild, [Handelspolitik: Wie Deutschland einen Handelskrieg mit Trump abwenden kann](https://x.com/ThorstenHild/status/1885768953596948617)
-- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu10419/277901/1/1860132758.pdf), Berlin 2022
+- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://www.econstor.eu/bitstream/10419/277901/1/1860132758.pdf), Berlin 2022

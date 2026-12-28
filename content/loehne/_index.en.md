@@ -22,4 +22,4 @@ Two indicators are relevant to assess whether wage development is appropriate:
 For more on this topic, see:
 - Thorsten Hild, [Germany: Wage trends, scope for distribution, economic and social impacts, and policy implications](https://thorstenhild.substack.com/p/germany-wage-trends-scope-for-distribution), An analysis spanning the period from the early years of reunification to the present day
 - Thorsten Hild, [Trade policy: How Germany can avoid a trade war with Trump and save its own economy](https://x.com/ThorstenHild/status/1885785315383648512)
-- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://econstor.eu10419/277901/1/1860132758.pdf), Berlin 2022
+- Thorsten Hild, Research Report, [Wie werden sich die Löhne in Deutschland in den kommenden Jahren entwickeln?](https://www.econstor.eu/bitstream/10419/277901/1/1860132758.pdf), Berlin 2022
