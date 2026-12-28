@@ -15,82 +15,74 @@ jobs:
           python3 - <<'EOF'
           import subprocess, textwrap
 
-          part3b = textwrap.dedent("""\
+          part4a = textwrap.dedent("""\
 
-          def build_charts(df_m, df_q, df_orient, stand):
-              xm = df_m.index.tolist()
-              tim = [i for i, d in enumerate(xm) if d.endswith("-01") and int(d[:4]) % 5 == 0]
-              tlm = [xm[i][:4] for i in tim]
-              xq = df_q.index.tolist()
-              tiq = [i for i, d in enumerate(xq) if d.endswith("Q1") and int(d[:4]) % 5 == 0]
-              tlq = [xq[i][:4] for i in tiq]
+          def replace_block(path, tag, content):
+              with open(path, "r", encoding="utf-8") as f:
+                  txt = f.read()
+              pat = re.compile(rf"<!--{tag}-->.*?<!--/{tag}-->", re.DOTALL)
+              if pat.search(txt):
+                  txt = pat.sub(f"<!--{tag}-->\\n{content}\\n<!--/{tag}-->", txt)
+              else:
+                  txt = txt.replace(f"<!--{tag}-->", f"<!--{tag}-->\\n{content}\\n<!--/{tag}-->")
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(txt)
 
-              for lang, suf in [("de", ""), ("en", "_en")]:
-                  plot_lines(
-                      xm, df_m, ["liq_policy", "market_factors", "liq_balance", "excess_res"],
-                      ["Liquiditätspolitik", "Marktfaktoren", "Liquiditätssaldo", "Überschussreserve"] if lang == "de" else ["Liquidity policy", "Market factors", "Liquidity balance", "Excess reserves"],
-                      ["#1f77b4", "#d62728", "#2ca02c", "#ff7f0e"],
-                      "Liquiditätspolitik und Marktfaktoren des Eurosystems (Mrd. EUR)" if lang == "de" else "Eurosystem Liquidity Policy and Market Factors (EUR bn)",
-                      f"Quelle: EZB (ILM, BSI), eigene Berechnungen. Stand: {stand}" if lang == "de" else f"Source: ECB (ILM, BSI), own calculations. As of: {stand}",
-                      f"liquiditaet_ezb{suf}", tim, tlm, scale=1000.0, dec=1
-                  )
-                  plot_lines(
-                      xm, df_m, ["rate_mro", "rate_df", "overnight", "credit_g"],
-                      ["Hauptrefinanzierungssatz", "Einlagenfazilität", "Tagesgeld (EONIA/€STR)", "Kredite (gg. Vorjahr)"] if lang == "de" else ["Main refinancing rate", "Deposit facility", "Overnight rate (EONIA/€STR)", "Credit growth (YoY)"],
-                      ["#1f77b4", "#7f7f7f", "#d62728", "#2ca02c"],
-                      "Leitzinsen, Tagesgeldzins und Kreditwachstum in der EWU (%)" if lang == "de" else "Policy Rates, Overnight Rate, and Credit Growth in the Euro Area (%)",
-                      f"Quelle: EZB (FM, EST, BSI), eigene Berechnungen. Stand: {stand}" if lang == "de" else f"Source: ECB (FM, EST, BSI), own calculations. As of: {stand}",
-                      f"zinsen_kredite{suf}", tim, tlm, scale=1.0, dec=2
-                  )
-                  plot_lines(
-                      xq, df_q, ["el_rate_liq", "el_cred_rate", "el_price_rate", "el_gdpr_rate"],
-                      ["Zinselastizität Liquidität", "Kreditelastizität Zins", "Preiselastizität Zins", "Real-BIP-Elastizität Zins"] if lang == "de" else ["Interest elasticity of liquidity", "Interest elasticity of credit", "Interest elasticity of prices", "Interest elasticity of real GDP"],
-                      ["#1f77b4", "#2ca02c", "#d62728", "#9467bd"],
-                      "Elastizitäten entlang des Transmissionsprozesses in der EWU" if lang == "de" else "Elasticities Along the Transmission Process in the Euro Area",
-                      f"Quelle: EZB (ILM, BSI, FM, EST, MNA), eigene Berechnungen. Stand: {stand}" if lang == "de" else f"Source: ECB (ILM, BSI, FM, EST, MNA), own calculations. As of: {stand}",
-                      f"elastizitaeten{suf}", tiq, tlq, scale=1.0, dec=2, ylim=(-15, 15)
-                  )
-                  # Chart 4: Angemessenes Wachstum & Erwerbslosenquote EWU
-                  t4 = "Angemessenes Wirtschaftswachstum und Erwerbslosenquote in der EWU" if lang == "de" else "Appropriate Economic Growth and Unemployment Rate in the Euro Area"
-                  s4 = f"Quelle: EZB (MNA, LFSI), eigene Berechnungen. Stand: {stand}" if lang == "de" else f"Source: ECB (MNA, LFSI), own calculations. As of: {stand}"
-                  l4a = "Wachstumsdifferenz (BIP real − Potenzial, %-Pkt.)" if lang == "de" else "Growth gap (real GDP − potential, pp)"
-                  l4b = "Erwerbslosenquote (%)" if lang == "de" else "Unemployment rate (%)"
-                  fig, ax1 = plt.subplots(figsize=(10.5, 5.2))
-                  ax2 = ax1.twinx()
-                  gvals = df_q["app_growth"].fillna(0)
-                  ax1.bar(range(len(xq)), gvals, color=["#2ca02c" if v >= 0 else "#d62728" for v in gvals], alpha=0.55, label=l4a)
-                  ax2.plot(range(len(xq)), df_q["ur"], color="#1f77b4", linewidth=2.0, label=l4b)
-                  ax1.axhline(0, color="#666666", linewidth=0.8)
-                  ax1.set_xticks(tiq)
-                  ax1.set_xticklabels(tlq, rotation=0)
-                  ax1.set_title(t4, fontsize=12.5, fontweight="bold", pad=12)
-                  ax1.grid(True, linestyle="--", alpha=0.35)
-                  fig.text(0.01, -0.02, s4, fontsize=8.5, color="#555555")
-                  fpy = make_subplots(specs=[[{"secondary_y": True}]])
-                  fpy.add_trace(go.Bar(x=xq, y=df_q["app_growth"].round(1), name=l4a, marker_color=["#2ca02c" if (pd.notna(v) and v >= 0) else "#d62728" for v in df_q["app_growth"]], opacity=0.6), secondary_y=False)
-                  fpy.add_trace(go.Scatter(x=xq, y=df_q["ur"].round(1), name=l4b, line=dict(color="#1f77b4", width=2.2)), secondary_y=True)
-                  fpy.update_layout(title=t4)
-                  write_dual_chart(fig, fpy, f"angemessenes_wachstum_ewu{suf}")
+          def update_markdown_tables(df_q, df_orient, stand):
+              q_sub = df_q.dropna(subset=["g_gdp_n", "g_credit"]).tail(6)
+              periods = q_sub.index.tolist()
+              rows_spec = [
+                  ("1. Liquiditätstransaktionen & Geldmarktzinsen", "1. Liquidity Operations & Money Market Rates", None, 1),
+                  ("Zuwachsrate Liquiditätssaldo (%)", "Liquidity balance growth (%)", "g_liq_bal", 1),
+                  ("Zuwachsrate Liquiditätseffekt (%)", "Liquidity effect growth (%)", "g_liq_eff", 1),
+                  ("Zuwachsrate Tagesgeldzins (%)", "Overnight rate growth (%)", "g_rate", 1),
+                  ("Zinselastizität Liquidität", "Interest elasticity of liquidity", "el_rate_liq", 2),
+                  ("2. Geldmarktzinsen & Kreditgewährung", "2. Money Market Rates & Credit Provision", None, 1),
+                  ("Tagesgeldzins EONIA/€STR (% p. a.)", "Overnight rate EONIA/€STR (% p.a.)", "overnight", 2),
+                  ("Kreditelastizität des Zinses", "Interest elasticity of credit", "el_cred_rate", 2),
+                  ("Zuwachsrate Kredite (Mittelbereitstellung, %)", "Credit growth (funds provision, %)", "g_credit", 1),
+                  ("3. Finanzierung gesamtwirtschaftlicher Leistung", "3. Financing of Aggregate Output", None, 1),
+                  ("Finanzierungsrelation (%-Punkte)", "Financing relation (pp)", "fin_rel", 1),
+                  ("BIP-Elastizität der Kredite", "GDP elasticity of credit", "el_gdp_cred", 2),
+                  ("Zuwachsrate nominales BIP (%)", "Nominal GDP growth (%)", "g_gdp_n", 1),
+                  ("4. Verteilung auf reale Leistungen & Preise", "4. Split Between Real Output & Prices", None, 1),
+                  ("Preiselastizität in Bezug auf Zinsen", "Price elasticity wrt interest rates", "el_price_rate", 2),
+                  ("Preissteigerungsrate (BIP-Deflator, %)", "Price change (GDP deflator, %)", "deflator", 1),
+                  ("Real-BIP-Elastizität in Bezug auf Zinsen", "Real GDP elasticity wrt interest rates", "el_gdpr_rate", 2),
+                  ("Zuwachsrate reales BIP (%)", "Real GDP growth (%)", "g_gdp_r", 1),
+                  ("5. Einfluss auf die Geldmenge M3", "5. Impact on Broad Money M3", None, 1),
+                  ("Umlaufgeschwindigkeit des Geldes (%-Pkt.)", "Velocity of money (pp)", "velocity", 1),
+                  ("Zuwachsrate Geldmenge M3 (%)", "M3 money supply growth (%)", "m3_g", 1),
+              ]
+              for lang, path, tag in [("de", "content/geldpolitik/transmission/_index.md", "GP_TRANS_TABLE_DE"), ("en", "content/geldpolitik/transmission/_index.en.md", "GP_TRANS_TABLE_EN")]:
+                  hdr = "| " + ("Transmissionsstufe / Kennzahl" if lang == "de" else "Transmission Step / Indicator") + " | " + " | ".join(periods) + " |"
+                  sep = "|---|" + "|".join(["---:"] * len(periods)) + "|"
+                  lines = [hdr, sep]
+                  for lb_de, lb_en, col, dec in rows_spec:
+                      lb = lb_de if lang == "de" else lb_en
+                      if col is None:
+                          lines.append(f"| **{lb}** | " + " | ".join([""] * len(periods)) + " |")
+                      else:
+                          vals = [fmt_num(q_sub.loc[p, col], dec=dec, lang=lang) for p in periods]
+                          lines.append(f"| {lb} | " + " | ".join(vals) + " |")
+                  lines.append(f"\n*Quelle: EZB (ILM, BSI, FM, EST, MNA), eigene Berechnungen nach Claus Köhler. Stand: {stand}.*" if lang == "de" else f"\n*Source: ECB (ILM, BSI, FM, EST, MNA), own calculations following Claus Köhler. As of: {stand}.*")
+                  replace_block(path, tag, "\n".join(lines))
 
-                  # Chart 5: Orientierungsgroessen-Pfad
-                  xo = df_orient["year"].tolist()
-                  plot_lines(
-                      xo, df_orient, ["w_yr", "w_yn", "w_cred"],
-                      ["Notwendiges reales BIP-Wachstum", "Angemessenes nominales BIP-Wachstum", "Orientierungsgröße Kreditwachstum"] if lang == "de" else ["Required real GDP growth", "Appropriate nominal GDP growth", "Reference credit growth"],
-                      ["#2ca02c", "#1f77b4", "#ff7f0e"],
-                      "Orientierungsgrößen für die Geldpolitik in der EWU (%)" if lang == "de" else "Reference Values for Monetary Policy in the Euro Area (%)",
-                      f"Quelle: EZB (MNA, LFSI, BSI), eigene Berechnungen (Vollbesch.-Referenz 3,0 %). Stand: {stand}" if lang == "de" else f"Source: ECB (MNA, LFSI, BSI), own calculations (3.0% benchmark). As of: {stand}",
-                      f"orientierungsgroessen_ewu{suf}", list(range(len(xo))), xo, scale=1.0, dec=1
-                  )
+              lp = periods[-1]
+              r_last = q_sub.loc[lp]
+              sum_de = f"Im jüngsten verfügbaren Quartal **{lp}** lag der Tagesgeldzins bei **{fmt_num(r_last['overnight'], 2, 'de')} %**, das Kreditwachstum bei **{fmt_num(r_last['g_credit'], 1, 'de')} %**, das nominale BIP-Wachstum bei **{fmt_num(r_last['g_gdp_n'], 1, 'de')} %** (real **{fmt_num(r_last['g_gdp_r'], 1, 'de')} %**, BIP-Deflator **{fmt_num(r_last['deflator'], 1, 'de')} %**) und das M3-Wachstum bei **{fmt_num(r_last['m3_g'], 1, 'de')} %**."
+              sum_en = f"In the latest available quarter **{lp}**, the overnight rate stood at **{fmt_num(r_last['overnight'], 2, 'en')}%**, credit growth at **{fmt_num(r_last['g_credit'], 1, 'en')}%**, nominal GDP growth at **{fmt_num(r_last['g_gdp_n'], 1, 'en')}%** (real **{fmt_num(r_last['g_gdp_r'], 1, 'en')}%**, GDP deflator **{fmt_num(r_last['deflator'], 1, 'en')}%**), and M3 growth at **{fmt_num(r_last['m3_g'], 1, 'en')}%**."
+              replace_block("content/geldpolitik/transmission/_index.md", "GP_TRANS_SUMMARY_DE", sum_de)
+              replace_block("content/geldpolitik/transmission/_index.en.md", "GP_TRANS_SUMMARY_EN", sum_en)
           """)
 
           with open("scripts/update_geldpolitik.py", "a", encoding="utf-8") as f:
-              f.write(part3b)
+              f.write(part4a)
 
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Add Geldpolitik chart generation (part 3b/4)"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add Geldpolitik transmission markdown table generator (part 4a)"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
