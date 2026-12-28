@@ -1,32 +1,8 @@
-name: Update Geldpolitik
-
+name: Fix Helper
 on:
-  schedule:
-    - cron: '25 7 * * 1,4'
   workflow_dispatch:
-
-permissions:
-  contents: write
-
 jobs:
-  update:
+  fix:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install dependencies
-        run: pip install pandas numpy requests matplotlib plotly openpyxl
-      - name: Run Geldpolitik update script
-        run: PYTHONPATH=scripts python scripts/update_geldpolitik.py
-      - name: Commit and push updated Geldpolitik outputs
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "actions-bot@example.org"
-          git add static/geldpolitik/ static/downloads/dokumentation_geldpolitik_de.xlsx static/downloads/documentation_monetary_policy_en.xlsx data/cache/geldpolitik_snapshot.json content/geldpolitik/
-          if ! git diff --staged --quiet; then
-            git commit -m "Update Geldpolitik charts, tables, and documentation"
-            git push
-          fi
+      - run: echo "Fix Helper bereit"
