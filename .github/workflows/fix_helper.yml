@@ -1,98 +1,32 @@
-name: Fix Helper
+name: Update Geldpolitik
+
 on:
+  schedule:
+    - cron: '25 7 * * 1,4'
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
-  fix:
+  update:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - run: |
-          pip install pandas numpy requests matplotlib plotly openpyxl
-          python3 - <<'EOF'
-          import py_compile, subprocess
-
-          with open("scripts/update_geldpolitik.py", "r", encoding="utf-8") as f:
-              s = f.read()
-
-          old_tm = (
-              "def to_monthly(s):\n"
-              "    if s is None or s.empty:\n"
-              "        return pd.Series(dtype=float)\n"
-              "    idx = s.index.astype(str)\n"
-              "    if idx[0].find(\"-W\") != -1:\n"
-              "        dt_idx = pd.to_datetime(idx + \"-3\", format=\"%G-W%V-%u\", errors=\"coerce\")\n"
-              "    else:\n"
-              "        dt_idx = pd.to_datetime(idx, errors=\"coerce\")\n"
-              "    valid = ~dt_idx.isna()\n"
-              "    s2 = pd.Series(s.values[valid], index=dt_idx[valid].to_period(\"M\").astype(str))\n"
-              "    return s2.groupby(level=0).mean().sort_index()"
-          )
-          new_tm = (
-              "def normalize_q_index(s):\n"
-              "    if s is None or s.empty:\n"
-              "        return pd.Series(dtype=float)\n"
-              "    idx = s.index.astype(str).str.replace(\"-\", \"\", regex=False)\n"
-              "    return pd.Series(s.values, index=idx).groupby(level=0).mean().sort_index()\n\n"
-              "def to_monthly(s):\n"
-              "    if s is None or s.empty:\n"
-              "        return pd.Series(dtype=float)\n"
-              "    idx = s.index.astype(str)\n"
-              "    if \"-W\" in idx[0]:\n"
-              "        dt_idx = pd.to_datetime(idx + \"-3\", format=\"%G-W%V-%u\", errors=\"coerce\")\n"
-              "        valid = ~dt_idx.isna()\n"
-              "        s2 = pd.Series(s.values[valid], index=dt_idx[valid].to_period(\"M\").astype(str))\n"
-              "        return s2.groupby(level=0).mean().sort_index()\n"
-              "    if \"Q\" in idx[0]:\n"
-              "        return pd.Series(dtype=float)\n"
-              "    p_idx = pd.PeriodIndex(idx.str[:7], freq=\"M\").astype(str)\n"
-              "    return pd.Series(s.values, index=p_idx).groupby(level=0).mean().sort_index()"
-          )
-          assert old_tm in s, "to_monthly not found"
-          s = s.replace(old_tm, new_tm, 1)
-
-          old_q = (
-              "    q_keys = sorted(raw[\"gdp_n\"].index)\n"
-              "    df_q = pd.DataFrame(index=q_keys)\n"
-              "    for k in [\"gdp_n\", \"gdp_r\", \"emp\", \"prod\"]:\n"
-              "        df_q[k] = raw[k].reindex(q_keys)\n"
-              "    df_q[\"unemp\"] = monthly_to_quarterly(m[\"unemp\"], \"mean\").reindex(q_keys)\n"
-              "    df_q[\"ur\"] = monthly_to_quarterly(m[\"ur\"], \"mean\").reindex(q_keys)"
-          )
-          new_q = (
-              "    q_raw = {k: normalize_q_index(raw[k]) for k in [\"gdp_n\", \"gdp_r\", \"emp\", \"prod\"]}\n"
-              "    q_keys = sorted(q_raw[\"gdp_n\"].index)\n"
-              "    df_q = pd.DataFrame(index=q_keys)\n"
-              "    for k in [\"gdp_n\", \"gdp_r\", \"emp\", \"prod\"]:\n"
-              "        df_q[k] = q_raw[k].reindex(q_keys)\n"
-              "    unemp_q = normalize_q_index(raw[\"unemp\"]) if (not raw[\"unemp\"].empty and \"Q\" in str(raw[\"unemp\"].index[0])) else monthly_to_quarterly(m[\"unemp\"], \"mean\")\n"
-              "    ur_q = normalize_q_index(raw[\"ur\"]) if (not raw[\"ur\"].empty and \"Q\" in str(raw[\"ur\"].index[0])) else monthly_to_quarterly(m[\"ur\"], \"mean\")\n"
-              "    df_q[\"unemp\"] = unemp_q.reindex(q_keys)\n"
-              "    df_q[\"ur\"] = ur_q.reindex(q_keys)"
-          )
-          assert old_q in s, "q_keys block not found"
-          s = s.replace(old_q, new_q, 1)
-
-          with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
-              f.write(s)
-
-          py_compile.compile("scripts/update_geldpolitik.py", doraise=True)
-          email = "actions-bot" + chr(64) + "example.org"
-          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
-          subprocess.run(["git", "config", "user.email", email], check=True)
-          subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Fix pandas 3 quarterly period indexing in update_geldpolitik.py"], check=True)
-          subprocess.run(["git", "push"], check=True)
-          EOF
-          PYTHONPATH=scripts python scripts/update_geldpolitik.py
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install pandas numpy requests matplotlib plotly openpyxl
+      - name: Run Geldpolitik update script
+        run: PYTHONPATH=scripts python scripts/update_geldpolitik.py
+      - name: Commit and push updated Geldpolitik outputs
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "actions-bot@example.org"
           git add static/geldpolitik/ static/downloads/dokumentation_geldpolitik_de.xlsx static/downloads/documentation_monetary_policy_en.xlsx data/cache/geldpolitik_snapshot.json content/geldpolitik/
           if ! git diff --staged --quiet; then
-            git commit -m "Generate complete Geldpolitik charts, tables, and Excel documentation"
+            git commit -m "Update Geldpolitik charts, tables, and documentation"
             git push
           fi
