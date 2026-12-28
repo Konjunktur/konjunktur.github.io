@@ -373,11 +373,8 @@ def update_markdown_tables(df_q, df_orient, stand):
             else:
                 vals = [fmt_num(q_sub.loc[p, col], dec=dec, lang=lang) for p in periods]
                 lines.append(f"| {lb} | " + " | ".join(vals) + " |")
-        lines.append(f"
-*Quelle: EZB (ILM, BSI, FM, EST, MNA), eigene Berechnungen nach Claus Köhler. Stand: {stand}.*" if lang == "de" else f"
-*Source: ECB (ILM, BSI, FM, EST, MNA), own calculations following Claus Köhler. As of: {stand}.*")
-        replace_block(path, tag, "
-".join(lines))
+        lines.append(f"\n*Quelle: EZB (ILM, BSI, FM, EST, MNA), eigene Berechnungen nach Claus Köhler. Stand: {stand}.*" if lang == "de" else f"\n*Source: ECB (ILM, BSI, FM, EST, MNA), own calculations following Claus Köhler. As of: {stand}.*")
+        replace_block(path, tag, "\n".join(lines))
 
     lp = periods[-1]
     r_last = q_sub.loc[lp]
@@ -399,12 +396,9 @@ def update_orient_tables(df_y, df_orient, stand):
         for _, r in df_orient.iterrows():
             vals = [str(r["year"])] + [fmt_num(r[k], dec=1, lang=lang) for k in keys[1:]]
             lines.append("| " + " | ".join(vals) + " |")
-        src = f"
-*Quelle: EZB (MNA, LFSI, BSI), eigene Berechnungen nach Claus Köhler (Vollbeschäftigungs-Referenz 3,0 %). Stand: {stand}.*" if lang == "de" else f"
-*Source: ECB (MNA, LFSI, BSI), own calculations following Claus Köhler (3.0% benchmark). As of: {stand}.*"
+        src = f"\n*Quelle: EZB (MNA, LFSI, BSI), eigene Berechnungen nach Claus Köhler (Vollbeschäftigungs-Referenz 3,0 %). Stand: {stand}.*" if lang == "de" else f"\n*Source: ECB (MNA, LFSI, BSI), own calculations following Claus Köhler (3.0% benchmark). As of: {stand}.*"
         lines.append(src)
-        replace_block(path, tag, "
-".join(lines))
+        replace_block(path, tag, "\n".join(lines))
 
     r0 = df_orient.iloc[0]
     sum_de = (
