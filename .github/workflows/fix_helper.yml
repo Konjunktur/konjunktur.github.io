@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  fix-loehne-excel-final:
+  fix-econstor-url:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,59 +18,25 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: |
-          pip install pandas numpy matplotlib openpyxl plotly requests
-
-      - name: Fix EconStor PDF link and Excel source values in update_loehne.py
+      - name: Set exact EconStor PDF URL in loehne Markdown and script
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
 
-          pdf_url = "https://econstor.eu" + "10419/277901/1/1860132758.pdf"
-          for md_path in ("content/loehne/_index.md", "content/loehne/_index.en.md"):
-              mp = pathlib.Path(md_path)
-              mp.write_text(mp.read_text(encoding="utf-8").replace("](https://econstor.eu)", f"]({pdf_url})"), encoding="utf-8")
-
-          de_md = pathlib.Path("content/loehne/_index.md").read_text(encoding="utf-8")
-          en_md = pathlib.Path("content/loehne/_index.en.md").read_text(encoding="utf-8")
-
-          p = pathlib.Path("scripts/update_loehne.py")
-          txt = p.read_text(encoding="utf-8")
-
-          old_s2 = 'TXT[lang][src_key] + ("Ursprungswerte, nicht saison- oder kalenderbereinigt | Stand: "\n                                  if is_de else "Original values, not seasonally or calendar adjusted | As of: "),'
-          new_s2 = 'TXT[lang][src_key] + pp_excel_stand(),'
-          assert old_s2 in txt, "old_s2 not found"
-          txt = txt.replace(old_s2, new_s2, 1)
-
-          old_mul = (
-              '                if isinstance(cv.value, (int, float)):\n'
-              '                    cv.value = round(float(cv.value) * 10.0, 2)\n'
-              '                    cv.number_format = "#,##0.0"'
-          )
-          new_mul = (
-              '                if isinstance(cv.value, (int, float)):\n'
-              '                    cv.number_format = "#,##0.0"'
-          )
-          assert old_mul in txt, "old_mul not found"
-          txt = txt.replace(old_mul, new_mul, 1)
-
-          idx_start = txt.index("INDEX_TEMPLATES = {")
-          idx_end = txt.index("\ndef sync_index_markdown():")
-          txt = txt[:idx_start] + f'INDEX_TEMPLATES = {{\n    "de": {de_md!r},\n    "en": {en_md!r},\n}}\n' + txt[idx_end:]
-
-          p.write_text(txt, encoding="utf-8")
-          print("Step 3B patched cleanly.")
+          exact_url = "https://www.econstor.eu/bitstream/" + "10419/277901/1/1860132758.pdf"
+          for path in ("content/loehne/_index.md", "content/loehne/_index.en.md", "scripts/update_loehne.py"):
+              p = pathlib.Path(path)
+              txt = p.read_text(encoding="utf-8")
+              txt, n = re.subn(r"\(https?://[^)\s]*econstor\.eu[^)\s]*\)", f"({exact_url})", txt)
+              assert n >= 1, f"No econstor link found in {path}"
+              p.write_text(txt, encoding="utf-8")
+          print("Exact EconStor PDF URL set everywhere.")
           PY
 
-      - name: Regenerate loehne Excel files (and sync Markdown)
-        run: |
-          python3 scripts/update_loehne.py --cache
-
-      - name: Commit and push finalized loehne files
+      - name: Commit and push EconStor PDF URL fix
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions@example.com"
-          git add content/loehne/_index.md content/loehne/_index.en.md scripts/update_loehne.py static/loehne/ static/downloads/dokumentation_loehne_verteilung_de.xlsx static/downloads/documentation_wages_distribution_en.xlsx static/downloads/dokumentation_loehne_nachfrage_de.xlsx static/downloads/documentation_wages_demand_en.xlsx
-          git diff --cached --quiet || git commit -m "Finalize loehne Excel source values and EconStor PDF link"
+          git add content/loehne/_index.md content/loehne/_index.en.md scripts/update_loehne.py
+          git diff --cached --quiet || git commit -m "Fix EconStor PDF URL in loehne section"
           git push
