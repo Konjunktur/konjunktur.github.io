@@ -13,6 +13,39 @@ jobs:
           python-version: "3.11"
       - run: |
           pip install pandas numpy requests matplotlib plotly openpyxl
+          python3 - <<'EOF'
+          import py_compile, subprocess
+
+          with open("scripts/update_geldpolitik.py", "r", encoding="utf-8") as f:
+              s = f.read()
+
+          old = (
+              "    last_y = int(full_years[-1])\n"
+              "    ur_curr = float(df_y[\"ur\"].iloc[-1])\n"
+              "    g_pot_ref = float(df_y[\"g_pot\"].iloc[-3:].mean())\n"
+              "    fin_rel_3y = float(df_y[\"fin_rel\"].iloc[-3:].mean())"
+          )
+          new = (
+              "    valid_ur = df_y[\"ur\"].dropna()\n"
+              "    last_y = int(valid_ur.index[-1])\n"
+              "    ur_curr = float(valid_ur.iloc[-1])\n"
+              "    g_pot_ref = float(df_y[\"g_pot\"].dropna().iloc[-3:].mean())\n"
+              "    fin_rel_3y = float(df_y[\"fin_rel\"].dropna().iloc[-3:].mean())"
+          )
+          assert old in s, "Target block not found"
+          s = s.replace(old, new, 1)
+
+          with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
+              f.write(s)
+
+          py_compile.compile("scripts/update_geldpolitik.py", doraise=True)
+          email = "actions-bot" + chr(64) + "example.org"
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", email], check=True)
+          subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Use last valid annual unemployment rate for Geldpolitik reference path"], check=True)
+          subprocess.run(["git", "push"], check=True)
+          EOF
           PYTHONPATH=scripts python scripts/update_geldpolitik.py
           git config user.name "github-actions[bot]"
           git config user.email "actions-bot@example.org"
@@ -21,3 +54,4 @@ jobs:
             git commit -m "Generate initial Geldpolitik charts, tables, and Excel documentation"
             git push
           fi
+
