@@ -16,49 +16,49 @@ jobs:
           import os, subprocess, textwrap
 
           os.makedirs("content/geldpolitik/orientierungsgroessen", exist_ok=True)
-          or_de = textwrap.dedent("""\
+          or_en = textwrap.dedent("""\
           ---
-          title: "Orientierungsgrößen für die Geldpolitik in der EWU"
-          ---
-
-          Ableitung des angemessenen realen und nominalen Wirtschaftswachstums sowie der Orientierungsgröße für die Kreditgewährung in der Europäischen Währungsunion nach Claus Köhler.
-
-          [← Zurück zur Übersicht Geldpolitik](/geldpolitik/) · [Download Excel-Dokumentation (DE)](/downloads/dokumentation_geldpolitik_de.xlsx)
-
-          ## 1. Angemessenes Wirtschaftswachstum und Arbeitslosigkeit in der EWU
-
-          {{< plotly-iframe src="/geldpolitik/angemessenes_wachstum_ewu.html" title="Angemessenes Wirtschaftswachstum und Arbeitslosigkeit in der EWU" >}}
-
-          ### Erläuterung
-
-          Übersteigt die reale Wachstumsrate des Bruttoinlandsprodukts das Wachstum des Produktionspotenzials ($w_{Y^r} > w_{Y^*}$), liegt **angemessenes Wirtschaftswachstum** vor und die Zahl der Erwerbslosen sinkt. Bleibt das reale Wachstum hinter dem Potenzialwachstum zurück, steigt die Arbeitslosigkeit.
-
-          ## 2. Orientierungsgrößen für die Geldpolitik (Vollbeschäftigungs-Referenz 3,0 %)
-
-          <!--GP_ORIENT_TABLE_DE-->
-
-          {{< plotly-iframe src="/geldpolitik/orientierungsgroessen_ewu.html" title="Orientierungsgrößen für die Geldpolitik in der EWU" >}}
-
-          ### Methodik und Lesehilfe
-
-          <!--GP_ORIENT_SUMMARY_DE-->Aktuelle Kennzahlen werden beim nächsten Datenlauf automatisch aktualisiert.<!--/GP_ORIENT_SUMMARY_DE-->
-
-          1. **Notwendiges reales BIP-Wachstum ($w_{Y^r}$):** Ausgehend von der aktuellen Erwerbslosenquote in der EWU wird der schrittweise Abbau der Arbeitslosigkeit um jeweils 1,0 Prozentpunkt pro Jahr bis zur Vollbeschäftigungs-Referenz von **3,0 %** (2,0 % saisonale und 1,0 % friktionelle Arbeitslosigkeit) berechnet: $w_{Y^r} = w_{Y^*} - w_{(1+\text{ALQ})}$.
-          2. **Angemessenes nominales BIP-Wachstum ($w_{Y^n}$):** Addition des mittelfristigen Inflationsziels der EZB von **2,0 %** ($w_{Y^n} = w_{Y^r} + 2{,}0\,\%$).
-          3. **Orientierungsgröße für das Kreditwachstum:** Addition des dreijährigen Durchschnitts der **Finanzierungsrelation** ($\Delta\% \text{BIP}_{\text{nom}} - \Delta\% \text{Kredite}$), um das für das angemessene nominale Wachstum erforderliche Kreditexpansionstempo zu bestimmen (Köhler 1971, S. 27–33; 2004, S. 101–104).
-
+          title: "Reference Values for Monetary Policy in the Euro Area"
           ---
 
-          [← Zurück zur Übersicht Geldpolitik](/geldpolitik/)
+          Derivation of appropriate real and nominal GDP growth and the reference growth rate for credit provision in the Euro Area following Claus Köhler.
+
+          [← Back to Monetary Policy Overview](/en/geldpolitik/) · [Download Excel Documentation (EN)](/downloads/documentation_monetary_policy_en.xlsx)
+
+          ## 1. Appropriate Economic Growth and Unemployment in the Euro Area
+
+          {{< plotly-iframe src="/geldpolitik/angemessenes_wachstum_ewu_en.html" title="Appropriate Economic Growth and Unemployment in the Euro Area" >}}
+
+          ### Explanation
+
+          Whenever real GDP growth exceeds potential output growth ($w_{Y^r} > w_{Y^*}$), economic growth is **appropriate** and unemployment declines. Conversely, when real GDP growth falls short of potential growth, unemployment rises.
+
+          ## 2. Monetary Policy Reference Values (3.0% Full-Employment Benchmark)
+
+          <!--GP_ORIENT_TABLE_EN-->
+
+          {{< plotly-iframe src="/geldpolitik/orientierungsgroessen_ewu_en.html" title="Reference Values for Monetary Policy in the Euro Area" >}}
+
+          ### Methodology and Reader's Guide
+
+          <!--GP_ORIENT_SUMMARY_EN-->Current figures are updated automatically on the next data run.<!--/GP_ORIENT_SUMMARY_EN-->
+
+          1. **Required Real GDP Growth ($w_{Y^r}$):** Starting from the current Euro Area unemployment rate, the path models a stepwise reduction of 1.0 percentage point per year down to the **3.0%** full-employment benchmark (2.0% seasonal and 1.0% frictional unemployment): $w_{Y^r} = w_{Y^*} - w_{(1+\text{UR})}$.
+          2. **Appropriate Nominal GDP Growth ($w_{Y^n}$):** Adding the ECB's medium-term inflation target of **2.0%** ($w_{Y^n} = w_{Y^r} + 2.0\%$).
+          3. **Reference Growth Rate for Credit Provision:** Adding the three-year moving average of the **financing relation** ($\Delta\% \text{GDP}_{\text{nom}} - \Delta\% \text{Credit}$) to determine the pace of credit expansion required to finance appropriate nominal growth (Köhler 1971, pp. 27–33; 2004, pp. 101–104).
+
+          ---
+
+          [← Back to Monetary Policy Overview](/en/geldpolitik/)
           """)
 
-          with open("content/geldpolitik/orientierungsgroessen/_index.md", "w", encoding="utf-8") as f:
-              f.write(or_de)
+          with open("content/geldpolitik/orientierungsgroessen/_index.en.md", "w", encoding="utf-8") as f:
+              f.write(or_en)
 
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
-          subprocess.run(["git", "add", "content/geldpolitik/orientierungsgroessen/_index.md"], check=True)
-          subprocess.run(["git", "commit", "-m", "Add German Geldpolitik reference values page"], check=True)
+          subprocess.run(["git", "add", "content/geldpolitik/orientierungsgroessen/_index.en.md"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add English Monetary Policy reference values page"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
