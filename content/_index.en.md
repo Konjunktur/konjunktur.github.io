@@ -19,7 +19,6 @@ This dashboard displays current economic indicators. All charts update automatic
   <section class="overview-column">
     <h2>International Economic Issues</h2>
     <ul>
-      <li><a href="/en/geldpolitik/"><strong>Monetary Policy</strong></a><br>The monetary policy transmission process in the euro area following Claus Köhler (liquidity, interest rates, credit provision, GDP, prices, and money supply M3) and monetary policy reference values.</li>
       <li><a href="/en/wechselkurse/"><strong>Exchange Rates</strong></a><br>Exchange rates of major currencies against the Special Drawing Rights (SDR) of the International Monetary Fund, cross rates, and nominal versus purchasing power parity exchange rates according to Gustav Cassel</li>
     </ul>
   </section>

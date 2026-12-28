@@ -19,7 +19,6 @@ Dieses Dashboard zeigt aktuelle Wirtschaftsindikatoren. Alle Grafiken aktualisie
   <section class="overview-column">
     <h2>Internationale Wirtschaftsprobleme</h2>
     <ul>
-      <li><a href="/geldpolitik/"><strong>Geldpolitik</strong></a><br>Der geldpolitische Transmissionsprozess in der Europäischen Währungsunion nach Claus Köhler (Liquidität, Zinsen, Kreditgewährung, BIP, Preise und Geldmenge M3) sowie geldpolitische Orientierungsgrößen.</li>
       <li><a href="/wechselkurse/"><strong>Wechselkurse</strong></a><br>Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds, Kreuzwechselkurse (cross rates) und Nominal- versus Kaufkraftparitätenkurse nach Gustav Cassel</li>
     </ul>
   </section>
