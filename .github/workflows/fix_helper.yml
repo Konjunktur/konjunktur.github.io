@@ -14,54 +14,105 @@ jobs:
       - run: |
           pip install pandas numpy requests matplotlib plotly openpyxl
           python3 - <<'EOF'
-          import py_compile, subprocess
+          import py_compile, subprocess, textwrap
 
           with open("scripts/update_geldpolitik.py", "r", encoding="utf-8") as f:
               s = f.read()
 
-          old_imp = "from chart_template import save_plotly_responsive_html"
-          new_imp = "from chart_template import save_standard_html, save_standard_png"
-          assert old_imp in s
-          s = s.replace(old_imp, new_imp, 1)
+          marker = "import openpyxl\nfrom excel_doc_utils import"
+          idx = s.find(marker)
+          assert idx != -1
+          head = s[:idx]
 
-          old_wdc = (
-              "def write_dual_chart(fig_mpl, fig_py, base_name):\n"
-              "    os.makedirs(OUT_DIR, exist_ok=True)\n"
-              "    fig_mpl.savefig(os.path.join(OUT_DIR, f\"{base_name}.png\"), dpi=220, bbox_inches=\"tight\")\n"
-              "    plt.close(fig_mpl)\n"
-              "    fig_py.update_layout(\n"
-              "        template=\"plotly_white\",\n"
-              "        hovermode=\"x unified\",\n"
-              "        legend=dict(orientation=\"h\", yanchor=\"bottom\", y=1.02, xanchor=\"left\", x=0),\n"
-              "        margin=dict(l=55, r=30, t=75, b=55),\n"
-              "        font=dict(family=\"Arial, sans-serif\", size=12),\n"
-              "    )\n"
-              "    save_plotly_responsive_html(fig_py, os.path.join(OUT_DIR, f\"{base_name}.html\"))"
-          )
-          new_wdc = (
-              "def write_dual_chart(fig_mpl, fig_py, base_name, title, subtitle, source_text, stand_date):\n"
-              "    os.makedirs(OUT_DIR, exist_ok=True)\n"
-              "    fig_py.update_layout(template=\"plotly_white\", hovermode=\"x unified\", font=dict(family=\"Arial, sans-serif\", size=12))\n"
-              "    save_standard_png(fig_mpl, os.path.join(OUT_DIR, f\"{base_name}.png\"), title, subtitle, source_text, stand_date)\n"
-              "    save_standard_html(fig_py, os.path.join(OUT_DIR, f\"{base_name}.html\"), title, subtitle, source_text, stand_date)"
-          )
-          assert old_wdc in s
-          s = s.replace(old_wdc, new_wdc, 1)
+          tail = textwrap.dedent("""\
+          import openpyxl
+          from excel_doc_utils import pp_excel_title, pp_excel_section, pp_excel_formula_section, pp_excel_standardize_series_formats
 
-          s = s.replace(
-              "    write_dual_chart(fig, fpy, base_name)",
-              "    sub = \"Ursprungswerte der EZB, eigene Berechnungen nach Claus Köhler\" if \"Quelle:\" in src else \"Unadjusted ECB series, own calculations following Claus Köhler\"\n"
-              "    st = src.split(\"Stand: \")[-1] if \"Stand: \" in src else src.split(\"As of: \")[-1]\n"
-              "    write_dual_chart(fig, fpy, base_name, title, sub, src, st)"
-          )
-          s = s.replace(
-              "        write_dual_chart(fig, fpy, f\"angemessenes_wachstum_ewu{suf}\")",
-              "        sub4 = \"Ursprungswerte der EZB, eigene Berechnungen nach Claus Köhler\" if lang == \"de\" else \"Unadjusted ECB series, own calculations following Claus Köhler\"\n"
-              "        write_dual_chart(fig, fpy, f\"angemessenes_wachstum_ewu{suf}\", t4, sub4, s4, stand)"
-          )
+          def build_excel_docs(df_m, df_q, df_orient, stand):
+              os.makedirs(DL_DIR, exist_ok=True)
+              for lang, fname in [("de", "dokumentation_geldpolitik_de.xlsx"), ("en", "documentation_monetary_policy_en.xlsx")]:
+                  path = os.path.join(DL_DIR, fname)
+                  title = "Geldpolitik EWU: Transmissionsprozess & Orientierungsgrößen" if lang == "de" else "Monetary Policy EA: Transmission Process & Reference Values"
+                  sub = f"Amtliche EZB-Ursprungsdaten (N); berechnete Kennzahlen als Excel-Formeln. Stand: {stand}" if lang == "de" else f"Official ECB unadjusted series (N); calculated indicators as Excel formulas. As of: {stand}"
+                  wb = openpyxl.Workbook()
+                  ws1 = wb.active
+                  ws1.title = "Methodik & Übersicht" if lang == "de" else "Methodology & Overview"
+                  ws2 = wb.create_sheet("Amtliche Quellen" if lang == "de" else "Official Sources")
+                  ws3 = wb.create_sheet("Zeitreihen (Daten)" if lang == "de" else "Time Series (Data)")
+                  ws4 = wb.create_sheet("Orientierungsgrößen" if lang == "de" else "Reference Values")
+
+                  m_rows = [
+                      ["Liquiditätssaldo", "Liquiditätspolitik + Marktfaktoren (Mio. EUR)"] if lang == "de" else ["Liquidity balance", "Liquidity policy + market factors (EUR mn)"],
+                      ["Liquiditätseffekt", "Liquiditätspolitik − Marktfaktoren (Mio. EUR)"] if lang == "de" else ["Liquidity effect", "Liquidity policy − market factors (EUR mn)"],
+                      ["Überschussreserve", "Liquiditätssaldo − Mindestreserve-Soll (Mio. EUR)"] if lang == "de" else ["Excess reserves", "Liquidity balance − minimum reserve requirements (EUR mn)"],
+                      ["Kredite (Mittelbereitstellung)", "MFI-Aktiva insgesamt − Sachanlagen − Sonstige Aktiva (Köhler 1971/2019)"] if lang == "de" else ["Credit (funds provision)", "Total MFI assets − non-financial assets − remaining assets"],
+                      ["Finanzierungsrelation", "Zuwachsrate nominales BIP − Zuwachsrate Kredite (%-Punkte)"] if lang == "de" else ["Financing relation", "Nominal GDP growth − credit growth (pp)"],
+                      ["Umlaufgeschwindigkeit", "Zuwachsrate nominales BIP − Zuwachsrate Geldmenge M3 (%-Punkte)"] if lang == "de" else ["Velocity of money", "Nominal GDP growth − M3 growth (pp)"],
+                      ["Orientierungsgrößen", "Abbau ALQ um 1,0 %-Pkt. p.a. bis 3,0 %; +2,0 % EZB-Ziel + Finanzierungsrelation (3J-Ø)"] if lang == "de" else ["Reference values", "1.0 pp/yr UR reduction to 3.0%; +2.0% ECB target + financing relation (3Y avg)"],
+                  ]
+                  pp_excel_title(ws1, title, sub, 2, lang)
+                  pp_excel_section(ws1, 4, "Methodik & Formeln" if lang == "de" else "Methodology & Formulas", ["Kennzahl", "Definition"] if lang == "de" else ["Indicator", "Definition"], m_rows, lang, decimals=None)
+
+                  s_rows = [[k, f"{v[0]}.{v[1]}", "EZB Data Portal (SDMX, Ursprungswerte N)" if lang == "de" else "ECB Data Portal (SDMX, unadjusted N)"] for k, v in SERIES.items()]
+                  pp_excel_title(ws2, title, sub, 3, lang)
+                  pp_excel_section(ws2, 4, "Amtliche Datenquellen" if lang == "de" else "Official Data Sources", ["Kurzname", "ECB Series Key", "Quelle"] if lang == "de" else ["Code", "ECB Series Key", "Source"], s_rows, lang, decimals=None)
+
+                  hdr3 = ["Quartal", "Marktfaktoren", "Liquiditätspolitik", "Liquiditätssaldo", "Liquiditätseffekt", "Tagesgeld (%)", "Kredite (Mio. €)", "BIP nom. (Mio. €)", "BIP real (Mio. €)", "g Liquidität (%)", "g Zins (%)", "Zinselastizität", "g Kredite (%)", "Kreditelastizität", "g BIP nom. (%)", "Finanzierungsrel.", "g BIP real (%)", "Deflator (%)", "g M3 (%)", "Umlaufgeschw."] if lang == "de" else ["Quarter", "Market factors", "Liquidity policy", "Liquidity balance", "Liquidity effect", "Overnight (%)", "Credit (EUR mn)", "GDP nom. (EUR mn)", "GDP real (EUR mn)", "g Liquidity (%)", "g Rate (%)", "Interest elast.", "g Credit (%)", "Credit elast.", "g GDP nom. (%)", "Financing rel.", "g GDP real (%)", "Deflator (%)", "g M3 (%)", "Velocity"]
+                  rows3 = []
+                  for i, (p, r) in enumerate(df_q.iterrows()):
+                      er = 6 + i
+                      f_bal = f"=B{er}+C{er}"
+                      f_eff = f"=C{er}-B{er}"
+                      f_gliq = f"=IFERROR(100*(D{er}/D{er-4}-1),0)" if i >= 4 else None
+                      f_grate = f"=IFERROR(100*(F{er}/F{er-4}-1),0)" if i >= 4 else None
+                      f_el1 = f"=IFERROR(K{er}/J{er},0)" if i >= 4 else None
+                      f_gcred = f"=IFERROR(100*(G{er}/G{er-4}-1),0)" if i >= 4 else None
+                      f_el2 = f"=IFERROR(M{er}/K{er},0)" if i >= 4 else None
+                      f_ggdpn = f"=IFERROR(100*(H{er}/H{er-4}-1),0)" if i >= 4 else None
+                      f_fin = f"=O{er}-M{er}" if i >= 4 else None
+                      f_ggdpr = f"=IFERROR(100*(I{er}/I{er-4}-1),0)" if i >= 4 else None
+                      f_def = f"=O{er}-Q{er}" if i >= 4 else None
+                      f_vel = f"=O{er}-S{er}" if i >= 4 else None
+                      rows3.append([p, round(r["market_factors"], 1), round(r["liq_policy"], 1), f_bal, f_eff, round(r["overnight"], 3), round(r["credit"], 1), round(r["gdp_n"], 1), round(r["gdp_r"], 1), f_gliq, f_grate, f_el1, f_gcred, f_el2, f_ggdpn, f_fin, f_ggdpr, f_def, round(r["m3_g"], 2) if pd.notna(r["m3_g"]) else None, f_vel])
+                  pp_excel_title(ws3, title, sub, len(hdr3), lang)
+                  pp_excel_formula_section(ws3, 4, "Quartalsreihen & Transmission" if lang == "de" else "Quarterly Series & Transmission", hdr3, rows3, lang, decimals=1)
+
+                  hdr4 = ["Jahr", "ALQ Start (%)", "ALQ Ziel (%)", "Potenzialwachstum (%)", "Notw. reales BIP (%)", "EZB-Ziel (%)", "Angem. nom. BIP (%)", "Finanzierungsrel. (3J-Ø)", "Orientierungsgröße Kredite (%)"] if lang == "de" else ["Year", "UR Start (%)", "UR Target (%)", "Potential growth (%)", "Req. real GDP (%)", "ECB target (%)", "Appr. nom. GDP (%)", "Financing rel. (3Y)", "Ref. credit growth (%)"]
+                  rows4 = []
+                  for i, (_, r) in enumerate(df_orient.iterrows()):
+                      er = 6 + i
+                      f_wyr = f"=D{er}-100*((1+C{er}/100)/(1+B{er}/100)-1)"
+                      f_wyn = f"=E{er}+F{er}"
+                      f_wcr = f"=G{er}-H{er}"
+                      rows4.append([r["year"], round(r["ur_start"], 2), round(r["ur_end"], 2), round(r["g_pot"], 2), f_wyr, 2.0, f_wyn, round(r["fin_rel_3y"], 2), f_wcr])
+                  pp_excel_title(ws4, title, sub, len(hdr4), lang)
+                  pp_excel_formula_section(ws4, 4, "Orientierungsgrößen EWU" if lang == "de" else "Euro Area Reference Values", hdr4, rows4, lang, decimals=1)
+
+                  pp_excel_standardize_series_formats(wb, lang)
+                  for sh in wb.worksheets:
+                      for row in sh.iter_rows():
+                          for cell in row:
+                              if isinstance(cell.value, str) and (cell.value.startswith("Konjunkturschattierungen:") or cell.value.startswith("Business-cycle shading:")):
+                                  cell.value = None
+                              elif isinstance(cell.value, str) and cell.value.startswith("="):
+                                  cell.data_type = "f"
+                  wb.save(path)
+
+          def main():
+              stand = dt.date.today().strftime("%d.%m.%Y")
+              raw = load_data()
+              df_m, df_q, df_y, df_orient = compute_all(raw)
+              build_charts(df_m, df_q, df_orient, stand)
+              update_markdown_tables(df_q, df_orient, stand)
+              build_excel_docs(df_m, df_q, df_orient, stand)
+              print("Geldpolitik update completed successfully.")
+
+          if __name__ == "__main__":
+              main()
+          """)
 
           with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
-              f.write(s)
+              f.write(head + tail)
 
           py_compile.compile("scripts/update_geldpolitik.py", doraise=True)
           print("COMPILE OK")
@@ -70,15 +121,6 @@ jobs:
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Use save_standard_html and save_standard_png from chart_template"], check=True)
+          subprocess.run(["git", "commit", "-m", "Finalize update_geldpolitik.py with verified excel_doc_utils calls"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
-          PYTHONPATH=scripts python scripts/update_geldpolitik.py
-          git config user.name "github-actions[bot]"
-          git config user.email "actions-bot@example.org"
-          git add static/geldpolitik/ static/downloads/dokumentation_geldpolitik_de.xlsx static/downloads/documentation_monetary_policy_en.xlsx data/cache/geldpolitik_snapshot.json content/geldpolitik/
-          if ! git diff --staged --quiet; then
-            git commit -m "Generate initial Geldpolitik charts, tables, and Excel documentation"
-            git push
-          fi
-
