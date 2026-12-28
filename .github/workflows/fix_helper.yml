@@ -8,51 +8,88 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
       - run: |
-          pip install pandas numpy requests matplotlib openpyxl
           python3 - <<'EOF'
-          import py_compile, subprocess
+          import os, subprocess, textwrap
 
-          with open("scripts/build_geldpolitik_entwurf.py", "r", encoding="utf-8") as f:
-              s = f.read()
+          os.makedirs("scripts", exist_ok=True)
+          p1 = textwrap.dedent("""\
+          import concurrent.futures, datetime as dt, io, os, time
+          import numpy as np, pandas as pd, openpyxl
+          from openpyxl.styles import Font, PatternFill
 
-          s = s.replace('"Q.I9.N.UNEMPL.TOTAL0.15_74.T"', '"M.I9.N.UNEMPL.TOTAL0.15_74.T"')
-          s = s.replace('"Q.I9.N.UNEHRT.TOTAL0.15_74.T"', '"M.I9.N.UNEHRT.TOTAL0.15_74.T"')
-          s = s.replace(
-              '    q_raw = {k: norm_q(raw[k]) for k in ["gdp_n", "gdp_r", "emp", "prod", "unemp", "ur"]}\n'
-              '    q_keys = sorted(q_raw["gdp_n"].index)\n'
-              '    df_q = pd.DataFrame(index=q_keys)\n'
-              '    for k in ["gdp_n", "gdp_r", "emp", "prod", "unemp", "ur"]:\n'
-              '        df_q[k] = q_raw[k].reindex(q_keys)',
-              '    q_raw = {k: norm_q(raw[k]) for k in ["gdp_n", "gdp_r", "emp", "prod"]}\n'
-              '    q_keys = sorted(q_raw["gdp_n"].index)\n'
-              '    df_q = pd.DataFrame(index=q_keys)\n'
-              '    for k in ["gdp_n", "gdp_r", "emp", "prod"]:\n'
-              '        df_q[k] = q_raw[k].reindex(q_keys)\n'
-              '    q_map_all = pd.PeriodIndex(m["ur"].index, freq="M").to_timestamp().to_period("Q").astype(str)\n'
-              '    for k in ["unemp", "ur"]:\n'
-              '        grp = m[k].groupby(q_map_all)\n'
-              '        sq = grp.mean()[grp.count() == 3]\n'
-              '        df_q[k] = sq.reindex(q_keys)'
-          )
+          BASE_URL = "https://" + "data-api.ecb.europa.eu/service/data"
+          OUT_XLSX = "docs/geldpolitik_entwurf/geldpolitik_daten_und_grafiken.xlsx"
 
-          with open("scripts/build_geldpolitik_entwurf.py", "w", encoding="utf-8") as f:
-              f.write(s)
+          SERIES = [
+              ("mrr_req", "Zu deckender Liquiditätsbedarf (MindResSoll)", "BSI", "M.U2.N.R.MRR.X.1.A1.3000.Z01.E", "Mio. EUR"),
+              ("nfa", "Gold und Devisen (Netto-Auslandsaktiva)", "ILM", "M.U2.C.AN00001MP.Z5.Z0Z", "Mio. EUR"),
+              ("notes", "Banknotenumlauf", "ILM", "M.U2.C.L010000MP.Z5.EUR", "Mio. EUR"),
+              ("gov", "Einlagen von Zentralstaaten", "ILM", "M.U2.C.L050100MP.U2.EUR", "Mio. EUR"),
+              ("oth", "Sonstige Faktoren (netto)", "ILM", "M.U2.C.AN00002MP.Z5.Z0Z", "Mio. EUR"),
+              ("mro", "HauptrefGeschäfte", "ILM", "M.U2.C.A050100MP.U2.EUR", "Mio. EUR"),
+              ("ltro", "Längerfr. Refinanzierung", "ILM", "M.U2.C.A050200MP.U2.EUR", "Mio. EUR"),
+              ("sec", "Kauf von Wertpapieren (geldpolitisch)", "ILM", "M.U2.C.A070100MP.U2.EUR", "Mio. EUR"),
+              ("mlf", "SpitzenrefFazilität", "ILM", "M.U2.C.A050500MP.U2.EUR", "Mio. EUR"),
+              ("df", "Einlagenfazilität", "ILM", "M.U2.C.L020200MP.U2.EUR", "Mio. EUR"),
+              ("ca", "Girokonten der Kreditinstitute", "ILM", "M.U2.C.L020100MP.U2.EUR", "Mio. EUR"),
+              ("assets", "MFI Aktiva insgesamt", "BSI", "M.U2.N.U.N00.A.1.Z5.0000.Z01.E", "Mio. EUR"),
+              ("nfa_mfi", "Sachanlagen (Non-financial assets)", "BSI", "M.U2.N.U.A60.X.1.Z5.0000.Z01.E", "Mio. EUR"),
+              ("rem_mfi", "Sonstige Aktivpositionen (Remaining assets)", "BSI", "M.U2.N.U.A70.X.1.Z5.0000.Z01.E", "Mio. EUR"),
+              ("m3_g", "Geldmenge M3 (Zuwachsrate gg. Vj.)", "BSI", "M.U2.N.V.M30.X.I.U2.2300.Z01.A", "% p.a."),
+              ("rate_mro", "Leitzins (Hauptrefinanzierungssatz)", "FM", "B.U2.EUR.4F.KR.MRR_FR.LEV", "% p.a."),
+              ("rate_mlf", "Spitzenrefinanzierungsfazilität (Zins)", "FM", "B.U2.EUR.4F.KR.MLFR.LEV", "% p.a."),
+              ("rate_df", "Einlagenfazilität (Zins)", "FM", "B.U2.EUR.4F.KR.DFR.LEV", "% p.a."),
+              ("eonia", "Tagesgeld (EONIA bis Dez. 2021)", "FM", "M.U2.EUR.4F.MM.EONIA.HSTA", "% p.a."),
+              ("estr", "Tagesgeld (€STR ab Jan. 2022)", "EST", "B.EU000A2X2A25.WT", "% p.a."),
+              ("gdp_n", "BIP nominal (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N", "Mio. EUR"),
+              ("gdp_r", "BIP real (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N", "Mio. EUR"),
+              ("emp", "Erwerbstätige (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N", "Tsd. Pers."),
+              ("prod", "Arbeitsproduktivität je Erwerbstätigen", "MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N", "Index"),
+              ("unemp", "Erwerbslose (EWU, Monate)", "LFSI", "M.I9.N.UNEMPL.TOTAL0.15_74.T", "Tsd. Pers."),
+              ("ur", "Erwerbslosenquote (EWU, Monate)", "LFSI", "M.I9.N.UNEHRT.TOTAL0.15_74.T", "%"),
+          ]
 
-          py_compile.compile("scripts/build_geldpolitik_entwurf.py", doraise=True)
+          def get_csv(flow, key):
+              url = f"{BASE_URL}/{flow}/{key}?startPeriod=1999-01"
+              for attempt in range(3):
+                  try:
+                      r = requests.get(url, headers={"Accept": "text/csv"}, timeout=90)
+                      if r.status_code == 200 and r.text.strip():
+                          df = pd.read_csv(io.StringIO(r.text))
+                          return df.set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
+                  except Exception:
+                      time.sleep(2 * (attempt + 1))
+              return pd.Series(dtype=float)
+
+          def fetch_one(row):
+              code, label, flow, key, unit = row
+              s = get_csv(flow, key)
+              if s.empty and flow == "ILM" and "MP." in key:
+                  s = get_csv(flow, key.replace("MP.", "."))
+              return code, s
+
+          def to_m(s):
+              if s.empty:
+                  return pd.Series(dtype=float)
+              idx = s.index.astype(str)
+              if "Q" in idx[0]:
+                  return pd.Series(dtype=float)
+              p_idx = pd.PeriodIndex(idx.str[:7], freq="M").astype(str)
+              return pd.Series(s.values, index=p_idx).groupby(level=0).mean().sort_index()
+
+          def norm_q(s):
+              idx = s.index.astype(str).str.replace("-", "", regex=False)
+              return pd.Series(s.values, index=idx).groupby(level=0).mean().sort_index()
+          """)
+
+          with open("scripts/make_gp_excel.py", "w", encoding="utf-8") as f:
+              f.write(p1)
+
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
-          subprocess.run(["git", "add", "scripts/build_geldpolitik_entwurf.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Use monthly LFSI series for Euro Area unemployment"], check=True)
+          subprocess.run(["git", "add", "scripts/make_gp_excel.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add make_gp_excel.py part 1/2"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
-          python scripts/build_geldpolitik_entwurf.py
-          git config user.name "github-actions[bot]"
-          git config user.email "actions-bot@example.org"
-          git add docs/geldpolitik_entwurf/
-          git commit -m "Generate Geldpolitik Excel workbook and PNG charts in docs/geldpolitik_entwurf"
-          git push
