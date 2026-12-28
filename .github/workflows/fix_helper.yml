@@ -10,36 +10,20 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python3 -c '
-          import os, re, shutil, subprocess
-
-          for path in ["content/_index.md", "content/_index.en.md"]:
-              if os.path.exists(path):
-                  with open(path, "r", encoding="utf-8") as f:
-                      txt = f.read()
-                  txt = re.sub(r"\s*<li><a href=\"(?:/en)?/geldpolitik/\">.*?</li>\n?", "\n", txt, flags=re.DOTALL)
-                  with open(path, "w", encoding="utf-8") as f:
-                      f.write(txt)
-
-          for d in ["content/geldpolitik", "static/geldpolitik", "docs/geldpolitik_entwurf"]:
-              if os.path.exists(d):
-                  shutil.rmtree(d)
-
-          for fpath in [
-              "scripts/update_geldpolitik.py",
-              "scripts/build_geldpolitik_entwurf.py",
-              "scripts/make_gp_excel.py",
-              "data/cache/geldpolitik_snapshot.json",
-              "static/downloads/dokumentation_geldpolitik_de.xlsx",
-              "static/downloads/documentation_monetary_policy_en.xlsx",
-              ".github/workflows/update-geldpolitik.yml",
-          ]:
-              if os.path.exists(fpath):
-                  os.remove(fpath)
-
+          import py_compile, subprocess
+          with open("scripts/update_charts.py", "r", encoding="utf-8") as f:
+              s = f.read()
+          old = "for key_s, color_s, symbol_s, label_s in ((\"s_pi\", \"#1B3A6B\", \"circle\", t[\"p4_l\"][0]), (\"s_pb\", \"#D97706\", \"square\", t[\"p4_l\"][1]), (\"s_eh\", \"#059669\", \"triangle-up\", t[\"p4_l\"][2])):"
+          new = "for (key_s, color_s, symbol_s), label_s, hov_s in zip(((\"s_pi\", \"#1B3A6B\", \"circle\"), (\"s_pb\", \"#D97706\", \"square\"), (\"s_eh\", \"#059669\", \"triangle-up\")), t[\"p4_l\"], t[\"p4_h\"]):"
+          assert old in s
+          s = s.replace(old, new, 1).replace("hovertemplate=f\"{label_s}: <b>%{{customdata}} %</b><extra></extra>\"", "hovertemplate=f\"{hov_s}: <b>%{{customdata}} %</b><extra></extra>\"", 2)
+          with open("scripts/update_charts.py", "w", encoding="utf-8") as f:
+              f.write(s)
+          py_compile.compile("scripts/update_charts.py", doraise=True)
           em = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", em], check=True)
-          subprocess.run(["git", "add", "-A"], check=True)
-          subprocess.run(["git", "commit", "-m", "Remove all Geldpolitik files and drafts"], check=True)
+          subprocess.run(["git", "add", "scripts/update_charts.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Use short p4_h labels in fp4 hovertemplate"], check=True)
           subprocess.run(["git", "push"], check=True)
           '
