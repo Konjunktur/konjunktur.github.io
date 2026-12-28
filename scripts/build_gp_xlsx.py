@@ -1,10 +1,12 @@
-import concurrent.futures, datetime as dt, io, os, time
-import numpy as np, pandas as pd, requests, openpyxl
-from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.utils import get_column_letter
+#!/usr/bin/env python3
+import concurrent.futures
+import io
+import time
+import numpy as np
+import pandas as pd
+import requests
 
 BASE = "https://" + "data-api.ecb.europa.eu/service/data"
-OUT = "docs/geldpolitik_entwurf/geldpolitik_daten_und_grafiken.xlsx"
 
 SERIES = [
     ("mrr", "Mindestreservesoll", "BSI", ["M.U2.N.R.MRR.X.1.A1.3000.Z01.E", "M.U2.N.R.LRR.X.1.A1.3000.Z01.E"]),
@@ -35,19 +37,57 @@ SERIES = [
     ("ur", "Erwerbslosenquote (EWU, Monate)", "LFSI", ["M.I9.N.UNEHRT.TOTAL0.15_74.T"]),
 ]
 
+
 def fetch_best(row):
     code, label, flow, keys = row
     best_k, best_s = keys[0], pd.Series(dtype=float)
     for k in keys:
         url = f"{BASE}/{flow}/{k}?startPeriod=1999-01"
         try:
-  r = requests.get(url, headers={"Accept": "text/csv"}, timeout=60)
-  if r.status_code == 200 and r.text.strip():
-      df = pd.read_csv(io.StringIO(r.text))
-      s = df.set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
-      if len(s) > len(best_s):
-          best_k, best_s = k, s
+            r = requests.get(url, headers={"Accept": "text/csv"}, timeout=60)
+            if r.status_code == 200 and r.text.strip():
+                df = pd.read_csv(io.StringIO(r.text))
+                s = df.set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
+                if len(s) > len(best_s):
+                    best_k, best_s = k, s
         except Exception:
-  time.sleep(1)
+            time.sleep(1)
     print(f"[{code}] {best_k}: n={len(best_s)}")
-    return code, (best_k, best_s)
+    return code, best_s
+
+
+def to_m(s):
+    if s.empty:
+        return pd.Series(dtype=float)
+    idx = s.index.astype(str)
+    if "-W" in idx[0]:
+        d = pd.to_datetime(idx + "-3", format="%G-W%V-%u", errors="coerce")
+        v = ~d.isna()
+        return pd.Series(s.values[v], index=d[v].to_period("M").astype(str)).groupby(level=0).mean().sort_index()
+    return pd.Series(s.values, index=pd.PeriodIndex(idx.str[:7], freq="M").astype(str)).groupby(level=0).mean().sort_index()
+
+
+def main():
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        raw = dict(ex.map(fetch_best, SERIES))
+    m = {k: to_m(v) for k, v in raw.items()}
+    idx = sorted(set().union(*[m[k].index for k in ["nfa", "notes", "gov", "oth", "mro", "ltro", "sec", "mlf", "df"]]))
+    df = pd.DataFrame({k: m[k].reindex(idx) for k in ["mrr", "nfa", "notes", "gov", "oth", "mro", "ltro", "sec", "mlf", "df", "act", "fix", "rem", "m3"]})
+    df["ov"] = np.where(df.index < "2022-01", m["eon"].reindex(idx), m["est"].reindex(idx))
+    df["mf"] = df["nfa"] - df["notes"] - df["gov"] - df["oth"]
+    df["lp"] = df["mro"] + df["ltro"] + df["mlf"] + df["sec"] - df["df"]
+    df["ls"] = df["lp"] + df["mf"]
+    df["cr"] = df["act"] - df["fix"] - df["rem"]
+    qm = pd.PeriodIndex(df.index, freq="M").to_timestamp().to_period("Q").astype(str)
+    q = df[["ls", "ov", "cr", "m3"]].groupby(qm).mean()
+    for c in ["ls", "ov", "cr"]:
+        q[f"g_{c}"] = (q[c] / q[c].shift(4) - 1.0) * 100.0
+    print("=== CHECKPOINT-VERGLEICH ===")
+    for p in ["2000Q1", "2001Q1", "2002Q1", "2020Q1", "2020Q2", "2021Q2", "2022Q4", "2023Q4", "2025Q4"]:
+        if p in q.index:
+            r = q.loc[p]
+            print(f"{p}: g_LS={r.g_ls:.2f}%, g_Zins={r.g_ov:.2f}%, g_Kred={r.g_cr:.2f}%, M3={r.m3:.2f}%")
+
+
+if __name__ == "__main__":
+    main()
