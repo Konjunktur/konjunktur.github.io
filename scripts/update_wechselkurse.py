@@ -1066,6 +1066,12 @@ def workbook_szr(lang, data, fx, stand):
             for c in r:
                 c.alignment = Alignment(wrap_text=True, vertical="center")
     ws3 = wb.worksheets[2]
+    for row_idx, row_vals in enumerate(rows, start=start):
+        for col_idx, val in enumerate(row_vals, start=1):
+            if isinstance(val, str) and val.startswith('='):
+                cell = ws3.cell(row=row_idx, column=col_idx)
+                cell.value = val
+                cell.data_type = 'f'
     ws3.row_dimensions[6].height = 30
     for col_i in range(2, ws3.max_column + 1):
         col_l = get_column_letter(col_i)
@@ -1218,6 +1224,12 @@ def workbook_ppp(lang, rebased, infl, data, stand):
             for c in r:
                 c.alignment = Alignment(wrap_text=True, vertical="center")
     ws3 = wb.worksheets[2]
+    for row_idx, row_vals in enumerate(rows, start=start):
+        for col_idx, val in enumerate(row_vals, start=1):
+            if isinstance(val, str) and val.startswith('='):
+                cell = ws3.cell(row=row_idx, column=col_idx)
+                cell.value = val
+                cell.data_type = 'f'
     ws3.row_dimensions[6].height = 30
     for col_i in range(2, ws3.max_column + 1):
         col_l = get_column_letter(col_i)
