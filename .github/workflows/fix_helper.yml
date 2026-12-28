@@ -13,8 +13,9 @@ jobs:
           python-version: "3.11"
       - run: |
           python3 - <<'EOF'
-          import subprocess, textwrap
+          import os, subprocess, textwrap
 
+          os.makedirs("content/geldpolitik/transmission", exist_ok=True)
           tr_de = textwrap.dedent("""\
           ---
           title: "Der geldpolitische Transmissionsprozess in der EWU"
