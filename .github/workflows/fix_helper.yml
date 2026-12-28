@@ -19,10 +19,10 @@ jobs:
           with open("scripts/update_geldpolitik.py", "r", encoding="utf-8") as f:
               s = f.read()
 
-          s = s.replace('lines.append(f"\n*Quelle:', 'lines.append(f"\\n*Quelle:')
-          s = s.replace('lines.append(f"\n*Source:', 'lines.append(f"\\n*Source:')
-          s = s.replace('src = f"\n*Quelle:', 'src = f"\\n*Quelle:')
-          s = s.replace('src = f"\n*Source:', 'src = f"\\n*Source:')
+          nl = chr(10)
+          bs_n = chr(92) + "n"
+          s = s.replace('f"' + nl + '*Quelle:', 'f"' + bs_n + '*Quelle:')
+          s = s.replace('f"' + nl + '*Source:', 'f"' + bs_n + '*Source:')
 
           with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
               f.write(s)
@@ -34,10 +34,12 @@ jobs:
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Fix escaped newlines in update_geldpolitik.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Fix all escaped newlines in update_geldpolitik.py"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
           python scripts/update_geldpolitik.py
+          git config user.name "github-actions[bot]"
+          git config user.email "actions-bot@example.org"
           git add static/geldpolitik/ static/downloads/dokumentation_geldpolitik_de.xlsx static/downloads/documentation_monetary_policy_en.xlsx data/cache/geldpolitik_snapshot.json content/geldpolitik/
           if ! git diff --staged --quiet; then
             git commit -m "Generate initial Geldpolitik charts, tables, and Excel documentation"
