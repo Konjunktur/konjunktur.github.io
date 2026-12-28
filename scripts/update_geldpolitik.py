@@ -71,3 +71,136 @@ def load_data():
     with open(CACHE_PATH, "w", encoding="utf-8") as f:
         json.dump(cached, f, indent=2, sort_keys=True)
     return {k: pd.Series(v, dtype=float).sort_index() for k, v in cached.items()}
+
+def to_monthly(s):
+    if s is None or s.empty:
+        return pd.Series(dtype=float)
+    idx = s.index.astype(str)
+    if idx[0].find("-W") != -1:
+        dt_idx = pd.to_datetime(idx + "-3", format="%G-W%V-%u", errors="coerce")
+    else:
+        dt_idx = pd.to_datetime(idx, errors="coerce")
+    valid = ~dt_idx.isna()
+    s2 = pd.Series(s.values[valid], index=dt_idx[valid].to_period("M").astype(str))
+    return s2.groupby(level=0).mean().sort_index()
+
+def monthly_to_quarterly(s, agg="mean"):
+    if s is None or s.empty:
+        return pd.Series(dtype=float)
+    q_idx = pd.PeriodIndex(s.index, freq="M").to_timestamp().to_period("Q").astype(str)
+    grp = s.groupby(q_idx)
+    res = grp.sum() if agg == "sum" else grp.mean()
+    counts = grp.count()
+    return res[counts == 3].sort_index()
+
+def yoy(s, periods):
+    return (s / s.shift(periods) - 1.0) * 100.0
+
+def compute_all(raw):
+    m = {k: to_monthly(v) for k, v in raw.items()}
+    idx_m = sorted(set().union(*[m[k].index for k in ["nfa", "notes", "gov", "oth", "mro", "ltro", "mlf", "sec", "df", "ca", "mrr_req", "assets", "nfa_mfi", "rem_mfi", "m3_g"]]))
+    df_m = pd.DataFrame(index=idx_m)
+    for k in ["nfa", "notes", "gov", "oth", "mro", "ltro", "mlf", "sec", "df", "ca", "mrr_req", "assets", "nfa_mfi", "rem_mfi", "m3_g", "rate_mro", "rate_mlf", "rate_df"]:
+        df_m[k] = m[k].reindex(idx_m)
+    for k in ["rate_mro", "rate_mlf", "rate_df"]:
+        df_m[k] = df_m[k].ffill()
+
+    eonia_m = m["eonia"].reindex(idx_m)
+    estr_m = m["estr"].reindex(idx_m)
+    df_m["overnight"] = np.where(df_m.index < "2022-01", eonia_m, estr_m)
+
+    # Liquiditaetsanalyse (Mio. EUR)
+    df_m["market_factors"] = df_m["nfa"] - df_m["notes"] - df_m["gov"] - df_m["oth"]
+    df_m["liq_policy"] = df_m["mro"] + df_m["ltro"] + df_m["mlf"] + df_m["sec"] - df_m["df"]
+    df_m["liq_balance"] = df_m["liq_policy"] + df_m["market_factors"]
+    df_m["liq_effect"] = df_m["liq_policy"] - df_m["market_factors"]
+    df_m["excess_res"] = df_m["liq_balance"] - df_m["mrr_req"]
+
+    # Kredite / Mittelbereitstellung (Koehler 1971 S. 21 Fn. 5; 2019 S. 66)
+    df_m["credit"] = df_m["assets"] - df_m["nfa_mfi"] - df_m["rem_mfi"]
+    df_m["credit_g"] = yoy(df_m["credit"], 12)
+    df_m["liq_bal_g"] = yoy(df_m["liq_balance"], 12)
+    df_m["liq_eff_g"] = yoy(df_m["liq_effect"], 12)
+    df_m = df_m[df_m.index >= "2000-01"].copy()
+
+    # Quartalsdaten (Ursprungswerte)
+    q_keys = sorted(raw["gdp_n"].index)
+    df_q = pd.DataFrame(index=q_keys)
+    for k in ["gdp_n", "gdp_r", "emp", "prod"]:
+        df_q[k] = raw[k].reindex(q_keys)
+    df_q["unemp"] = monthly_to_quarterly(m["unemp"], "mean").reindex(q_keys)
+    df_q["ur"] = monthly_to_quarterly(m["ur"], "mean").reindex(q_keys)
+    for col in ["market_factors", "liq_policy", "liq_balance", "liq_effect", "excess_res", "credit", "overnight", "m3_g"]:
+        df_q[col] = monthly_to_quarterly(df_m[col], "mean").reindex(q_keys)
+
+    df_q["g_liq_bal"] = yoy(df_q["liq_balance"], 4)
+    df_q["g_liq_eff"] = yoy(df_q["liq_effect"], 4)
+    df_q["g_rate"] = yoy(df_q["overnight"], 4)
+    df_q["g_credit"] = yoy(df_q["credit"], 4)
+    df_q["g_gdp_n"] = yoy(df_q["gdp_n"], 4)
+    df_q["g_gdp_r"] = yoy(df_q["gdp_r"], 4)
+    df_q["deflator"] = df_q["g_gdp_n"] - df_q["g_gdp_r"]
+    df_q["fin_rel"] = df_q["g_gdp_n"] - df_q["g_credit"]
+    df_q["velocity"] = df_q["g_gdp_n"] - df_q["m3_g"]
+
+    # Elastizitaeten (Koehler 2004 S. 95-100)
+    df_q["el_rate_liq"] = df_q["g_rate"] / df_q["g_liq_bal"]
+    df_q.loc[df_q["el_rate_liq"] > 0, "el_rate_liq"] = np.nan
+    df_q["el_cred_rate"] = df_q["g_credit"] / df_q["g_rate"]
+    df_q["el_gdp_cred"] = df_q["g_gdp_n"] / df_q["g_credit"]
+    df_q["el_price_rate"] = df_q["deflator"] / df_q["g_rate"]
+    df_q["el_gdpr_rate"] = df_q["g_gdp_r"] / df_q["g_rate"]
+
+    # Produktionspotenzial EWU (Index 2010 = 100)
+    pot_raw = (df_q["emp"] + df_q["unemp"]) * df_q["prod"]
+    base_2010 = pot_raw.loc[pot_raw.index.str.startswith("2010")].mean()
+    df_q["pot_idx"] = 100.0 * pot_raw / base_2010
+    df_q["g_pot"] = yoy(df_q["pot_idx"], 4)
+    df_q["app_growth"] = df_q["g_gdp_r"] - df_q["g_pot"]
+    df_q = df_q[df_q.index >= "2000Q1"].copy()
+
+    # Jahresdaten fuer Orientierungsgroessen (vollstaendige Jahre mit 4 Quartalen)
+    df_q["year"] = df_q.index.str[:4]
+    full_years = [y for y, cnt in df_q.groupby("year")["gdp_n"].count().items() if cnt == 4]
+    df_y = pd.DataFrame(index=full_years)
+    for c in ["gdp_n", "gdp_r"]:
+        df_y[c] = df_q[df_q["year"].isin(full_years)].groupby("year")[c].sum()
+    for c in ["emp", "unemp", "prod", "ur", "credit", "m3_g", "overnight"]:
+        df_y[c] = df_q[df_q["year"].isin(full_years)].groupby("year")[c].mean()
+    df_y["g_gdp_n"] = yoy(df_y["gdp_n"], 1)
+    df_y["g_gdp_r"] = yoy(df_y["gdp_r"], 1)
+    df_y["g_credit"] = yoy(df_y["credit"], 1)
+    df_y["fin_rel"] = df_y["g_gdp_n"] - df_y["g_credit"]
+    pot_y = (df_y["emp"] + df_y["unemp"]) * df_y["prod"]
+    df_y["g_pot"] = yoy(pot_y, 1)
+
+    # Orientierungsgroessen-Pfad (Abbau ALQ um 1 %-Punkt p.a. bis 3,0 % Vollbesch.-Referenz)
+    last_y = int(full_years[-1])
+    ur_curr = float(df_y["ur"].iloc[-1])
+    g_pot_ref = float(df_y["g_pot"].iloc[-3:].mean())
+    fin_rel_3y = float(df_y["fin_rel"].iloc[-3:].mean())
+    orient_rows = []
+    ur_prev = ur_curr
+    step = 0
+    while ur_prev > 3.0001 and step < 12:
+        step += 1
+        yr_target = last_y + step
+        ur_next = max(3.0, ur_prev - 1.0)
+        w_1_alq = ((1.0 + ur_next / 100.0) / (1.0 + ur_prev / 100.0) - 1.0) * 100.0
+        w_yr = g_pot_ref - w_1_alq
+        w_yn = w_yr + 2.0
+        w_cred = w_yn - fin_rel_3y
+        orient_rows.append({
+            "year": str(yr_target),
+            "ur_start": ur_prev,
+            "ur_end": ur_next,
+            "g_pot": g_pot_ref,
+            "w_yr": w_yr,
+            "infl_target": 2.0,
+            "w_yn": w_yn,
+            "fin_rel_3y": fin_rel_3y,
+            "w_cred": w_cred,
+        })
+        ur_prev = ur_next
+    df_orient = pd.DataFrame(orient_rows)
+    return df_m, df_q, df_y, df_orient
