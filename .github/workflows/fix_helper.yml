@@ -13,56 +13,46 @@ jobs:
           python-version: "3.11"
       - run: |
           python3 - <<'EOF'
-          import re
+          with open("scripts/update_wechselkurse.py", "r", encoding="utf-8") as f:
+              s = f.read()
 
-          def edit(path, fn):
-              with open(path, "r", encoding="utf-8") as f:
-                  s = fn(f.read())
-              with open(path, "w", encoding="utf-8") as f:
-                  f.write(s)
+          s = s.replace("x_labels = [p[:4] for p in periods]", "x_labels = compact_period_labels(periods, lang)")
+          s = s.replace(
+              "    tick_positions = standard_time_tick_positions(periods)",
+              "    tick_positions = standard_time_tick_positions(periods)\n"
+              "    if len(tick_positions) >= 2 and (tick_positions[-1] - tick_positions[-2]) < 24:\n"
+              "        tick_positions = tick_positions[:-1]"
+          )
+          s = s.replace(
+              "        axes.set_xticks(tick_positions)\n"
+              "        axes.set_xticklabels([x_labels[i] for i in tick_positions]",
+              "        axes.set_xticks(tick_positions)\n"
+              "        axes.set_xticklabels([periods[i][:4] for i in tick_positions]"
+          )
+          s = s.replace(
+              "        tickvals=tick_positions,\n"
+              "        ticktext=[x_labels[i] for i in tick_positions],",
+              "        tickvals=tick_positions,\n"
+              "        ticktext=[periods[i][:4] for i in tick_positions],"
+          )
+          s = s.replace(
+              'title2 = (\n'
+              '        "Erweiterter Kreis: USA, EWU, China, Japan, Brasilien, Mexiko, Russland gegenüber dem IWF-SZR"\n'
+              '        if lang == "de"\n'
+              '        else "Extended group: USA, Euro area, China, Japan, Brazil, Mexico, Russia vs. the IMF SDR"\n'
+              '    )',
+              'title2 = (\n'
+              '        "Erweiterter Länderkreis gegenüber dem IWF-SZR"\n'
+              '        if lang == "de"\n'
+              '        else "Extended country group versus the IMF SDR"\n'
+              '    )'
+          )
 
-          edit("content/wechselkurse/_index.md", lambda s: s.replace(",<br>\nKreuzwechselkurse", ", Kreuzwechselkurse"))
-          edit("content/wechselkurse/_index.en.md", lambda s: s.replace(",<br>\ncross rates", ", cross rates"))
-
-          def fix_szr_de(s):
-              s = s.replace("der SZR (Sonderziehungsrechte) bündelt", "der SZR bündelt")
-              s = s.replace("auf das Jahr 2010 = 100, wird", "auf das von uns gewählte einheitliche Basisjahr 2010 = 100 (ab dem konsistente Daten für alle sieben Währungen einschließlich des chinesischen Yuan vorliegen), wird")
-              return re.sub(r"### [^\n]+\{#(szr-[^\}]+)\}", r'<a id="\1"></a>', s)
-
-          def fix_szr_en(s):
-              s = s.replace("of SDR (Special Drawing Rights) combines", "of SDR combines")
-              s = s.replace("to 2010 = 100 reveals", "to our chosen uniform base year 2010 = 100 (from which consistent data are available for all seven currencies, including the Chinese yuan) reveals")
-              s = s.replace("and the Calculations use", "and the documentation use")
-              return re.sub(r"### [^\n]+\{#(sdr-[^\}]+)\}", r'<a id="\1"></a>', s)
-
-          edit("content/wechselkurse/szr/_index.md", fix_szr_de)
-          edit("content/wechselkurse/szr/_index.en.md", fix_szr_en)
-
-          def fix_ppp_de(s):
-              intro = "Ausgehend vom Januar 1999, dem Beginn der Europäischen Währungsunion (EWU) mit heute 21 Mitgliedstaaten, werden die Werte des Verbraucherpreisindex (VPI) einheitlich auf 100 normiert und die Kaufkraftparität (KKP) [nach Gustav Cassel](/wechselkurse/#ueber-wechselkurse) als Nominalkurs vom Januar 1999 mal dem Verhältnis der Preisindizes berechnet. Weicht der nominale Wechselkurs vom KKP-Kurs ab, bestehen Preisvorteile oder -nachteile im Handel bzw. Auf- oder Abwertungsbedarf."
-              s = re.sub(r"(---\n\n)Ausgehend vom Januar 1999[^\n]+", r"\1" + intro, s, count=1)
-              s = re.sub(r"### [^\n]+\{#(ppp-[^\}]+)\}", r'<a id="\1"></a>', s)
-              s = s.replace(" (21 Mitgliedstaaten)", "").replace("EWU-Durchschnitt (21 Mitgliedstaaten, durchgezogene Linie)", "EWU-Durchschnitt (durchgezogene Linie)")
-              s = s.replace("Ein steilerer Anstieg bedeutet eine stärkere Teuerung und damit einen Abwertungsbedarf, ein schwächerer Anstieg eine geringere Teuerung und somit einen Aufwertungsbedarf der betreffenden Währung gegenüber den anderen.", "Ein relativ stärkerer Anstieg zeigt eine stärkere Teuerung und damit einen Abwertungsbedarf an, ein relativ schwächerer Anstieg eine geringere Teuerung und somit einen Aufwertungsbedarf der betreffenden Währung gegenüber den anderen.")
-              s = s.replace("2024 und 2025 war der Dollar erneut überbewertet (Jahresdurchschnitt 2025 +5 %); im jüngsten Monat November 2026 liegt er mit +0,6 % nahe an der Parität.", "2024 und 2025 war der Yuan erneut real unterbewertet (Jahresdurchschnitt 2025 +5 %); im jüngsten Monat November 2026 liegt der Kurs mit +0,6 % nahe an der Parität.")
-              s = s.replace("Seit 2010 ist er durchgehend unterbewertet (tiefster Jahresdurchschnitt 2015 −30 %); im Jahresdurchschnitt 2025 betrug die Abweichung −9 %, im jüngsten Monat November 2026 −15 %.", "Seit 2010 ist der Euro gegenüber dem Yuan durchgehend real überbewertet bzw. der Yuan real unterbewertet (tiefster Jahresdurchschnitt 2015 −30 %); im Jahresdurchschnitt 2025 betrug die Abweichung −9 %, im jüngsten Monat November 2026 −15 %.")
-              return s
-
-          def fix_ppp_en(s):
-              intro = "Starting in January 1999, the beginning of the European Monetary Union (EMU) with 21 member states today, CPI (Consumer Price Index) levels are uniformly normalised to 100 and the PPP (Purchasing Power Parity) rates are calculated [following Gustav Cassel](/en/wechselkurse/#about-exchange-rates) as the January 1999 nominal rate multiplied by the ratio of the price indices. If the nominal exchange rate deviates from the PPP rate, there are price advantages or disadvantages in trade, or appreciation or depreciation pressure."
-              s = re.sub(r"(---\n\n)Starting in January 1999[^\n]+", r"\1" + intro, s, count=1)
-              s = re.sub(r"### [^\n]+\{#(ppp-[^\}]+)\}", r'<a id="\1"></a>', s)
-              s = s.replace(" (21 member states)", "").replace("Euro-area average (21 member states, solid line)", "Euro-area average (solid line)")
-              s = s.replace("A steeper rise indicates higher inflation and thus depreciation pressure, whereas a flatter rise indicates lower inflation and thus appreciation pressure on the respective currency against the others.", "A relatively stronger rise indicates higher inflation and thus depreciation pressure, whereas a relatively weaker rise indicates lower inflation and thus appreciation pressure on the respective currency against the others.")
-              s = s.replace("In 2024 and 2025 the dollar was again overvalued (annual average 2025 +5%); in the latest month, November 2026, it is close to parity at +0.6%.", "In 2024 and 2025 the yuan was again undervalued in real terms (annual average 2025 +5%); in the latest month, November 2026, the rate is close to parity at +0.6%.")
-              s = s.replace("Since 2010 it has been continuously undervalued (lowest annual average 2015 −30%); the deviation was −9% on annual average in 2025 and −15% in the latest month, November 2026.", "Since 2010 the Euro has been continuously overvalued in real terms against the yuan, i.e. the yuan has been undervalued in real terms (lowest annual average 2015 −30%); the deviation was −9% on annual average in 2025 and −15% in the latest month, November 2026.")
-              return s
-
-          edit("content/wechselkurse/ppp/_index.md", fix_ppp_de)
-          edit("content/wechselkurse/ppp/_index.en.md", fix_ppp_en)
+          with open("scripts/update_wechselkurse.py", "w", encoding="utf-8") as f:
+              f.write(s)
           EOF
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add content/wechselkurse/
-          git commit -m "Clean up Wechselkurse markdown texts, headings, and PPP explanations"
+          git add scripts/update_wechselkurse.py
+          git commit -m "Fix monthly X-axis continuity, 5-year tick labels, and SZR 7-country title"
           git push
