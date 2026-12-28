@@ -1,47 +1,54 @@
-import re
+name: Fix Helper
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          python3 - <<'EOF'
+          with open("scripts/update_wechselkurse.py", "r", encoding="utf-8") as f:
+              s = f.read()
 
-def edit(path, fn):
-    with open(path, "r", encoding="utf-8") as f:
-        s = fn(f.read())
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(s)
+          s = s.replace('"EA20": ("EWU (Euro, 21 Mitgliedstaaten)", "Euro area (Euro, 21 member states)")', '"EA20": ("EWU (Euro)", "Euro area (Euro)")')
+          s = s.replace('"EWU (21 Mitgliedstaaten)"', '"EWU"').replace('"Euro area (21 member states)"', '"Euro area"')
+          s = s.replace("if gap_position <= 10 and len(current_period_positions) > 6:\n        step = int(np.ceil(len(current_period_positions) / 6))", "if gap_position <= 10 and len(current_period_positions) > 3:\n        step = int(np.ceil(len(current_period_positions) / 3))")
+          s = s.replace('compact_period_labels(periods, lang)', '[p[:4] for p in periods]')
+          s = s.replace('rotation=0 if short_annual_series else -45,\n        ha="center" if short_annual_series else "left",', 'rotation=0,\n        ha="center",')
+          s = s.replace('                label.set_rotation(-45)\n                label.set_ha("left")', '                label.set_rotation(0)\n                label.set_ha("center")')
+          s = s.replace('tickangle=-45,', 'tickangle=0,')
+          s = s.replace('legend={"ncol": 2, "fontsize": 7.4, "labels": labels},', 'legend={"ncol": 3 if len(labels) > 6 else 2, "fontsize": 7.4, "labels": labels},')
+          s = s.replace("hovertemplate=f\"{item['label']}: <b>%{{customdata}}</b><extra></extra>\"", "hovertemplate=f\"{item['label']}<br><b>%{{customdata}}</b><extra></extra>\"")
+          s = s.replace('METHOD_WIDTHS = {"A": 30, "B": 90, "C": 25, "D": 90, "E": 25}', 'METHOD_WIDTHS = {"A": 30, "B": 105, "C": 55, "D": 75, "E": 25}')
 
-edit("content/wechselkurse/_index.md", lambda s: s.replace(",<br>\nKreuzwechselkurse", ", Kreuzwechselkurse"))
-edit("content/wechselkurse/_index.en.md", lambda s: s.replace(",<br>\ncross rates", ", cross rates"))
+          fix_xl = '''    pp_excel_standardize_series_formats(wb, lang)
+              from openpyxl.styles import Alignment
+              for sh in wb.worksheets[:2]:
+                  for r in sh.iter_rows(min_row=5):
+                      for c in r:
+                          c.alignment = Alignment(wrap_text=True, vertical="center")
+              ws3 = wb.worksheets[2]
+              ws3.row_dimensions[6].height = 30
+              for col_i in range(2, ws3.max_column + 1):
+                  col_l = get_column_letter(col_i)
+                  ws3.column_dimensions[col_l].width = 13
+                  hdr = str(ws3[f"{col_l}6"].value or "")
+                  fmt = "0.00" if ("/" in hdr or "USD" in hdr or "EUR" in hdr or "CNY" in hdr or "JPY" in hdr or "GBP" in hdr or "BRL" in hdr or "MXN" in hdr or "RUB" in hdr) and "Index" not in hdr and "Abw" not in hdr and "Dev" not in hdr and "%" not in hdr else "0.0"
+                  for r in range(7, ws3.max_row + 1):
+                      ws3[f"{col_l}{r}"].number_format = fmt'''
+          s = s.replace("    pp_excel_standardize_series_formats(wb, lang)", fix_xl)
 
-def fix_szr_de(s):
-    s = s.replace("der SZR (Sonderziehungsrechte) bündelt", "der SZR bündelt")
-    s = s.replace("auf das Jahr 2010 = 100, wird", "auf das von uns gewählte einheitliche Basisjahr 2010 = 100 (ab dem konsistente Daten für alle sieben Währungen einschließlich des chinesischen Yuan vorliegen), wird")
-    return re.sub(r"### [^\n]+\{#(szr-[^\}]+)\}", r'<a id="\1"></a>', s)
-
-def fix_szr_en(s):
-    s = s.replace("of SDR (Special Drawing Rights) combines", "of SDR combines")
-    s = s.replace("to 2010 = 100 reveals", "to our chosen uniform base year 2010 = 100 (from which consistent data are available for all seven currencies, including the Chinese yuan) reveals")
-    s = s.replace("and the Calculations use", "and the documentation use")
-    return re.sub(r"### [^\n]+\{#(sdr-[^\}]+)\}", r'<a id="\1"></a>', s)
-
-edit("content/wechselkurse/szr/_index.md", fix_szr_de)
-edit("content/wechselkurse/szr/_index.en.md", fix_szr_en)
-
-def fix_ppp_de(s):
-    intro = "Ausgehend vom Januar 1999, dem Beginn der Europäischen Währungsunion (EWU) mit heute 21 Mitgliedstaaten, werden die Werte des Verbraucherpreisindex (VPI) einheitlich auf 100 normiert und die Kaufkraftparität (KKP) [nach Gustav Cassel](/wechselkurse/#ueber-wechselkurse) als Nominalkurs vom Januar 1999 mal dem Verhältnis der Preisindizes berechnet. Weicht der nominale Wechselkurs vom KKP-Kurs ab, bestehen Preisvorteile oder -nachteile im Handel bzw. Auf- oder Abwertungsbedarf."
-    s = re.sub(r"(---\n\n)Ausgehend vom Januar 1999[^\n]+", r"\1" + intro, s, count=1)
-    s = re.sub(r"### [^\n]+\{#(ppp-[^\}]+)\}", r'<a id="\1"></a>', s)
-    s = s.replace(" (21 Mitgliedstaaten)", "").replace("EWU-Durchschnitt (21 Mitgliedstaaten, durchgezogene Linie)", "EWU-Durchschnitt (durchgezogene Linie)")
-    s = s.replace("Ein steilerer Anstieg bedeutet eine stärkere Teuerung und damit einen Abwertungsbedarf, ein schwächerer Anstieg eine geringere Teuerung und somit einen Aufwertungsbedarf der betreffenden Währung gegenüber den anderen.", "Ein relativ stärkerer Anstieg zeigt eine stärkere Teuerung und damit einen Abwertungsbedarf an, ein relativ schwächerer Anstieg eine geringere Teuerung und somit einen Aufwertungsbedarf der betreffenden Währung gegenüber den anderen.")
-    s = s.replace("2024 und 2025 war der Dollar erneut überbewertet (Jahresdurchschnitt 2025 +5 %); im jüngsten Monat November 2026 liegt er mit +0,6 % nahe an der Parität.", "2024 und 2025 war der Yuan erneut real unterbewertet (Jahresdurchschnitt 2025 +5 %); im jüngsten Monat November 2026 liegt der Kurs mit +0,6 % nahe an der Parität.")
-    s = s.replace("Seit 2010 ist er durchgehend unterbewertet (tiefster Jahresdurchschnitt 2015 −30 %); im Jahresdurchschnitt 2025 betrug die Abweichung −9 %, im jüngsten Monat November 2026 −15 %.", "Seit 2010 ist der Euro gegenüber dem Yuan durchgehend real überbewertet bzw. der Yuan real unterbewertet (tiefster Jahresdurchschnitt 2015 −30 %); im Jahresdurchschnitt 2025 betrug die Abweichung −9 %, im jüngsten Monat November 2026 −15 %.")
-    return s
-
-def fix_ppp_en(s):
-    intro = "Starting in January 1999, the beginning of the European Monetary Union (EMU) with 21 member states today, CPI (Consumer Price Index) levels are uniformly normalised to 100 and the PPP (Purchasing Power Parity) rates are calculated [following Gustav Cassel](/en/wechselkurse/#about-exchange-rates) as the January 1999 nominal rate multiplied by the ratio of the price indices. If the nominal exchange rate deviates from the PPP rate, there are price advantages or disadvantages in trade, or appreciation or depreciation pressure."
-    s = re.sub(r"(---\n\n)Starting in January 1999[^\n]+", r"\1" + intro, s, count=1)
-    s = re.sub(r"### [^\n]+\{#(ppp-[^\}]+)\}", r'<a id="\1"></a>', s)
-    s = s.replace(" (21 member states)", "").replace("Euro-area average (21 member states, solid line)", "Euro-area average (solid line)")
-    s = s.replace("A steeper rise indicates higher inflation and thus depreciation pressure, whereas a flatter rise indicates lower inflation and thus appreciation pressure on the respective currency against the others.", "A relatively stronger rise indicates higher inflation and thus depreciation pressure, whereas a relatively weaker rise indicates lower inflation and thus appreciation pressure on the respective currency against the others.")
-    s = s.replace("In 2024 and 2025 the dollar was again overvalued (annual average 2025 +5%); in the latest month, November 2026, it is close to parity at +0.6%.", "In 2024 and 2025 the yuan was again undervalued in real terms (annual average 2025 +5%); in the latest month, November 2026, the rate is close to parity at +0.6%.")
-    s = s.replace("Since 2010 it has been continuously undervalued (lowest annual average 2015 −30%); the deviation was −9% on annual average in 2025 and −15% in the latest month, November 2026.", "Since 2010 the Euro has been continuously overvalued in real terms against the yuan, i.e. the yuan has been undervalued in real terms (lowest annual average 2015 −30%); the deviation was −9% on annual average in 2025 and −15% in the latest month, November 2026.")
-    return s
-
-edit("content/wechselkurse/ppp/_index.md", fix_ppp_de)
-edit("content/wechselkurse/ppp/_index.en.md", fix_ppp_en)
+          with open("scripts/update_wechselkurse.py", "w", encoding="utf-8") as f:
+              f.write(s)
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add scripts/update_wechselkurse.py
+          git commit -m "Unify Wechselkurse charts, legend layout, hoverbox and Excel formats"
+          git push
