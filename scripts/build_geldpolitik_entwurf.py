@@ -170,3 +170,58 @@ def compute_datasets(raw):
         orient_rows.append({"year": str(last_y + step), "ur_start": ur_prev, "ur_end": ur_next, "g_pot": g_pot_ref, "w_yr": w_yr, "infl": 2.0, "w_yn": w_yn, "fin_rel_3y": fin_rel_3y, "w_cred": w_cred})
         ur_prev = ur_next
     return df_m, df_q, df_y, pd.DataFrame(orient_rows)
+
+def style_sheet(ws, ncols):
+    hdr_fill = PatternFill("solid", fgColor="1E3A8A")
+    hdr_font = Font(bold=True, color="FFFFFF", size=10)
+    for c in range(1, ncols + 1):
+        cell = ws.cell(1, c)
+        cell.fill = hdr_fill
+        cell.font = hdr_font
+    for col in ws.columns:
+        letter = col[0].column_letter
+        mlen = max((len(str(c.value or "")) for c in col if not str(c.value or "").startswith("=")), default=10)
+        ws.column_dimensions[letter].width = min(max(mlen + 3, 13), 42)
+
+def export_excel(df_m, df_q, df_y, df_orient, stand):
+    wb = openpyxl.Workbook()
+    ws1 = wb.active
+    ws1.title = "1_EZB_Links_Quellen"
+    ws1.append(["Code", "Bezeichnung (Excel-Vorlage)", "Dataset", "ECB Series Key", "Einheit", "ECB Data Portal URL", "CSV API URL", "Stand"])
+    for code, label, flow, key, unit in SERIES:
+        ws1.append([code, label, flow, key, unit, f"https://europa.eu{flow}/{key}", f"https://europa.eu{flow}/{key}?format=csvdata", stand])
+    style_sheet(ws1, 8)
+
+    ws2 = wb.create_sheet("2_Monatsdaten_1999_heute")
+    cols_m = ["Monat", "MindResSoll", "Gold_Devisen", "Banknotenumlauf", "Einlagen_Zentralstaaten", "Sonstige_Faktoren", "Marktfaktoren_insg", "HauptrefGeschaefte", "Laengerfr_Refinanzierung", "Kauf_Wertpapiere", "SpitzenrefFazilitaet", "Einlagenfazilitaet", "Liquiditaetspolitik_insg", "Liquiditaetssaldo", "Liquiditaetseffekt", "Ueberschussreserve", "MFI_Aktiva_insg", "Sachanlagen", "Sonstige_Aktiva", "Kredite_Mittelbereitstellung", "Kredite_gg_Vj_pct", "M3_gg_Vj_pct", "Leitzins_MRO", "Einlagenfazilitaet_Zins", "Tagesgeld_EONIA_ESTR"]
+    ws2.append(cols_m)
+    for idx, r in df_m.iterrows():
+        row_vals = [idx, r["mrr_req"], r["nfa"], r["notes"], r["gov"], r["oth"], r["market_factors"], r["mro"], r["ltro"], r["sec"], r["mlf"], r["df"], r["liq_policy"], r["liq_balance"], r["liq_effect"], r["excess_res"], r["assets"], r["nfa_mfi"], r["rem_mfi"], r["credit"], r["credit_g"], r["m3_g"], r["rate_mro"], r["rate_df"], r["overnight"]]
+        ws2.append([None if pd.isna(v) else (round(float(v), 4) if isinstance(v, (int, float, np.floating)) else v) for v in row_vals])
+    style_sheet(ws2, len(cols_m))
+
+    ws3 = wb.create_sheet("3_Transmission_Quartale")
+    cols_q = ["Quartal", "Marktfaktoren", "Liquiditaetspolitik", "Liquiditaetssaldo", "Liquiditaetseffekt", "Tagesgeld_pct", "Kredite_Mio_EUR", "BIP_nom_Mio_EUR", "BIP_real_Mio_EUR", "g_Liquiditaet_pct", "g_Tagesgeld_pct", "Zinselastizitaet_Liq", "g_Kredite_pct", "Kreditelastizitaet_Zins", "g_BIP_nom_pct", "Finanzierungsrelation", "BIP_Elastizitaet_Kredite", "g_BIP_real_pct", "BIP_Deflator_pct", "Preiselastizitaet_Zins", "RealBIP_Elastizitaet_Zins", "g_M3_pct", "Umlaufgeschwindigkeit", "g_Prodpot_pct", "Angemessenes_Wachstum_Diff", "Erwerbslosenquote_pct"]
+    ws3.append(cols_q)
+    for idx, r in df_q.iterrows():
+        vals = [idx, r["market_factors"], r["liq_policy"], r["liq_balance"], r["liq_effect"], r["overnight"], r["credit"], r["gdp_n"], r["gdp_r"], r["g_liq_bal"], r["g_rate"], r["el_rate_liq"], r["g_credit"], r["el_cred_rate"], r["g_gdp_n"], r["fin_rel"], r["el_gdp_cred"], r["g_gdp_r"], r["deflator"], r["el_price_rate"], r["el_gdpr_rate"], r["m3_g"], r["velocity"], r["g_pot"], r["app_growth"], r["ur"]]
+        ws3.append([None if pd.isna(v) else (round(float(v), 4) if isinstance(v, (int, float, np.floating)) else v) for v in vals])
+    style_sheet(ws3, len(cols_q))
+
+    ws4 = wb.create_sheet("4_Orientierungsgroessen")
+    cols_o = ["Zieljahr", "ALQ_Start_pct", "ALQ_Ziel_pct", "Potenzialwachstum_pct", "Notw_reales_BIP_pct", "EZB_Inflationsziel_pct", "Angem_nom_BIP_pct", "Finanzierungsrel_3J_pct", "Orientierungsgroesse_Kredite_pct"]
+    ws4.append(cols_o)
+    for i, (_, r) in enumerate(df_orient.iterrows()):
+        er = 2 + i
+        ws4.append([r["year"], round(r["ur_start"], 2), round(r["ur_end"], 2), round(r["g_pot"], 2), f"=D{er}-100*((1+C{er}/100)/(1+B{er}/100)-1)", 2.0, f"=E{er}+F{er}", round(r["fin_rel_3y"], 2), f"=G{er}-H{er}"])
+    style_sheet(ws4, len(cols_o))
+
+    ws5 = wb.create_sheet("5_Jahreswerte_EWU")
+    cols_y = ["Jahr", "BIP_nom_Mio_EUR", "BIP_real_Mio_EUR", "g_BIP_nom_pct", "g_BIP_real_pct", "Kredite_Mio_EUR", "g_Kredite_pct", "Finanzierungsrelation", "g_Prodpot_pct", "ALQ_pct", "g_M3_pct", "Tagesgeld_pct"]
+    ws5.append(cols_y)
+    for idx, r in df_y.iterrows():
+        vals = [idx, r["gdp_n"], r["gdp_r"], r["g_gdp_n"], r["g_gdp_r"], r["credit"], r["g_credit"], r["fin_rel"], r["g_pot"], r["ur"], r["m3_g"], r["overnight"]]
+        ws5.append([None if pd.isna(v) else (round(float(v), 4) if isinstance(v, (int, float, np.floating)) else v) for v in vals])
+    style_sheet(ws5, len(cols_y))
+
+    wb.save(os.path.join(OUT_DIR, "geldpolitik_daten_und_grafiken.xlsx"))
