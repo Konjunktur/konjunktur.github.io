@@ -385,3 +385,37 @@ def update_markdown_tables(df_q, df_orient, stand):
     sum_en = f"In the latest available quarter **{lp}**, the overnight rate stood at **{fmt_num(r_last['overnight'], 2, 'en')}%**, credit growth at **{fmt_num(r_last['g_credit'], 1, 'en')}%**, nominal GDP growth at **{fmt_num(r_last['g_gdp_n'], 1, 'en')}%** (real **{fmt_num(r_last['g_gdp_r'], 1, 'en')}%**, GDP deflator **{fmt_num(r_last['deflator'], 1, 'en')}%**), and M3 growth at **{fmt_num(r_last['m3_g'], 1, 'en')}%**."
     replace_block("content/geldpolitik/transmission/_index.md", "GP_TRANS_SUMMARY_DE", sum_de)
     replace_block("content/geldpolitik/transmission/_index.en.md", "GP_TRANS_SUMMARY_EN", sum_en)
+
+def update_orient_tables(df_y, df_orient, stand):
+    cols_de = ["Zieljahr", "ALQ Start (%)", "ALQ Ziel (%)", "Potenzialwachstum (%)", "Notwendiges reales BIP (%)", "EZB-Inflationsziel (%)", "Angemessenes nom. BIP (%)", "Finanzierungsrelation (3J-Ø)", "Orientierungsgröße Kredite (%)"]
+    cols_en = ["Target Year", "UR Start (%)", "UR Target (%)", "Potential Growth (%)", "Required Real GDP (%)", "ECB Inflation Target (%)", "Appropriate Nom. GDP (%)", "Financing Relation (3Y avg)", "Reference Credit Growth (%)"]
+    keys = ["year", "ur_start", "ur_end", "g_pot", "w_yr", "infl_target", "w_yn", "fin_rel_3y", "w_cred"]
+
+    for lang, path, tag, hdrs in [
+        ("de", "content/geldpolitik/orientierungsgroessen/_index.md", "GP_ORIENT_TABLE_DE", cols_de),
+        ("en", "content/geldpolitik/orientierungsgroessen/_index.en.md", "GP_ORIENT_TABLE_EN", cols_en),
+    ]:
+        lines = ["| " + " | ".join(hdrs) + " |", "|---|" + "|".join(["---:"] * (len(hdrs) - 1)) + "|"]
+        for _, r in df_orient.iterrows():
+            vals = [str(r["year"])] + [fmt_num(r[k], dec=1, lang=lang) for k in keys[1:]]
+            lines.append("| " + " | ".join(vals) + " |")
+        src = f"
+*Quelle: EZB (MNA, LFSI, BSI), eigene Berechnungen nach Claus Köhler (Vollbeschäftigungs-Referenz 3,0 %). Stand: {stand}.*" if lang == "de" else f"
+*Source: ECB (MNA, LFSI, BSI), own calculations following Claus Köhler (3.0% benchmark). As of: {stand}.*"
+        lines.append(src)
+        replace_block(path, tag, "
+".join(lines))
+
+    r0 = df_orient.iloc[0]
+    sum_de = (
+        f"Ausgehend von einer Erwerbslosenquote von **{fmt_num(r0['ur_start'], 1, 'de')} %** in der EWU erfordert eine Rückführung um 1,0 Prozentpunkte auf **{fmt_num(r0['ur_end'], 1, 'de')} %** im Jahr **{r0['year']}** "
+        f"(bei einem Potenzialwachstum von **{fmt_num(r0['g_pot'], 1, 'de')} %**) ein notwendiges reales BIP-Wachstum von **{fmt_num(r0['w_yr'], 1, 'de')} %**, "
+        f"ein angemessenes nominales BIP-Wachstum von **{fmt_num(r0['w_yn'], 1, 'de')} %** sowie eine **Orientierungsgröße für das Kreditwachstum von {fmt_num(r0['w_cred'], 1, 'de')} %**."
+    )
+    sum_en = (
+        f"Starting from an unemployment rate of **{fmt_num(r0['ur_start'], 1, 'en')}%** in the Euro Area, reducing unemployment by 1.0 percentage points to **{fmt_num(r0['ur_end'], 1, 'en')}%** in **{r0['year']}** "
+        f"(given potential growth of **{fmt_num(r0['g_pot'], 1, 'en')}%**) requires real GDP growth of **{fmt_num(r0['w_yr'], 1, 'en')}%**, "
+        f"appropriate nominal GDP growth of **{fmt_num(r0['w_yn'], 1, 'en')}%**, and a **reference credit growth rate of {fmt_num(r0['w_cred'], 1, 'en')}%**."
+    )
+    replace_block("content/geldpolitik/orientierungsgroessen/_index.md", "GP_ORIENT_SUMMARY_DE", sum_de)
+    replace_block("content/geldpolitik/orientierungsgroessen/_index.en.md", "GP_ORIENT_SUMMARY_EN", sum_en)
