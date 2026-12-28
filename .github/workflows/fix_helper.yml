@@ -18,19 +18,28 @@ jobs:
           with open("scripts/update_wechselkurse.py", "r", encoding="utf-8") as f:
               s = f.read()
 
-          old = "    ws3 = wb.worksheets[2]\n    ws3.row_dimensions[6].height = 30"
-          new = (
-              "    ws3 = wb.worksheets[2]\n"
-              "    for row_idx, row_vals in enumerate(rows, start=start):\n"
+          target = "    wb.save(path)"
+          patch = (
+              "    for sh in wb.worksheets:\n"
+              "        for r in sh.iter_rows():\n"
+              "            for c in r:\n"
+              "                if isinstance(c.value, str) and (c.value.startswith('Konjunkturschattierungen:') or c.value.startswith('Recession shading:')):\n"
+              "                    c.value = None\n"
+              "    start_row = 7\n"
+              "    for r in range(1, ws3.max_row + 1):\n"
+              "        if ws3.cell(row=r, column=1).value in ('Periode', 'Period'):\n"
+              "            start_row = r + 1\n"
+              "            break\n"
+              "    for row_idx, row_vals in enumerate(rows, start=start_row):\n"
               "        for col_idx, val in enumerate(row_vals, start=1):\n"
               "            if isinstance(val, str) and val.startswith('='):\n"
               "                cell = ws3.cell(row=row_idx, column=col_idx)\n"
               "                cell.value = val\n"
               "                cell.data_type = 'f'\n"
-              "    ws3.row_dimensions[6].height = 30"
+              "    wb.save(path)"
           )
-          assert old in s, "Target block not found"
-          s = s.replace(old, new)
+          assert target in s, "wb.save(path) not found"
+          s = s.replace(target, patch)
 
           with open("scripts/update_wechselkurse.py", "w", encoding="utf-8") as f:
               f.write(s)
@@ -39,6 +48,6 @@ jobs:
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/update_wechselkurse.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Ensure Excel formulas in Wechselkurse workbooks"], check=True)
+          subprocess.run(["git", "commit", "-m", "Finalize Excel formulas and remove shading note in Wechselkurse"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
