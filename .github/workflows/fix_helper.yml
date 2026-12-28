@@ -13,98 +13,113 @@ jobs:
           python-version: "3.11"
       - run: |
           python3 - <<'EOF'
-          import os, subprocess, textwrap
+          import subprocess, textwrap
 
-          os.makedirs("scripts", exist_ok=True)
-          os.makedirs("docs/geldpolitik_entwurf", exist_ok=True)
+          part2a = textwrap.dedent("""\
 
-          part1 = textwrap.dedent("""\
-          #!/usr/bin/env python3
-          import concurrent.futures
-          import datetime as dt
-          import io
-          import os
-          import time
-          import numpy as np
-          import pandas as pd
-          import requests
+          import matplotlib
+          matplotlib.use("Agg")
+          import matplotlib.pyplot as plt
+          import openpyxl
+          from openpyxl.styles import Font, PatternFill
 
-          BASE_URL = "https://" + "data-api.ecb.europa.eu/service/data"
-          OUT_DIR = "docs/geldpolitik_entwurf"
+          def yoy(s, p):
+              return (s / s.shift(p) - 1.0) * 100.0
 
-          SERIES = [
-              ("mrr_req", "Zu deckender Liquiditätsbedarf (MindResSoll)", "BSI", "M.U2.N.R.MRR.X.1.A1.3000.Z01.E", "Mio. EUR"),
-              ("nfa", "Gold und Devisen (Netto-Auslandsaktiva)", "ILM", "W.U2.C.AN00001.Z5.Z01", "Mio. EUR"),
-              ("notes", "Banknotenumlauf", "ILM", "W.U2.C.L010000.Z5.EUR", "Mio. EUR"),
-              ("gov", "Einlagen von Zentralstaaten", "ILM", "W.U2.C.L050100.U2.EUR", "Mio. EUR"),
-              ("oth", "Sonstige Faktoren (netto)", "ILM", "W.U2.C.AN00002.Z5.Z01", "Mio. EUR"),
-              ("mro", "HauptrefGeschäfte", "ILM", "W.U2.C.A050100.U2.EUR", "Mio. EUR"),
-              ("ltro", "Längerfr. Refinanzierung", "ILM", "W.U2.C.A050200.U2.EUR", "Mio. EUR"),
-              ("sec", "Kauf von Wertpapieren (geldpolitisch)", "ILM", "W.U2.C.A070100.U2.EUR", "Mio. EUR"),
-              ("mlf", "SpitzenrefFazilität", "ILM", "W.U2.C.A050500.U2.EUR", "Mio. EUR"),
-              ("df", "Einlagenfazilität", "ILM", "W.U2.C.L020200.U2.EUR", "Mio. EUR"),
-              ("ca", "Girokonten der Kreditinstitute", "ILM", "W.U2.C.L020100.U2.EUR", "Mio. EUR"),
-              ("assets", "MFI Aktiva insgesamt", "BSI", "M.U2.N.U.N00.A.1.Z5.0000.Z01.E", "Mio. EUR"),
-              ("nfa_mfi", "Sachanlagen (Non-financial assets)", "BSI", "M.U2.N.U.A60.X.1.Z5.0000.Z01.E", "Mio. EUR"),
-              ("rem_mfi", "Sonstige Aktivpositionen (Remaining assets)", "BSI", "M.U2.N.U.A70.X.1.Z5.0000.Z01.E", "Mio. EUR"),
-              ("m3_g", "Geldmenge M3 (Zuwachsrate gg. Vj.)", "BSI", "M.U2.N.V.M30.X.I.U2.2300.Z01.A", "% p.a."),
-              ("rate_mro", "Leitzins (Hauptrefinanzierungssatz)", "FM", "B.U2.EUR.4F.KR.MRR_FR.LEV", "% p.a."),
-              ("rate_mlf", "Spitzenrefinanzierungsfazilität (Zins)", "FM", "B.U2.EUR.4F.KR.MLFR.LEV", "% p.a."),
-              ("rate_df", "Einlagenfazilität (Zins)", "FM", "B.U2.EUR.4F.KR.DFR.LEV", "% p.a."),
-              ("eonia", "Tagesgeld (EONIA bis Dez. 2021)", "FM", "M.U2.EUR.4F.MM.EONIA.HSTA", "% p.a."),
-              ("estr", "Tagesgeld (€STR ab Jan. 2022)", "EST", "B.EU000A2X2A25.WT", "% p.a."),
-              ("gdp_n", "BIP nominal (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N", "Mio. EUR"),
-              ("gdp_r", "BIP real (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N", "Mio. EUR"),
-              ("emp", "Erwerbstätige (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N", "Tsd. Pers."),
-              ("prod", "Arbeitsproduktivität je Erwerbstätigen", "MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N", "Index"),
-              ("unemp", "Erwerbslose (EWU, Quartale)", "LFSI", "Q.I9.N.UNEMPL.TOTAL0.15_74.T", "Tsd. Pers."),
-              ("ur", "Erwerbslosenquote (EWU, Quartale)", "LFSI", "Q.I9.N.UNEHRT.TOTAL0.15_74.T", "%"),
-          ]
+          def compute_datasets(raw):
+              m = {k: to_monthly(v) for k, v in raw.items()}
+              idx_m = sorted(set().union(*[m[k].index for k in ["nfa", "notes", "gov", "oth", "mro", "ltro", "mlf", "sec", "df", "ca", "mrr_req", "assets", "nfa_mfi", "rem_mfi", "m3_g"]]))
+              df_m = pd.DataFrame(index=idx_m)
+              for k in ["nfa", "notes", "gov", "oth", "mro", "ltro", "mlf", "sec", "df", "ca", "mrr_req", "assets", "nfa_mfi", "rem_mfi", "m3_g", "rate_mro", "rate_mlf", "rate_df"]:
+                  df_m[k] = m[k].reindex(idx_m)
+              for k in ["rate_mro", "rate_mlf", "rate_df"]:
+                  df_m[k] = df_m[k].ffill()
+              df_m["overnight"] = np.where(df_m.index < "2022-01", m["eonia"].reindex(idx_m), m["estr"].reindex(idx_m))
 
-          def fetch_series(row):
-              code, label, flow, key, unit = row
-              url = f"{BASE_URL}/{flow}/{key}?startPeriod=1999-01"
-              for attempt in range(3):
-                  try:
-                      r = requests.get(url, headers={"Accept": "text/csv"}, timeout=90)
-                      if r.status_code == 200 and r.text.strip():
-                          df = pd.read_csv(io.StringIO(r.text))
-                          s = df.set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
-                          print(f"[OK] {code}: {s.index[0]} -> {s.index[-1]} (n={len(s)})")
-                          return code, s
-                  except Exception:
-                      time.sleep(2 * (attempt + 1))
-              print(f"[FAIL] {code}")
-              return code, pd.Series(dtype=float)
+              df_m["market_factors"] = df_m["nfa"] - df_m["notes"] - df_m["gov"] - df_m["oth"]
+              df_m["liq_policy"] = df_m["mro"] + df_m["ltro"] + df_m["mlf"] + df_m["sec"] - df_m["df"]
+              df_m["liq_balance"] = df_m["liq_policy"] + df_m["market_factors"]
+              df_m["liq_effect"] = df_m["liq_policy"] - df_m["market_factors"]
+              df_m["excess_res"] = df_m["liq_balance"] - df_m["mrr_req"]
+              df_m["credit"] = df_m["assets"] - df_m["nfa_mfi"] - df_m["rem_mfi"]
+              df_m["credit_g"] = yoy(df_m["credit"], 12)
+              df_m["liq_bal_g"] = yoy(df_m["liq_balance"], 12)
+              df_m["liq_eff_g"] = yoy(df_m["liq_effect"], 12)
+              df_m = df_m[df_m.index >= "1999-01"].copy()
 
-          def to_monthly(s):
-              if s.empty:
-                  return pd.Series(dtype=float)
-              idx = s.index.astype(str)
-              if "-W" in idx[0]:
-                  dt_idx = pd.to_datetime(idx + "-3", format="%G-W%V-%u", errors="coerce")
-                  valid = ~dt_idx.isna()
-                  p_idx = dt_idx[valid].to_period("M").astype(str)
-                  return pd.Series(s.values[valid], index=p_idx).groupby(level=0).mean().sort_index()
-              if "Q" in idx[0]:
-                  return pd.Series(dtype=float)
-              p_idx = pd.PeriodIndex(idx.str[:7], freq="M").astype(str)
-              return pd.Series(s.values, index=p_idx).groupby(level=0).mean().sort_index()
+              q_raw = {k: norm_q(raw[k]) for k in ["gdp_n", "gdp_r", "emp", "prod", "unemp", "ur"]}
+              q_keys = sorted(q_raw["gdp_n"].index)
+              df_q = pd.DataFrame(index=q_keys)
+              for k in ["gdp_n", "gdp_r", "emp", "prod", "unemp", "ur"]:
+                  df_q[k] = q_raw[k].reindex(q_keys)
+              q_map = pd.PeriodIndex(df_m.index, freq="M").to_timestamp().to_period("Q").astype(str)
+              for col in ["market_factors", "liq_policy", "liq_balance", "liq_effect", "excess_res", "credit", "overnight", "m3_g"]:
+                  grp = df_m[col].groupby(q_map)
+                  s_q = grp.mean()
+                  s_q = s_q[grp.count() == 3]
+                  df_q[col] = s_q.reindex(q_keys)
 
-          def norm_q(s):
-              if s.empty:
-                  return pd.Series(dtype=float)
-              idx = s.index.astype(str).str.replace("-", "", regex=False)
-              return pd.Series(s.values, index=idx).groupby(level=0).mean().sort_index()
+              df_q["g_liq_bal"] = yoy(df_q["liq_balance"], 4)
+              df_q["g_liq_eff"] = yoy(df_q["liq_effect"], 4)
+              df_q["g_rate"] = yoy(df_q["overnight"], 4)
+              df_q["g_credit"] = yoy(df_q["credit"], 4)
+              df_q["g_gdp_n"] = yoy(df_q["gdp_n"], 4)
+              df_q["g_gdp_r"] = yoy(df_q["gdp_r"], 4)
+              df_q["deflator"] = df_q["g_gdp_n"] - df_q["g_gdp_r"]
+              df_q["fin_rel"] = df_q["g_gdp_n"] - df_q["g_credit"]
+              df_q["velocity"] = df_q["g_gdp_n"] - df_q["m3_g"]
+              df_q["el_rate_liq"] = df_q["g_rate"] / df_q["g_liq_bal"]
+              df_q["el_cred_rate"] = df_q["g_credit"] / df_q["g_rate"]
+              df_q["el_gdp_cred"] = df_q["g_gdp_n"] / df_q["g_credit"]
+              df_q["el_price_rate"] = df_q["deflator"] / df_q["g_rate"]
+              df_q["el_gdpr_rate"] = df_q["g_gdp_r"] / df_q["g_rate"]
+
+              pot_raw = (df_q["emp"] + df_q["unemp"]) * df_q["prod"]
+              base_2010 = pot_raw.loc[pot_raw.index.str.startswith("2010")].mean()
+              df_q["pot_idx"] = 100.0 * pot_raw / base_2010
+              df_q["g_pot"] = yoy(df_q["pot_idx"], 4)
+              df_q["app_growth"] = df_q["g_gdp_r"] - df_q["g_pot"]
+              df_q = df_q[df_q.index >= "1999Q1"].copy()
+
+              df_q["year"] = df_q.index.str[:4]
+              full_years = [y for y, cnt in df_q.groupby("year")["gdp_n"].count().items() if cnt == 4]
+              df_y = pd.DataFrame(index=full_years)
+              for c in ["gdp_n", "gdp_r"]:
+                  df_y[c] = df_q[df_q["year"].isin(full_years)].groupby("year")[c].sum()
+              for c in ["emp", "unemp", "prod", "ur", "credit", "m3_g", "overnight"]:
+                  df_y[c] = df_q[df_q["year"].isin(full_years)].groupby("year")[c].mean()
+              df_y["g_gdp_n"] = yoy(df_y["gdp_n"], 1)
+              df_y["g_gdp_r"] = yoy(df_y["gdp_r"], 1)
+              df_y["g_credit"] = yoy(df_y["credit"], 1)
+              df_y["fin_rel"] = df_y["g_gdp_n"] - df_y["g_credit"]
+              df_y["g_pot"] = yoy((df_y["emp"] + df_y["unemp"]) * df_y["prod"], 1)
+
+              valid_ur = df_y["ur"].dropna()
+              last_y = int(valid_ur.index[-1])
+              ur_prev = float(valid_ur.iloc[-1])
+              g_pot_ref = float(df_y["g_pot"].dropna().iloc[-3:].mean())
+              fin_rel_3y = float(df_y["fin_rel"].dropna().iloc[-3:].mean())
+              orient_rows = []
+              step = 0
+              while ur_prev > 3.0001 and step < 12:
+                  step += 1
+                  ur_next = max(3.0, ur_prev - 1.0)
+                  w_1_alq = ((1.0 + ur_next / 100.0) / (1.0 + ur_prev / 100.0) - 1.0) * 100.0
+                  w_yr = g_pot_ref - w_1_alq
+                  w_yn = w_yr + 2.0
+                  w_cred = w_yn - fin_rel_3y
+                  orient_rows.append({"year": str(last_y + step), "ur_start": ur_prev, "ur_end": ur_next, "g_pot": g_pot_ref, "w_yr": w_yr, "infl": 2.0, "w_yn": w_yn, "fin_rel_3y": fin_rel_3y, "w_cred": w_cred})
+                  ur_prev = ur_next
+              return df_m, df_q, df_y, pd.DataFrame(orient_rows)
           """)
 
-          with open("scripts/build_geldpolitik_entwurf.py", "w", encoding="utf-8") as f:
-              f.write(part1)
+          with open("scripts/build_geldpolitik_entwurf.py", "a", encoding="utf-8") as f:
+              f.write(part2a)
 
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/build_geldpolitik_entwurf.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Add standalone Geldpolitik draft builder (part 1/2)"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add standalone Geldpolitik draft builder (part 2a/2)"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
