@@ -17,15 +17,19 @@ jobs:
           import py_compile, subprocess
 
           with open("scripts/update_geldpolitik.py", "r", encoding="utf-8") as f:
-              s = f.read()
+              lines = f.read().splitlines()
 
-          nl = chr(10)
           bs_n = chr(92) + "n"
-          s = s.replace('f"' + nl + '*Quelle:', 'f"' + bs_n + '*Quelle:')
-          s = s.replace('f"' + nl + '*Source:', 'f"' + bs_n + '*Source:')
-
-          with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
-              f.write(s)
+          for _ in range(25):
+              with open("scripts/update_geldpolitik.py", "w", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+              try:
+                  py_compile.compile("scripts/update_geldpolitik.py", doraise=True)
+                  break
+              except py_compile.PyCompileError as exc:
+                  ln = exc.exc_value.lineno - 1
+                  lines[ln] = lines[ln] + bs_n + lines[ln + 1]
+                  del lines[ln + 1]
 
           py_compile.compile("scripts/update_geldpolitik.py", doraise=True)
           print("COMPILE OK")
@@ -34,10 +38,10 @@ jobs:
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Fix all escaped newlines in update_geldpolitik.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Fix all broken newline literals in update_geldpolitik.py"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
-          python scripts/update_geldpolitik.py
+          PYTHONPATH=scripts python scripts/update_geldpolitik.py
           git config user.name "github-actions[bot]"
           git config user.email "actions-bot@example.org"
           git add static/geldpolitik/ static/downloads/dokumentation_geldpolitik_de.xlsx static/downloads/documentation_monetary_policy_en.xlsx data/cache/geldpolitik_snapshot.json content/geldpolitik/
@@ -45,4 +49,5 @@ jobs:
             git commit -m "Generate initial Geldpolitik charts, tables, and Excel documentation"
             git push
           fi
+
 
