@@ -10,20 +10,71 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python3 -c '
-          import py_compile, subprocess
-          with open("scripts/update_charts.py", "r", encoding="utf-8") as f:
-              s = f.read()
-          old = "for key_s, color_s, symbol_s, label_s in ((\"s_pi\", \"#1B3A6B\", \"circle\", t[\"p4_l\"][0]), (\"s_pb\", \"#D97706\", \"square\", t[\"p4_l\"][1]), (\"s_eh\", \"#059669\", \"triangle-up\", t[\"p4_l\"][2])):"
-          new = "for (key_s, color_s, symbol_s), label_s, hov_s in zip(((\"s_pi\", \"#1B3A6B\", \"circle\"), (\"s_pb\", \"#D97706\", \"square\"), (\"s_eh\", \"#059669\", \"triangle-up\")), t[\"p4_l\"], t[\"p4_h\"]):"
-          assert old in s
-          s = s.replace(old, new, 1).replace("hovertemplate=f\"{label_s}: <b>%{{customdata}} %</b><extra></extra>\"", "hovertemplate=f\"{hov_s}: <b>%{{customdata}} %</b><extra></extra>\"", 2)
-          with open("scripts/update_charts.py", "w", encoding="utf-8") as f:
-              f.write(s)
-          py_compile.compile("scripts/update_charts.py", doraise=True)
+          import os, subprocess
+          os.makedirs("scripts", exist_ok=True)
+          os.makedirs("docs/geldpolitik_entwurf", exist_ok=True)
+          code = """
+          import concurrent.futures, datetime as dt, io, os, time
+          import numpy as np, pandas as pd, requests, openpyxl
+          from openpyxl.styles import Alignment, Font, PatternFill
+          from openpyxl.utils import get_column_letter
+
+          BASE = "https://" + "data-api.ecb.europa.eu/service/data"
+          OUT = "docs/geldpolitik_entwurf/geldpolitik_daten_und_grafiken.xlsx"
+
+          SERIES = [
+              ("mrr", "Mindestreservesoll", "BSI", ["M.U2.N.R.MRR.X.1.A1.3000.Z01.E", "M.U2.N.R.LRR.X.1.A1.3000.Z01.E"]),
+              ("nfa", "Gold und Devisen (Netto-Auslandsaktiva)", "ILM", ["W.U2.C.AN00001.Z5.Z0Z", "M.U2.C.AN00001.Z5.Z0Z", "M.U2.C.AN00001MP.Z5.Z0Z"]),
+              ("notes", "Banknotenumlauf", "ILM", ["W.U2.C.L010000.Z5.EUR", "M.U2.C.L010000.Z5.EUR"]),
+              ("gov", "Einlagen von Zentralstaaten", "ILM", ["M.U2.C.L050100.U2.EUR", "W.U2.C.L050100.U2.EUR", "M.U2.C.L050100MP.U2.EUR"]),
+              ("oth", "Sonstige Faktoren (netto)", "ILM", ["W.U2.C.AN00002.Z5.Z0Z", "M.U2.C.AN00002.Z5.Z0Z", "M.U2.C.AN00002MP.Z5.Z0Z"]),
+              ("mro", "Hauptrefinanzierungsgeschäfte", "ILM", ["W.U2.C.A050100.U2.EUR", "M.U2.C.A050100.U2.EUR"]),
+              ("ltro", "Längerfristige Refinanzierung", "ILM", ["W.U2.C.A050200.U2.EUR", "M.U2.C.A050200.U2.EUR"]),
+              ("sec", "Kauf von Wertpapieren (geldpolitisch)", "ILM", ["W.U2.C.A070100.U2.EUR", "M.U2.C.A070100.U2.EUR"]),
+              ("mlf", "Spitzenrefinanzierungsfazilität", "ILM", ["W.U2.C.A050500.U2.EUR", "M.U2.C.A050500.U2.EUR"]),
+              ("df", "Einlagenfazilität", "ILM", ["W.U2.C.L020200.U2.EUR", "M.U2.C.L020200.U2.EUR"]),
+              ("ca", "Girokonten der Kreditinstitute", "ILM", ["W.U2.C.L020100.U2.EUR", "M.U2.C.L020100.U2.EUR"]),
+              ("act", "MFI Aktiva insgesamt", "BSI", ["M.U2.N.U.N00.A.1.Z5.0000.Z01.E"]),
+              ("fix", "Sachanlagen (Non-financial assets)", "BSI", ["M.U2.N.U.A60.X.1.Z5.0000.Z01.E"]),
+              ("rem", "Sonstige Aktivpositionen", "BSI", ["M.U2.N.U.A70.X.1.Z5.0000.Z01.E"]),
+              ("m3", "Geldmenge M3 (Zuwachsrate gg. Vj.)", "BSI", ["M.U2.N.V.M30.X.I.U2.2300.Z01.A"]),
+              ("rmro", "Leitzins (Hauptrefinanzierung)", "FM", ["B.U2.EUR.4F.KR.MRR_FR.LEV"]),
+              ("rmlf", "Spitzenrefinanzierungsfazilität (Zins)", "FM", ["B.U2.EUR.4F.KR.MLFR.LEV"]),
+              ("rdf", "Einlagenfazilität (Zins)", "FM", ["B.U2.EUR.4F.KR.DFR.LEV"]),
+              ("eon", "Tagesgeld EONIA (bis Dez. 2021)", "FM", ["M.U2.EUR.4F.MM.EONIA.HSTA"]),
+              ("est", "Tagesgeld €STR (ab Jan. 2022)", "EST", ["B.EU000A2X2A25.WT"]),
+              ("gdpn", "BIP nominal (EWU, Quartale)", "MNA", ["Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"]),
+              ("gdpr", "BIP real (EWU, Quartale)", "MNA", ["Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"]),
+              ("emp", "Erwerbstätige (EWU, Quartale)", "MNA", ["Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"]),
+              ("prod", "Arbeitsproduktivität (EWU, Quartale)", "MNA", ["Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"]),
+              ("unemp", "Erwerbslose (EWU, Monate)", "LFSI", ["M.I9.N.UNEMPL.TOTAL0.15_74.T"]),
+              ("ur", "Erwerbslosenquote (EWU, Monate)", "LFSI", ["M.I9.N.UNEHRT.TOTAL0.15_74.T"]),
+          ]
+
+          def fetch_best(row):
+              code, label, flow, keys = row
+              best_k, best_s = keys[0], pd.Series(dtype=float)
+              for k in keys:
+                  url = f"{BASE}/{flow}/{k}?startPeriod=1999-01"
+                  try:
+                      r = requests.get(url, headers={"Accept": "text/csv"}, timeout=60)
+                      if r.status_code == 200 and r.text.strip():
+                          df = pd.read_csv(io.StringIO(r.text))
+                          s = df.set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
+                          if len(s) > len(best_s):
+                              best_k, best_s = k, s
+                  except Exception:
+                      time.sleep(1)
+              print(f"[{code}] {best_k}: n={len(best_s)}")
+              return code, (best_k, best_s)
+          """
+          ls = [l[10:] if l.startswith("          ") else l for l in code.splitlines()]
+          with open("scripts/build_gp_xlsx.py", "w", encoding="utf-8") as f:
+              f.write("\n".join(ls).lstrip() + "\n")
           em = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", em], check=True)
-          subprocess.run(["git", "add", "scripts/update_charts.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Use short p4_h labels in fp4 hovertemplate"], check=True)
+          subprocess.run(["git", "add", "scripts/build_gp_xlsx.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add build_gp_xlsx.py part 1/2"], check=True)
           subprocess.run(["git", "push"], check=True)
           '
