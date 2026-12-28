@@ -1012,14 +1012,14 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
     for (key_s, color_s, symbol_s), label_s in zip(p3_specs, t["p3_l"]):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else float(value) for value in series_p.values]
-        fp3.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.0), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
+        fp3.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.0), hovertemplate=f"{hov_s}: <b>%{{customdata}} %</b><extra></extra>"))
     save_dash_plotly(fp3, t["p3_t"], t["p3_s"], "src_destatis", "03_auftragseingaenge", 140, 525, data["month_labels_ae"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months", hide_x_zeroline=True)
 
     fp4 = go.Figure()
-    for key_s, color_s, symbol_s, label_s in (("s_pi", "#1B3A6B", "circle", t["p4_l"][0]), ("s_pb", "#D97706", "square", t["p4_l"][1]), ("s_eh", "#059669", "triangle-up", t["p4_l"][2])):
+    for (key_s, color_s, symbol_s), label_s, hov_s in zip((("s_pi", "#1B3A6B", "circle"), ("s_pb", "#D97706", "square"), ("s_eh", "#059669", "triangle-up")), t["p4_l"], t["p4_h"]):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else float(value) for value in series_p.values]
-        fp4.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.2), hovertemplate=f"{label_s}: <b>%{{customdata}} %</b><extra></extra>"))
+        fp4.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.2), hovertemplate=f"{hov_s}: <b>%{{customdata}} %</b><extra></extra>"))
     save_dash_plotly(fp4, t["p4_t"], t["p4_s"], "src_destatis", "04_produktion_einzelhandel", 140, 525, data["month_labels"], False, title_y=0.96, legend_orientation="h", legend_y=1.02, mobile_tick_mode="months", hide_x_zeroline=True)
 
     fp5 = go.Figure(); s_lb = data["s_lb"]; y5 = [None if np.isnan(v) else float(v) for v in s_lb.values]; x5 = list(range(len(s_lb)))
