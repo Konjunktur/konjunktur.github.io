@@ -1080,6 +1080,22 @@ def workbook_szr(lang, data, fx, stand):
         fmt = "0.00" if ("/" in hdr or "USD" in hdr or "EUR" in hdr or "CNY" in hdr or "JPY" in hdr or "GBP" in hdr or "BRL" in hdr or "MXN" in hdr or "RUB" in hdr) and "Index" not in hdr and "Abw" not in hdr and "Dev" not in hdr and "%" not in hdr else "0.0"
         for r in range(7, ws3.max_row + 1):
             ws3[f"{col_l}{r}"].number_format = fmt
+    for sh in wb.worksheets:
+        for r in sh.iter_rows():
+            for c in r:
+                if isinstance(c.value, str) and (c.value.startswith('Konjunkturschattierungen:') or c.value.startswith('Recession shading:')):
+                    c.value = None
+    start_row = 7
+    for r in range(1, ws3.max_row + 1):
+        if ws3.cell(row=r, column=1).value in ('Periode', 'Period'):
+            start_row = r + 1
+            break
+    for row_idx, row_vals in enumerate(rows, start=start_row):
+        for col_idx, val in enumerate(row_vals, start=1):
+            if isinstance(val, str) and val.startswith('='):
+                cell = ws3.cell(row=row_idx, column=col_idx)
+                cell.value = val
+                cell.data_type = 'f'
     wb.save(path)
     print(f"[OK] {os.path.basename(path)}")
 
@@ -1238,6 +1254,22 @@ def workbook_ppp(lang, rebased, infl, data, stand):
         fmt = "0.00" if ("/" in hdr or "USD" in hdr or "EUR" in hdr or "CNY" in hdr or "JPY" in hdr or "GBP" in hdr or "BRL" in hdr or "MXN" in hdr or "RUB" in hdr) and "Index" not in hdr and "Abw" not in hdr and "Dev" not in hdr and "%" not in hdr else "0.0"
         for r in range(7, ws3.max_row + 1):
             ws3[f"{col_l}{r}"].number_format = fmt
+    for sh in wb.worksheets:
+        for r in sh.iter_rows():
+            for c in r:
+                if isinstance(c.value, str) and (c.value.startswith('Konjunkturschattierungen:') or c.value.startswith('Recession shading:')):
+                    c.value = None
+    start_row = 7
+    for r in range(1, ws3.max_row + 1):
+        if ws3.cell(row=r, column=1).value in ('Periode', 'Period'):
+            start_row = r + 1
+            break
+    for row_idx, row_vals in enumerate(rows, start=start_row):
+        for col_idx, val in enumerate(row_vals, start=1):
+            if isinstance(val, str) and val.startswith('='):
+                cell = ws3.cell(row=row_idx, column=col_idx)
+                cell.value = val
+                cell.data_type = 'f'
     wb.save(path)
     print(f"[OK] {os.path.basename(path)}")
 
