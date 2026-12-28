@@ -15,74 +15,47 @@ jobs:
           python3 - <<'EOF'
           import subprocess, textwrap
 
-          part4a = textwrap.dedent("""\
+          part4b = textwrap.dedent("""\
 
-          def replace_block(path, tag, content):
-              with open(path, "r", encoding="utf-8") as f:
-                  txt = f.read()
-              pat = re.compile(rf"<!--{tag}-->.*?<!--/{tag}-->", re.DOTALL)
-              if pat.search(txt):
-                  txt = pat.sub(f"<!--{tag}-->\\n{content}\\n<!--/{tag}-->", txt)
-              else:
-                  txt = txt.replace(f"<!--{tag}-->", f"<!--{tag}-->\\n{content}\\n<!--/{tag}-->")
-              with open(path, "w", encoding="utf-8") as f:
-                  f.write(txt)
+          def update_orient_tables(df_y, df_orient, stand):
+              cols_de = ["Zieljahr", "ALQ Start (%)", "ALQ Ziel (%)", "Potenzialwachstum (%)", "Notwendiges reales BIP (%)", "EZB-Inflationsziel (%)", "Angemessenes nom. BIP (%)", "Finanzierungsrelation (3J-Ø)", "Orientierungsgröße Kredite (%)"]
+              cols_en = ["Target Year", "UR Start (%)", "UR Target (%)", "Potential Growth (%)", "Required Real GDP (%)", "ECB Inflation Target (%)", "Appropriate Nom. GDP (%)", "Financing Relation (3Y avg)", "Reference Credit Growth (%)"]
+              keys = ["year", "ur_start", "ur_end", "g_pot", "w_yr", "infl_target", "w_yn", "fin_rel_3y", "w_cred"]
 
-          def update_markdown_tables(df_q, df_orient, stand):
-              q_sub = df_q.dropna(subset=["g_gdp_n", "g_credit"]).tail(6)
-              periods = q_sub.index.tolist()
-              rows_spec = [
-                  ("1. Liquiditätstransaktionen & Geldmarktzinsen", "1. Liquidity Operations & Money Market Rates", None, 1),
-                  ("Zuwachsrate Liquiditätssaldo (%)", "Liquidity balance growth (%)", "g_liq_bal", 1),
-                  ("Zuwachsrate Liquiditätseffekt (%)", "Liquidity effect growth (%)", "g_liq_eff", 1),
-                  ("Zuwachsrate Tagesgeldzins (%)", "Overnight rate growth (%)", "g_rate", 1),
-                  ("Zinselastizität Liquidität", "Interest elasticity of liquidity", "el_rate_liq", 2),
-                  ("2. Geldmarktzinsen & Kreditgewährung", "2. Money Market Rates & Credit Provision", None, 1),
-                  ("Tagesgeldzins EONIA/€STR (% p. a.)", "Overnight rate EONIA/€STR (% p.a.)", "overnight", 2),
-                  ("Kreditelastizität des Zinses", "Interest elasticity of credit", "el_cred_rate", 2),
-                  ("Zuwachsrate Kredite (Mittelbereitstellung, %)", "Credit growth (funds provision, %)", "g_credit", 1),
-                  ("3. Finanzierung gesamtwirtschaftlicher Leistung", "3. Financing of Aggregate Output", None, 1),
-                  ("Finanzierungsrelation (%-Punkte)", "Financing relation (pp)", "fin_rel", 1),
-                  ("BIP-Elastizität der Kredite", "GDP elasticity of credit", "el_gdp_cred", 2),
-                  ("Zuwachsrate nominales BIP (%)", "Nominal GDP growth (%)", "g_gdp_n", 1),
-                  ("4. Verteilung auf reale Leistungen & Preise", "4. Split Between Real Output & Prices", None, 1),
-                  ("Preiselastizität in Bezug auf Zinsen", "Price elasticity wrt interest rates", "el_price_rate", 2),
-                  ("Preissteigerungsrate (BIP-Deflator, %)", "Price change (GDP deflator, %)", "deflator", 1),
-                  ("Real-BIP-Elastizität in Bezug auf Zinsen", "Real GDP elasticity wrt interest rates", "el_gdpr_rate", 2),
-                  ("Zuwachsrate reales BIP (%)", "Real GDP growth (%)", "g_gdp_r", 1),
-                  ("5. Einfluss auf die Geldmenge M3", "5. Impact on Broad Money M3", None, 1),
-                  ("Umlaufgeschwindigkeit des Geldes (%-Pkt.)", "Velocity of money (pp)", "velocity", 1),
-                  ("Zuwachsrate Geldmenge M3 (%)", "M3 money supply growth (%)", "m3_g", 1),
-              ]
-              for lang, path, tag in [("de", "content/geldpolitik/transmission/_index.md", "GP_TRANS_TABLE_DE"), ("en", "content/geldpolitik/transmission/_index.en.md", "GP_TRANS_TABLE_EN")]:
-                  hdr = "| " + ("Transmissionsstufe / Kennzahl" if lang == "de" else "Transmission Step / Indicator") + " | " + " | ".join(periods) + " |"
-                  sep = "|---|" + "|".join(["---:"] * len(periods)) + "|"
-                  lines = [hdr, sep]
-                  for lb_de, lb_en, col, dec in rows_spec:
-                      lb = lb_de if lang == "de" else lb_en
-                      if col is None:
-                          lines.append(f"| **{lb}** | " + " | ".join([""] * len(periods)) + " |")
-                      else:
-                          vals = [fmt_num(q_sub.loc[p, col], dec=dec, lang=lang) for p in periods]
-                          lines.append(f"| {lb} | " + " | ".join(vals) + " |")
-                  lines.append(f"\n*Quelle: EZB (ILM, BSI, FM, EST, MNA), eigene Berechnungen nach Claus Köhler. Stand: {stand}.*" if lang == "de" else f"\n*Source: ECB (ILM, BSI, FM, EST, MNA), own calculations following Claus Köhler. As of: {stand}.*")
+              for lang, path, tag, hdrs in [
+                  ("de", "content/geldpolitik/orientierungsgroessen/_index.md", "GP_ORIENT_TABLE_DE", cols_de),
+                  ("en", "content/geldpolitik/orientierungsgroessen/_index.en.md", "GP_ORIENT_TABLE_EN", cols_en),
+              ]:
+                  lines = ["| " + " | ".join(hdrs) + " |", "|---|" + "|".join(["---:"] * (len(hdrs) - 1)) + "|"]
+                  for _, r in df_orient.iterrows():
+                      vals = [str(r["year"])] + [fmt_num(r[k], dec=1, lang=lang) for k in keys[1:]]
+                      lines.append("| " + " | ".join(vals) + " |")
+                  src = f"\n*Quelle: EZB (MNA, LFSI, BSI), eigene Berechnungen nach Claus Köhler (Vollbeschäftigungs-Referenz 3,0 %). Stand: {stand}.*" if lang == "de" else f"\n*Source: ECB (MNA, LFSI, BSI), own calculations following Claus Köhler (3.0% benchmark). As of: {stand}.*"
+                  lines.append(src)
                   replace_block(path, tag, "\n".join(lines))
 
-              lp = periods[-1]
-              r_last = q_sub.loc[lp]
-              sum_de = f"Im jüngsten verfügbaren Quartal **{lp}** lag der Tagesgeldzins bei **{fmt_num(r_last['overnight'], 2, 'de')} %**, das Kreditwachstum bei **{fmt_num(r_last['g_credit'], 1, 'de')} %**, das nominale BIP-Wachstum bei **{fmt_num(r_last['g_gdp_n'], 1, 'de')} %** (real **{fmt_num(r_last['g_gdp_r'], 1, 'de')} %**, BIP-Deflator **{fmt_num(r_last['deflator'], 1, 'de')} %**) und das M3-Wachstum bei **{fmt_num(r_last['m3_g'], 1, 'de')} %**."
-              sum_en = f"In the latest available quarter **{lp}**, the overnight rate stood at **{fmt_num(r_last['overnight'], 2, 'en')}%**, credit growth at **{fmt_num(r_last['g_credit'], 1, 'en')}%**, nominal GDP growth at **{fmt_num(r_last['g_gdp_n'], 1, 'en')}%** (real **{fmt_num(r_last['g_gdp_r'], 1, 'en')}%**, GDP deflator **{fmt_num(r_last['deflator'], 1, 'en')}%**), and M3 growth at **{fmt_num(r_last['m3_g'], 1, 'en')}%**."
-              replace_block("content/geldpolitik/transmission/_index.md", "GP_TRANS_SUMMARY_DE", sum_de)
-              replace_block("content/geldpolitik/transmission/_index.en.md", "GP_TRANS_SUMMARY_EN", sum_en)
+              r0 = df_orient.iloc[0]
+              sum_de = (
+                  f"Ausgehend von einer Erwerbslosenquote von **{fmt_num(r0['ur_start'], 1, 'de')} %** in der EWU erfordert eine Rückführung um 1,0 Prozentpunkte auf **{fmt_num(r0['ur_end'], 1, 'de')} %** im Jahr **{r0['year']}** "
+                  f"(bei einem Potenzialwachstum von **{fmt_num(r0['g_pot'], 1, 'de')} %**) ein notwendiges reales BIP-Wachstum von **{fmt_num(r0['w_yr'], 1, 'de')} %**, "
+                  f"ein angemessenes nominales BIP-Wachstum von **{fmt_num(r0['w_yn'], 1, 'de')} %** sowie eine **Orientierungsgröße für das Kreditwachstum von {fmt_num(r0['w_cred'], 1, 'de')} %**."
+              )
+              sum_en = (
+                  f"Starting from an unemployment rate of **{fmt_num(r0['ur_start'], 1, 'en')}%** in the Euro Area, reducing unemployment by 1.0 percentage points to **{fmt_num(r0['ur_end'], 1, 'en')}%** in **{r0['year']}** "
+                  f"(given potential growth of **{fmt_num(r0['g_pot'], 1, 'en')}%**) requires real GDP growth of **{fmt_num(r0['w_yr'], 1, 'en')}%**, "
+                  f"appropriate nominal GDP growth of **{fmt_num(r0['w_yn'], 1, 'en')}%**, and a **reference credit growth rate of {fmt_num(r0['w_cred'], 1, 'en')}%**."
+              )
+              replace_block("content/geldpolitik/orientierungsgroessen/_index.md", "GP_ORIENT_SUMMARY_DE", sum_de)
+              replace_block("content/geldpolitik/orientierungsgroessen/_index.en.md", "GP_ORIENT_SUMMARY_EN", sum_en)
           """)
 
           with open("scripts/update_geldpolitik.py", "a", encoding="utf-8") as f:
-              f.write(part4a)
+              f.write(part4b)
 
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Add Geldpolitik transmission markdown table generator (part 4a)"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add Geldpolitik reference values table generator (part 4b)"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
