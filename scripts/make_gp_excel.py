@@ -88,3 +88,40 @@ def fmt_ws(ws, ncols, dec_cols):
         ltr = col[0].column_letter
         ml = max((len(str(c.value or "")) for c in col if not str(c.value or "").startswith("=")), default=10)
         ws.column_dimensions[ltr].width = min(max(ml + 3, 13), 42)
+
+def build_data():
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        raw = dict(ex.map(fetch_one, SERIES))
+    m = {k: to_m(v) for k, v in raw.items()}
+    m_keys = ["nfa", "notes", "gov", "oth", "mro", "ltro", "mlf",
+    "sec", "df", "ca", "mrr_req", "assets", "nfa_mfi",
+    "rem_mfi", "m3_g"]
+    all_m = set().union(*[m[k].index for k in m_keys])
+    idx_m = sorted([x for x in all_m if x >= "1999-01"])
+    df_m = pd.DataFrame(index=idx_m)
+    for k in m_keys + ["rate_mro", "rate_mlf", "rate_df"]:
+        df_m[k] = m[k].reindex(idx_m)
+    for k in ["rate_mro", "rate_mlf", "rate_df"]:
+        df_m[k] = df_m[k].ffill()
+    ov = np.where(df_m.index < "2022-01",
+        m["eonia"].reindex(idx_m),
+        m["estr"].reindex(idx_m))
+    df_m["overnight"] = ov
+    df_m["mf"] = df_m["nfa"] - df_m["notes"] - df_m["gov"] - df_m["oth"]
+    df_m["lp"] = (df_m["mro"] + df_m["ltro"] + df_m["mlf"]
+        + df_m["sec"] - df_m["df"])
+    df_m["cr"] = df_m["assets"] - df_m["nfa_mfi"] - df_m["rem_mfi"]
+    q_raw = {k: norm_q(raw[k]) for k in ["gdp_n", "gdp_r", "emp", "prod"]}
+    q_keys = [q for q in sorted(q_raw["gdp_n"].index) if q >= "1999Q1"]
+    df_q = pd.DataFrame(index=q_keys)
+    for k in ["gdp_n", "gdp_r", "emp", "prod"]:
+        df_q[k] = q_raw[k].reindex(q_keys)
+    qm = pd.PeriodIndex(df_m.index, freq="M").to_timestamp().to_period("Q").astype(str)
+    for col in ["mf", "lp", "cr", "overnight", "m3_g"]:
+        g = df_m[col].groupby(qm)
+        df_q[col] = g.mean()[g.count() == 3].reindex(q_keys)
+    qu = pd.PeriodIndex(m["ur"].index, freq="M").to_timestamp().to_period("Q").astype(str)
+    for col in ["unemp", "ur"]:
+        g = m[col].groupby(qu)
+        df_q[col] = g.mean()[g.count() == 3].reindex(q_keys)
+    return df_m, df_q
