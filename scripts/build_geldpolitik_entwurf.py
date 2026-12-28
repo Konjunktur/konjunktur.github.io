@@ -36,8 +36,8 @@ SERIES = [
     ("gdp_r", "BIP real (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N", "Mio. EUR"),
     ("emp", "Erwerbstätige (EWU, Quartale)", "MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N", "Tsd. Pers."),
     ("prod", "Arbeitsproduktivität je Erwerbstätigen", "MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N", "Index"),
-    ("unemp", "Erwerbslose (EWU, Quartale)", "LFSI", "Q.I9.N.UNEMPL.TOTAL0.15_74.T", "Tsd. Pers."),
-    ("ur", "Erwerbslosenquote (EWU, Quartale)", "LFSI", "Q.I9.N.UNEHRT.TOTAL0.15_74.T", "%"),
+    ("unemp", "Erwerbslose (EWU, Quartale)", "LFSI", "M.I9.N.UNEMPL.TOTAL0.15_74.T", "Tsd. Pers."),
+    ("ur", "Erwerbslosenquote (EWU, Quartale)", "LFSI", "M.I9.N.UNEHRT.TOTAL0.15_74.T", "%"),
 ]
 
 def fetch_series(row):
@@ -106,11 +106,16 @@ def compute_datasets(raw):
     df_m["liq_eff_g"] = yoy(df_m["liq_effect"], 12)
     df_m = df_m[df_m.index >= "1999-01"].copy()
 
-    q_raw = {k: norm_q(raw[k]) for k in ["gdp_n", "gdp_r", "emp", "prod", "unemp", "ur"]}
+    q_raw = {k: norm_q(raw[k]) for k in ["gdp_n", "gdp_r", "emp", "prod"]}
     q_keys = sorted(q_raw["gdp_n"].index)
     df_q = pd.DataFrame(index=q_keys)
-    for k in ["gdp_n", "gdp_r", "emp", "prod", "unemp", "ur"]:
+    for k in ["gdp_n", "gdp_r", "emp", "prod"]:
         df_q[k] = q_raw[k].reindex(q_keys)
+    q_map_all = pd.PeriodIndex(m["ur"].index, freq="M").to_timestamp().to_period("Q").astype(str)
+    for k in ["unemp", "ur"]:
+        grp = m[k].groupby(q_map_all)
+        sq = grp.mean()[grp.count() == 3]
+        df_q[k] = sq.reindex(q_keys)
     q_map = pd.PeriodIndex(df_m.index, freq="M").to_timestamp().to_period("Q").astype(str)
     for col in ["market_factors", "liq_policy", "liq_balance", "liq_effect", "excess_res", "credit", "overnight", "m3_g"]:
         grp = df_m[col].groupby(q_map)
