@@ -12,6 +12,7 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 
 - [In Vollbild anzeigen](/dashboard/01_bip_entstehung.png)
 - [Tabelle als PNG](/dashboard/01_bip_entstehung_tabelle.png)
+
 <!-- BIP_ENTSTEHUNG_CHART_END -->
 
 <!-- BIP_VERWENDUNG_CHART_START -->
@@ -19,6 +20,7 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 
 - [In Vollbild anzeigen](/dashboard/02_bip_verwendung.png)
 - [Tabelle als PNG](/dashboard/02_bip_verwendung_tabelle.png)
+
 <!-- BIP_VERWENDUNG_CHART_END -->
 
 <!-- AUFTRAGSEINGAENGE_CHART_START -->
@@ -26,6 +28,7 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 
 - [In Vollbild anzeigen](/dashboard/03_auftragseingaenge.png)
 - [Tabelle als PNG](/dashboard/03_auftragseingaenge_tabelle.png)
+
 <!-- AUFTRAGSEINGAENGE_CHART_END -->
 
 <!-- PRODUKTION_EINZELHANDEL_CHART_START -->
@@ -33,6 +36,7 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 
 - [In Vollbild anzeigen](/dashboard/04_produktion_einzelhandel.png)
 - [Tabelle als PNG](/dashboard/04_produktion_einzelhandel_tabelle.png)
+
 <!-- PRODUKTION_EINZELHANDEL_CHART_END -->
 
 <!-- LEISTUNGSBILANZ_CHART_START -->
@@ -40,6 +44,7 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 
 - [In Vollbild anzeigen](/dashboard/05_leistungsbilanz.png)
 - [Tabelle als PNG](/dashboard/05_leistungsbilanz_tabelle.png)
+
 <!-- LEISTUNGSBILANZ_CHART_END -->
 
 <!-- ARBEITSLOSIGKEIT_INFLATION_CHART_START -->
@@ -47,6 +52,7 @@ Dieses Dashboard zeigt aktuelle Konjunkturindikatoren für Deutschland. Alle Gra
 
 - [In Vollbild anzeigen](/dashboard/06_arbeitslosigkeit_inflation.png)
 - [Tabelle als PNG](/dashboard/06_arbeitslosigkeit_inflation_tabelle.png)
+
 <!-- ARBEITSLOSIGKEIT_INFLATION_CHART_END -->
 
 ---

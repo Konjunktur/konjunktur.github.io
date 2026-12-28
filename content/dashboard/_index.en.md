@@ -12,6 +12,7 @@ This dashboard displays current business cycle indicators for Germany. All chart
 
 - [View fullscreen](/dashboard/01_bip_entstehung_en.png)
 - [Table as PNG](/dashboard/01_bip_entstehung_tabelle_en.png)
+
 <!-- BIP_ENTSTEHUNG_CHART_END -->
 
 <!-- BIP_VERWENDUNG_CHART_START -->
@@ -19,6 +20,7 @@ This dashboard displays current business cycle indicators for Germany. All chart
 
 - [View fullscreen](/dashboard/02_bip_verwendung_en.png)
 - [Table as PNG](/dashboard/02_bip_verwendung_tabelle_en.png)
+
 <!-- BIP_VERWENDUNG_CHART_END -->
 
 <!-- AUFTRAGSEINGAENGE_CHART_START -->
@@ -26,6 +28,7 @@ This dashboard displays current business cycle indicators for Germany. All chart
 
 - [View fullscreen](/dashboard/03_auftragseingaenge_en.png)
 - [Table as PNG](/dashboard/03_auftragseingaenge_tabelle_en.png)
+
 <!-- AUFTRAGSEINGAENGE_CHART_END -->
 
 <!-- PRODUKTION_EINZELHANDEL_CHART_START -->
@@ -33,6 +36,7 @@ This dashboard displays current business cycle indicators for Germany. All chart
 
 - [View fullscreen](/dashboard/04_produktion_einzelhandel_en.png)
 - [Table as PNG](/dashboard/04_produktion_einzelhandel_tabelle_en.png)
+
 <!-- PRODUKTION_EINZELHANDEL_CHART_END -->
 
 <!-- LEISTUNGSBILANZ_CHART_START -->
@@ -40,6 +44,7 @@ This dashboard displays current business cycle indicators for Germany. All chart
 
 - [View fullscreen](/dashboard/05_leistungsbilanz_en.png)
 - [Table as PNG](/dashboard/05_leistungsbilanz_tabelle_en.png)
+
 <!-- LEISTUNGSBILANZ_CHART_END -->
 
 <!-- ARBEITSLOSIGKEIT_INFLATION_CHART_START -->
@@ -47,6 +52,7 @@ This dashboard displays current business cycle indicators for Germany. All chart
 
 - [View fullscreen](/dashboard/06_arbeitslosigkeit_inflation_en.png)
 - [Table as PNG](/dashboard/06_arbeitslosigkeit_inflation_tabelle_en.png)
+
 <!-- ARBEITSLOSIGKEIT_INFLATION_CHART_END -->
 
 ---
