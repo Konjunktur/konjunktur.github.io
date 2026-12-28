@@ -3,7 +3,7 @@ title: "Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (
 description: "IWF-Sonderziehungsrechte und der erweiterte Sieben-Länder-Kreis, indexiert auf 2010 = 100."
 ---
 
-Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwährungen: 1 SZR entspricht seit dem 01.08.2022 0,57813 USD, 0,37379 EUR, 1,0993 CNY, 13,452 JPY und 0,080870 GBP. Bewertet man jede Währungseinheit in SZR und indexiert sie auf das Jahr 2010 = 100, wird die multilaterale Entwicklung sichtbar: Ein Anstieg bedeutet eine Aufwertung gegenüber dem SZR, die 100-Linie ist der IWF-SZR selbst. (zum erweiterten Sieben-Länder-Kreis vgl. ausführlich Köhler, 2019, S. 76 ff.).
+Der IWF-Währungskorb der SZR bündelt die fünf Leitwährungen: 1 SZR entspricht seit dem 01.08.2022 0,57813 USD, 0,37379 EUR, 1,0993 CNY, 13,452 JPY und 0,080870 GBP. Bewertet man jede Währungseinheit in SZR und indexiert sie auf das von uns gewählte einheitliche Basisjahr 2010 = 100 (ab dem konsistente Daten für alle sieben Währungen einschließlich des chinesischen Yuan vorliegen), wird die multilaterale Entwicklung sichtbar: Ein Anstieg bedeutet eine Aufwertung gegenüber dem SZR, die 100-Linie ist der IWF-SZR selbst. (zum erweiterten Sieben-Länder-Kreis vgl. ausführlich Köhler, 2019, S. 76 ff.).
 
 ### Offizielle IWF-SZR-Währungskorb-Beträge
 
@@ -23,7 +23,7 @@ Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwäh
 
 ---
 
-### IWF-SZR-Währungskorb (Index 2010 = 100) {#szr-waehrungskorb}
+<a id="szr-waehrungskorb"></a>
 
 {{< plotly-iframe src="/wechselkurse/szr_korb.html" height="500" title="IWF-SZR-Währungskorb" >}}
 
@@ -34,7 +34,7 @@ Der IWF-Währungskorb der SZR (Sonderziehungsrechte) bündelt die fünf Leitwäh
 
 ---
 
-### Erweiterter Sieben-Länder-Kreis gegenüber dem IWF-SZR (Index 2010 = 100) {#szr-sieben-laender}
+<a id="szr-sieben-laender"></a>
 
 {{< plotly-iframe src="/wechselkurse/szr_7laender.html" height="500" title="Sieben-Länder-Kreis gegenüber dem IWF-SZR" >}}
 
