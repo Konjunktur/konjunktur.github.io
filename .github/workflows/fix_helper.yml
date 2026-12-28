@@ -15,70 +15,82 @@ jobs:
           python3 - <<'EOF'
           import subprocess, textwrap
 
-          part3a = textwrap.dedent("""\
+          part3b = textwrap.dedent("""\
 
-          import matplotlib
-          matplotlib.use("Agg")
-          import matplotlib.pyplot as plt
-          import plotly.graph_objects as go
-          from plotly.subplots import make_subplots
-          from chart_template import save_plotly_responsive_html
+          def build_charts(df_m, df_q, df_orient, stand):
+              xm = df_m.index.tolist()
+              tim = [i for i, d in enumerate(xm) if d.endswith("-01") and int(d[:4]) % 5 == 0]
+              tlm = [xm[i][:4] for i in tim]
+              xq = df_q.index.tolist()
+              tiq = [i for i, d in enumerate(xq) if d.endswith("Q1") and int(d[:4]) % 5 == 0]
+              tlq = [xq[i][:4] for i in tiq]
 
-          def fmt_num(v, dec=1, lang="de", na="#NV"):
-              if v is None or (isinstance(v, float) and (np.isnan(v) or np.isinf(v))):
-                  return na if lang == "de" else "N/A"
-              s = f"{v:.{dec}f}"
-              return s.replace(".", ",") if lang == "de" else s
+              for lang, suf in [("de", ""), ("en", "_en")]:
+                  plot_lines(
+                      xm, df_m, ["liq_policy", "market_factors", "liq_balance", "excess_res"],
+                      ["Liquiditätspolitik", "Marktfaktoren", "Liquiditätssaldo", "Überschussreserve"] if lang == "de" else ["Liquidity policy", "Market factors", "Liquidity balance", "Excess reserves"],
+                      ["#1f77b4", "#d62728", "#2ca02c", "#ff7f0e"],
+                      "Liquiditätspolitik und Marktfaktoren des Eurosystems (Mrd. EUR)" if lang == "de" else "Eurosystem Liquidity Policy and Market Factors (EUR bn)",
+                      f"Quelle: EZB (ILM, BSI), eigene Berechnungen. Stand: {stand}" if lang == "de" else f"Source: ECB (ILM, BSI), own calculations. As of: {stand}",
+                      f"liquiditaet_ezb{suf}", tim, tlm, scale=1000.0, dec=1
+                  )
+                  plot_lines(
+                      xm, df_m, ["rate_mro", "rate_df", "overnight", "credit_g"],
+                      ["Hauptrefinanzierungssatz", "Einlagenfazilität", "Tagesgeld (EONIA/€STR)", "Kredite (gg. Vorjahr)"] if lang == "de" else ["Main refinancing rate", "Deposit facility", "Overnight rate (EONIA/€STR)", "Credit growth (YoY)"],
+                      ["#1f77b4", "#7f7f7f", "#d62728", "#2ca02c"],
+                      "Leitzinsen, Tagesgeldzins und Kreditwachstum in der EWU (%)" if lang == "de" else "Policy Rates, Overnight Rate, and Credit Growth in the Euro Area (%)",
+                      f"Quelle: EZB (FM, EST, BSI), eigene Berechnungen. Stand: {stand}" if lang == "de" else f"Source: ECB (FM, EST, BSI), own calculations. As of: {stand}",
+                      f"zinsen_kredite{suf}", tim, tlm, scale=1.0, dec=2
+                  )
+                  plot_lines(
+                      xq, df_q, ["el_rate_liq", "el_cred_rate", "el_price_rate", "el_gdpr_rate"],
+                      ["Zinselastizität Liquidität", "Kreditelastizität Zins", "Preiselastizität Zins", "Real-BIP-Elastizität Zins"] if lang == "de" else ["Interest elasticity of liquidity", "Interest elasticity of credit", "Interest elasticity of prices", "Interest elasticity of real GDP"],
+                      ["#1f77b4", "#2ca02c", "#d62728", "#9467bd"],
+                      "Elastizitäten entlang des Transmissionsprozesses in der EWU" if lang == "de" else "Elasticities Along the Transmission Process in the Euro Area",
+                      f"Quelle: EZB (ILM, BSI, FM, EST, MNA), eigene Berechnungen. Stand: {stand}" if lang == "de" else f"Source: ECB (ILM, BSI, FM, EST, MNA), own calculations. As of: {stand}",
+                      f"elastizitaeten{suf}", tiq, tlq, scale=1.0, dec=2, ylim=(-15, 15)
+                  )
+                  # Chart 4: Angemessenes Wachstum & Erwerbslosenquote EWU
+                  t4 = "Angemessenes Wirtschaftswachstum und Erwerbslosenquote in der EWU" if lang == "de" else "Appropriate Economic Growth and Unemployment Rate in the Euro Area"
+                  s4 = f"Quelle: EZB (MNA, LFSI), eigene Berechnungen. Stand: {stand}" if lang == "de" else f"Source: ECB (MNA, LFSI), own calculations. As of: {stand}"
+                  l4a = "Wachstumsdifferenz (BIP real − Potenzial, %-Pkt.)" if lang == "de" else "Growth gap (real GDP − potential, pp)"
+                  l4b = "Erwerbslosenquote (%)" if lang == "de" else "Unemployment rate (%)"
+                  fig, ax1 = plt.subplots(figsize=(10.5, 5.2))
+                  ax2 = ax1.twinx()
+                  gvals = df_q["app_growth"].fillna(0)
+                  ax1.bar(range(len(xq)), gvals, color=["#2ca02c" if v >= 0 else "#d62728" for v in gvals], alpha=0.55, label=l4a)
+                  ax2.plot(range(len(xq)), df_q["ur"], color="#1f77b4", linewidth=2.0, label=l4b)
+                  ax1.axhline(0, color="#666666", linewidth=0.8)
+                  ax1.set_xticks(tiq)
+                  ax1.set_xticklabels(tlq, rotation=0)
+                  ax1.set_title(t4, fontsize=12.5, fontweight="bold", pad=12)
+                  ax1.grid(True, linestyle="--", alpha=0.35)
+                  fig.text(0.01, -0.02, s4, fontsize=8.5, color="#555555")
+                  fpy = make_subplots(specs=[[{"secondary_y": True}]])
+                  fpy.add_trace(go.Bar(x=xq, y=df_q["app_growth"].round(1), name=l4a, marker_color=["#2ca02c" if (pd.notna(v) and v >= 0) else "#d62728" for v in df_q["app_growth"]], opacity=0.6), secondary_y=False)
+                  fpy.add_trace(go.Scatter(x=xq, y=df_q["ur"].round(1), name=l4b, line=dict(color="#1f77b4", width=2.2)), secondary_y=True)
+                  fpy.update_layout(title=t4)
+                  write_dual_chart(fig, fpy, f"angemessenes_wachstum_ewu{suf}")
 
-          def write_dual_chart(fig_mpl, fig_py, base_name):
-              os.makedirs(OUT_DIR, exist_ok=True)
-              fig_mpl.savefig(os.path.join(OUT_DIR, f"{base_name}.png"), dpi=220, bbox_inches="tight")
-              plt.close(fig_mpl)
-              fig_py.update_layout(
-                  template="plotly_white",
-                  hovermode="x unified",
-                  legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-                  margin=dict(l=55, r=30, t=75, b=55),
-                  font=dict(family="Arial, sans-serif", size=12),
-              )
-              save_plotly_responsive_html(fig_py, os.path.join(OUT_DIR, f"{base_name}.html"))
-
-          def plot_lines(x_vals, df, cols, labs, colors, title, src, base_name, tick_idx, tick_lbl, scale=1.0, dec=1, ylim=None):
-              fig, ax = plt.subplots(figsize=(10.5, 5.2))
-              for c, lb, col in zip(cols, labs, colors):
-                  y = df[c] / scale
-                  if ylim:
-                      y = y.clip(ylim[0], ylim[1])
-                  ax.plot(range(len(x_vals)), y, label=lb, color=col, linewidth=1.8)
-              ax.axhline(0, color="#666666", linewidth=0.8)
-              ax.set_xticks(tick_idx)
-              ax.set_xticklabels(tick_lbl, rotation=0)
-              if ylim:
-                  ax.set_ylim(ylim[0] - 1, ylim[1] + 1)
-              ax.set_title(title, fontsize=12.5, fontweight="bold", pad=12)
-              ax.grid(True, linestyle="--", alpha=0.35)
-              ax.legend(loc="upper left", frameon=False, ncol=2)
-              fig.text(0.01, -0.02, src, fontsize=8.5, color="#555555")
-
-              fpy = go.Figure()
-              for c, lb, col in zip(cols, labs, colors):
-                  y = df[c] / scale
-                  if ylim:
-                      y = y.clip(ylim[0], ylim[1])
-                  fpy.add_trace(go.Scatter(x=x_vals, y=y.round(dec), name=lb, mode="lines", line=dict(color=col, width=2)))
-              fpy.update_layout(title=title)
-              if ylim:
-                  fpy.update_layout(yaxis=dict(range=[ylim[0] - 1, ylim[1] + 1]))
-              write_dual_chart(fig, fpy, base_name)
+                  # Chart 5: Orientierungsgroessen-Pfad
+                  xo = df_orient["year"].tolist()
+                  plot_lines(
+                      xo, df_orient, ["w_yr", "w_yn", "w_cred"],
+                      ["Notwendiges reales BIP-Wachstum", "Angemessenes nominales BIP-Wachstum", "Orientierungsgröße Kreditwachstum"] if lang == "de" else ["Required real GDP growth", "Appropriate nominal GDP growth", "Reference credit growth"],
+                      ["#2ca02c", "#1f77b4", "#ff7f0e"],
+                      "Orientierungsgrößen für die Geldpolitik in der EWU (%)" if lang == "de" else "Reference Values for Monetary Policy in the Euro Area (%)",
+                      f"Quelle: EZB (MNA, LFSI, BSI), eigene Berechnungen (Vollbesch.-Referenz 3,0 %). Stand: {stand}" if lang == "de" else f"Source: ECB (MNA, LFSI, BSI), own calculations (3.0% benchmark). As of: {stand}",
+                      f"orientierungsgroessen_ewu{suf}", list(range(len(xo))), xo, scale=1.0, dec=1
+                  )
           """)
 
           with open("scripts/update_geldpolitik.py", "a", encoding="utf-8") as f:
-              f.write(part3a)
+              f.write(part3b)
 
           email = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", email], check=True)
           subprocess.run(["git", "add", "scripts/update_geldpolitik.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Add Geldpolitik chart helper functions (part 3a/4)"], check=True)
+          subprocess.run(["git", "commit", "-m", "Add Geldpolitik chart generation (part 3b/4)"], check=True)
           subprocess.run(["git", "push"], check=True)
           EOF
