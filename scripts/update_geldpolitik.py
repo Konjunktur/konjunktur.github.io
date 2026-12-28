@@ -175,10 +175,11 @@ def compute_all(raw):
     df_y["g_pot"] = yoy(pot_y, 1)
 
     # Orientierungsgroessen-Pfad (Abbau ALQ um 1 %-Punkt p.a. bis 3,0 % Vollbesch.-Referenz)
-    last_y = int(full_years[-1])
-    ur_curr = float(df_y["ur"].iloc[-1])
-    g_pot_ref = float(df_y["g_pot"].iloc[-3:].mean())
-    fin_rel_3y = float(df_y["fin_rel"].iloc[-3:].mean())
+    valid_ur = df_y["ur"].dropna()
+    last_y = int(valid_ur.index[-1])
+    ur_curr = float(valid_ur.iloc[-1])
+    g_pot_ref = float(df_y["g_pot"].dropna().iloc[-3:].mean())
+    fin_rel_3y = float(df_y["fin_rel"].dropna().iloc[-3:].mean())
     orient_rows = []
     ur_prev = ur_curr
     step = 0
