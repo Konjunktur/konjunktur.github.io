@@ -12,43 +12,47 @@ jobs:
         with:
           python-version: "3.11"
       - run: |
+          pip install pandas requests
           python3 - <<'EOF'
-          import subprocess
+          import io, pandas as pd, requests
 
-          with open(".github/workflows/hugo.yml", "r", encoding="utf-8") as f:
-              s = f.read()
+          BASE = "https://" + "data-api.ecb.europa.eu/service/data"
+          SERIES = {
+              "gold": ("ILM", "M.U2.C.AN00001.Z5.Z0Z"),
+              "notes": ("ILM", "M.U2.C.L010000.Z5.EUR"),
+              "gov": ("ILM", "M.U2.C.L050100.U2.EUR"),
+              "other": ("ILM", "M.U2.C.AN00002.Z5.Z0Z"),
+              "mro": ("ILM", "M.U2.C.A050100.U2.EUR"),
+              "ltro": ("ILM", "M.U2.C.A050200.U2.EUR"),
+              "mlf": ("ILM", "M.U2.C.A050500.U2.EUR"),
+              "app": ("ILM", "M.U2.C.A050A00.U2.EUR"),
+              "df": ("ILM", "M.U2.C.L020200.U2.EUR"),
+              "ca": ("ILM", "M.U2.C.L020100.U2.EUR"),
+              "lrr": ("BSI", "M.U2.N.R.LRR.X.1.A1.3000.Z01.E"),
+              "assets": ("BSI", "M.U2.N.U.N00.A.1.Z5.0000.Z01.E"),
+              "nfa": ("BSI", "M.U2.N.U.A60.X.1.Z5.0000.Z01.E"),
+              "rem": ("BSI", "M.U2.N.U.A70.X.1.Z5.0000.Z01.E"),
+              "m3_g": ("BSI", "M.U2.N.V.M30.X.I.U2.2300.Z01.A"),
+              "mrr": ("FM", "M.U2.EUR.4F.KR.MRR_FR.LEV"),
+              "mlfr": ("FM", "M.U2.EUR.4F.KR.MLFR.LEV"),
+              "dfr": ("FM", "M.U2.EUR.4F.KR.DFR.LEV"),
+              "eonia": ("FM", "M.U2.EUR.4F.MM.EONIA.HSTA"),
+              "estr": ("EST", "B.EU000A2X2A25.WT"),
+              "gdp_n_q": ("MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"),
+              "gdp_r_q": ("MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"),
+              "emp_q": ("MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"),
+              "prod_q": ("MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"),
+              "unemp_q": ("LFSI", "Q.I9.N.UNEMPL.TOTAL0.15_74.T"),
+              "ur_q": ("LFSI", "Q.I9.N.UNEHRT.TOTAL0.15_74.T"),
+          }
 
-          old = "  schedule:\n    - cron: '15 8 * * 1,4'\n"
-          new = (
-              "  schedule:\n"
-              "    - cron: '15 8 * * 1,4'\n"
-              "  workflow_run:\n"
-              "    workflows:\n"
-              "      - \"Update Aussenhandel Industrie\"\n"
-              "      - \"Update Beschaeftigte Verarbeitendes Gewerbe\"\n"
-              "      - \"Update Dashboard Charts\"\n"
-              "      - \"Update Industrie Kennzahlen\"\n"
-              "      - \"Update Industrie Umsatz\"\n"
-              "      - \"Update Kapazitaetsauslastung\"\n"
-              "      - \"Update Konjunktur Arbeitsmarkt\"\n"
-              "      - \"Update Loehne\"\n"
-              "      - \"Update Produktionspotenzial\"\n"
-              "      - \"Update Spannungszahl\"\n"
-              "      - \"Update Wechselkurse\"\n"
-              "    types:\n"
-              "      - completed\n"
-              "    branches: [\"main\"]\n"
-          )
-          assert old in s, "Target block not found"
-          s = s.replace(old, new)
-
-          with open(".github/workflows/hugo.yml", "w", encoding="utf-8") as f:
-              f.write(s)
-
-          email = "actions-bot" + chr(64) + "example.org"
-          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
-          subprocess.run(["git", "config", "user.email", email], check=True)
-          subprocess.run(["git", "add", ".github/workflows/hugo.yml"], check=True)
-          subprocess.run(["git", "commit", "-m", "Auto-deploy Pages after data update workflows"], check=True)
-          subprocess.run(["git", "push"], check=True)
+          for name, (flow, key) in SERIES.items():
+              url = f"{BASE}/{flow}/{key}?startPeriod=2019-01&format=csvdata"
+              r = requests.get(url, timeout=30)
+              if r.status_code != 200 or not r.text.strip():
+                  print(f"[MISS] {name}: status={r.status_code}")
+                  continue
+              df = pd.read_csv(io.StringIO(r.text))
+              s = df.set_index("TIME_PERIOD")["OBS_VALUE"].dropna()
+              print(f"[OK] {name}: first={s.index[0]} ({s.iloc[0]}), last={s.index[-1]} ({s.iloc[-1]}), n={len(s)}")
           EOF
