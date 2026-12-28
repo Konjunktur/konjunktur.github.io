@@ -204,3 +204,57 @@ def compute_all(raw):
         ur_prev = ur_next
     df_orient = pd.DataFrame(orient_rows)
     return df_m, df_q, df_y, df_orient
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+from chart_template import save_plotly_responsive_html
+
+def fmt_num(v, dec=1, lang="de", na="#NV"):
+    if v is None or (isinstance(v, float) and (np.isnan(v) or np.isinf(v))):
+        return na if lang == "de" else "N/A"
+    s = f"{v:.{dec}f}"
+    return s.replace(".", ",") if lang == "de" else s
+
+def write_dual_chart(fig_mpl, fig_py, base_name):
+    os.makedirs(OUT_DIR, exist_ok=True)
+    fig_mpl.savefig(os.path.join(OUT_DIR, f"{base_name}.png"), dpi=220, bbox_inches="tight")
+    plt.close(fig_mpl)
+    fig_py.update_layout(
+        template="plotly_white",
+        hovermode="x unified",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+        margin=dict(l=55, r=30, t=75, b=55),
+        font=dict(family="Arial, sans-serif", size=12),
+    )
+    save_plotly_responsive_html(fig_py, os.path.join(OUT_DIR, f"{base_name}.html"))
+
+def plot_lines(x_vals, df, cols, labs, colors, title, src, base_name, tick_idx, tick_lbl, scale=1.0, dec=1, ylim=None):
+    fig, ax = plt.subplots(figsize=(10.5, 5.2))
+    for c, lb, col in zip(cols, labs, colors):
+        y = df[c] / scale
+        if ylim:
+            y = y.clip(ylim[0], ylim[1])
+        ax.plot(range(len(x_vals)), y, label=lb, color=col, linewidth=1.8)
+    ax.axhline(0, color="#666666", linewidth=0.8)
+    ax.set_xticks(tick_idx)
+    ax.set_xticklabels(tick_lbl, rotation=0)
+    if ylim:
+        ax.set_ylim(ylim[0] - 1, ylim[1] + 1)
+    ax.set_title(title, fontsize=12.5, fontweight="bold", pad=12)
+    ax.grid(True, linestyle="--", alpha=0.35)
+    ax.legend(loc="upper left", frameon=False, ncol=2)
+    fig.text(0.01, -0.02, src, fontsize=8.5, color="#555555")
+
+    fpy = go.Figure()
+    for c, lb, col in zip(cols, labs, colors):
+        y = df[c] / scale
+        if ylim:
+            y = y.clip(ylim[0], ylim[1])
+        fpy.add_trace(go.Scatter(x=x_vals, y=y.round(dec), name=lb, mode="lines", line=dict(color=col, width=2)))
+    fpy.update_layout(title=title)
+    if ylim:
+        fpy.update_layout(yaxis=dict(range=[ylim[0] - 1, ylim[1] + 1]))
+    write_dual_chart(fig, fpy, base_name)
