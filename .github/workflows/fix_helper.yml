@@ -13,16 +13,30 @@ jobs:
           python-version: "3.11"
       - run: |
           pip install pandas numpy requests matplotlib plotly openpyxl
-          python3 -c 'import py_compile, subprocess
-          d = open("scripts/gp_data.py", encoding="utf-8").read()
-          old_w = "pd.to_datetime(idx + \"-3\", format=\"%G-W%V-%u\")"
-          new_w = "pd.to_datetime(idx.str.replace(r\"-W(\\d)$\", r\"-W0\\1\", regex=True) + \"-3\", format=\"%G-W%V-%u\")"
-          d = d.replace(old_w, new_w)
-          open("scripts/gp_data.py", "w", encoding="utf-8").write(d)
+          python3 -c 'import py_compile
+          head = open("scripts/gp_data.py", encoding="utf-8").read().split("def load_all():")[0]
+          tail = [
+              "def load_all():",
+              "    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex: raw = dict(ex.map(fetch, SERIES))",
+              "    q = {}",
+              "    for k, s in raw.items():",
+              "        idx = s.index.astype(str)",
+              "        if \"-W\" in idx[0]: p = pd.to_datetime(idx.str.replace(r\"-W(\\d)$\", r\"-W0\\1\", regex=True) + \"-3\", format=\"%G-W%V-%u\").to_period(\"Q\").astype(str)",
+              "        elif \"Q\" in idx[0]: p = idx.str.replace(\"-\", \"\", regex=False)",
+              "        else: p = pd.to_datetime(idx.str[:7] + \"-15\").to_period(\"Q\").astype(str)",
+              "        q[k] = pd.Series(s.values, index=p).groupby(level=0).mean().sort_index()",
+              "    qk = [x for x in sorted(q[\"gdpn\"].index) if x >= \"1999Q1\"]",
+              "    df = pd.DataFrame({k: q[k].reindex(qk) for k in q}, index=qk)",
+              "    for zk in [\"rmro\", \"rmlf\", \"rdf\"]: df[zk] = df[zk].ffill()",
+              "    df[\"ov\"] = np.where(df.index < \"2022Q1\", df[\"eon\"], df[\"est\"])",
+              "    df[\"cr\"] = df[\"act\"] - df[\"fix\"] - df[\"rem\"]",
+              "    return raw, df",
+          ]
+          open("scripts/gp_data.py", "w", encoding="utf-8").write(head + "\n".join(tail) + "\n")
           py_compile.compile("scripts/gp_data.py", doraise=True)'
           PYTHONPATH=.:scripts python scripts/update_geldpolitik.py
           git config user.name "github-actions[bot]"
           git config user.email "actions-bot@example.org"
           git add scripts/gp_data.py static/geldpolitik/ static/downloads/ docs/geldpolitik_entwurf/
-          git commit -m "Fix single-digit ISO week parsing and rebuild all Geldpolitik assets"
+          git commit -m "Fix load_all ISO week parsing and rebuild all Geldpolitik assets"
           git push
