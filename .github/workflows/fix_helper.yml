@@ -7,23 +7,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Patch gp_table.py & check syntax
+      - name: Patch DE and EN markdown
         run: |
           python3 - << 'EOF'
-          p = "scripts/gp_table.py"
-          s = open(p, encoding="utf-8").read()
-          s = s.replace("max-height:535px;overflow:auto;", "overflow-x:auto;")
-          s = s.replace("colWidths=[0.33] + [0.052] * len(cols),", "colWidths=[0.25] + [0.062] * len(cols),")
-          s = s.replace("tbl.set_fontsize(8.1)", "tbl.set_fontsize(7.7)")
-          s = s.replace("Währungsunion*\"", "Währungsunion\"").replace("Euro Area*\"", "Euro Area\"")
-          s = s.replace('fig.text(0.99, 0.035, "T.H.", fontsize=8.5, fontweight="bold",', 'fig.text(0.99, 0.035, "T.H.", fontsize=8.5,')
-          open(p, "w", encoding="utf-8").write(s)
+          for p in ["content/geldpolitik/_index.md", "content/geldpolitik/_index.en.md"]:
+              s = open(p, encoding="utf-8").read()
+              s = s.replace("*Orientierungshilfen für die Wirtschaftspolitik*, 2004, Tab. 8, S. 96).", "*Orientierungshilfen für die Wirtschaftspolitik*, 2004; *Wirtschaftspolitische Ziele in der globalen Welt*, Berlin, 2013).")
+              s = s.replace("*Orientierungshilfen für die Wirtschaftspolitik*, 2004, Table 8, p. 96).", "*Orientierungshilfen für die Wirtschaftspolitik*, 2004; *Wirtschaftspolitische Ziele in der globalen Welt*, Berlin, 2013).")
+              s = s.replace("Währungsunion*", "Währungsunion").replace("Euro Area*", "Euro Area")
+              s = s.replace("height:550px;border:none;", "height:640px;border:none;")
+              s = s.replace('<strong style="white-space:nowrap;">T.H.</strong>', '<span style="white-space:nowrap;">T.H.</span>')
+              open(p, "w", encoding="utf-8").write(s)
           EOF
-          python3 -m py_compile scripts/gp_table.py
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add scripts/gp_table.py
-          git commit -m "Fix PNG column widths, title asterisk, T.H. weight and vertical scroll in gp_table.py"
+          git add content/geldpolitik/_index.md content/geldpolitik/_index.en.md
+          git commit -m "Update table iframe height, header, citation and T.H. signature"
           git push
