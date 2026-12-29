@@ -9,20 +9,25 @@ jobs:
         with:
           python-version: "3.11"
       - run: |
-          pip install pandas numpy requests
+          pip install pandas requests
           python3 -c '
           import io, pandas as pd, requests
           BASE = "https://" + "data-api.ecb.europa.eu/service/data"
-          KEYS = {"ca": "W.U2.C.L020100.U2.EUR", "df": "W.U2.C.L020200.U2.EUR", "mro": "W.U2.C.A050100.U2.EUR", "ltro": "W.U2.C.A050200.U2.EUR", "sec": "W.U2.C.A070100.U2.EUR", "mlf": "W.U2.C.A050500.U2.EUR", "notes": "W.U2.C.L010000.Z5.EUR"}
-          q = {}
-          for k, s in KEYS.items():
-              r = requests.get(f"{BASE}/ILM/{s}?startPeriod=1999-01", headers={"Accept": "text/csv"}, timeout=60)
-              df = pd.read_csv(io.StringIO(r.text)).set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
-              d = pd.to_datetime(df.index.astype(str) + "-3", format="%G-W%V-%u")
-              q[k] = pd.Series(df.values, index=d.to_period("Q").astype(str)).groupby(level=0).mean()
-          dfq = pd.DataFrame(q).sort_index()
-          res_tot = dfq["ca"] + dfq["df"]
-          g_res = (res_tot / res_tot.shift(4) - 1.0) * 100.0
-          for p in ["2000Q1", "2001Q1", "2002Q1", "2020Q1", "2020Q2", "2022Q4", "2025Q4"]:
-              if p in g_res.index: print(f"{p}: CA+DF={res_tot[p]:,.1f} | g={g_res[p]:.2f}%")
+          KEYS = [
+              ("BSI", "M.U2.N.R.LRR.X.1.A1.3000.Z01.E"), ("BSI", "M.U2.N.R.MRR.X.1.A1.3000.Z01.E"),
+              ("ILM", "M.U2.C.A050100.U2.EUR"), ("ILM", "M.U2.C.A050200.U2.EUR"),
+              ("ILM", "M.U2.C.A050500.U2.EUR"), ("ILM", "M.U2.C.A050A00.U2.EUR"),
+              ("ILM", "M.U2.C.AN00001.Z5.Z0Z"), ("ILM", "M.U2.C.AN00002.Z5.Z0Z"),
+              ("ILM", "M.U2.C.L010000.Z5.EUR"), ("ILM", "M.U2.C.L020100.U2.EUR"),
+              ("ILM", "M.U2.C.L020200.U2.EUR"), ("ILM", "M.U2.C.L050100.U2.EUR"),
+              ("ILM", "W.U2.C.AN00001.Z5.Z0Z"), ("ILM", "W.U2.C.AN00002.Z5.Z0Z"),
+              ("ILM", "W.U2.C.A050A00.U2.EUR"), ("ILM", "W.U2.C.L050100.U2.EUR"),
+          ]
+          for fl, k in KEYS:
+              r = requests.get(f"{BASE}/{fl}/{k}?startPeriod=1999-01", headers={"Accept": "text/csv"}, timeout=60)
+              if r.status_code == 200 and r.text.strip():
+                  s = pd.read_csv(io.StringIO(r.text)).set_index("TIME_PERIOD")["OBS_VALUE"].dropna()
+                  print(f"[OK] {k}: {s.index[0]} -> {s.index[-1]} (n={len(s)})")
+              else:
+                  print(f"[NO] {k}: status={r.status_code}")
           '
