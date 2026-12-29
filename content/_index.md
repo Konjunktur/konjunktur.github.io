@@ -20,6 +20,7 @@ Dieses Dashboard zeigt aktuelle Wirtschaftsindikatoren. Alle Grafiken aktualisie
     <h2>Internationale Wirtschaftsprobleme</h2>
     <ul>
       <li><a href="/wechselkurse/"><strong>Wechselkurse</strong></a><br>Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds, Kreuzwechselkurse (cross rates) und Nominal- versus Kaufkraftparitätenkurse nach Gustav Cassel</li>
+- [Geldpolitik](/geldpolitik/) – Liquiditätsanalyse, Transmissionsprozess und Orientierungsgrößen im Euroraum (nach Claus Köhler)
     </ul>
   </section>
 </div>
