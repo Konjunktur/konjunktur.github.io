@@ -8,35 +8,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
       - run: |
-          pip install pandas numpy requests matplotlib plotly openpyxl
-          python3 -c 'import py_compile
-          head = open("scripts/gp_data.py", encoding="utf-8").read().split("def load_all():")[0]
-          tail = [
-              "def load_all():",
-              "    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex: raw = dict(ex.map(fetch, SERIES))",
-              "    q = {}",
-              "    for k, s in raw.items():",
-              "        idx = s.index.astype(str)",
-              "        if \"-W\" in idx[0]: p = pd.to_datetime(idx.str.replace(r\"-W(\\d)$\", r\"-W0\\1\", regex=True) + \"-3\", format=\"%G-W%V-%u\").to_period(\"Q\").astype(str)",
-              "        elif \"Q\" in idx[0]: p = idx.str.replace(\"-\", \"\", regex=False)",
-              "        else: p = pd.to_datetime(idx.str[:7] + \"-15\").to_period(\"Q\").astype(str)",
-              "        q[k] = pd.Series(s.values, index=p).groupby(level=0).mean().sort_index()",
-              "    qk = [x for x in sorted(q[\"gdpn\"].index) if x >= \"1999Q1\"]",
-              "    df = pd.DataFrame({k: q[k].reindex(qk) for k in q}, index=qk)",
-              "    for zk in [\"rmro\", \"rmlf\", \"rdf\"]: df[zk] = df[zk].ffill()",
-              "    df[\"ov\"] = np.where(df.index < \"2022Q1\", df[\"eon\"], df[\"est\"])",
-              "    df[\"cr\"] = df[\"act\"] - df[\"fix\"] - df[\"rem\"]",
-              "    return raw, df",
-          ]
-          open("scripts/gp_data.py", "w", encoding="utf-8").write(head + "\n".join(tail) + "\n")
-          py_compile.compile("scripts/gp_data.py", doraise=True)'
-          PYTHONPATH=.:scripts python scripts/update_geldpolitik.py
-          git config user.name "github-actions[bot]"
-          git config user.email "actions-bot@example.org"
-          git add scripts/gp_data.py static/geldpolitik/ static/downloads/ docs/geldpolitik_entwurf/
-          git commit -m "Fix load_all ISO week parsing and rebuild all Geldpolitik assets"
-          git push
+          python3 -c 'import py_compile, subprocess
+          d = open("scripts/gp_data.py", encoding="utf-8").read().replace("W.U2.C.A070100.U2.EUR", "W.U2.C.A070000.U2.EUR")
+          open("scripts/gp_data.py", "w", encoding="utf-8").write(d); py_compile.compile("scripts/gp_data.py", doraise=True)
+
+          t = open("scripts/gp_table.py", encoding="utf-8").read()
+          t = t.replace("<th>Kennzahl / Stufe*</th>", "<th>{ \"Kennzahl / Stufe*\" if lang==\"de\" else \"Indicator / Stage*\" }</th>")
+          t = t.replace("colLabels=[\"Kennzahl / Stufe*\"]", "colLabels=[\"Kennzahl / Stufe*\" if lang==\"de\" else \"Indicator / Stage*\"]")
+          t = t.replace("Stand: {stand}\"", "Stand: {stand}. ***Basiseffekt in 2023 durch Nulldurchgang des Tagesgeldzinses (2022: −0,01 %, 2023: +3,25 %).\"")
+          t = t.replace("As of: {stand}\"", "As of: {stand}. ***Base effect in 2023 due to zero-crossing of the overnight rate (2022: −0.01%, 2023: +3.25%).\"")
+          open("scripts/gp_table.py", "w", encoding="utf-8").write(t); py_compile.compile("scripts/gp_table.py", doraise=True)
+
+          c = open("scripts/gp_charts.py", encoding="utf-8").read()
+          c = c.replace("def fmt_q(q): return f\"{q[5]}. Q {q[2:4]}\" if \"Q\" in q else q", "def fmt_q(q, lang=\"de\"): return (f\"{q[5]}. Q {q[2:4]}\" if lang==\"de\" else f\"Q{q[5]} {q[2:4]}\") if \"Q\" in q else q")
+          c = c.replace("def make_hyb(df_q, sum_cols, mean_cols):", "def make_hyb(df_q, sum_cols, mean_cols, lang=\"de\"):")
+          c = c.replace("[fmt_q(q) for q in rem]", "[fmt_q(q, lang) for q in rem]")
+          c = c.replace("fh.add_trace(go.Scatter(x=lbls, y=ys, name=name, mode=\"lines\",", "fh.add_trace(go.Scatter(x=lbls, y=ys, name=name, mode=\"lines+markers\" if sep else \"lines\",")
+          c = c.replace("ax.plot(range(len(ys)), [np.nan if v is None else v for v in ys], label=name, color=col, lw=1.9, ls=\"--\" if dsh==\"dash\" else \"-\")", "ax.plot(range(len(ys)), [np.nan if v is None else v for v in ys], label=name, color=col, lw=1.9, ls=\"--\" if dsh==\"dash\" else \"-\")\n        if sep is not None: ax.plot(range(sep+1, len(ys)), [np.nan if v is None else v for v in ys[sep+1:]], color=col, marker=\"o\", markersize=4, lw=0)")
+          c = c.replace("ql = [fmt_q(x) for x in d.index]", "ql = [fmt_q(x, lang) for x in d.index]")
+          c = c.replace("make_hyb(d, [\"gdpn\", \"gdpr\"], [\"ca\", \"df\", \"act\", \"fix\", \"rem\", \"m3\", \"ov\", \"emp\", \"unemp\", \"prod\", \"ur\"])", "make_hyb(d, [\"gdpn\", \"gdpr\"], [\"ca\", \"df\", \"act\", \"fix\", \"rem\", \"m3\", \"ov\", \"emp\", \"unemp\", \"prod\", \"ur\"], lang)")
+          open("scripts/gp_charts.py", "w", encoding="utf-8").write(c); py_compile.compile("scripts/gp_charts.py", doraise=True)
+
+          em = "actions-bot" + chr(64) + "example.org"
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", em], check=True)
+          subprocess.run(["git", "add", "scripts/gp_data.py", "scripts/gp_table.py", "scripts/gp_charts.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Finalize gp_data, gp_table and gp_charts"], check=True)
+          subprocess.run(["git", "push"], check=True)'
