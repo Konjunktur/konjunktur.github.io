@@ -14,7 +14,7 @@ jobs:
           open("scripts/gp_data.py", "w", encoding="utf-8").write(d); py_compile.compile("scripts/gp_data.py", doraise=True)
 
           t = open("scripts/gp_table.py", encoding="utf-8").read()
-          t = t.replace("<th>Kennzahl / Stufe*</th>", "<th>{ \"Kennzahl / Stufe*\" if lang==\"de\" else \"Indicator / Stage*\" }</th>")
+          t = t.replace("<th>Kennzahl / Stufe*</th>", "<th>\" + (\"Kennzahl / Stufe*\" if lang==\"de\" else \"Indicator / Stage*\") + \"</th>")
           t = t.replace("colLabels=[\"Kennzahl / Stufe*\"]", "colLabels=[\"Kennzahl / Stufe*\" if lang==\"de\" else \"Indicator / Stage*\"]")
           t = t.replace("Stand: {stand}\"", "Stand: {stand}. ***Basiseffekt in 2023 durch Nulldurchgang des Tagesgeldzinses (2022: −0,01 %, 2023: +3,25 %).\"")
           t = t.replace("As of: {stand}\"", "As of: {stand}. ***Base effect in 2023 due to zero-crossing of the overnight rate (2022: −0.01%, 2023: +3.25%).\"")
