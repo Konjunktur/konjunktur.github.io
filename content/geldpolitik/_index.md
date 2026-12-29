@@ -42,11 +42,17 @@ Empirische Analyse des geldpolitischen Transmissionsprozesses und der potentialo
 - **Konstruktion:** Zuwachsrate von M3, nominalem BIP und Umlaufgeschwindigkeit = w(BIP nominal) − w(M3) in %-Punkten (Köhler 1971, S. 11–12, 27–28).
 - **Erläuterung:** Zeigt die endogene Geldmengenentwicklung als Ergebnis des Transmissionsprozesses (Stufe 5).
 
-## 6. Produktionspotenzial und angemessenes Wirtschaftswachstum
-<iframe src="/geldpolitik/de/06_orientierungsgroessen_ewu.html" style="width:100%;height:500px;border:none;" loading="lazy"></iframe>
-- [In Vollbild anzeigen](/geldpolitik/de/06_orientierungsgroessen_ewu.png) | [Tabelle als PNG](/geldpolitik/de/06_orientierungsgroessen_ewu_tabelle.png)
-- **Konstruktion:** Produktionspotenzial = (Erwerbstätige + Erwerbslose) × Arbeitsproduktivität; angemessenes reales Wachstum bei Abbau der Erwerbslosenquote um 1 %-Punkt p. a. bis zur Vollbeschäftigungs-Referenz von 3,0 % (Köhler 1971, S. 29–32).
-- **Erläuterung:** Maßstab für eine potential- und beschäftigungsorientierte Geldpolitik in der EWU.
+## 6. Angemessenes/nicht angemessenes Wachstum und Arbeitslosigkeit (EWU)
+<iframe src="/geldpolitik/de/06_angemessenes_wachstum_ewu.html" style="width:100%;height:500px;border:none;" loading="lazy"></iframe>
+- [In Vollbild anzeigen](/geldpolitik/de/06_angemessenes_wachstum_ewu.png) | [Tabelle als PNG](/geldpolitik/de/06_angemessenes_wachstum_ewu_tabelle.png)
+- **Konstruktion:** Angemessenes (+) / nicht angemessenes (−) Wachstum = w(BIP real) − w(Produktionspotenzial) in Prozentpunkten; gegenübergestellt ist die Veränderungsrate der Erwerbslosen in der EWU (gg. Vj. in %; Köhler 1971, S. 29–32).
+- **Erläuterung:** Zeigt, ob das reale Wirtschaftswachstum ausreichte, um das Produktionspotenzial auszulasten und die Erwerbslosigkeit abzubauen.
+
+## 7. Orientierungsgrößen für Wirtschaftswachstum und Kreditgewährung (EWU)
+<iframe src="/geldpolitik/de/07_orientierungsgroessen_kredite_ewu.html" style="width:100%;height:500px;border:none;" loading="lazy"></iframe>
+- [In Vollbild anzeigen](/geldpolitik/de/07_orientierungsgroessen_kredite_ewu.png) | [Tabelle als PNG](/geldpolitik/de/07_orientierungsgroessen_kredite_ewu_tabelle.png)
+- **Konstruktion:** Ausgehend von der aktuellen Erwerbslosenquote wird der Zielpfad bei einem jährlichen Abbau um 1 %-Punkt bis auf 3,0 % berechnet. Notwendiges reales BIP-Wachstum = wY* (5-Jahres-Mittel des Potenzialwachstums) zuzüglich Wachstumsbeitrag des Arbeitslosenabbaus; Orientierungsgröße Kredite = notwendiges reales BIP + 2,0 % EZB-Inflationsziel − Finanzierungsrelation (3-Jahres-Durchschnitt).
+- **Erläuterung:** Leitlinie für eine potential- und beschäftigungsorientierte Geldpolitik in der EWU.
 
 📥 [Methodik- und Daten-Dokumentation herunterladen (Excel, .xlsx)](/downloads/dokumentation_geldpolitik_de.xlsx)
 
