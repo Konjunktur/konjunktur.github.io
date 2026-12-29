@@ -2,7 +2,7 @@
 title: "Monetary Policy"
 ---
 
-Empirical analysis of the monetary transmission process and potential-oriented benchmarks in the euro area following Claus Köhler (*Geldwirtschaft*, 1968; *Potentialorientierte Kreditpolitik*, 1971; *Orientierungshilfen für die Wirtschaftspolitik*, 2004, Table 8, p. 96).
+Empirical analysis of the monetary transmission process and potential-oriented benchmarks in the euro area following Claus Köhler (*Geldwirtschaft*, 1968; *Potentialorientierte Kreditpolitik*, 1971; *Orientierungshilfen für die Wirtschaftspolitik*, 2004; *Wirtschaftspolitische Ziele in der globalen Welt*, Berlin, 2013).
 
 ## Table of Contents
 
@@ -19,13 +19,13 @@ Empirical analysis of the monetary transmission process and potential-oriented b
 
 <div id="transmission"></div>
 
-### The Monetary Transmission Process in the Euro Area*
+### The Monetary Transmission Process in the Euro Area
 
-<iframe src="/geldpolitik/transmission_tabelle_en.html" style="width:100%;height:550px;border:none;" loading="lazy"></iframe>
+<iframe src="/geldpolitik/transmission_tabelle_en.html" style="width:100%;height:640px;border:none;" loading="lazy"></iframe>
 
 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;font-size:0.78rem;color:#64748b;margin:4px 0 12px 0;">
 <span>Source: ECB, Eurostat, own calculations following Claus Köhler (2004, Table 8, p. 96). *YoY % changes, except elasticity coefficients. **Overnight rate: EONIA until Dec 2021, €STR from Jan 2022. ***Base effect in 2023 due to zero-crossing of the overnight rate (2022: −0.01%, 2023: +3.25%).</span>
-<strong style="white-space:nowrap;">T.H.</strong>
+<span style="white-space:nowrap;">T.H.</span>
 </div>
 
 - [Table as PNG](/geldpolitik/transmission_tabelle_en.png)

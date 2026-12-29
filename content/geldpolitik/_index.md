@@ -2,7 +2,7 @@
 title: "Geldpolitik"
 ---
 
-Empirische Analyse des geldpolitischen Transmissionsprozesses und der potentialorientierten Orientierungsgrößen im Euroraum nach Claus Köhler (*Geldwirtschaft*, 1968; *Potentialorientierte Kreditpolitik*, 1971; *Orientierungshilfen für die Wirtschaftspolitik*, 2004, Tab. 8, S. 96).
+Empirische Analyse des geldpolitischen Transmissionsprozesses und der potentialorientierten Orientierungsgrößen im Euroraum nach Claus Köhler (*Geldwirtschaft*, 1968; *Potentialorientierte Kreditpolitik*, 1971; *Orientierungshilfen für die Wirtschaftspolitik*, 2004; *Wirtschaftspolitische Ziele in der globalen Welt*, Berlin, 2013).
 
 ## Inhaltsverzeichnis
 
@@ -19,13 +19,13 @@ Empirische Analyse des geldpolitischen Transmissionsprozesses und der potentialo
 
 <div id="transmission"></div>
 
-### Der Transmissionsprozess in der Europäischen Währungsunion*
+### Der Transmissionsprozess in der Europäischen Währungsunion
 
-<iframe src="/geldpolitik/transmission_tabelle_de.html" style="width:100%;height:550px;border:none;" loading="lazy"></iframe>
+<iframe src="/geldpolitik/transmission_tabelle_de.html" style="width:100%;height:640px;border:none;" loading="lazy"></iframe>
 
 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;font-size:0.78rem;color:#64748b;margin:4px 0 12px 0;">
 <span>Quelle: EZB, Eurostat, eigene Berechnungen nach Claus Köhler (2004, Tab. 8, S. 96). *Veränderungsraten gg. Vj. in %, ausgenommen Elastizitätskoeffizienten. **Tagesgeld: EONIA bis Dez. 2021, €STR ab Jan. 2022. ***Basiseffekt in 2023 durch Nulldurchgang des Tagesgeldzinses (2022: −0,01 %, 2023: +3,25 %).</span>
-<strong style="white-space:nowrap;">T.H.</strong>
+<span style="white-space:nowrap;">T.H.</span>
 </div>
 
 - [Tabelle als PNG](/geldpolitik/transmission_tabelle_de.png)
