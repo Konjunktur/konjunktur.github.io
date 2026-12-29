@@ -8,7 +8,7 @@ SERIES = [
     ("oth", "Sonstige Faktoren (netto)", "ILM", "M.U2.C.AN00002MP.Z5.Z0Z"),
     ("mro", "Hauptrefinanzierung", "ILM", "M.U2.C.A050100MP.U2.EUR"),
     ("ltro", "Längerfr. Refinanzierung", "ILM", "M.U2.C.A050200MP.U2.EUR"),
-    ("sec", "Kauf von Wertpapieren", "ILM", "W.U2.C.A070100.U2.EUR"),
+    ("sec", "Kauf von Wertpapieren", "ILM", "M.U2.C.A070100MP.U2.EUR"),
     ("mlf", "SpitzenrefFazilität", "ILM", "M.U2.C.A050500MP.U2.EUR"),
     ("df", "Einlagenfazilität", "ILM", "M.U2.C.L020200MP.U2.EUR"),
     ("ca", "Girokonten Kreditinstitute", "ILM", "M.U2.C.L020100MP.U2.EUR"),
@@ -21,12 +21,12 @@ SERIES = [
     ("rdf", "Einlagenfazilität Zins", "FM", "B.U2.EUR.4F.KR.DFR.LEV"),
     ("eon", "Tagesgeld EONIA", "FM", "M.U2.EUR.4F.MM.EONIA.HSTA"),
     ("est", "Tagesgeld €STR", "EST", "B.EU000A2X2A25.WT"),
-    ("gdpn", "BIP nominal (EWU)", "MNA", "Q.N.U2.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"),
-    ("gdpr", "BIP real (EWU)", "MNA", "Q.N.U2.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"),
-    ("emp", "Erwerbstätige (EWU)", "MNA", "Q.N.U2.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"),
-    ("prod", "Arbeitsproduktivität", "MNA", "Q.N.U2.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"),
-    ("unemp", "Erwerbslose (EWU)", "LFSI", "M.U2.N.UNEMPL.TOTAL0.15_74.T"),
-    ("ur", "Erwerbslosenquote (EWU)", "LFSI", "M.U2.N.UNEHRT.TOTAL0.15_74.T"),
+    ("gdpn", "BIP nominal (EWU)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"),
+    ("gdpr", "BIP real (EWU)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"),
+    ("emp", "Erwerbstätige (EWU)", "MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"),
+    ("prod", "Arbeitsproduktivität", "MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"),
+    ("unemp", "Erwerbslose (EWU)", "LFSI", "M.I9.N.UNEMPL.TOTAL0.15_74.T"),
+    ("ur", "Erwerbslosenquote (EWU)", "LFSI", "M.I9.N.UNEHRT.TOTAL0.15_74.T"),
 ]
 def fetch(row):
     c, _, fl, k = row
@@ -37,13 +37,10 @@ def load_all():
     q = {}
     for k, s in raw.items():
         idx = s.index.astype(str)
-        if "-W" in idx[0]: p = pd.to_datetime(idx.str.replace(r"-W(\d)$", r"-W0\1", regex=True) + "-3", format="%G-W%V-%u").to_period("Q").astype(str)
-        elif "Q" in idx[0]: p = idx.str.replace("-", "", regex=False)
-        else: p = pd.to_datetime(idx.str[:7] + "-15").to_period("Q").astype(str)
+        p = idx.str.replace("-", "", regex=False) if "Q" in idx[0] else pd.to_datetime(idx.str[:7] + "-15").to_period("Q").astype(str)
         q[k] = pd.Series(s.values, index=p).groupby(level=0).mean().sort_index()
-    qk = [x for x in sorted(set().union(*(s.index for s in q.values()))) if x >= "1999Q1"]
+    qk = [x for x in sorted(q["gdpn"].index) if x >= "1999Q1"]
     df = pd.DataFrame({k: q[k].reindex(qk) for k in q}, index=qk)
-    for zk in ["rmro", "rmlf", "rdf"]: df[zk] = df[zk].ffill()
     df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])
     df["cr"] = df["act"] - df["fix"] - df["rem"]
     return raw, df
