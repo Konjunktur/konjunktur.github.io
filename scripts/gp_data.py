@@ -8,7 +8,7 @@ SERIES = [
     ("oth", "Sonstige Faktoren (netto)", "ILM", "M.U2.C.AN00002MP.Z5.Z0Z"),
     ("mro", "Hauptrefinanzierung", "ILM", "M.U2.C.A050100MP.U2.EUR"),
     ("ltro", "Längerfr. Refinanzierung", "ILM", "M.U2.C.A050200MP.U2.EUR"),
-    ("sec", "Kauf von Wertpapieren", "ILM", "W.U2.C.A070100.U2.EUR"),
+    ("sec", "Kauf von Wertpapieren", "ILM", "W.U2.C.A070000.U2.EUR"),
     ("mlf", "SpitzenrefFazilität", "ILM", "M.U2.C.A050500MP.U2.EUR"),
     ("df", "Einlagenfazilität", "ILM", "M.U2.C.L020200MP.U2.EUR"),
     ("ca", "Girokonten Kreditinstitute", "ILM", "M.U2.C.L020100MP.U2.EUR"),
