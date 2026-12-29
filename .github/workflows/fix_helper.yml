@@ -8,75 +8,59 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - run: |
-          python3 -c 'import py_compile, subprocess
-          lines = [
-              "import os, numpy as np, pandas as pd",
-              "from scripts.chart_template import save_standard_png, save_standard_html, save_standard_table_png",
-              "def fmt_q(q): return f\"{q[5]}. Q {q[2:4]}\" if \"Q\" in q else q",
-              "def build_gp_charts(df, out_dir, stand, lang=\"de\"):",
-              "    os.makedirs(out_dir, exist_ok=True)",
-              "    d = df.copy()",
-              "    d[\"ls\"] = (d[\"ca\"] + d[\"df\"]) / 1000.0",
-              "    d[\"ur_res\"] = (d[\"ca\"] + d[\"df\"] - d[\"mrr\"]) / 1000.0",
-              "    d[\"lp_bn\"] = (d[\"mro\"] + d[\"ltro\"] + d[\"sec\"].fillna(0) + d[\"mlf\"] - d[\"df\"]) / 1000.0",
-              "    d[\"mf_bn\"] = d[\"ls\"] - d[\"lp_bn\"]",
-              "    for c in [\"ls\", \"ov\", \"cr\", \"gdpn\", \"gdpr\"]: d[f\"g_{c}\"] = (d[c]/d[c].shift(4)-1)*100",
-              "    d[\"fr\"] = d[\"g_gdpn\"] - d[\"g_cr\"]",
-              "    d[\"vel\"] = d[\"g_gdpn\"] - d[\"m3\"]",
-              "    d[\"pot\"] = (d[\"emp\"] + d[\"unemp\"]) * d[\"prod\"]",
-              "    d[\"g_pot\"] = (d[\"pot\"]/d[\"pot\"].shift(4)-1)*100",
-              "    d[\"ang_r\"] = d[\"g_pot\"] + 1.0",
-              "    lbls = [fmt_q(x) for x in d.index]",
-              "    tidx = [i for i, x in enumerate(d.index) if x.endswith(\"Q1\") and int(x[:4]) % 3 == 0]",
-              "    tlbl = [x[:4] for x in d.index[tidx]]",
-              "    src_ezb = f\"Quelle: EZB, eigene Berechnungen nach Claus Köhler | Stand: {stand}\" if lang==\"de\" else f\"Source: ECB, own calculations following Claus Köhler | As of: {stand}\"",
-              "    src_all = f\"Quelle: EZB, Eurostat, eigene Berechnungen nach Claus Köhler | Stand: {stand}\" if lang==\"de\" else f\"Source: ECB, Eurostat, own calculations following Claus Köhler | As of: {stand}\"",
-              "    charts = [",
-              "        (\"01_liquiditaetsanalyse\", \"Liquiditätsanalyse des Eurosystems (Mrd. EUR)\" if lang==\"de\" else \"Eurosystem Liquidity Analysis (EUR bn)\", \"Mrd. EUR\" if lang==\"de\" else \"EUR bn\", src_ezb, [",
-              "            (\"Liquiditätspolitik\" if lang==\"de\" else \"Liquidity policy\", d[\"lp_bn\"], \"#1B3A6B\", \"solid\"),",
-              "            (\"Marktfaktoren (netto)\" if lang==\"de\" else \"Autonomous factors (net)\", d[\"mf_bn\"], \"#D97706\", \"solid\"),",
-              "            (\"Liquiditätssaldo\" if lang==\"de\" else \"Liquidity balance\", d[\"ls\"], \"#059669\", \"solid\"),",
-              "            (\"Überschussreserve\" if lang==\"de\" else \"Excess reserves\", d[\"ur_res\"], \"#7C3AED\", \"dash\"),",
-              "        ]),",
-              "        (\"02_leitzinsen_tagesgeld\", \"EZB-Leitzinsen und Tagesgeldzins (% p. a.)\" if lang==\"de\" else \"ECB Key Interest Rates and Overnight Rate (% p.a.)\", \"% p. a.\" if lang==\"de\" else \"% p.a.\", src_ezb, [",
-              "            (\"Hauptrefinanzierung\" if lang==\"de\" else \"Main refinancing rate\", d[\"rmro\"], \"#1B3A6B\", \"solid\"),",
-              "            (\"Spitzenrefinanzierung\" if lang==\"de\" else \"Marginal lending facility\", d[\"rmlf\"], \"#D97706\", \"dash\"),",
-              "            (\"Einlagenfazilität\" if lang==\"de\" else \"Deposit facility\", d[\"rdf\"], \"#059669\", \"dash\"),",
-              "            (\"Tagesgeld (EONIA/€STR)\" if lang==\"de\" else \"Overnight rate (EONIA/€STR)\", d[\"ov\"], \"#DC2626\", \"solid\"),",
-              "        ]),",
-              "        (\"03_tagesgeld_kreditwachstum\", \"Tagesgeldzins und Kreditwachstum in der EWU\" if lang==\"de\" else \"Overnight Rate and Credit Growth in the Euro Area\", \"%\" , src_ezb, [",
-              "            (\"Kredite (gg. Vj. in %)\" if lang==\"de\" else \"Credit growth (YoY %)\", d[\"g_cr\"], \"#1B3A6B\", \"solid\"),",
-              "            (\"Tagesgeld (% p. a.)\" if lang==\"de\" else \"Overnight rate (% p.a.)\", d[\"ov\"], \"#D97706\", \"solid\"),",
-              "        ]),",
-              "        (\"04_kredite_bip_finanzierungsrelation\", \"Kreditwachstum, nominales BIP und Finanzierungsrelation\" if lang==\"de\" else \"Credit Growth, Nominal GDP and Financing Relation\", \"%\" , src_all, [",
-              "            (\"Kredite (gg. Vj. in %)\" if lang==\"de\" else \"Credit growth (YoY %)\", d[\"g_cr\"], \"#1B3A6B\", \"solid\"),",
-              "            (\"BIP nominal (gg. Vj. in %)\" if lang==\"de\" else \"Nominal GDP (YoY %)\", d[\"g_gdpn\"], \"#059669\", \"solid\"),",
-              "            (\"Finanzierungsrelation (%-Pkt.)\" if lang==\"de\" else \"Financing relation (pp)\", d[\"fr\"], \"#D97706\", \"dash\"),",
-              "        ]),",
-              "        (\"05_geldmenge_m3_umlaufgeschwindigkeit\", \"Geldmenge M3, nominales BIP und Umlaufgeschwindigkeit\" if lang==\"de\" else \"Money Supply M3, Nominal GDP and Velocity of Money\", \"%\" , src_all, [",
-              "            (\"Geldmenge M3 (gg. Vj. in %)\" if lang==\"de\" else \"Money supply M3 (YoY %)\", d[\"m3\"], \"#1B3A6B\", \"solid\"),",
-              "            (\"BIP nominal (gg. Vj. in %)\" if lang==\"de\" else \"Nominal GDP (YoY %)\", d[\"g_gdpn\"], \"#059669\", \"solid\"),",
-              "            (\"Umlaufgeschwindigkeit (%-Pkt.)\" if lang==\"de\" else \"Velocity of money (pp)\", d[\"vel\"], \"#D97706\", \"dash\"),",
-              "        ]),",
-              "        (\"06_orientierungsgroessen_ewu\", \"Reales BIP-Wachstum, Produktionspotenzial und Zielpfad\" if lang==\"de\" else \"Real GDP Growth, Potential Output and Target Path\", \"%\" , src_all, [",
-              "            (\"BIP real (gg. Vj. in %)\" if lang==\"de\" else \"Real GDP (YoY %)\", d[\"g_gdpr\"], \"#1B3A6B\", \"solid\"),",
-              "            (\"Produktionspotenzial (gg. Vj. in %)\" if lang==\"de\" else \"Potential output (YoY %)\", d[\"g_pot\"], \"#059669\", \"solid\"),",
-              "            (\"Angemessenes Wachstum (+1 %-Pkt. ALQ-Abbau)\" if lang==\"de\" else \"Appropriate growth (-1 pp UR)\", d[\"ang_r\"], \"#D97706\", \"dash\"),",
-              "        ]),",
-              "    ]",
-              "    for slug, title, ylab, src, ser_list in charts:",
-              "        s_dict = [{\"name\": n, \"values\": [None if pd.isna(v) else float(v) for v in s.values], \"color\": col, \"dash\": dsh} for n, s, col, dsh in ser_list]",
-              "        save_standard_png(os.path.join(out_dir, f\"{slug}.png\"), title, ylab, lbls, tidx, tlbl, s_dict, src)",
-              "        save_standard_html(os.path.join(out_dir, f\"{slug}.html\"), title, ylab, lbls, tidx, tlbl, s_dict, src)",
-              "        save_standard_table_png(os.path.join(out_dir, f\"{slug}_tabelle.png\"), title, lbls[-12:], [(n, [None if pd.isna(v) else float(v) for v in s.values[-12:]]) for n, s, _, _ in ser_list], src)",
+          pip install pandas numpy requests matplotlib plotly openpyxl
+          python3 -c 'import os, subprocess
+          os.makedirs("content/en/geldpolitik", exist_ok=True)
+          en_md = [
+              "---", "title: \"Monetary Policy\"", "---", "",
+              "Empirical analysis of the monetary transmission process and potential-oriented benchmarks in the euro area following Claus Köhler (*Geldwirtschaft*, 1968; *Potentialorientierte Kreditpolitik*, 1971; *Orientierungshilfen für die Wirtschaftspolitik*, 2004, Table 8, p. 96).", "",
+              "## The Monetary Transmission Process in the Euro Area", "",
+              "<iframe src=\"/geldpolitik/transmission_tabelle_en.html\" style=\"width:100%;height:610px;border:none;\" loading=\"lazy\"></iframe>", "",
+              "- [Table as PNG](/geldpolitik/transmission_tabelle_en.png)",
+              "- **Construction:** Five-stage transmission chain following Claus Köhler (2004, Table 8, p. 96): Liquidity balance = current accounts + deposit facility; Overnight rate = EONIA (until Dec 2021) / €STR (from Jan 2022); Credit = total MFI assets − non-financial assets − remaining assets; Financing relation = g(nominal GDP) − g(credit); Prices (deflator) = g(nominal GDP) − g(real GDP); Velocity = g(nominal GDP) − g(M3).",
+              "- **Explanation:** Year-on-year percentage changes (except elasticity coefficients defined as ratios of relative changes).", "",
+              "## 1. Eurosystem Liquidity Analysis",
+              "<iframe src=\"/geldpolitik/en/01_liquiditaetsanalyse.html\" style=\"width:100%;height:500px;border:none;\" loading=\"lazy\"></iframe>",
+              "- [View full screen](/geldpolitik/en/01_liquiditaetsanalyse.png) | [Table as PNG](/geldpolitik/en/01_liquiditaetsanalyse_tabelle.png)",
+              "- **Construction:** Liquidity policy = MRO + LTRO + monetary policy securities + marginal lending facility − deposit facility; Liquidity balance = current accounts + deposit facility; Excess reserves = liquidity balance − required reserves (Köhler 1971, pp. 16–20).",
+              "- **Explanation:** Tracks central bank liquidity provision to commercial banks.", "",
+              "## 2. ECB Key Interest Rates and Overnight Rate",
+              "<iframe src=\"/geldpolitik/en/02_leitzinsen_tagesgeld.html\" style=\"width:100%;height:500px;border:none;\" loading=\"lazy\"></iframe>",
+              "- [View full screen](/geldpolitik/en/02_leitzinsen_tagesgeld.png) | [Table as PNG](/geldpolitik/en/02_leitzinsen_tagesgeld_tabelle.png)",
+              "- **Construction:** Main refinancing rate, marginal lending facility, deposit facility, and overnight rate (EONIA until Dec 2021, €STR from Jan 2022) in % p.a.",
+              "- **Explanation:** Shows the ECB interest rate corridor and money market rate impulse (Stage 1 → Stage 2).", "",
+              "## 3. Overnight Rate and Credit Growth",
+              "<iframe src=\"/geldpolitik/en/03_tagesgeld_kreditwachstum.html\" style=\"width:100%;height:500px;border:none;\" loading=\"lazy\"></iframe>",
+              "- [View full screen](/geldpolitik/en/03_tagesgeld_kreditwachstum.png) | [Table as PNG](/geldpolitik/en/03_tagesgeld_kreditwachstum_tabelle.png)",
+              "- **Construction:** Overnight interest rate (% p.a.) and YoY growth rate of total financing provided by MFIs (Köhler 2019, p. 66).",
+              "- **Explanation:** Illustrates credit expansion response to money market conditions (Stage 2).", "",
+              "## 4. Credit Growth, Nominal GDP and Financing Relation",
+              "<iframe src=\"/geldpolitik/en/04_kredite_bip_finanzierungsrelation.html\" style=\"width:100%;height:500px;border:none;\" loading=\"lazy\"></iframe>",
+              "- [View full screen](/geldpolitik/en/04_kredite_bip_finanzierungsrelation.png) | [Table as PNG](/geldpolitik/en/04_kredite_bip_finanzierungsrelation_tabelle.png)",
+              "- **Construction:** Credit growth, nominal GDP growth, and financing relation = g(nominal GDP) − g(credit) in percentage points (Köhler 1971, pp. 8, 18, 33).",
+              "- **Explanation:** Links monetary financing to nominal macroeconomic output (Stage 3).", "",
+              "## 5. Money Supply M3, Nominal GDP and Velocity of Money",
+              "<iframe src=\"/geldpolitik/en/05_geldmenge_m3_umlaufgeschwindigkeit.html\" style=\"width:100%;height:500px;border:none;\" loading=\"lazy\"></iframe>",
+              "- [View full screen](/geldpolitik/en/05_geldmenge_m3_umlaufgeschwindigkeit.png) | [Table as PNG](/geldpolitik/en/05_geldmenge_m3_umlaufgeschwindigkeit_tabelle.png)",
+              "- **Construction:** YoY growth of M3, nominal GDP, and velocity of money = g(nominal GDP) − g(M3) in percentage points (Köhler 1971, pp. 11–12, 27–28).",
+              "- **Explanation:** Demonstrates endogenous money supply dynamics at the end of the transmission chain (Stage 5).", "",
+              "## 6. Potential Output and Appropriate Economic Growth",
+              "<iframe src=\"/geldpolitik/en/06_orientierungsgroessen_ewu.html\" style=\"width:100%;height:500px;border:none;\" loading=\"lazy\"></iframe>",
+              "- [View full screen](/geldpolitik/en/06_orientierungsgroessen_ewu.png) | [Table as PNG](/geldpolitik/en/06_orientierungsgroessen_ewu_tabelle.png)",
+              "- **Construction:** Potential output = (employment + unemployment) × labor productivity; appropriate real GDP growth for reducing the unemployment rate by 1 pp p.a. toward the 3.0% full-employment benchmark (Köhler 1971, pp. 29–32).",
+              "- **Explanation:** Benchmark for potential- and employment-oriented monetary policy in the euro area.", "",
+              "📥 [Download Methodology & Data Documentation (Excel, .xlsx)](/downloads/documentation_monetary_policy_en.xlsx)", "",
+              "[← Back to overview](/en/)",
           ]
-          open("scripts/gp_charts.py", "w", encoding="utf-8").write("\n".join(lines) + "\n")
-          py_compile.compile("scripts/gp_charts.py", doraise=True)
-          em = "actions-bot" + chr(64) + "example.org"
-          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
-          subprocess.run(["git", "config", "user.email", em], check=True)
-          subprocess.run(["git", "add", "scripts/gp_charts.py"], check=True)
-          subprocess.run(["git", "commit", "-m", "Add syntax-verified scripts/gp_charts.py"], check=True)
-          subprocess.run(["git", "push"], check=True)'
+          open("content/en/geldpolitik/_index.md", "w", encoding="utf-8").write("\n".join(en_md) + "\n")'
+          PYTHONPATH=. python scripts/update_geldpolitik.py
+          git config user.name "github-actions[bot]"
+          git config user.email "actions-bot@example.org"
+          git add content/en/geldpolitik/ static/geldpolitik/ static/downloads/ docs/geldpolitik_entwurf/
+          git commit -m "Build English page and render all Geldpolitik charts and tables"
+          git push
 
