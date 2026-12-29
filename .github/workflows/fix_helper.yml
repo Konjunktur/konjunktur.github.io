@@ -9,25 +9,34 @@ jobs:
         with:
           python-version: "3.11"
       - run: |
-          pip install pandas requests
+          pip install pandas numpy requests
           python3 -c '
-          import io, pandas as pd, requests
+          import concurrent.futures, io, pandas as pd, requests
           BASE = "https://" + "data-api.ecb.europa.eu/service/data"
-          KEYS = [
-              ("BSI", "M.U2.N.R.LRR.X.1.A1.3000.Z01.E"), ("BSI", "M.U2.N.R.MRR.X.1.A1.3000.Z01.E"),
-              ("ILM", "M.U2.C.A050100.U2.EUR"), ("ILM", "M.U2.C.A050200.U2.EUR"),
-              ("ILM", "M.U2.C.A050500.U2.EUR"), ("ILM", "M.U2.C.A050A00.U2.EUR"),
-              ("ILM", "M.U2.C.AN00001.Z5.Z0Z"), ("ILM", "M.U2.C.AN00002.Z5.Z0Z"),
-              ("ILM", "M.U2.C.L010000.Z5.EUR"), ("ILM", "M.U2.C.L020100.U2.EUR"),
-              ("ILM", "M.U2.C.L020200.U2.EUR"), ("ILM", "M.U2.C.L050100.U2.EUR"),
-              ("ILM", "W.U2.C.AN00001.Z5.Z0Z"), ("ILM", "W.U2.C.AN00002.Z5.Z0Z"),
-              ("ILM", "W.U2.C.A050A00.U2.EUR"), ("ILM", "W.U2.C.L050100.U2.EUR"),
-          ]
-          for fl, k in KEYS:
-              r = requests.get(f"{BASE}/{fl}/{k}?startPeriod=1999-01", headers={"Accept": "text/csv"}, timeout=60)
+          KEYS = {
+              "mrr": ("BSI", "M.U2.N.R.MRR.X.1.A1.3000.Z01.E"),
+              "mro": ("ILM", "M.U2.C.A050100MP.U2.EUR"), "ltro": ("ILM", "M.U2.C.A050200MP.U2.EUR"),
+              "mlf": ("ILM", "M.U2.C.A050500MP.U2.EUR"), "sec": ("ILM", "M.U2.C.A050A00MP.U2.EUR"),
+              "nfa": ("ILM", "M.U2.C.AN00001MP.Z5.Z0Z"), "oth": ("ILM", "M.U2.C.AN00002MP.Z5.Z0Z"),
+              "notes": ("ILM", "M.U2.C.L010000MP.Z5.EUR"), "ca": ("ILM", "M.U2.C.L020100MP.U2.EUR"),
+              "df": ("ILM", "M.U2.C.L020200MP.U2.EUR"), "gov": ("ILM", "M.U2.C.L050100MP.U2.EUR"),
+          }
+          def get_s(item):
+              k, (fl, s) = item
+              r = requests.get(f"{BASE}/{fl}/{s}?startPeriod=1999-01", headers={"Accept": "text/csv"}, timeout=60)
               if r.status_code == 200 and r.text.strip():
-                  s = pd.read_csv(io.StringIO(r.text)).set_index("TIME_PERIOD")["OBS_VALUE"].dropna()
-                  print(f"[OK] {k}: {s.index[0]} -> {s.index[-1]} (n={len(s)})")
-              else:
-                  print(f"[NO] {k}: status={r.status_code}")
+                  sr = pd.read_csv(io.StringIO(r.text)).set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
+                  print(f"[OK] {k}: {sr.index[0]} -> {sr.index[-1]} (n={len(sr)})")
+                  return k, sr
+              print(f"[NO] {k}: {r.status_code}")
+              return k, pd.Series(dtype=float)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+              d = pd.DataFrame(dict(ex.map(get_s, KEYS.items()))).sort_index()
+          mf = d["nfa"] - d["notes"] - d["gov"] - d["oth"]
+          lp = d["mro"] + d["ltro"] + d["mlf"] + d["sec"] - d["df"]
+          ls = lp + mf
+          q = ls.groupby(pd.PeriodIndex(ls.index, freq="M").to_timestamp().to_period("Q").astype(str)).mean()
+          y = ls.groupby(ls.index.str[:4]).mean()
+          print("JAHRE:", {yr: round((y[yr]/y[str(int(yr)-1)]-1)*100, 2) for yr in ["2000", "2001", "2002"] if yr in y.index})
+          print("QUART:", {qt: round((q[qt]/q[f"{int(qt[:4])-1}{qt[4:]}"]-1)*100, 2) for qt in ["2020Q1", "2020Q2", "2022Q4"] if qt in q.index})
           '
