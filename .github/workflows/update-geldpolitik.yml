@@ -1,0 +1,23 @@
+name: Update Geldpolitik
+on:
+  schedule:
+    - cron: "15 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas numpy requests matplotlib plotly openpyxl
+      - run: PYTHONPATH=.:scripts python scripts/update_geldpolitik.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "actions-bot@example.org"
+          git add static/geldpolitik/ static/downloads/ docs/geldpolitik_entwurf/
+          git diff --cached --quiet || git commit -m "Update Geldpolitik data, charts and tables"
+          git push
