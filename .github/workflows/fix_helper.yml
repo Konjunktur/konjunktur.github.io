@@ -1,5 +1,7 @@
 name: Fix Helper
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   restore:
     runs-on: ubuntu-latest
