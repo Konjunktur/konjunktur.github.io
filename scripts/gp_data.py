@@ -37,11 +37,13 @@ def load_all():
     q = {}
     for k, s in raw.items():
         idx = s.index.astype(str)
-        p = idx.str.replace("-", "", regex=False) if "Q" in idx[0] else pd.to_datetime(idx.str[:7] + "-15").to_period("Q").astype(str)
+        if "-W" in idx[0]: p = pd.to_datetime(idx.str.replace(r"-W(\d)$", r"-W0\1", regex=True) + "-3", format="%G-W%V-%u").to_period("Q").astype(str)
+        elif "Q" in idx[0]: p = idx.str.replace("-", "", regex=False)
+        else: p = pd.to_datetime(idx.str[:7] + "-15").to_period("Q").astype(str)
         q[k] = pd.Series(s.values, index=p).groupby(level=0).mean().sort_index()
     qk = [x for x in sorted(q["gdpn"].index) if x >= "1999Q1"]
     df = pd.DataFrame({k: q[k].reindex(qk) for k in q}, index=qk)
-    for zk in ["rmro","rmlf","rdf"]: df[zk] = df[zk].ffill()
+    for zk in ["rmro", "rmlf", "rdf"]: df[zk] = df[zk].ffill()
     df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])
     df["cr"] = df["act"] - df["fix"] - df["rem"]
     return raw, df
