@@ -8,27 +8,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 15
       - run: |
-          python3 -c 'import os, re, subprocess
-          for pth in ["content/_index.md", "content/_index.en.md"]:
-              if not os.path.exists(pth): continue
+          python3 -c 'import subprocess
+          base = subprocess.check_output(["git", "rev-list", "--grep=Publish Geldpolitik", "-n", "1", "HEAD"]).decode().strip() + "~1"
+          subprocess.run(["git", "checkout", base, "--", "content/_index.md", "content/_index.en.md"], check=True)
+          for pth, is_en in [("content/_index.md", False), ("content/_index.en.md", True)]:
               txt = open(pth, encoding="utf-8").read()
-              txt = "\n".join(l for l in txt.splitlines() if "- [Geldpolitik](/geldpolitik/)" not in l and "- [Monetary Policy](/en/geldpolitik/)" not in l)
-              is_en = pth.endswith(".en.md")
-              t_lbl = "Monetary Policy" if is_en else "Geldpolitik"
-              s_lbl = "Liquidity analysis, transmission process, and benchmarks in the euro area (following Claus Köhler)." if is_en else "Liquiditätsanalyse, Transmissionsprozess und Orientierungsgrößen im Euroraum (nach Claus Köhler)."
-              url_p = "/en/geldpolitik/" if is_en else "/geldpolitik/"
-              m = re.search(r"(<li[^>]*>.*?/wechselkurse/.*?</li>)", txt, flags=re.S)
-              if m:
-                  blk = m.group(1)
-                  blk = re.sub(r"href=\"[^\"]*wechselkurse/\"", f"href=\"{url_p}\"", blk)
-                  blk = re.sub(r">(?:Wechselkurse|Exchange Rates)<", f">{t_lbl}<", blk)
-                  blk = re.sub(r"(<(?:div|p|span)[^>]*>)[^<]{25,}(</(?:div|p|span)>)", rf"\g<1>{s_lbl}\2", blk, count=1)
-                  txt = txt.replace(m.group(1), m.group(1) + "\n" + blk, 1)
-              open(pth, "w", encoding="utf-8").write(txt + "\n")
+              idx = txt.find("/wechselkurse/")
+              s_li = txt.rfind("<li", 0, idx)
+              e_li = txt.find("</li>", idx) + 5
+              orig = txt[s_li:e_li]
+              item = orig.replace("/wechselkurse/", "/en/geldpolitik/" if is_en else "/geldpolitik/")
+              item = item.replace("Exchange Rates" if is_en else "Wechselkurse", "Monetary Policy" if is_en else "Geldpolitik")
+              a_end = item.find("</a>") + 4
+              li_end = item.rfind("</li>")
+              desc = "\n    <p>Liquidity analysis, transmission process, and benchmarks in the euro area (following Claus Köhler).</p>\n  " if is_en else "\n    <p>Liquiditätsanalyse, Transmissionsprozess und Orientierungsgrößen im Euroraum (nach Claus Köhler).</p>\n  "
+              item = item[:a_end] + desc + item[li_end:]
+              txt = txt[:e_li] + "\n  " + item + txt[e_li:]
+              open(pth, "w", encoding="utf-8").write(txt)
           em = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", em], check=True)
           subprocess.run(["git", "add", "content/_index.md", "content/_index.en.md"], check=True)
-          subprocess.run(["git", "commit", "-m", "Format Geldpolitik homepage link cleanly below Wechselkurse"], check=True)
+          subprocess.run(["git", "commit", "-m", "Cleanly restore homepage and add single Geldpolitik link"], check=True)
           subprocess.run(["git", "push"], check=True)'
