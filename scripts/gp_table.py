@@ -62,16 +62,16 @@ def build_trans_table(df, out_html, out_png, stand, lang="de"):
     fn = f"Quelle: EZB, Eurostat, eigene Berechnungen nach Claus Köhler (2004, Tab. 8, S. 96). *Veränderungsraten gg. Vj. in %, ausgenommen Elastizitätskoeffizienten. **Tagesgeld: EONIA bis Dez. 2021, €STR ab Jan. 2022. | Stand: {stand}" if lang=="de" else f"Source: ECB, Eurostat, own calculations following Claus Köhler (2004, Table 8, p. 96). *YoY % changes, except elasticity coefficients. **Overnight rate: EONIA until Dec 2021, €STR from Jan 2022. | As of: {stand}"
     html = "<!doctype html><meta charset=utf-8><style>" + css + "</style><div class=wrap><table><thead><tr><th>Kennzahl / Stufe*</th>" + ths + "</tr></thead><tbody>" + "".join(trs) + "</tbody></table></div><div class=fn>" + fn + "</div>"
     open(out_html, "w", encoding="utf-8").write(html)
-    fig, ax = plt.subplots(figsize=(15.5, 6.6)); ax.axis("off")
+    fig, ax = plt.subplots(figsize=(16.5, 5.1)); ax.axis("off")
     cell_txt = [[lbl] + ([""]*len(cols) if kind=="SEC" else [fmt_de(src.loc[c, key], dec) for c in cols]) for kind, lbl, key, dec in rows]
-    tbl = ax.table(cellText=cell_txt, colLabels=["Kennzahl / Stufe*"] + cols, loc="center", cellLoc="right")
-    tbl.auto_set_font_size(False); tbl.set_fontsize(8.2); tbl.scale(1.0, 1.25)
+    tbl = ax.table(cellText=cell_txt, colLabels=["Kennzahl / Stufe*"] + cols, loc="center", cellLoc="right", colWidths=[0.33]+[0.055]*len(cols), bbox=[0.01, 0.08, 0.98, 0.83])
+    tbl.auto_set_font_size(False); tbl.set_fontsize(8.2); tbl.scale(1.0, 1.15)
     for (r, c), cell in tbl.get_celld().items():
         cell.set_edgecolor("#d1d5db"); cell.set_linewidth(0.5)
         if c == 0: cell.get_text().set_ha("left")
         if r == 0: cell.set_facecolor("#1b3a6b"); cell.get_text().set_color("#ffffff"); cell.get_text().set_weight("bold")
         elif rows[r-1][0] == "SEC": cell.set_facecolor("#dbeafe"); cell.get_text().set_color("#1e3a8a"); cell.get_text().set_weight("bold")
         elif rows[r-1][0] == "RES": cell.set_facecolor("#f8fafc"); cell.get_text().set_weight("bold")
-    fig.suptitle("Der Transmissionsprozess in der Europäischen Währungsunion*" if lang=="de" else "The Monetary Transmission Process in the Euro Area*", fontsize=12, fontweight="bold", y=0.97)
+    fig.suptitle("Der Transmissionsprozess in der Europäischen Währungsunion*" if lang=="de" else "The Monetary Transmission Process in the Euro Area*", fontsize=12, fontweight="bold", y=0.96)
     fig.text(0.01, 0.01, fn, fontsize=7.5, color="#4b5563")
     fig.savefig(out_png, dpi=300, bbox_inches="tight"); plt.close(fig)

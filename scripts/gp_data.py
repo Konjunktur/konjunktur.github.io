@@ -8,7 +8,7 @@ SERIES = [
     ("oth", "Sonstige Faktoren (netto)", "ILM", "M.U2.C.AN00002MP.Z5.Z0Z"),
     ("mro", "Hauptrefinanzierung", "ILM", "M.U2.C.A050100MP.U2.EUR"),
     ("ltro", "Längerfr. Refinanzierung", "ILM", "M.U2.C.A050200MP.U2.EUR"),
-    ("sec", "Kauf von Wertpapieren", "ILM", "M.U2.C.A070100MP.U2.EUR"),
+    ("sec", "Kauf von Wertpapieren", "ILM", "W.U2.C.A070100.U2.EUR"),
     ("mlf", "SpitzenrefFazilität", "ILM", "M.U2.C.A050500MP.U2.EUR"),
     ("df", "Einlagenfazilität", "ILM", "M.U2.C.L020200MP.U2.EUR"),
     ("ca", "Girokonten Kreditinstitute", "ILM", "M.U2.C.L020100MP.U2.EUR"),
@@ -41,6 +41,7 @@ def load_all():
         q[k] = pd.Series(s.values, index=p).groupby(level=0).mean().sort_index()
     qk = [x for x in sorted(q["gdpn"].index) if x >= "1999Q1"]
     df = pd.DataFrame({k: q[k].reindex(qk) for k in q}, index=qk)
+    for zk in ["rmro","rmlf","rdf"]: df[zk] = df[zk].ffill()
     df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])
     df["cr"] = df["act"] - df["fix"] - df["rem"]
     return raw, df
