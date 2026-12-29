@@ -21,12 +21,12 @@ SERIES = [
     ("rdf", "Einlagenfazilität Zins", "FM", "B.U2.EUR.4F.KR.DFR.LEV"),
     ("eon", "Tagesgeld EONIA", "FM", "M.U2.EUR.4F.MM.EONIA.HSTA"),
     ("est", "Tagesgeld €STR", "EST", "B.EU000A2X2A25.WT"),
-    ("gdpn", "BIP nominal (EWU)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"),
-    ("gdpr", "BIP real (EWU)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"),
-    ("emp", "Erwerbstätige (EWU)", "MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"),
-    ("prod", "Arbeitsproduktivität", "MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"),
-    ("unemp", "Erwerbslose (EWU)", "LFSI", "M.I9.N.UNEMPL.TOTAL0.15_74.T"),
-    ("ur", "Erwerbslosenquote (EWU)", "LFSI", "M.I9.N.UNEHRT.TOTAL0.15_74.T"),
+    ("gdpn", "BIP nominal (EWU)", "MNA", "Q.N.U2.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"),
+    ("gdpr", "BIP real (EWU)", "MNA", "Q.N.U2.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"),
+    ("emp", "Erwerbstätige (EWU)", "MNA", "Q.N.U2.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"),
+    ("prod", "Arbeitsproduktivität", "MNA", "Q.N.U2.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"),
+    ("unemp", "Erwerbslose (EWU)", "LFSI", "M.U2.N.UNEMPL.TOTAL0.15_74.T"),
+    ("ur", "Erwerbslosenquote (EWU)", "LFSI", "M.U2.N.UNEHRT.TOTAL0.15_74.T"),
 ]
 def fetch(row):
     c, _, fl, k = row
