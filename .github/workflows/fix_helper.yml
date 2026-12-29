@@ -3,20 +3,27 @@ on: workflow_dispatch
 permissions:
   contents: write
 jobs:
-  restore:
+  patch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Restore verified gp_table.py & check syntax
+      - name: Patch gp_table.py & check syntax
         run: |
-          git checkout 2387a4c -- scripts/gp_table.py
+          python3 - << 'EOF'
+          p = "scripts/gp_table.py"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace("max-height:535px;overflow:auto;", "overflow-x:auto;")
+          s = s.replace("colWidths=[0.33] + [0.052] * len(cols),", "colWidths=[0.25] + [0.062] * len(cols),")
+          s = s.replace("tbl.set_fontsize(8.1)", "tbl.set_fontsize(7.7)")
+          s = s.replace("Währungsunion*\"", "Währungsunion\"").replace("Euro Area*\"", "Euro Area\"")
+          s = s.replace('fig.text(0.99, 0.035, "T.H.", fontsize=8.5, fontweight="bold",', 'fig.text(0.99, 0.035, "T.H.", fontsize=8.5,')
+          open(p, "w", encoding="utf-8").write(s)
+          EOF
           python3 -m py_compile scripts/gp_table.py
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git add scripts/gp_table.py
-          git commit -m "Restore complete scripts/gp_table.py from 2387a4c"
+          git commit -m "Fix PNG column widths, title asterisk, T.H. weight and vertical scroll in gp_table.py"
           git push
