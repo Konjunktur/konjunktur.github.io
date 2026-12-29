@@ -88,7 +88,7 @@ def build_trans_table(df, out_html, out_png, stand, lang="de"):
 
     css = (
         "body{font-family:system-ui,-apple-system,sans-serif;margin:0;color:#111827;font-size:12.5px}"
-        ".wrap{max-height:535px;overflow:auto;border:1px solid #d1d5db;border-radius:8px}"
+        ".wrap{overflow-x:auto;border:1px solid #d1d5db;border-radius:8px}"
         "table{border-collapse:separate;border-spacing:0;width:100%}"
         "th,td{padding:5px 7px;text-align:right;white-space:nowrap;border-bottom:1px solid #e5e7eb}"
         "thead th{position:sticky;top:0;background:#1b3a6b;color:#fff;font-weight:600;z-index:4}"
@@ -120,11 +120,11 @@ def build_trans_table(df, out_html, out_png, stand, lang="de"):
         colLabels=[corner] + col_lbls,
         loc="center",
         cellLoc="right",
-        colWidths=[0.33] + [0.052] * len(cols),
+        colWidths=[0.25] + [0.062] * len(cols),
         bbox=[0.01, 0.11, 0.98, 0.80],
     )
     tbl.auto_set_font_size(False)
-    tbl.set_fontsize(8.1)
+    tbl.set_fontsize(7.7)
     tbl.scale(1.0, 1.15)
     for (r, c), cell in tbl.get_celld().items():
         cell.set_edgecolor("#d1d5db")
@@ -144,7 +144,7 @@ def build_trans_table(df, out_html, out_png, stand, lang="de"):
             cell.get_text().set_weight("bold")
 
     fig.suptitle(
-        "Der Transmissionsprozess in der Europäischen Währungsunion*" if lang == "de" else "The Monetary Transmission Process in the Euro Area*",
+        "Der Transmissionsprozess in der Europäischen Währungsunion" if lang == "de" else "The Monetary Transmission Process in the Euro Area",
         fontsize=12, fontweight="bold", x=0.01, y=0.97, ha="left",
     )
     fn1 = (
@@ -158,6 +158,6 @@ def build_trans_table(df, out_html, out_png, stand, lang="de"):
         else "*YoY % changes, except elasticity coefficients. **Overnight rate: EONIA until Dec 2021, €STR from Jan 2022. ***Base effect in 2023 due to zero-crossing of the overnight rate (2022: −0.01%, 2023: +3.25%)."
     )
     fig.text(0.01, 0.035, fn1 + "\n" + fn2, fontsize=7.4, color="#4b5563", va="bottom")
-    fig.text(0.99, 0.035, "T.H.", fontsize=8.5, fontweight="bold", color="#4b5563", ha="right", va="bottom")
+    fig.text(0.99, 0.035, "T.H.", fontsize=8.5, color="#4b5563", ha="right", va="bottom")
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     plt.close(fig)
