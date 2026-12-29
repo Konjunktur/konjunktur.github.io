@@ -13,26 +13,16 @@ jobs:
           python3 -c '
           import io, pandas as pd, requests
           BASE = "https://" + "data-api.ecb.europa.eu/service/data"
-          KEYS = {
-              "nfa": "M.U2.C.AN00001MP.Z5.Z0Z", "notes": "W.U2.C.L010000.Z5.EUR",
-              "gov": "M.U2.C.L050100MP.U2.EUR", "oth": "M.U2.C.AN00002MP.Z5.Z0Z",
-              "mro": "W.U2.C.A050100.U2.EUR", "ltro": "W.U2.C.A050200.U2.EUR",
-              "sec": "W.U2.C.A070100.U2.EUR", "mlf": "W.U2.C.A050500.U2.EUR",
-              "df": "W.U2.C.L020200.U2.EUR",
-          }
-          q, y = {}, {}
+          KEYS = {"ca": "W.U2.C.L020100.U2.EUR", "df": "W.U2.C.L020200.U2.EUR", "mro": "W.U2.C.A050100.U2.EUR", "ltro": "W.U2.C.A050200.U2.EUR", "sec": "W.U2.C.A070100.U2.EUR", "mlf": "W.U2.C.A050500.U2.EUR", "notes": "W.U2.C.L010000.Z5.EUR"}
+          q = {}
           for k, s in KEYS.items():
               r = requests.get(f"{BASE}/ILM/{s}?startPeriod=1999-01", headers={"Accept": "text/csv"}, timeout=60)
               df = pd.read_csv(io.StringIO(r.text)).set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).dropna()
-              idx = df.index.astype(str)
-              d = pd.to_datetime(idx + "-3", format="%G-W%V-%u") if "-W" in idx[0] else pd.to_datetime(idx + "-15")
+              d = pd.to_datetime(df.index.astype(str) + "-3", format="%G-W%V-%u")
               q[k] = pd.Series(df.values, index=d.to_period("Q").astype(str)).groupby(level=0).mean()
-              y[k] = pd.Series(df.values, index=d.to_period("Y").astype(str)).groupby(level=0).mean()
-          for lbl, dfr, sh in [("JAHRE (Koehler Tab.8)", pd.DataFrame(y).sort_index(), 1), ("QUARTALE (Excel-Check)", pd.DataFrame(q).sort_index(), 4)]:
-              ls = (dfr["mro"] + dfr["ltro"] + dfr["mlf"] + dfr["sec"] - dfr["df"]) + (dfr["nfa"] - dfr["notes"] - dfr["gov"] - dfr["oth"])
-              gls = (ls / ls.shift(sh) - 1.0) * 100.0
-              print(f"=== {lbl} ===")
-              for p in ["2000", "2001", "2002", "2020Q1", "2020Q2", "2022Q4", "2025Q4"]:
-                  if p in gls.index: print(f"{p}: LS={ls[p]:,.1f} | g_LS={gls[p]:.2f}%")
+          dfq = pd.DataFrame(q).sort_index()
+          res_tot = dfq["ca"] + dfq["df"]
+          g_res = (res_tot / res_tot.shift(4) - 1.0) * 100.0
+          for p in ["2000Q1", "2001Q1", "2002Q1", "2020Q1", "2020Q2", "2022Q4", "2025Q4"]:
+              if p in g_res.index: print(f"{p}: CA+DF={res_tot[p]:,.1f} | g={g_res[p]:.2f}%")
           '
-
