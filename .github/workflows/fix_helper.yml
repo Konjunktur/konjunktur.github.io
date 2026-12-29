@@ -7,12 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Switch MNA series from I9 to U2 & check syntax
+      - name: Revert MNA series back to I9 & check syntax
         run: |
           python3 - << 'EOF'
           p = "scripts/gp_data.py"
           s = open(p, encoding="utf-8").read()
-          s = s.replace(".I9.", ".U2.")
+          s = s.replace(".U2.", ".I9.")
           open(p, "w", encoding="utf-8").write(s)
           EOF
           python3 -m py_compile scripts/gp_data.py
@@ -21,5 +21,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git add scripts/gp_data.py
-          git commit -m "Switch MNA GDP/employment series from I9 to U2 for 2026 data"
+          git commit -m "Revert MNA series back to I9 in gp_data.py"
           git push
