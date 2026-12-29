@@ -9,16 +9,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          python3 -c 'import py_compile, subprocess
-          p = "scripts/gp_data.py"
-          txt = open(p, encoding="utf-8").read()
-          txt = txt.replace("W.U2.C.A070000.U2.EUR", "W.U2.C.A070100.U2.EUR")
-          txt = txt.replace("qk = [x for x in sorted(q[\"gdpn\"].index) if x >= \"1999Q1\"]", "qk = [x for x in sorted(set().union(*(s.index for s in q.values()))) if x >= \"1999Q1\"]")
-          open(p, "w", encoding="utf-8").write(txt)
-          py_compile.compile(p, doraise=True)
+          python3 -c 'import subprocess
+          lines = [
+              "import os, numpy as np, pandas as pd, matplotlib.pyplot as plt",
+              "def fmt_v(v, d=1):",
+              "    if v is None or pd.isna(v): return \"—\"",
+              "    v = round(float(v), d) + 0.0",
+              "    return f\"{v:,.{d}f}\".replace(\",\", \"X\").replace(\".\", \",\").replace(\"X\", \".\")",
+              "def fmt_c(c, lang):",
+              "    if \"Q\" not in c: return c",
+              "    return f\"{c[5]}. Q {c[2:4]}\" if lang == \"de\" else f\"Q{c[5]} {c[2:4]}\"",
+              "def build_trans_table(df, out_html, out_png, stand, lang=\"de\"):",
+              "    os.makedirs(os.path.dirname(out_html), exist_ok=True)",
+              "    d = df.copy(); d[\"yr\"] = d.index.str[:4]",
+              "    fy = [y for y, c in d.groupby(\"yr\")[\"gdpn\"].count().items() if c == 4]",
+              "    dy = pd.DataFrame(index=fy)",
+              "    for c in [\"gdpn\", \"gdpr\"]: dy[c] = d[d[\"yr\"].isin(fy)].groupby(\"yr\")[c].sum()",
+              "    for c in [\"ca\", \"df\", \"ov\", \"act\", \"fix\", \"rem\", \"m3\"]: dy[c] = d[d[\"yr\"].isin(fy)].groupby(\"yr\")[c].mean()",
+              "    dy[\"ls\"] = dy[\"ca\"] + dy[\"df\"]; dy[\"cr\"] = dy[\"act\"] - dy[\"fix\"] - dy[\"rem\"]",
+          ]
+          open("scripts/gp_table.py", "w", encoding="utf-8").write("\n".join(lines) + "\n")
           em = "actions-bot" + chr(64) + "example.org"
           subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
           subprocess.run(["git", "config", "user.email", em], check=True)
-          subprocess.run(["git", "add", p], check=True)
-          subprocess.run(["git", "commit", "-m", "Extend gp_data.py quarter index to latest available ECB quarter"], check=True)
+          subprocess.run(["git", "add", "scripts/gp_table.py"], check=True)
+          subprocess.run(["git", "commit", "-m", "Write gp_table.py part 1/2"], check=True)
           subprocess.run(["git", "push"], check=True)'
