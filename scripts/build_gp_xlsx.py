@@ -75,3 +75,23 @@ def norm_q(s):
 
 def val(v):
     return None if pd.isna(v) else round(float(v), 4)
+
+def style_ws(ws, ncols, dec_map):
+    fill = PatternFill("solid", fgColor="1E3A8A")
+    font = Font(bold=True, color="FFFFFF", size=10)
+    ws.freeze_panes = "B2"
+    for c in range(1, ncols + 1):
+        cell = ws.cell(1, c)
+        cell.fill = fill
+        cell.font = font
+    for r in range(2, ws.max_row + 1):
+        for c, fmt in dec_map.items():
+  cell = ws.cell(r, c)
+  if cell.value is not None:
+      cell.number_format = fmt
+      if isinstance(cell.value, str) and cell.value.startswith("="):
+          cell.data_type = "f"
+    for col in ws.columns:
+        ltr = col[0].column_letter
+        ml = max((len(str(c.value or "")) for c in col if not str(c.value or "").startswith("=")), default=10)
+        ws.column_dimensions[ltr].width = min(max(ml + 3, 13), 40)
