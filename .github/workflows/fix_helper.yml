@@ -1,36 +1,20 @@
 name: Fix Helper
-on:
-  workflow_dispatch:
-permissions:
-  contents: write
+on: workflow_dispatch
 jobs:
-  fix:
+  restore:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 15
-      - run: |
-          python3 -c 'import subprocess
-          base = subprocess.check_output(["git", "rev-list", "--grep=Publish Geldpolitik", "-n", "1", "HEAD"]).decode().strip() + "~1"
-          subprocess.run(["git", "checkout", base, "--", "content/_index.md", "content/_index.en.md"], check=True)
-          for pth, is_en in [("content/_index.md", False), ("content/_index.en.md", True)]:
-              txt = open(pth, encoding="utf-8").read()
-              idx = txt.find("/wechselkurse/")
-              s_li = txt.rfind("<li", 0, idx)
-              e_li = txt.find("</li>", idx) + 5
-              orig = txt[s_li:e_li]
-              item = orig.replace("/wechselkurse/", "/en/geldpolitik/" if is_en else "/geldpolitik/")
-              item = item.replace("Exchange Rates" if is_en else "Wechselkurse", "Monetary Policy" if is_en else "Geldpolitik")
-              a_end = item.find("</a>") + 4
-              li_end = item.rfind("</li>")
-              desc = "\n    <p>Liquidity analysis, transmission process, and benchmarks in the euro area (following Claus Köhler).</p>\n  " if is_en else "\n    <p>Liquiditätsanalyse, Transmissionsprozess und Orientierungsgrößen im Euroraum (nach Claus Köhler).</p>\n  "
-              item = item[:a_end] + desc + item[li_end:]
-              txt = txt[:e_li] + "\n  " + item + txt[e_li:]
-              open(pth, "w", encoding="utf-8").write(txt)
-          em = "actions-bot" + chr(64) + "example.org"
-          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
-          subprocess.run(["git", "config", "user.email", em], check=True)
-          subprocess.run(["git", "add", "content/_index.md", "content/_index.en.md"], check=True)
-          subprocess.run(["git", "commit", "-m", "Cleanly restore homepage and add single Geldpolitik link"], check=True)
-          subprocess.run(["git", "push"], check=True)'
+          fetch-depth: 0
+      - name: Restore verified gp_table.py & check syntax
+        run: |
+          git checkout 2387a4c -- scripts/gp_table.py
+          python3 -m py_compile scripts/gp_table.py
+      - name: Commit & Push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add scripts/gp_table.py
+          git commit -m "Restore complete scripts/gp_table.py from 2387a4c"
+          git push
