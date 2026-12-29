@@ -7,22 +7,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Patch DE and EN markdown
+      - name: Switch MNA series from I9 to U2 & check syntax
         run: |
           python3 - << 'EOF'
-          for p in ["content/geldpolitik/_index.md", "content/geldpolitik/_index.en.md"]:
-              s = open(p, encoding="utf-8").read()
-              s = s.replace("*Orientierungshilfen für die Wirtschaftspolitik*, 2004, Tab. 8, S. 96).", "*Orientierungshilfen für die Wirtschaftspolitik*, 2004; *Wirtschaftspolitische Ziele in der globalen Welt*, Berlin, 2013).")
-              s = s.replace("*Orientierungshilfen für die Wirtschaftspolitik*, 2004, Table 8, p. 96).", "*Orientierungshilfen für die Wirtschaftspolitik*, 2004; *Wirtschaftspolitische Ziele in der globalen Welt*, Berlin, 2013).")
-              s = s.replace("Währungsunion*", "Währungsunion").replace("Euro Area*", "Euro Area")
-              s = s.replace("height:550px;border:none;", "height:640px;border:none;")
-              s = s.replace('<strong style="white-space:nowrap;">T.H.</strong>', '<span style="white-space:nowrap;">T.H.</span>')
-              open(p, "w", encoding="utf-8").write(s)
+          p = "scripts/gp_data.py"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace(".I9.", ".U2.")
+          open(p, "w", encoding="utf-8").write(s)
           EOF
+          python3 -m py_compile scripts/gp_data.py
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add content/geldpolitik/_index.md content/geldpolitik/_index.en.md
-          git commit -m "Update table iframe height, header, citation and T.H. signature"
+          git add scripts/gp_data.py
+          git commit -m "Switch MNA GDP/employment series from I9 to U2 for 2026 data"
           git push
