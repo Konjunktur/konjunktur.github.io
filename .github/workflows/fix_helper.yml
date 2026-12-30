@@ -4,19 +4,24 @@ on:
 permissions:
   contents: write
 jobs:
-  tighten_iframe_height:
+  match_upper_iframe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set exact iframe height 262px for orientation table (DE & EN)
+      - name: Match upper table iframe height behavior (DE & EN)
         run: |
           python3 - << 'PY'
           for p in ["content/geldpolitik/_index.md", "content/geldpolitik/_index.en.md"]:
-              t = open(p, encoding="utf-8").read().replace("height:295px;", "height:262px;")
+              t = open(p, encoding="utf-8").read()
+              t = t.replace(
+                  'style="width:100%;height:262px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.documentElement.scrollHeight+4)+\'px\';}catch(e){}"',
+                  'style="width:100%;height:260px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.querySelector(\'.wrap\').offsetHeight+2)+\'px\';}catch(e){}"'
+              )
               open(p, "w", encoding="utf-8").write(t)
           PY
           git config user.name "bot"
           git config user.email "bot@example.org"
           git add content/geldpolitik/_index.md content/geldpolitik/_index.en.md
-          git commit -m "Tighten orientation table iframe height to 262px"
+          git commit -m "Match upper table iframe sizing via .wrap offsetHeight"
           git push
+
