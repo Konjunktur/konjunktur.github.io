@@ -52,7 +52,7 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 
 ## Orientierungsgrößen für die monetäre Politik – Ziel und Konzept
 
-<iframe id="gp-orient-de" src="/geldpolitik/orientierung_tabelle_de.html" style="width:100%;height:262px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.documentElement.scrollHeight+4)+'px';}catch(e){}"></iframe>
+<iframe id="gp-orient-de" src="/geldpolitik/orientierung_tabelle_de.html" style="width:100%;height:260px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.querySelector('.wrap').offsetHeight+2)+'px';}catch(e){}"></iframe>
 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;font-size:0.78rem;color:#64748b;margin:4px 0 12px 0;">
 <span>Quelle: EZB, eigene Berechnungen nach Claus Köhler (2013, Abb. 14, S. 67; 2019, S. 62–67). Angaben in % bzw. % p. a.; Soll-Pfad vom letzten abgeschlossenen Kalenderjahr bis zum Erreichen der Vollbeschäftigung (Erwerbslosenquote ≤ 3,0 %).</span>
 <span style="white-space:nowrap;">T.H.</span>

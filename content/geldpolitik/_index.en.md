@@ -52,7 +52,7 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 
 ## Orientation Benchmarks for Monetary Policy – Objective and Concept
 
-<iframe id="gp-orient-en" src="/geldpolitik/orientierung_tabelle_en.html" style="width:100%;height:262px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.documentElement.scrollHeight+4)+'px';}catch(e){}"></iframe>
+<iframe id="gp-orient-en" src="/geldpolitik/orientierung_tabelle_en.html" style="width:100%;height:260px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.querySelector('.wrap').offsetHeight+2)+'px';}catch(e){}"></iframe>
 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;font-size:0.78rem;color:#64748b;margin:4px 0 12px 0;">
 <span>Source: ECB, own calculations following Claus Köhler (2013, Fig. 14, p. 67; 2019, pp. 62–67). Figures in % or % p.a.; target path from the latest completed calendar year until full employment (unemployment rate ≤ 3.0%) is reached.</span>
 <span style="white-space:nowrap;">T.H.</span>
