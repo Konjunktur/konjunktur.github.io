@@ -11,8 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check update_geldpolitik and gp_excel
+      - name: Check update-geldpolitik and gp_excel
         run: |
-          cat .github/workflows/update_geldpolitik.yml
+          cat .github/workflows/update-geldpolitik.yml
+          echo "=== update_geldpolitik.py ==="
+          cat scripts/update_geldpolitik.py
           echo "=== gp_excel.py ==="
           cat scripts/gp_excel.py
+          echo "=== static/geldpolitik ==="
+          find static -maxdepth 3 | grep -i geld || true
