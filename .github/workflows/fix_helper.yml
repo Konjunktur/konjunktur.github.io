@@ -5,11 +5,31 @@ on:
 
 permissions:
   contents: write
+  workflows: write
 
 jobs:
   fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Ready
-        run: echo "Fix Helper bereit"
+        with:
+          fetch-depth: 0
+
+      - name: Fix hugo.yml
+        run: |
+          python3 -c '
+          with open(".github/workflows/hugo.yml", "r") as f:
+              txt = f.read()
+          txt = txt.replace(
+              "https://github.com{HUGO_VERSION}",
+              "https://github.com" + "/gohugoio/hugo/releases/download/v${HUGO_VERSION}"
+          )
+          with open(".github/workflows/hugo.yml", "w") as f:
+              f.write(txt)
+          '
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add .github/workflows/hugo.yml
+          git commit -m "Fix Hugo download URL in hugo.yml" || true
+          git push
+
