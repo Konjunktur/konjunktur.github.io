@@ -4,42 +4,27 @@ on:
 permissions:
   contents: write
 jobs:
-  add_orient_en:
+  update_teasers:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Add Section 3 (Orientation Benchmarks) to English _index.en.md
+      - name: Align homepage teasers for Geldpolitik (DE & EN)
         run: |
           python3 - << 'PY'
-          p = "content/geldpolitik/_index.en.md"
-          t = open(p, encoding="utf-8").read()
-          toc_old = "- [2. The Monetary Transmission Process in the Euro Area](#transmission)"
-          toc_new = toc_old + "\n- [3. Orientation Benchmarks for Monetary Policy – Objective and Concept](#orientation-benchmarks)"
-          t = t.replace(toc_old, toc_new, 1)
-
-          sec3 = """---
-
-          <div id="orientation-benchmarks"></div>
-
-          ## Orientation Benchmarks for Monetary Policy – Objective and Concept
-
-          <iframe id="gp-orient-en" src="/geldpolitik/orientierung_tabelle_en.html" style="width:100%;height:340px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.documentElement.scrollHeight+4)+'px';}catch(e){}"></iframe>
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;font-size:0.78rem;color:#64748b;margin:4px 0 12px 0;">
-          <span>Source: ECB, own calculations following Claus Köhler (2013, Fig. 14, p. 67; 2019, pp. 62–67). *Figures in % or % p.a.; target path from the latest completed calendar year until full employment (unemployment rate ≤ 3.0%) is reached.</span>
-          <span style="white-space:nowrap;">T.H.</span>
-          </div>
-
-          - [Table as PNG](/geldpolitik/orientierung_tabelle_en.png)
-          - **Construction:** Derivation path following Claus Köhler (2013, Fig. 14, p. 67; 2019, pp. 62–67): Potential output growth rate = 5-year average of labor force potential (employed + unemployed) × labor productivity; Capacity utilization contribution = −100 × [(1 + UR_target) / (1 + UR_prev) − 1] assuming a gradual reduction of the unemployment rate by 1.0 percentage point p.a. down to the target of 3.0%; Required real GDP = potential growth + capacity utilization contribution; Appropriate nominal GDP = required real GDP + unavoidable inflation rate (2.0%); Orientation benchmark for credit = appropriate nominal GDP − financing relation (3-year average of g(nominal GDP) − g(credit)); rightmost column: latest actual figures from the transmission table for direct target-actual comparison.
-          - **Explanation:** To achieve full employment (unemployment rate at most 3.0%) and price stability (unavoidable inflation rate of 2.0%), growing at the pace of potential output is not sufficient—as long as unemployment must be reduced, real GDP has to grow faster than potential output (g_Y* − g_Y = g_(1 + UR); cf. Claus Köhler, 2019, pp. 62–67). Adding the unavoidable inflation rate of 2.0% (resulting from differing productivity gains between manufacturing and services) and accounting for the financing relation between macroeconomic output and bank credit (intermediate inputs and financial transactions) yields the **orientation benchmark for credit creation** (cf. Claus Köhler, 2013, p. 67). It forms the normative counterpart to the empirical transmission table (g_Yn = g_i · ε_(g_K, g_i) · ε_(g_Yn, g_K)): while fiscal and structural policies create the real-economy conditions for higher investment and capacity utilization, monetary policy should deploy its interest rate and liquidity instruments so that actual credit expansion reaches the target path.
-
-          📥 [Download Methodology & Data Documentation"""
-          sec3 = "\n".join(line[10:] if line.startswith("          ") else line for line in sec3.splitlines())
-          t = t.replace("---\n\n📥 [Download Methodology & Data Documentation", sec3, 1)
-          open(p, "w", encoding="utf-8").write(t)
+          import os, re
+          for p in ["content/_index.md"]:
+              if os.path.exists(p):
+                  t = open(p, encoding="utf-8").read()
+                  t = re.sub(r"Liquiditätsanalyse,\s*Transmissionsprozess\s*und\s*Orientierungsgrößen[^<\n]*", "Transmissionsprozess und potentialorientierte Orientierungsgrößen im Euroraum nach Claus Köhler", t)
+                  open(p, "w", encoding="utf-8").write(t)
+          for p in ["content/_index.en.md", "content/en/_index.md"]:
+              if os.path.exists(p):
+                  t = open(p, encoding="utf-8").read()
+                  t = re.sub(r"Liquidity analysis,\s*transmission process,?\s*and\s*benchmarks[^<\n]*", "Transmission process and potential-oriented benchmarks in the euro area following Claus Köhler", t)
+                  open(p, "w", encoding="utf-8").write(t)
           PY
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add content/geldpolitik/_index.en.md
-          git commit -m "Add orientation benchmark section to English Monetary Policy page"
+          git add content/
+          git commit -m "Align homepage teasers for Geldpolitik in DE and EN" || true
           git push
