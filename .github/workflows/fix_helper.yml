@@ -4,32 +4,32 @@ on:
 permissions:
   contents: write
 jobs:
-  fix_fr5_all:
+  force_5yr_everywhere:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Switch financing relation to 5-yr average in table + excel and clean caption
+      - name: Force 5-yr average and clean caption across all files
         run: |
           python3 - << 'PY'
-          # 1. Switch fr3 -> 5-yr average in gp_table.py and gp_excel.py
-          for p in ["scripts/gp_table.py", "scripts/gp_excel.py"]:
-              t = open(p, encoding="utf-8").read()
-              t = t.replace('dy["fr"].dropna().iloc[-3:].mean()', 'dy["fr"].dropna().iloc[-5:].mean()')
-              t = t.replace("3-J.-Ø", "5-J.-Ø").replace("3-yr avg.", "5-yr avg.").replace("3-Jahres-Ø", "5-Jahres-Ø").replace("3-year average", "5-year average")
-              open(p, "w", encoding="utf-8").write(t)
-
-          # 2. Update DE & EN markdown (5-yr avg., caption asterisk, iframe height)
-          for p, old_s, new_s, old_m, new_m in [
-              ("content/geldpolitik/_index.md", "S. 62–67). *Angaben in %", "S. 62–67). Angaben in %", "3-Jahres-Durchschnitt von w(BIP nominal)", "5-Jahres-Durchschnitt von w(BIP nominal)"),
-              ("content/geldpolitik/_index.en.md", "pp. 62–67). *Figures in %", "pp. 62–67). Figures in %", "3-year average of g(nominal GDP)", "5-year average of g(nominal GDP)"),
+          import re
+          for p in [
+              "scripts/gp_table.py",
+              "scripts/gp_excel.py",
+              "content/geldpolitik/_index.md",
+              "content/geldpolitik/_index.en.md",
           ]:
               t = open(p, encoding="utf-8").read()
-              t = t.replace(old_s, new_s).replace(old_m, new_m).replace("height:340px;", "height:295px;")
+              t = re.sub(r'dy\["fr"\][^\n]*iloc\[-3:\]\.mean\(\)', 'dy["fr"].dropna().iloc[-5:].mean()', t)
+              t = t.replace("3-J.-Ø", "5-J.-Ø").replace("3-yr avg.", "5-yr avg.")
+              t = t.replace("3-Jahres-Durchschnitt", "5-Jahres-Durchschnitt").replace("3-year average", "5-year average")
+              t = t.replace("S. 62–67). *Angaben in %", "S. 62–67). Angaben in %").replace("pp. 62–67). *Figures in %", "pp. 62–67). Figures in %")
+              t = t.replace("height:340px;", "height:295px;")
               open(p, "w", encoding="utf-8").write(t)
+              print(p, "5-J hits:", t.count("5-J") + t.count("5-y") + t.count("5-Jahres"))
           PY
           python3 -m py_compile scripts/gp_table.py scripts/gp_excel.py
           git config user.name "bot"
           git config user.email "bot@example.org"
           git add scripts/gp_table.py scripts/gp_excel.py content/geldpolitik/_index.md content/geldpolitik/_index.en.md
-          git commit -m "Align 5-year financing relation across tables, Excel docs, and pages"
+          git commit -m "Force 5-year financing relation and clean caption everywhere" || true
           git push
