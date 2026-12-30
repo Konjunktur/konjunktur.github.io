@@ -7,26 +7,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Update DE markdown
+      - name: Restore I9 in gp_data.py
         run: |
           python3 - << 'EOF'
-          p = "content/geldpolitik/_index.md"
+          p = "scripts/gp_data.py"
           t = open(p, encoding="utf-8").read()
-          t = t.replace("Köhler 2019, S. 66", "Köhler 2013, S. 66")
-          t = t.replace(
-              "Veränderungsraten gegenüber dem Vorjahreszeitraum (in %, ausgenommen Elastizitätskoeffizienten als Quotient der relativen Veränderungen).",
-              "Veränderungsraten gegenüber dem Vorjahreszeitraum (in %, ausgenommen Elastizitätskoeffizienten). Nach Claus Köhler (1971, S. 10; 2004, S. 99 f.) erfordert die Geldpolitik eine laufende monetäre Analyse, da sich Elastizitäten und Verhaltensparameter über den Konjunkturzyklus asymmetrisch verändern."
-          )
-          t = t.replace(
-              "Zeigt die Steuerung der Zentralbankgeldversorgung der Geschäftsbanken durch das Eurosystem.",
-              "Bilanzidentität nach Köhler (1968, S. 141; 2013, S. 79 f.): Entstehungsseite (Marktfaktoren + Liquiditätspolitik) und Verwendungsseite (Girokonten + Einlagenfazilität) führen zum identischen Liquiditätssaldo; abzüglich Mindestreservesoll ergibt sich die Überschussreserve."
-          )
+          t = t.replace(".U2.", ".I9.")
           open(p, "w", encoding="utf-8").write(t)
           EOF
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add content/geldpolitik/_index.md
-          git commit -m "Update DE markdown texts"
+          git add scripts/gp_data.py
+          git commit -m "Restore I9 series keys in gp_data.py"
           git push
