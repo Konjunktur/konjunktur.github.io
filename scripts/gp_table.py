@@ -233,7 +233,7 @@ def build_orient_table(df, out_html, out_png, stand, lang="de"):
         "td.lbl{position:sticky;left:0;text-align:left;background:#fff;z-index:2;border-right:1px solid #d1d5db}"
         "tr.res td{font-weight:700;background:#f8fafc;border-bottom:2px solid #94a3b8}"
         "tr.res td.lbl{background:#f8fafc}"
-        ".sep{border-left:2px dashed #9ca3af;background:#eff6ff !important}"
+        "td.sep{border-left:1px solid #d1d5db;background:#eff6ff !important}th.sep{border-left:1px solid #94a3b8}"
         "@media(max-width:680px){td.lbl,thead th:first-child{max-width:205px;white-space:normal;line-height:1.2}}"
     )
     corner = "Ableitungsschritt (in % / % p. a.)" if lang == "de" else "Derivation step (in % / % p.a.)"
