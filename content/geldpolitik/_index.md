@@ -43,6 +43,22 @@ Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus 
 </div>
 
 - [Tabelle als PNG](/geldpolitik/transmission_tabelle_de.png)
+- **Konstruktion:** Fünfstufige Wirkungskette nach Claus Köhler (2004, Tab. 8, S. 96): Liquiditätssaldo = Girokonten der Kreditinstitute + Einlagenfazilität; Tagesgeldzins = EONIA (bis Dez. 2021) bzw. €STR (ab Jan. 2022); Kredite = MFI-Aktiva insgesamt − Sachanlagen − sonstige Aktivpositionen; Finanzierungsrelation = w(BIP nominal) − w(Kredite); Preise (Deflator) = w(BIP nominal) − w(BIP real); Umlaufgeschwindigkeit = w(BIP nominal) − w(Geldmenge M3).
+- **Erläuterung:** „Eine Antwort auf die ungenügende Prognosefähigkeit vieler Modelle…ist, dass man den Transmissionsprozess möglichst einfach beschreibt. Er muss Schritt für Schritt aufzeigen, wie monetäre Impulse, die von der Zentralbank ausgelöst werden, auf verschiedene Größen bis zur Zielgröße wirken…eine so einfache Darstellung (muss sich) stets in einer Tabelle niederschlagen. Transparenz ist äußerst wichtig. Man erkennt Schwankungen der Parameter und wird sich nach den Ursachen, die sich in einer globalen Welt häufig ändern, forschen.“ (Claus Köhler, 2004, S. 78; vgl. ebenda, S. 77–99, auch die ausführliche Darlegung des Transmissionsprozesses, von den liquiden Mitteln der Banken zu den Geldmarktzinsen, von den Geldmarktzinsen zu den Krediten, von den Krediten zum nominalen Bruttoinlandsprodukt, die Verteilung auf das reale BIP und das Preisniveau und den Schritt vom nominalen BIP zur Geldmenge M3).
+
+---
+
+<div id="orientierungsgroessen"></div>
+
+## Orientierungsgrößen für die monetäre Politik – Ziel und Konzept
+
+<iframe id="gp-orient-de" src="/geldpolitik/orientierung_tabelle_de.html" style="width:100%;height:340px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.documentElement.scrollHeight+4)+'px';}catch(e){}"></iframe>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;font-size:0.78rem;color:#64748b;margin:4px 0 12px 0;">
+<span>Quelle: EZB, eigene Berechnungen nach Claus Köhler (2013, Abb. 14, S. 67; 2019, S. 62–67). *Angaben in % bzw. % p. a.; Soll-Pfad vom letzten abgeschlossenen Kalenderjahr bis zum Erreichen der Vollbeschäftigung (Erwerbslosenquote ≤ 3,0 %).</span>
+<span style="white-space:nowrap;">T.H.</span>
+</div>
+
+- [Tabelle als PNG](/geldpolitik/orientierung_tabelle_de.png)
 - **Konstruktion:** Ableitungspfad nach Claus Köhler (2013, Abb. 14, S. 67; 2019, S. 62–67): Wachstumsrate des Produktionspotenzials = 5-Jahres-Durchschnitt von Erwerbspersonenpotenzial (Erwerbstätige + Erwerbslose) × Arbeitsproduktivität; Auslastungsbeitrag = −100 × [(1 + ALQ_Ziel) / (1 + ALQ_Vorjahr) − 1] bei einem schrittweisen Abbau der Erwerbslosenquote um 1,0 Prozentpunkt p. a. bis zum Zielwert von 3,0 %; Notwendiges reales BIP = Potenzialwachstum + Auslastungsbeitrag; Angemessenes nominales BIP = Notwendiges reales BIP + unvermeidliche Preissteigerungsrate (2,0 %); Orientierungsgröße für die Kredite = Angemessenes nominales BIP − Finanzierungsrelation (3-Jahres-Durchschnitt von w(BIP nominal) − w(Kredite)); rechte Spalte: aktueller Ist-Stand aus der Transmissionstabelle zum direkten Soll-Ist-Abgleich.
 - **Erläuterung:** Um Vollbeschäftigung (Arbeitslosenquote höchstens 3,0 %) und Preisstabilität (unvermeidliche Preissteigerungsrate von 2,0 %) zu erreichen, genügt ein Wachstum im Tempo des Produktionspotenzials nicht, solange Arbeitslosigkeit abgebaut werden muss; die Zuwachsrate des realen BIP muss vielmehr über der des Produktionspotenzials liegen (w_Y* − w_Y = w_(1 + ALQ); vgl. Claus Köhler, 2019, S. 62–67). Addiert man hierzu die unvermeidliche Preissteigerungsrate von 2,0 % und berücksichtigt die Finanzierungsrelation zwischen gesamtwirtschaftlicher Leistung und Krediten (Vorleistungen etc.), ergibt sich die **Orientierungsgröße für die Kreditgewährung** (vgl. Claus Köhler, 2013, S. 67). Sie bildet das normative Gegenstück zur empirischen Transmissionstabelle (w_Yn = w_i · ε_(w_K, w_i) · ε_(w_Yn, w_K)): Während die Finanz- und Strukturpolitik die realwirtschaftlichen Rahmenbedingungen für höhere Investitionen und Auslastung schafft, soll die Geldpolitik ihre Zins- und Liquiditätsinstrumente so einsetzen, dass die tatsächliche Kreditexpansion den Zielpfad erreicht.
 
