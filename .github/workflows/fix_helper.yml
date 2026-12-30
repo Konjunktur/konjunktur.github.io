@@ -4,16 +4,35 @@ on:
 permissions:
   contents: write
 jobs:
-  fix_line77:
+  clean_gp_table:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix indentation in scripts/gp_table.py
+      - name: Clean indentation and deduplicate build_orient_table
         run: |
-          sed -i 's/^  empty_tds/            empty_tds/' scripts/gp_table.py
+          python3 - << 'PY'
+          p = "scripts/gp_table.py"
+          t = open(p, encoding="utf-8").read()
+          first = t.find("def build_orient_table")
+          second = t.find("def build_orient_table", first + 10)
+          if second != -1:
+              t = t[:second]
+          lines = t.splitlines()
+          out = []
+          for l in lines:
+              s = l.lstrip(" ")
+              ind = len(l) - len(s)
+              if ind == 2 and s:
+                  out.append(" " * 12 + s)
+              elif ind == 6 and s:
+                  out.append(" " * 16 + s)
+              else:
+                  out.append(l)
+          open(p, "w", encoding="utf-8").write("\n".join(out) + "\n")
+          PY
           python3 -m py_compile scripts/gp_table.py
           git config user.name "bot"
           git config user.email "bot@example.org"
           git add scripts/gp_table.py
-          git commit -m "Fix indentation on line 77"
+          git commit -m "Fix all 12/16-space indents and deduplicate build_orient_table"
           git push
