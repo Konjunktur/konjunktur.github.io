@@ -4,24 +4,150 @@ on:
 permissions:
   contents: write
 jobs:
-  match_upper_iframe:
+  align_excel_de_en_full:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Match upper table iframe height behavior (DE & EN)
+      - name: Update gp_excel.py (5-yr avg + EN workbook inside build_xlsx) and EN link
         run: |
           python3 - << 'PY'
-          for p in ["content/geldpolitik/_index.md", "content/geldpolitik/_index.en.md"]:
-              t = open(p, encoding="utf-8").read()
-              t = t.replace(
-                  'style="width:100%;height:262px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.documentElement.scrollHeight+4)+\'px\';}catch(e){}"',
-                  'style="width:100%;height:260px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.querySelector(\'.wrap\').offsetHeight+2)+\'px\';}catch(e){}"'
-              )
-              open(p, "w", encoding="utf-8").write(t)
+          import textwrap
+
+          p = "scripts/gp_excel.py"
+          t = open(p, encoding="utf-8").read()
+          t = t.replace("Finanzierungsrel_3J_pct", "Finanzierungsrel_5J_pct")
+          t = t.replace("EZB_Inflationsziel_pct", "Unverm_Preissteigerung_pct")
+          t = t.replace('dy["fr"].dropna().iloc[-3:]', 'dy["fr"].dropna().iloc[-5:]')
+          t = t.replace("3-Jahres-Durchschnitt", "5-Jahres-Durchschnitt").replace("3-Jahres-Ø", "5-Jahres-Ø")
+
+          en_fn = '''
+          def _write_en_copy():
+              src = "static/geldpolitik/Geldpolitik_EWU_Dokumentation.xlsx"
+              dst = "static/geldpolitik/Monetary_Policy_EA_Documentation.xlsx"
+              if not os.path.exists(src):
+                  return
+              wb = openpyxl.load_workbook(src)
+              sheet_map = {
+                  "1_Datenquellen": "1_Data_Sources",
+                  "2_Quartalsdaten": "2_Quarterly_Data",
+                  "3_Jahresdaten": "3_Annual_Data",
+                  "4_Orientierungsgroessen": "4_Orientation_Benchmarks",
+              }
+              for old_s, new_s in sheet_map.items():
+                  if old_s in wb.sheetnames:
+                      wb[old_s].title = new_s
+
+              tr_map = {
+                  "Bezeichnung (Claus Köhler)": "Indicator (Claus Köhler)",
+                  "Werte": "Observations",
+                  "Stand": "As_of",
+                  "Mindestreservesoll": "Minimum reserve requirements",
+                  "Netto-Auslandsaktiva": "Net foreign assets",
+                  "Banknotenumlauf": "Banknotes in circulation",
+                  "Einlagen Zentralstaaten": "Central government deposits",
+                  "Sonstige Faktoren (netto)": "Other autonomous factors (net)",
+                  "Hauptrefinanzierung": "Main refinancing operations (MRO)",
+                  "Längerfr. Refinanzierung": "Longer-term refinancing operations (LTRO)",
+                  "Kauf von Wertpapieren": "Outright holdings of securities",
+                  "SpitzenrefFazilität": "Marginal lending facility",
+                  "Einlagenfazilität": "Deposit facility",
+                  "Girokonten Kreditinstitute": "Current accounts of credit institutions",
+                  "MFI Aktiva insgesamt": "Total MFI assets",
+                  "Sachanlagen": "Fixed assets",
+                  "Sonstige Aktiva": "Remaining assets",
+                  "M3 Zuwachsrate gg. Vj.": "M3 annual growth rate",
+                  "Leitzins (MRO)": "Main refinancing rate (MRO)",
+                  "SpitzenrefFazilität Zins": "Marginal lending facility rate",
+                  "Einlagenfazilität Zins": "Deposit facility rate",
+                  "Tagesgeld EONIA": "Overnight rate EONIA",
+                  "Tagesgeld €STR": "Overnight rate €STR",
+                  "BIP nominal (EWU)": "Nominal GDP (Euro area)",
+                  "BIP real (EWU)": "Real GDP (Euro area)",
+                  "Erwerbstätige (EWU)": "Employment (Euro area)",
+                  "Arbeitsproduktivität": "Labor productivity",
+                  "Erwerbslose (EWU)": "Unemployed persons (Euro area)",
+                  "Erwerbslosenquote (EWU)": "Unemployment rate (Euro area)",
+                  "Quartal": "Quarter",
+                  "MindResSoll": "Min_Reserve_Req",
+                  "Netto_Auslandsaktiva": "Net_Foreign_Assets",
+                  "Banknotenumlauf": "Banknotes_Circ",
+                  "Einlagen_Zentralstaaten": "Central_Gov_Deposits",
+                  "Sonstige_Faktoren": "Other_Factors_Net",
+                  "Marktfaktoren_insg": "Autonomous_Factors_Total",
+                  "HauptrefGeschaefte": "Main_Refinancing_Ops",
+                  "Laengerfr_Refinanzierung": "Longer_Term_Refinancing",
+                  "Kauf_Wertpapiere": "Securities_Holdings",
+                  "SpitzenrefFazilitaet": "Marginal_Lending_Fac",
+                  "Einlagenfazilitaet": "Deposit_Facility",
+                  "Liquiditaetspolitik_insg": "Liquidity_Policy_Total",
+                  "Liquiditaetssaldo_Entstehung": "Liquidity_Balance_Supply",
+                  "Liquiditaetseffekt": "Liquidity_Effect",
+                  "Girokonten_KI": "Current_Accounts_CI",
+                  "Liquiditaetssaldo_Verwendung": "Liquidity_Balance_Use",
+                  "Bilanzprobe_Diff": "Balance_Check_Diff",
+                  "Ueberschussreserve": "Excess_Reserves",
+                  "MFI_Aktiva_insg": "MFI_Assets_Total",
+                  "Sachanlagen": "Fixed_Assets",
+                  "Sonstige_Aktiva": "Remaining_Assets",
+                  "Kredite_Mittelbereitstellung": "Credit_Financing_Provided",
+                  "g_Liquiditaet_Entst_pct": "g_Liquidity_Supply_pct",
+                  "g_Liquiditaet_Verw_pct": "g_Liquidity_Use_pct",
+                  "Tagesgeld_pct": "Overnight_Rate_pct",
+                  "g_Tagesgeld_pct": "g_Overnight_Rate_pct",
+                  "Zinselastizitaet_Liq": "Interest_Elasticity_Liq",
+                  "g_Kredite_pct": "g_Credit_pct",
+                  "Kreditelastizitaet_Zins": "Credit_Elasticity_Rate",
+                  "BIP_nom_Mio_EUR": "Nominal_GDP_Mio_EUR",
+                  "g_BIP_nom_pct": "g_Nominal_GDP_pct",
+                  "Finanzierungsrelation": "Financing_Relation",
+                  "BIP_Elastizitaet_Kredite": "GDP_Elasticity_Credit",
+                  "BIP_real_Mio_EUR": "Real_GDP_Mio_EUR",
+                  "g_BIP_real_pct": "g_Real_GDP_pct",
+                  "BIP_Deflator_pct": "GDP_Deflator_pct",
+                  "Preiselastizitaet_Zins": "Price_Elasticity_Rate",
+                  "RealBIP_Elastizitaet_Zins": "RealGDP_Elasticity_Rate",
+                  "g_M3_pct": "g_M3_pct",
+                  "Umlaufgeschwindigkeit": "Velocity_of_Money",
+                  "Erwerbslose_Tsd": "Unemployed_Thsd",
+                  "Erwerbstaetige_Tsd": "Employed_Thsd",
+                  "Arbeitsprod_Index": "Labor_Prod_Index",
+                  "Prodpot_Index": "Potential_Output_Index",
+                  "g_Prodpot_pct": "g_Potential_Output_pct",
+                  "Angem_Wachstum_Diff": "Appropriate_Growth_Diff",
+                  "Erwerbslosenquote_pct": "Unemployment_Rate_pct",
+                  "Jahr": "Year",
+                  "Kredite_Mio_EUR": "Credit_Mio_EUR",
+                  "ALQ_pct": "UR_pct",
+                  "Zieljahr": "Target_Year",
+                  "ALQ_Start_pct": "UR_Start_pct",
+                  "ALQ_Ziel_pct": "UR_Target_pct",
+                  "Potenzialwachstum_pct": "Potential_Growth_pct",
+                  "Notw_reales_BIP_pct": "Required_Real_GDP_pct",
+                  "Unverm_Preissteigerung_pct": "Unavoidable_Inflation_pct",
+                  "Angem_nom_BIP_pct": "Appropriate_Nom_GDP_pct",
+                  "Finanzierungsrel_5J_pct": "Financing_Rel_5Yr_pct",
+                  "Orientierungsgroesse_Kredite_pct": "Credit_Benchmark_pct",
+              }
+              for ws in wb.worksheets:
+                  for row in ws.iter_rows():
+                      for cell in row:
+                          if isinstance(cell.value, str) and cell.value in tr_map:
+                              cell.value = tr_map[cell.value]
+              wb.save(dst)
+          '''
+          if "_write_en_copy" not in t:
+              t = t.replace("    wb.save(out_path)\n", "    wb.save(out_path)\n    _write_en_copy()\n")
+              t = t.rstrip() + "\n" + textwrap.dedent(en_fn)
+          open(p, "w", encoding="utf-8").write(t)
+
+          ep = "content/geldpolitik/_index.en.md"
+          et = open(ep, encoding="utf-8").read()
+          et = et.replace("/geldpolitik/Geldpolitik_EWU_Dokumentation.xlsx", "/geldpolitik/Monetary_Policy_EA_Documentation.xlsx")
+          open(ep, "w", encoding="utf-8").write(et)
           PY
+          python3 -m py_compile scripts/gp_excel.py
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add content/geldpolitik/_index.md content/geldpolitik/_index.en.md
-          git commit -m "Match upper table iframe sizing via .wrap offsetHeight"
+          git add scripts/gp_excel.py content/geldpolitik/_index.en.md
+          git commit -m "Call _write_en_copy inside build_xlsx and align 5-yr financing relation"
           git push
-
