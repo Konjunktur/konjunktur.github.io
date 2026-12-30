@@ -2,17 +2,24 @@ name: Fix Helper
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
-  check_en:
+  fix_links:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compare _index.en.md with wechselkurse
+      - name: Set Duncker & Humblot author link in DE and EN
         run: |
-          echo "=== wechselkurse/_index.en.md ==="
-          head -n 15 content/wechselkurse/_index.en.md
-          echo "=== geldpolitik/_index.en.md ==="
-          head -n 15 content/geldpolitik/_index.en.md
-          echo "=== hugo.toml ==="
-          cat hugo.toml 2>/dev/null || cat config.toml 2>/dev/null || true
+          python3 - << 'PY'
+          import re
+          author_url = "https://" + "www.duncker-humblot.de/person/claus-koehler-4784/"
+          for p in ["content/geldpolitik/_index.md", "content/geldpolitik/_index.en.md"]:
+              t = open(p, encoding="utf-8").read()
+              t = re.sub(r"\[Duncker & Humblot – Claus Köhler\]\([^)]+\)", f"[Duncker & Humblot – Claus Köhler]({author_url})", t)
+              open(p, "w", encoding="utf-8").write(t)
+          PY
+          git config user.name "bot"
+          git config user.email "bot@example.org"
+          git add content/geldpolitik/_index.md content/geldpolitik/_index.en.md
+          git commit -m "Update Duncker & Humblot author URL in DE and EN" || true
+          git push
