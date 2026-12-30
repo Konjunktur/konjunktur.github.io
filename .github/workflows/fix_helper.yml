@@ -4,47 +4,37 @@ on:
 permissions:
   contents: write
 jobs:
-  polish_orient_table_and_text:
+  restore_both_sections:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix Ist-column header style and update section 3 text (DE & EN)
+        with:
+          fetch-depth: 10
+      - name: Restore Section 2 and keep refined Section 3 in DE and EN
         run: |
           python3 - << 'PY'
-          # 1. Fix header background on Ist column in gp_table.py
-          tp = "scripts/gp_table.py"
-          tt = open(tp, encoding="utf-8").read()
-          tt = tt.replace(".sep{border-left:2px dashed #9ca3af;background:#eff6ff !important}", "td.sep{border-left:1px solid #d1d5db;background:#eff6ff !important}th.sep{border-left:1px solid #94a3b8}")
-          open(tp, "w", encoding="utf-8").write(tt)
-
-          # 2. Update DE text
-          dp = "content/geldpolitik/_index.md"
-          dt = open(dp, encoding="utf-8").read()
-          old_de_start = dt.find("- **Konstruktion:**")
-          old_de_end = dt.find("\n\n📥 [Methodik- und Daten-Dokumentation", old_de_start)
-          new_de = (
-              "- **Konstruktion:** Ableitungspfad nach Claus Köhler (2013, Abb. 14, S. 67; 2019, S. 62–67): Wachstumsrate des Produktionspotenzials = 5-Jahres-Durchschnitt von Erwerbspersonenpotenzial (Erwerbstätige + Erwerbslose) × Arbeitsproduktivität; Auslastungsbeitrag = −100 × [(1 + ALQ_Ziel) / (1 + ALQ_Vorjahr) − 1] bei einem schrittweisen Abbau der Erwerbslosenquote um 1,0 Prozentpunkt p. a. bis zum Zielwert von 3,0 %; Notwendiges reales BIP = Potenzialwachstum + Auslastungsbeitrag; Angemessenes nominales BIP = Notwendiges reales BIP + unvermeidliche Preissteigerungsrate (2,0 %); Orientierungsgröße für die Kredite = Angemessenes nominales BIP − Finanzierungsrelation (3-Jahres-Durchschnitt von w(BIP nominal) − w(Kredite)); rechte Spalte: aktueller Ist-Stand aus der Transmissionstabelle zum direkten Soll-Ist-Abgleich.\n"
-              "- **Erläuterung:** Um Vollbeschäftigung (Arbeitslosenquote höchstens 3,0 %) und Preisstabilität (unvermeidliche Preissteigerungsrate von 2,0 %) zu erreichen, genügt ein Wachstum im Tempo des Produktionspotenzials nicht, solange Arbeitslosigkeit abgebaut werden muss; die Zuwachsrate des realen BIP muss vielmehr über der des Produktionspotenzials liegen (w_Y* − w_Y = w_(1 + ALQ); vgl. Claus Köhler, 2019, S. 62–67). Addiert man hierzu die unvermeidliche Preissteigerungsrate von 2,0 % und berücksichtigt die Finanzierungsrelation zwischen gesamtwirtschaftlicher Leistung und Krediten (Vorleistungen etc.), ergibt sich die **Orientierungsgröße für die Kreditgewährung** (vgl. Claus Köhler, 2013, S. 67). Sie bildet das normative Gegenstück zur empirischen Transmissionstabelle (w_Yn = w_i · ε_(w_K, w_i) · ε_(w_Yn, w_K)): Während die Finanz- und Strukturpolitik die realwirtschaftlichen Rahmenbedingungen für höhere Investitionen und Auslastung schafft, soll die Geldpolitik ihre Zins- und Liquiditätsinstrumente so einsetzen, dass die tatsächliche Kreditexpansion den Zielpfad erreicht."
-          )
-          dt = dt[:old_de_start] + new_de + dt[old_de_end:]
-          open(dp, "w", encoding="utf-8").write(dt)
-
-          # 3. Update EN text in parallel
-          ep = "content/geldpolitik/_index.en.md"
-          et = open(ep, encoding="utf-8").read()
-          old_en_start = et.find("- **Construction:**")
-          old_en_end = et.find("\n\n📥 [Download Methodology & Data Documentation", old_en_start)
-          new_en = (
-              "- **Construction:** Derivation path following Claus Köhler (2013, Fig. 14, p. 67; 2019, pp. 62–67): Potential output growth rate = 5-year average of labor force potential (employed + unemployed) × labor productivity; Capacity utilization contribution = −100 × [(1 + UR_target) / (1 + UR_prev) − 1] assuming a gradual reduction of the unemployment rate by 1.0 percentage point p.a. down to the target of 3.0%; Required real GDP = potential growth + capacity utilization contribution; Appropriate nominal GDP = required real GDP + unavoidable inflation rate (2.0%); Orientation benchmark for credit = appropriate nominal GDP − financing relation (3-year average of g(nominal GDP) − g(credit)); rightmost column: latest actual figures from the transmission table for direct target-actual comparison.\n"
-              "- **Explanation:** To achieve full employment (unemployment rate at most 3.0%) and price stability (unavoidable inflation rate of 2.0%), growing at the pace of potential output is not sufficient as long as unemployment must be reduced; rather, the growth rate of real GDP must exceed that of potential output (g_Y* − g_Y = g_(1 + UR); cf. Claus Köhler, 2019, pp. 62–67). Adding the unavoidable inflation rate of 2.0% and accounting for the financing relation between macroeconomic output and credit (intermediate inputs, etc.) yields the **orientation benchmark for credit creation** (cf. Claus Köhler, 2013, p. 67). It forms the normative counterpart to the empirical transmission table (g_Yn = g_i · ε_(g_K, g_i) · ε_(g_Yn, g_K)): while fiscal and structural policies create the real-economy conditions for higher investment and capacity utilization, monetary policy should deploy its interest rate and liquidity instruments so that actual credit expansion reaches the target path."
-          )
-          et = et[:old_en_start] + new_en + et[old_en_end:]
-          open(ep, "w", encoding="utf-8").write(et)
+          import subprocess, re
+          u = "https://" + "www.duncker-humblot.de/person/claus-koehler-5997/"
+          for p, marker, orient_hdr, dl_lbl in [
+              ("content/geldpolitik/_index.md", "- **Konstruktion:**", "## Orientierungsgrößen", "📥 [Methodik-"),
+              ("content/geldpolitik/_index.en.md", "- **Construction:**", "## Orientation Benchmarks", "📥 [Download Methodology"),
+          ]:
+              cur = open(p, encoding="utf-8").read()
+              sec3_tail = cur[cur.find(marker):]
+              commits = subprocess.check_output(["git", "log", "-n", "10", "--pretty=format:%H", "--", p]).decode().splitlines()
+              for h in commits:
+                  old = subprocess.check_output(["git", "show", f"{h}:{p}"]).decode("utf-8")
+                  if orient_hdr in old and old.count(marker) == 2:
+                      head = old[:old.find(orient_hdr)]
+                      sec3_top = old[old.find(orient_hdr):old.rfind(marker)]
+                      fixed = head + sec3_top + sec3_tail
+                      fixed = re.sub(r"\[Duncker & Humblot – Claus Köhler\]\([^)]+\)", f"[Duncker & Humblot – Claus Köhler]({u})", fixed)
+                      assert fixed.count(marker) == 2 and orient_hdr in fixed and dl_lbl in fixed
+                      open(p, "w", encoding="utf-8").write(fixed)
+                      break
           PY
-          python3 -m py_compile scripts/gp_table.py
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add scripts/gp_table.py content/geldpolitik/_index.md content/geldpolitik/_index.en.md
-          git commit -m "Fix Ist-column header contrast and refine Section 3 text (DE & EN)"
+          git add content/geldpolitik/_index.md content/geldpolitik/_index.en.md
+          git commit -m "Restore Section 2 and Section 3 completely in DE and EN"
           git push
-
