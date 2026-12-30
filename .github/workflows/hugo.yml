@@ -1,94 +1,18 @@
-# Sample workflow for building and deploying a Hugo site to GitHub Pages
-name: Deploy Hugo site to Pages
-
+name: Fix Helper
 on:
-  # Runs on pushes targeting the default branch
-  push:
-    branches: ["main"]
-  schedule:
-    - cron: '15 8 * * 1,4'
-
-  workflow_run:
-    workflows:
-      - "Update Aussenhandel Industrie"
-      - "Update Beschaeftigte Verarbeitendes Gewerbe"
-      - "Update Dashboard Charts"
-      - "Update Industrie Kennzahlen"
-      - "Update Industrie Umsatz"
-      - "Update Kapazitaetsauslastung"
-      - "Update Konjunktur Arbeitsmarkt"
-      - "Update Loehne"
-      - "Update Produktionspotenzial"
-      - "Update Spannungszahl"
-      - "Update Wechselkurse"
-    types:
-      - completed
-    branches: ["main"]
-  
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
-
-
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
-concurrency:
-  group: update-main-charts
-  cancel-in-progress: false
-
-# Default to bash
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  # Build job
-  build:
+  inspect_for_step3:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      HUGO_VERSION: 0.147.2
     steps:
-      - name: Install Hugo CLI
+      - uses: actions/checkout@v4
+      - name: Inspect gp_table, update_geldpolitik and index teasers
         run: |
-          wget -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb \
-          && sudo dpkg -i ${{ runner.temp }}/hugo.deb
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          submodules: recursive
-      - name: Setup Pages
-        id: pages
-        uses: actions/configure-pages@v6
-      - name: Install Node.js dependencies
-        run: "[[ -f package-lock.json || -f npm-shrinkwrap.json ]] && npm ci || true"
-      - name: Build with Hugo
-        env:
-          HUGO_CACHEDIR: ${{ runner.temp }}/hugo_cache
-          HUGO_ENVIRONMENT: production
-        run: |
-          hugo \
-            --minify \
-            --baseURL "${{ steps.pages.outputs.base_url }}/"
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: ./public
-
-  # Deployment job
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+          echo "=== scripts/gp_table.py ==="
+          cat scripts/gp_table.py
+          echo "=== scripts/update_geldpolitik.py ==="
+          cat scripts/update_geldpolitik.py
+          echo "=== index teasers ==="
+          grep -rn -C 3 "geldpolitik" content/_index* content/en/_index* 2>/dev/null || true
