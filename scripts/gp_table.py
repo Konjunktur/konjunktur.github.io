@@ -1,10 +1,11 @@
 import os, numpy as np, pandas as pd, matplotlib.pyplot as plt
 
-def fmt_de(v, d=1):
+def fmt_de(v, d=1, lang="de"):
     if v is None or pd.isna(v) or np.isinf(v):
         return "—"
     v = round(float(v), d) + 0.0
-    return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    s = f"{v:,.{d}f}"
+    return s if lang == "en" else s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 def fmt_col(c, lang="de"):
     if "Q" not in c:
@@ -81,7 +82,7 @@ def build_trans_table(df, out_html, out_png, stand, lang="de"):
         else:
             rcls = " class=\"res\"" if kind == "RES" else ""
             tds = "".join(
-                f"<td class=\"{'sep' if c == q_tail[0] else ''}\">{fmt_de(src.loc[c, key], dec)}</td>"
+                f"<td class=\"{'sep' if c == q_tail[0] else ''}\">{fmt_de(src.loc[c, key], dec, lang)}</td>"
                 for c in cols
             )
             trs.append(f"<tr{rcls}><td class=\"lbl\">{lbl}</td>{tds}</tr>")
@@ -112,7 +113,7 @@ def build_trans_table(df, out_html, out_png, stand, lang="de"):
     fig, ax = plt.subplots(figsize=(16.5, 5.3))
     ax.axis("off")
     cell_txt = [
-        [lbl] + ([""] * len(cols) if kind == "SEC" else [fmt_de(src.loc[c, key], dec) for c in cols])
+        [lbl] + ([""] * len(cols) if kind == "SEC" else [fmt_de(src.loc[c, key], dec, lang) for c in cols])
         for kind, lbl, key, dec in rows
     ]
     tbl = ax.table(
@@ -220,7 +221,7 @@ def build_orient_table(df, out_html, out_png, stand, lang="de"):
     trs = []
     for kind, lbl, key in rows:
         rcls = " class=\"res\"" if kind == "RES" else ""
-        tds = "".join(f"<td class=\"{'sep' if c == ist_col else ''}\">{fmt_de(data[c][key], 1)}</td>" for c in cols)
+        tds = "".join(f"<td class=\"{'sep' if c == ist_col else ''}\">{fmt_de(data[c][key], 1, lang)}</td>" for c in cols)
         trs.append(f"<tr{rcls}><td class=\"lbl\">{lbl}</td>{tds}</tr>")
 
     css = (
@@ -242,7 +243,7 @@ def build_orient_table(df, out_html, out_png, stand, lang="de"):
 
     fig, ax = plt.subplots(figsize=(13.5, 3.6))
     ax.axis("off")
-    cell_txt = [[lbl] + [fmt_de(data[c][key], 1) for c in cols] for _, lbl, key in rows]
+    cell_txt = [[lbl] + [fmt_de(data[c][key], 1, lang) for c in cols] for _, lbl, key in rows]
     tbl = ax.table(cellText=cell_txt, colLabels=[corner] + cols, loc="center", cellLoc="right", colWidths=[0.42] + [0.56 / len(cols)] * len(cols), bbox=[0.01, 0.16, 0.98, 0.72])
     tbl.auto_set_font_size(False); tbl.set_fontsize(8.3); tbl.scale(1.0, 1.25)
     for (r, c), cell in tbl.get_celld().items():
