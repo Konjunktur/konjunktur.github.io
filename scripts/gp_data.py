@@ -21,12 +21,12 @@ SERIES = [
     ("rdf", "Einlagenfazilität Zins", "FM", "B.U2.EUR.4F.KR.DFR.LEV"),
     ("eon", "Tagesgeld EONIA", "FM", "M.U2.EUR.4F.MM.EONIA.HSTA"),
     ("est", "Tagesgeld €STR", "EST", "B.EU000A2X2A25.WT"),
-    ("gdpn", "BIP nominal (EWU)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"),
-    ("gdpr", "BIP real (EWU)", "MNA", "Q.N.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"),
-    ("emp", "Erwerbstätige (EWU)", "MNA", "Q.N.I9.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"),
-    ("prod", "Arbeitsproduktivität", "MNA", "Q.N.I9.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"),
-    ("unemp", "Erwerbslose (EWU)", "LFSI", "M.I9.N.UNEMPL.TOTAL0.15_74.T"),
-    ("ur", "Erwerbslosenquote (EWU)", "LFSI", "M.I9.N.UNEHRT.TOTAL0.15_74.T"),
+    ("gdpn", "BIP nominal (EWU)", "MNA", "Q.N.I10.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.V.N"),
+    ("gdpr", "BIP real (EWU)", "MNA", "Q.N.I10.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N"),
+    ("emp", "Erwerbstätige (EWU)", "MNA", "Q.N.I10.W2.S1.S1._Z.EMP._Z._T._Z.PS._Z.N"),
+    ("prod", "Arbeitsproduktivität", "MNA", "Q.N.I10.W0.S1.S1._Z.LPR_PS._Z._T._Z.IX.LR.N"),
+    ("unemp", "Erwerbslose (EWU)", "LFSI", "M.I10.N.UNEMPL.TOTAL0.15_74.T"),
+    ("ur", "Erwerbslosenquote (EWU)", "LFSI", "M.I10.N.UNEHRT.TOTAL0.15_74.T"),
 ]
 def fetch(row):
     c, _, fl, k = row
@@ -39,8 +39,9 @@ def load_all():
         idx = s.index.astype(str)
         p = idx.str.replace("-", "", regex=False) if "Q" in idx[0] else pd.to_datetime(idx.str[:7] + "-15").to_period("Q").astype(str)
         q[k] = pd.Series(s.values, index=p).groupby(level=0).mean().sort_index()
-    qk = [x for x in sorted(q["gdpn"].index) if x >= "1999Q1"]
+    qk = [str(p) for p in pd.period_range("1999Q1", "2026Q4", freq="Q")]
     df = pd.DataFrame({k: q[k].reindex(qk) for k in q}, index=qk)
+    for c in ["rmro", "rmlf", "rdf"]: df[c] = df[c].ffill()
     df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])
     df["cr"] = df["act"] - df["fix"] - df["rem"]
     return raw, df

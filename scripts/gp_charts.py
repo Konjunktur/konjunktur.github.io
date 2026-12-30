@@ -95,7 +95,7 @@ def build_gp_charts(df, out_dir, stand, lang="de"):
 
     se = "EZB, eigene Berechnungen nach Claus Köhler" if lang == "de" else "ECB, own calculations following Claus Köhler"
     sr = "EZB (EONIA bis Dez. 2021, €STR ab Jan. 2022)" if lang == "de" else "ECB (EONIA until Dec 2021, €STR from Jan 2022)"
-    sa = "EZB, Eurostat, eigene Berechnungen nach Claus Köhler" if lang == "de" else "ECB, Eurostat, own calculations following Claus Köhler"
+    sa = "EZB, eigene Berechnungen nach Claus Köhler" if lang == "de" else "ECB, own calculations following Claus Köhler"
     q_sub = f"{ql[0]} – {ql[-1]}"
     h_sub = f"1999 – {ql[-1]}"
     vhl = [x for x in hl if x != ""][-10:]

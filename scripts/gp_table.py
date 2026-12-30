@@ -148,9 +148,9 @@ def build_trans_table(df, out_html, out_png, stand, lang="de"):
         fontsize=12, fontweight="bold", x=0.01, y=0.97, ha="left",
     )
     fn1 = (
-        f"Quelle: EZB, Eurostat, eigene Berechnungen nach Claus Köhler (2004, Tab. 8, S. 96). | Stand: {stand}"
+        f"Quelle: EZB, eigene Berechnungen nach Claus Köhler (2004, Tab. 8, S. 96). | Stand: {stand}"
         if lang == "de"
-        else f"Source: ECB, Eurostat, own calculations following Claus Köhler (2004, Table 8, p. 96). | As of: {stand}"
+        else f"Source: ECB, own calculations following Claus Köhler (2004, Table 8, p. 96). | As of: {stand}"
     )
     fn2 = (
         "*Veränderungsraten gg. Vj. in %, ausgenommen Elastizitätskoeffizienten. **Tagesgeld: EONIA bis Dez. 2021, €STR ab Jan. 2022. ***Basiseffekt in 2023 durch Nulldurchgang des Tagesgeldzinses (2022: −0,01 %, 2023: +3,25 %)."
