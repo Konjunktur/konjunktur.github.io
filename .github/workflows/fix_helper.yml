@@ -4,20 +4,35 @@ on:
 permissions:
   contents: write
 jobs:
-  fix_en_home_link:
+  fix_all:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix double /en/en/geldpolitik/ link on English homepage
+      - name: Fix Duncker 5997 link and English homepage link
         run: |
           python3 - << 'PY'
-          p = "content/_index.en.md"
-          t = open(p, encoding="utf-8").read()
-          t = t.replace("(en/geldpolitik/)", "(/en/geldpolitik/)")
-          open(p, "w", encoding="utf-8").write(t)
+          import os, re
+          u = "https://" + "www.duncker-humblot.de/person/claus-koehler-5997/"
+          for p in ["content/geldpolitik/_index.md", "content/geldpolitik/_index.en.md"]:
+              if os.path.exists(p):
+                  t = open(p, encoding="utf-8").read()
+                  t = re.sub(r"\[Duncker & Humblot – Claus Köhler\]\([^)]+\)", f"[Duncker & Humblot – Claus Köhler]({u})", t)
+                  open(p, "w", encoding="utf-8").write(t)
+
+          for hp in ["content/_index.en.md", "content/en/_index.md"]:
+              if os.path.exists(hp):
+                  ht = open(hp, encoding="utf-8").read()
+                  m = re.search(r'(["\'\(])([^"\'\)]*wechselkurse[^"\'\)]*)(["\'\ )])', ht)
+                  if m:
+                      target = m.group(2).replace("wechselkurse", "geldpolitik")
+                      ht = re.sub(r'(["\'\(])[^"\'\)]*geldpolitik[^"\'\)]*(["\'\ )])', rf'\g<1>{target}\g<2>', ht)
+                  else:
+                      ht = ht.replace("/en/en/geldpolitik/", "/en/geldpolitik/")
+                  open(hp, "w", encoding="utf-8").write(ht)
+                  print("UPDATED:", hp, [l for l in ht.splitlines() if "geldpolitik" in l or "wechselkurse" in l])
           PY
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add content/_index.en.md
-          git commit -m "Fix /en/geldpolitik/ link on English homepage" || true
+          git add content/
+          git commit -m "Fix English homepage link and Duncker 5997 URL" || true
           git push
