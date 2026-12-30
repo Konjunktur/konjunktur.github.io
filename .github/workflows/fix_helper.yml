@@ -5,22 +5,11 @@ on:
 
 permissions:
   contents: write
-  workflows: write
 
 jobs:
   fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Restore hugo.yml from git history
-        run: |
-          COMMIT=$(git log --all -S "Deploy Hugo site to Pages" --pretty=format:"%H" -- .github/workflows/hugo.yml | head -n 1)
-          git checkout "$COMMIT" -- .github/workflows/hugo.yml
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
-          git add .github/workflows/hugo.yml
-          git commit -m "Restore Deploy Hugo site to Pages"
-          git push
+      - name: Ready
+        run: echo "Fix Helper bereit"
