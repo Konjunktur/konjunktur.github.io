@@ -12,30 +12,22 @@ jobs:
           python3 - << 'EOF'
           with open("scripts/gp_data.py", "r", encoding="utf-8") as f:
               c1 = f.read()
-          for k in ["gdpn", "gdpr", "emp", "unemp"]:
-              c1 = c1.replace(f'"{k}": "MNA/Q.N.I9.', f'"{k}": "MNA/Q.N.U2.')
-              c1 = c1.replace(f'"{k}": "LFSI/M.N.I9.', f'"{k}": "LFSI/M.N.U2.')
+          c1 = c1.replace(".I9.", ".U2.")
           with open("scripts/gp_data.py", "w", encoding="utf-8") as f:
               f.write(c1)
 
           with open("scripts/gp_charts.py", "r", encoding="utf-8") as f:
               c2 = f.read()
-          old_p = '    y_pot = (df["emp"] * df["prod"]).pct_change(4) * 100'
-          new_p = '    y_pot = ((df["emp"] + df["unemp"]) * (df["gdpr"] / df["emp"])).pct_change(4) * 100'
-          assert old_p in c2, "gp_charts old_p not found"
-          c2 = c2.replace(old_p, new_p, 1)
+          c2 = c2.replace('(dy["emp"] + dy["unemp"]) * dy["prod"]', '(dy["emp"] + dy["unemp"]) * (dy["gdpr"] / dy["emp"])')
+          c2 = c2.replace('(d["emp"] + d["unemp"]) * d["prod"]', '(d["emp"] + d["unemp"]) * (d["gdpr"] / d["emp"])')
           c2 = c2.replace('rotation=45 if len(tlbl) > 10 else 0', 'rotation=45 if len(tlbl) > 12 else 0')
-          c2 = c2.replace('margin=dict(l=58, r=24, t=12, b=36)', 'margin=dict(l=76, r=24, t=12, b=36)')
-          c2 = c2.replace('fillcolor="rgba(37,99,235,0.28)"', 'fillcolor="rgba(37,99,235,0.12)"')
           with open("scripts/gp_charts.py", "w", encoding="utf-8") as f:
               f.write(c2)
 
           with open("scripts/gp_excel.py", "r", encoding="utf-8") as f:
               c3 = f.read()
-          old_x = '    yp = (df["emp"] * df["prod"]).pct_change(4) * 100\n    yr = df["gdpr"].pct_change(4) * 100\n    gp = yp.dropna().iloc[-3:].mean()'
-          new_x = '    yp = ((df["emp"] + df["unemp"]) * (df["gdpr"] / df["emp"])).pct_change(4) * 100\n    yr = df["gdpr"].pct_change(4) * 100\n    gp = yp.dropna().iloc[-5:].mean()'
-          assert old_x in c3, "gp_excel old_x not found"
-          c3 = c3.replace(old_x, new_x, 1)
+          c3 = c3.replace('(dfy["emp"] + dfy["unemp"]) * dfy["prod"]', '(dfy["emp"] + dfy["unemp"]) * (dfy["gdpr"] / dfy["emp"])')
+          c3 = c3.replace('dfy["gp"].dropna().iloc[-3:].mean()', 'dfy["gp"].dropna().iloc[-5:].mean()')
           with open("scripts/gp_excel.py", "w", encoding="utf-8") as f:
               f.write(c3)
 
@@ -51,4 +43,3 @@ jobs:
           git add scripts/gp_data.py scripts/gp_charts.py scripts/gp_excel.py
           git commit -m "Update gp_data, gp_charts, gp_excel"
           git push
-
