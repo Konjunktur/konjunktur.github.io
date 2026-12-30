@@ -4,33 +4,38 @@ on:
 permissions:
   contents: write
 jobs:
-  align_excel_de_en_full:
+  fix_excel_5yr_and_en_final:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Update gp_excel.py (5-yr avg + EN workbook inside build_xlsx) and EN link
+      - name: Set 5-yr financing relation in gp_excel.py and generate clean EN workbook
         run: |
           python3 - << 'PY'
-          import textwrap
+          import re, textwrap
 
           p = "scripts/gp_excel.py"
           t = open(p, encoding="utf-8").read()
-          t = t.replace("Finanzierungsrel_3J_pct", "Finanzierungsrel_5J_pct")
-          t = t.replace("EZB_Inflationsziel_pct", "Unverm_Preissteigerung_pct")
-          t = t.replace('dy["fr"].dropna().iloc[-3:]', 'dy["fr"].dropna().iloc[-5:]')
-          t = t.replace("3-Jahres-Durchschnitt", "5-Jahres-Durchschnitt").replace("3-Jahres-Ø", "5-Jahres-Ø")
+          t = re.sub(r'(dy\["fr"\][^\n]*?)\.iloc\[-3:\]', r'\1.iloc[-5:]', t)
+          t = re.sub(r'\.iloc\[-3:\]\.mean\(\)', '.iloc[-5:].mean()', t)
+
+          if "def _write_en_copy():" in t:
+              t = t.replace("    _write_en_copy()\n", "")
+              t = t[:t.find("\ndef _write_en_copy():")] + "\n"
 
           en_fn = '''
           def _write_en_copy():
               src = "static/geldpolitik/Geldpolitik_EWU_Dokumentation.xlsx"
-              dst = "static/geldpolitik/Monetary_Policy_EA_Documentation.xlsx"
+              dst = "static/geldpolitik/documentation_monetary_policy_en.xlsx"
               if not os.path.exists(src):
                   return
               wb = openpyxl.load_workbook(src)
               sheet_map = {
-                  "1_Datenquellen": "1_Data_Sources",
-                  "2_Quartalsdaten": "2_Quarterly_Data",
-                  "3_Jahresdaten": "3_Annual_Data",
+                  "1_Amtliche_Quellen": "1_Official_Sources",
+                  "1_Datenquellen": "1_Official_Sources",
+                  "2_Transmission_Quartale": "2_Transmission_Quarterly",
+                  "2_Quartalsdaten": "2_Transmission_Quarterly",
+                  "3_Jahreswerte_EWU": "3_Annual_Values_EA",
+                  "3_Jahresdaten": "3_Annual_Values_EA",
                   "4_Orientierungsgroessen": "4_Orientation_Benchmarks",
               }
               for old_s, new_s in sheet_map.items():
@@ -106,7 +111,6 @@ jobs:
                   "BIP_Deflator_pct": "GDP_Deflator_pct",
                   "Preiselastizitaet_Zins": "Price_Elasticity_Rate",
                   "RealBIP_Elastizitaet_Zins": "RealGDP_Elasticity_Rate",
-                  "g_M3_pct": "g_M3_pct",
                   "Umlaufgeschwindigkeit": "Velocity_of_Money",
                   "Erwerbslose_Tsd": "Unemployed_Thsd",
                   "Erwerbstaetige_Tsd": "Employed_Thsd",
@@ -135,19 +139,18 @@ jobs:
                               cell.value = tr_map[cell.value]
               wb.save(dst)
           '''
-          if "_write_en_copy" not in t:
-              t = t.replace("    wb.save(out_path)\n", "    wb.save(out_path)\n    _write_en_copy()\n")
-              t = t.rstrip() + "\n" + textwrap.dedent(en_fn)
+          t = t.replace("    wb.save(out_path)\n", "    wb.save(out_path)\n    _write_en_copy()\n")
+          t = t.rstrip() + "\n" + textwrap.dedent(en_fn)
           open(p, "w", encoding="utf-8").write(t)
 
           ep = "content/geldpolitik/_index.en.md"
           et = open(ep, encoding="utf-8").read()
-          et = et.replace("/geldpolitik/Geldpolitik_EWU_Dokumentation.xlsx", "/geldpolitik/Monetary_Policy_EA_Documentation.xlsx")
+          et = et.replace("/geldpolitik/Monetary_Policy_EA_Documentation.xlsx", "/geldpolitik/documentation_monetary_policy_en.xlsx")
           open(ep, "w", encoding="utf-8").write(et)
           PY
           python3 -m py_compile scripts/gp_excel.py
           git config user.name "bot"
           git config user.email "bot@example.org"
           git add scripts/gp_excel.py content/geldpolitik/_index.en.md
-          git commit -m "Call _write_en_copy inside build_xlsx and align 5-yr financing relation"
+          git commit -m "Align 5-yr financing relation and English Excel workbook"
           git push
