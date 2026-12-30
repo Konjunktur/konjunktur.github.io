@@ -8,6 +8,7 @@ Monetary policy foundations based on the transmission process and potential-orie
 
 - [1. About Monetary Policy](#about-monetary-policy)
 - [2. The Monetary Transmission Process in the Euro Area](#transmission)
+- [3. Orientation Benchmarks for Monetary Policy – Objective and Concept](#orientation-benchmarks)
 
 ---
 
@@ -46,6 +47,20 @@ See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Kö
 - **Explanation:** "One answer to the insufficient forecasting ability of many models ... is to describe the transmission process as simply as possible. It must show step by step how monetary impulses triggered by the central bank affect various magnitudes up to the target variable ... such a simple representation (must) always be reflected in a table. Transparency is extremely important. One recognizes fluctuations in the parameters and will investigate the causes, which change frequently in a globalized world." (Claus Köhler, 2004, p. 78; cf. ibid., pp. 77–99, for the detailed exposition of the transmission process, from banks' liquid funds to money market rates, from money market rates to credit, from credit to nominal GDP, the breakdown into real GDP and the price level, and the step from nominal GDP to the money supply M3).
 
 ---
+
+<div id="orientation-benchmarks"></div>
+
+## Orientation Benchmarks for Monetary Policy – Objective and Concept
+
+<iframe id="gp-orient-en" src="/geldpolitik/orientierung_tabelle_en.html" style="width:100%;height:340px;border:none;display:block;" loading="lazy" onload="try{this.style.height=(this.contentWindow.document.documentElement.scrollHeight+4)+'px';}catch(e){}"></iframe>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;font-size:0.78rem;color:#64748b;margin:4px 0 12px 0;">
+<span>Source: ECB, own calculations following Claus Köhler (2013, Fig. 14, p. 67; 2019, pp. 62–67). *Figures in % or % p.a.; target path from the latest completed calendar year until full employment (unemployment rate ≤ 3.0%) is reached.</span>
+<span style="white-space:nowrap;">T.H.</span>
+</div>
+
+- [Table as PNG](/geldpolitik/orientierung_tabelle_en.png)
+- **Construction:** Derivation path following Claus Köhler (2013, Fig. 14, p. 67; 2019, pp. 62–67): Potential output growth rate = 5-year average of labor force potential (employed + unemployed) × labor productivity; Capacity utilization contribution = −100 × [(1 + UR_target) / (1 + UR_prev) − 1] assuming a gradual reduction of the unemployment rate by 1.0 percentage point p.a. down to the target of 3.0%; Required real GDP = potential growth + capacity utilization contribution; Appropriate nominal GDP = required real GDP + unavoidable inflation rate (2.0%); Orientation benchmark for credit = appropriate nominal GDP − financing relation (3-year average of g(nominal GDP) − g(credit)); rightmost column: latest actual figures from the transmission table for direct target-actual comparison.
+- **Explanation:** To achieve full employment (unemployment rate at most 3.0%) and price stability (unavoidable inflation rate of 2.0%), growing at the pace of potential output is not sufficient—as long as unemployment must be reduced, real GDP has to grow faster than potential output (g_Y* − g_Y = g_(1 + UR); cf. Claus Köhler, 2019, pp. 62–67). Adding the unavoidable inflation rate of 2.0% (resulting from differing productivity gains between manufacturing and services) and accounting for the financing relation between macroeconomic output and bank credit (intermediate inputs and financial transactions) yields the **orientation benchmark for credit creation** (cf. Claus Köhler, 2013, p. 67). It forms the normative counterpart to the empirical transmission table (g_Yn = g_i · ε_(g_K, g_i) · ε_(g_Yn, g_K)): while fiscal and structural policies create the real-economy conditions for higher investment and capacity utilization, monetary policy should deploy its interest rate and liquidity instruments so that actual credit expansion reaches the target path.
 
 📥 [Download Methodology & Data Documentation (Excel, .xlsx)](/downloads/documentation_monetary_policy_en.xlsx)
 
