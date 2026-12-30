@@ -54,12 +54,12 @@ def main():
         ws4.append([str(ly + st), round(up, 2), un, gp, f"=D{er}-100*((1+C{er}/100)/(1+B{er}/100)-1)", 2.0, f"=E{er}+F{er}", fr3, f"=G{er}-H{er}"])
         up = un
     style_ws(ws4, 9, {c: "0.00" for c in range(2, 10)})
-    os.makedirs("docs/geldpolitik_entwurf", exist_ok=True); wb.save(OUT); print("SAVED:", OUT)
+    os.makedirs("docs/geldpolitik_entwurf", exist_ok=True); wb.save(OUT); print("SAVED:", OUT); _write_en_copy()
 if __name__ == "__main__": main()
 
 def _write_en_copy():
-    src = "static/geldpolitik/Geldpolitik_EWU_Dokumentation.xlsx"
-    dst = "static/geldpolitik/documentation_monetary_policy_en.xlsx"
+    src = OUT
+    dst = "static/downloads/documentation_monetary_policy_en.xlsx"
     if not os.path.exists(src):
         return
     wb = openpyxl.load_workbook(src)
@@ -171,4 +171,5 @@ def _write_en_copy():
             for cell in row:
                 if isinstance(cell.value, str) and cell.value in tr_map:
                     cell.value = tr_map[cell.value]
-    wb.save(dst)
+    os.makedirs("static/downloads", exist_ok=True); wb.save(dst)
+    os.makedirs("static/geldpolitik", exist_ok=True); wb.save("static/geldpolitik/documentation_monetary_policy_en.xlsx")
