@@ -4,32 +4,19 @@ on:
 permissions:
   contents: write
 jobs:
-  force_5yr_everywhere:
+  tighten_iframe_height:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Force 5-yr average and clean caption across all files
+      - name: Set exact iframe height 262px for orientation table (DE & EN)
         run: |
           python3 - << 'PY'
-          import re
-          for p in [
-              "scripts/gp_table.py",
-              "scripts/gp_excel.py",
-              "content/geldpolitik/_index.md",
-              "content/geldpolitik/_index.en.md",
-          ]:
-              t = open(p, encoding="utf-8").read()
-              t = re.sub(r'dy\["fr"\][^\n]*iloc\[-3:\]\.mean\(\)', 'dy["fr"].dropna().iloc[-5:].mean()', t)
-              t = t.replace("3-J.-Ø", "5-J.-Ø").replace("3-yr avg.", "5-yr avg.")
-              t = t.replace("3-Jahres-Durchschnitt", "5-Jahres-Durchschnitt").replace("3-year average", "5-year average")
-              t = t.replace("S. 62–67). *Angaben in %", "S. 62–67). Angaben in %").replace("pp. 62–67). *Figures in %", "pp. 62–67). Figures in %")
-              t = t.replace("height:340px;", "height:295px;")
+          for p in ["content/geldpolitik/_index.md", "content/geldpolitik/_index.en.md"]:
+              t = open(p, encoding="utf-8").read().replace("height:295px;", "height:262px;")
               open(p, "w", encoding="utf-8").write(t)
-              print(p, "5-J hits:", t.count("5-J") + t.count("5-y") + t.count("5-Jahres"))
           PY
-          python3 -m py_compile scripts/gp_table.py scripts/gp_excel.py
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add scripts/gp_table.py scripts/gp_excel.py content/geldpolitik/_index.md content/geldpolitik/_index.en.md
-          git commit -m "Force 5-year financing relation and clean caption everywhere" || true
+          git add content/geldpolitik/_index.md content/geldpolitik/_index.en.md
+          git commit -m "Tighten orientation table iframe height to 262px"
           git push
