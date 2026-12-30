@@ -7,15 +7,46 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Restore original gp_data.py
+      - name: Update gp_data, gp_table, gp_charts
         run: |
-          git checkout 7987276 -- scripts/gp_data.py
+          python3 - << 'EOF'
+          # 1. gp_data.py (.I10. bis Q3 2026, Raster bis Q4 2026, Leitzinsen verbinden)
+          t1 = open("scripts/gp_data.py", encoding="utf-8").read()
+          t1 = t1.replace(".I9.", ".I10.")
+          t1 = t1.replace(
+              '    qk = [x for x in sorted(q["gdpn"].index) if x >= "1999Q1"]',
+              '    qk = [str(p) for p in pd.period_range("1999Q1", "2026Q4", freq="Q")]'
+          )
+          t1 = t1.replace(
+              '    df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])',
+              '    for c in ["rmro", "rmlf", "rdf"]: df[c] = df[c].ffill()\n    df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])'
+          )
+          open("scripts/gp_data.py", "w", encoding="utf-8").write(t1)
+
+          # 2. gp_table.py (nur Quelle EZB, Spaltenbreite links)
+          t2 = open("scripts/gp_table.py", encoding="utf-8").read()
+          t2 = t2.replace(", Eurostat", "")
+          t2 = t2.replace("[0.25] + [0.0625] * 12", "[0.29] + [0.059] * 12")
+          open("scripts/gp_table.py", "w", encoding="utf-8").write(t2)
+
+          # 3. gp_charts.py (nur Quelle EZB, vollständige Jahreszahlen)
+          t3 = open("scripts/gp_charts.py", encoding="utf-8").read()
+          t3 = t3.replace(", Eurostat", "")
+          t3 = t3.replace(
+              'f"1. Q 99 – {int(df.index[-1][-1])}. Q {df.index[-1][2:4]}"',
+              'f"1. Q 1999 – {int(df.index[-1][-1])}. Q {df.index[-1][:4]}"'
+          )
+          open("scripts/gp_charts.py", "w", encoding="utf-8").write(t3)
+
+          import py_compile
+          for p in ["scripts/gp_data.py", "scripts/gp_table.py", "scripts/gp_charts.py"]:
+              py_compile.compile(p, doraise=True)
+          print("Durchlauf 1 OK")
+          EOF
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add scripts/gp_data.py
-          git commit -m "Restore original gp_data.py"
+          git add scripts/gp_data.py scripts/gp_table.py scripts/gp_charts.py
+          git diff --cached --quiet || git commit -m "Update gp_data, gp_table, gp_charts"
           git push
