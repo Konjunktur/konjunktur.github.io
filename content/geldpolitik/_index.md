@@ -30,7 +30,7 @@ Empirische Analyse des geldpolitischen Transmissionsprozesses und der potentialo
 
 - [Tabelle als PNG](/geldpolitik/transmission_tabelle_de.png)
 - **Konstruktion:** Fünfstufige Wirkungskette nach Claus Köhler (2004, Tab. 8, S. 96): Liquiditätssaldo = Girokonten der Kreditinstitute + Einlagenfazilität; Tagesgeldzins = EONIA (bis Dez. 2021) bzw. €STR (ab Jan. 2022); Kredite = MFI-Aktiva insgesamt − Sachanlagen − sonstige Aktivpositionen; Finanzierungsrelation = w(BIP nominal) − w(Kredite); Preise (Deflator) = w(BIP nominal) − w(BIP real); Umlaufgeschwindigkeit = w(BIP nominal) − w(Geldmenge M3).
-- **Erläuterung:** Veränderungsraten gegenüber dem Vorjahreszeitraum (in %, ausgenommen Elastizitätskoeffizienten als Quotient der relativen Veränderungen).
+- **Erläuterung:** Veränderungsraten gegenüber dem Vorjahreszeitraum (in %, ausgenommen Elastizitätskoeffizienten). Nach Claus Köhler (1971, S. 10; 2004, S. 99 f.) erfordert die Geldpolitik eine laufende monetäre Analyse, da sich Elastizitäten und Verhaltensparameter über den Konjunkturzyklus asymmetrisch verändern.
 
 ---
 
@@ -41,7 +41,7 @@ Empirische Analyse des geldpolitischen Transmissionsprozesses und der potentialo
 - [In Vollbild anzeigen](/geldpolitik/de/01_liquiditaetsanalyse.png)
 - [Tabelle als PNG](/geldpolitik/de/01_liquiditaetsanalyse_tabelle.png)
 - **Konstruktion:** Liquiditätspolitik = Hauptrefinanzierung + längerfristige Refinanzierung + geldpolitische Wertpapiere + Spitzenrefinanzierungsfazilität − Einlagenfazilität; Liquiditätssaldo = Girokonten + Einlagenfazilität; Überschussreserve = Liquiditätssaldo − Mindestreservesoll (Köhler 1971, S. 16–20).
-- **Erläuterung:** Zeigt die Steuerung der Zentralbankgeldversorgung der Geschäftsbanken durch das Eurosystem.
+- **Erläuterung:** Bilanzidentität nach Köhler (1968, S. 141; 2013, S. 79 f.): Entstehungsseite (Marktfaktoren + Liquiditätspolitik) und Verwendungsseite (Girokonten + Einlagenfazilität) führen zum identischen Liquiditätssaldo; abzüglich Mindestreservesoll ergibt sich die Überschussreserve.
 
 ---
 
@@ -62,7 +62,7 @@ Empirische Analyse des geldpolitischen Transmissionsprozesses und der potentialo
 
 - [In Vollbild anzeigen](/geldpolitik/de/03_tagesgeld_kreditwachstum.png)
 - [Tabelle als PNG](/geldpolitik/de/03_tagesgeld_kreditwachstum_tabelle.png)
-- **Konstruktion:** Tagesgeldsatz (% p. a.) und Zuwachsrate der gesamten Mittelbereitstellung der MFIs (gg. Vj. in %; Köhler 2019, S. 66).
+- **Konstruktion:** Tagesgeldsatz (% p. a.) und Zuwachsrate der gesamten Mittelbereitstellung der MFIs (gg. Vj. in %; Köhler 2013, S. 66).
 - **Erläuterung:** Zeigt die Reaktion der Kreditexpansion auf Veränderungen der Geldmarktkonditionen (Stufe 2).
 
 ---
