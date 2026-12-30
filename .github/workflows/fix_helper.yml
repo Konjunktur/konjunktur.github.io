@@ -2,25 +2,17 @@ name: Fix Helper
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
-  fix_en:
+  check_en:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix English _index.en.md frontmatter and structure
+      - name: Compare _index.en.md with wechselkurse
         run: |
-          python3 - << 'PY'
-          p = "content/geldpolitik/_index.en.md"
-          t = open(p, encoding="utf-8").read()
-          idx = t.find("Monetary policy foundations")
-          body = t[idx:] if idx != -1 else t
-          clean = '---\ntitle: "Monetary Policy"\n---\n\n' + body.lstrip()
-          open(p, "w", encoding="utf-8").write(clean)
-          print(clean[:400])
-          PY
-          git config user.name "bot"
-          git config user.email "bot@example.org"
-          git add content/geldpolitik/_index.en.md
-          git commit -m "Fix frontmatter of English Monetary Policy page" || true
-          git push
+          echo "=== wechselkurse/_index.en.md ==="
+          head -n 15 content/wechselkurse/_index.en.md
+          echo "=== geldpolitik/_index.en.md ==="
+          head -n 15 content/geldpolitik/_index.en.md
+          echo "=== hugo.toml ==="
+          cat hugo.toml 2>/dev/null || cat config.toml 2>/dev/null || true
