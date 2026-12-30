@@ -21,7 +21,7 @@ Dieses Dashboard zeigt aktuelle Wirtschaftsindikatoren. Alle Grafiken aktualisie
     <ul>
       <li><a href="/wechselkurse/"><strong>Wechselkurse</strong></a><br>Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds, Kreuzwechselkurse (cross rates) und Nominal- versus Kaufkraftparitätenkurse nach Gustav Cassel</li>
   <li><a href="/geldpolitik/"><strong>Geldpolitik</strong></a>
-    <p>Liquiditätsanalyse, Transmissionsprozess und Orientierungsgrößen im Euroraum (nach Claus Köhler).</p>
+    <p>Transmissionsprozess und potentialorientierte Orientierungsgrößen im Euroraum nach Claus Köhler</p>
   </li>
     </ul>
   </section>
