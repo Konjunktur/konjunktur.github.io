@@ -1,94 +1,64 @@
-# Sample workflow for building and deploying a Hugo site to GitHub Pages
-name: Deploy Hugo site to Pages
-
-on:
-  # Runs on pushes targeting the default branch
-  push:
-    branches: ["main"]
-  schedule:
-    - cron: '15 8 * * 1,4'
-
-  workflow_run:
-    workflows:
-      - "Update Aussenhandel Industrie"
-      - "Update Beschaeftigte Verarbeitendes Gewerbe"
-      - "Update Dashboard Charts"
-      - "Update Industrie Kennzahlen"
-      - "Update Industrie Umsatz"
-      - "Update Kapazitaetsauslastung"
-      - "Update Konjunktur Arbeitsmarkt"
-      - "Update Loehne"
-      - "Update Produktionspotenzial"
-      - "Update Spannungszahl"
-      - "Update Wechselkurse"
-    types:
-      - completed
-    branches: ["main"]
-  
-  # Allows you to run this workflow manually from the Actions tab
-  workflow_dispatch:
-
-
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+name: Fix Helper
+on: workflow_dispatch
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
-concurrency:
-  group: update-main-charts
-  cancel-in-progress: false
-
-# Default to bash
-defaults:
-  run:
-    shell: bash
-
+  contents: write
 jobs:
-  # Build job
-  build:
+  update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      HUGO_VERSION: 0.147.2
     steps:
-      - name: Install Hugo CLI
+      - uses: actions/checkout@v4
+      - name: Update gp_data, gp_table, gp_charts
         run: |
-          wget -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb \
-          && sudo dpkg -i ${{ runner.temp }}/hugo.deb
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          submodules: recursive
-      - name: Setup Pages
-        id: pages
-        uses: actions/configure-pages@v6
-      - name: Install Node.js dependencies
-        run: "[[ -f package-lock.json || -f npm-shrinkwrap.json ]] && npm ci || true"
-      - name: Build with Hugo
-        env:
-          HUGO_CACHEDIR: ${{ runner.temp }}/hugo_cache
-          HUGO_ENVIRONMENT: production
-        run: |
-          hugo \
-            --minify \
-            --baseURL "${{ steps.pages.outputs.base_url }}/"
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: ./public
+          python3 - << 'EOF'
+          # 1. gp_data.py
+          t1 = open("scripts/gp_data.py", encoding="utf-8").read()
+          for k in ["gdpn", "gdpr", "emp", "prod", "unemp", "ur"]:
+              t1 = t1.replace(f'("{k}",', f'("{k}",').replace(".I9.", ".I10.")
+          t1 = t1.replace(
+              'qk = [x for x in sorted(q["gdpn"].index) if x >= "1999Q1"]',
+              'qk = [str(p) for p in pd.period_range("1999Q1", "2026Q4", freq="Q")]'
+          )
+          t1 = t1.replace(
+              'df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])',
+              'for c in ["rmro", "rmlf", "rdf"]: df[c] = df[c].ffill()\n    df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])'
+          )
+          open("scripts/gp_data.py", "w", encoding="utf-8").write(t1)
 
-  # Deployment job
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+          # 2. gp_table.py
+          t2 = open("scripts/gp_table.py", encoding="utf-8").read()
+          t2 = t2.replace(", Eurostat", "")
+          t2 = t2.replace("[0.25] + [0.0625] * 12", "[0.29] + [0.059] * 12")
+          open("scripts/gp_table.py", "w", encoding="utf-8").write(t2)
+
+          # 3. gp_charts.py
+          t3 = open("scripts/gp_charts.py", encoding="utf-8").read()
+          t3 = t3.replace(", Eurostat", "")
+          t3 = t3.replace(
+              'def make_charts(df):',
+              'def make_charts(df):\n    df = df.loc[:df["gdpn"].last_valid_index()]'
+          )
+          t3 = t3.replace(
+              'f"1. Q 99 – {int(df.index[-1][-1])}. Q {df.index[-1][2:4]}"',
+              'f"1. Q 1999 – {int(df.index[-1][-1])}. Q {df.index[-1][:4]}"'
+          )
+          t3 = t3.replace(
+              'f"Q1 1999 – Q{int(df.index[-1][-1])} {df.index[-1][:4]}"',
+              'f"Q1 1999 – Q{int(df.index[-1][-1])} {df.index[-1][:4]}"'
+          )
+          t3 = t3.replace('cols = d.index[-12:]', 'yrs = [str(y) for y in range(2018, 2026)]; q26 = [x for x in d.index if x.startswith("2026")]')
+          t3 = t3.replace('clbl = [qlbl(x, de) for x in cols]', 'dy1 = d.groupby(d.index.str[:4]).mean(); clbl = yrs + [qlbl(x, de) for x in q26]')
+          t3 = t3.replace('[fmt(d.loc[c, k], dec) for c in cols]', '[fmt(dy1.loc[y, k], dec) for y in yrs] + [fmt(d.loc[c, k], dec) for c in q26]')
+          open("scripts/gp_charts.py", "w", encoding="utf-8").write(t3)
+
+          import py_compile
+          for p in ["scripts/gp_data.py", "scripts/gp_table.py", "scripts/gp_charts.py"]:
+              py_compile.compile(p, doraise=True)
+          print("Durchlauf 1 OK")
+          EOF
+      - name: Commit & Push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add scripts/gp_data.py scripts/gp_table.py scripts/gp_charts.py
+          git commit -m "Update gp_data, gp_table, gp_charts"
+          git push
