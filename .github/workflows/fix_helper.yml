@@ -11,9 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Print current files
+      - name: Check update_geldpolitik and gp_excel
         run: |
-          for f in scripts/gp_data.py scripts/gp_table.py scripts/gp_charts.py content/geldpolitik/_index.md content/geldpolitik/_index.en.md; do
-            echo "================ $f ================"
-            cat "$f"
-          done
+          cat .github/workflows/update_geldpolitik.yml
+          echo "=== gp_excel.py ==="
+          cat scripts/gp_excel.py
