@@ -4,22 +4,20 @@ on:
 permissions:
   contents: write
 jobs:
-  fix_links:
+  fix_en_home_link:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set Duncker & Humblot author link in DE and EN
+      - name: Fix double /en/en/geldpolitik/ link on English homepage
         run: |
           python3 - << 'PY'
-          import re
-          author_url = "https://" + "www.duncker-humblot.de/person/claus-koehler-4784/"
-          for p in ["content/geldpolitik/_index.md", "content/geldpolitik/_index.en.md"]:
-              t = open(p, encoding="utf-8").read()
-              t = re.sub(r"\[Duncker & Humblot – Claus Köhler\]\([^)]+\)", f"[Duncker & Humblot – Claus Köhler]({author_url})", t)
-              open(p, "w", encoding="utf-8").write(t)
+          p = "content/_index.en.md"
+          t = open(p, encoding="utf-8").read()
+          t = t.replace("(en/geldpolitik/)", "(/en/geldpolitik/)")
+          open(p, "w", encoding="utf-8").write(t)
           PY
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add content/geldpolitik/_index.md content/geldpolitik/_index.en.md
-          git commit -m "Update Duncker & Humblot author URL in DE and EN" || true
+          git add content/_index.en.md
+          git commit -m "Fix /en/geldpolitik/ link on English homepage" || true
           git push
