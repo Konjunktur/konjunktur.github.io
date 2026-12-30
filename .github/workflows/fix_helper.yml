@@ -4,19 +4,25 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  inspect:
+  step1:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check update-geldpolitik and gp_excel
+      - name: Clean charts and keep table plus full Excel
         run: |
-          cat .github/workflows/update-geldpolitik.yml
-          echo "=== update_geldpolitik.py ==="
-          cat scripts/update_geldpolitik.py
-          echo "=== gp_excel.py ==="
-          cat scripts/gp_excel.py
-          echo "=== static/geldpolitik ==="
-          find static -maxdepth 3 | grep -i geld || true
+          rm -rf static/geldpolitik/de static/geldpolitik/en
+          git rm -f scripts/gp_charts.py || true
+          python3 -c '
+          p = "scripts/update_geldpolitik.py"
+          t = open(p).read()
+          t = "\n".join(l for l in t.splitlines() if "gp_charts" not in l)
+          open(p, "w").write(t + "\n")
+          '
+          git config user.name "bot"
+          git config user.email "bot@example.org"
+          git add -A
+          git commit -m "Remove charts, keep transmission table and full Excel"
+          git push
