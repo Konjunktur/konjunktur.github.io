@@ -25,7 +25,7 @@ def make_hyb(df_q, sum_cols, mean_cols, lang="de"):
         dy[f"g_{c}"] = (dy[c] / dy[c].shift(1) - 1) * 100
     dy["fr"] = dy["g_gdpn"] - dy["g_cr"]
     dy["vel"] = dy["g_gdpn"] - dy["m3"]
-    dy["pot"] = (dy["emp"] + dy["unemp"]) * dy["prod"]
+    dy["pot"] = (dy["emp"] + dy["unemp"]) * (dy["gdpr"] / dy["emp"])
     dy["g_pot"] = (dy["pot"] / dy["pot"].shift(1) - 1) * 100
     dy["diff"] = dy["g_gdpr"] - dy["g_pot"]
     rem = [q for q in d.index if q[:4] > fy[-1]]
@@ -63,7 +63,7 @@ def render_one(out_dir, slug, title, sub, src, stand, lbls, tidx, tlbl, sep, lin
     fh.update_layout(hovermode="x unified", separators=",.")
     fh.update_xaxes(tickmode="array", tickvals=[lbls[i] for i in tidx], ticktext=tlbl, showgrid=False)
     ax.set_xticks(tidx)
-    ax.set_xticklabels(tlbl, fontsize=8.5, rotation=45 if len(tlbl) > 10 else 0)
+    ax.set_xticklabels(tlbl, fontsize=8.5, rotation=45 if len(tlbl) > 12 else 0)
     ax.grid(axis="y", color="#E2E8F0", lw=0.6)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -82,7 +82,7 @@ def build_gp_charts(df, out_dir, stand, lang="de"):
         d[f"g_{c}"] = (d[c] / d[c].shift(4) - 1) * 100
     d["fr"] = d["g_gdpn"] - d["g_cr"]
     d["vel"] = d["g_gdpn"] - d["m3"]
-    d["pot"] = (d["emp"] + d["unemp"]) * d["prod"]
+    d["pot"] = (d["emp"] + d["unemp"]) * (d["gdpr"] / d["emp"])
     d["g_pot"] = (d["pot"] / d["pot"].shift(4) - 1) * 100
     d["diff"] = d["g_gdpr"] - d["g_pot"]
 

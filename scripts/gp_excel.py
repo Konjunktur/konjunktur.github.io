@@ -25,7 +25,7 @@ def main():
     for c in ["gdpn", "gdpr"]: dfy[c] = df[df["yr"].isin(fy)].groupby("yr")[c].sum()
     for c in ["cr", "ur", "m3", "ov", "emp", "unemp", "prod"]: dfy[c] = df[df["yr"].isin(fy)].groupby("yr")[c].mean()
     dfy["fr"] = (dfy["gdpn"]/dfy["gdpn"].shift(1)-1)*100 - (dfy["cr"]/dfy["cr"].shift(1)-1)*100
-    pot = (dfy["emp"] + dfy["unemp"]) * dfy["prod"]
+    pot = (dfy["emp"] + dfy["unemp"]) * (dfy["gdpr"] / dfy["emp"])
     dfy["gp"] = (pot/pot.shift(1)-1)*100
     stand = dt.date.today().strftime("%d.%m.%Y")
     wb = openpyxl.Workbook()
@@ -48,7 +48,7 @@ def main():
     style_ws(ws3, 13, {2: "#,##0.0", 3: "#,##0.0", 4: "0.00", 5: "0.00", 6: "#,##0.0", 7: "0.00", 8: "0.00", 9: "#,##0.0", 10: "0.00", 11: "0.0", 12: "0.00", 13: "0.000"})
     ws4 = wb.create_sheet("4_Orientierungsgroessen")
     ws4.append(["Zieljahr", "ALQ_Start_pct", "ALQ_Ziel_pct", "Potenzialwachstum_pct", "Notw_reales_BIP_pct", "EZB_Inflationsziel_pct", "Angem_nom_BIP_pct", "Finanzierungsrel_3J_pct", "Orientierungsgroesse_Kredite_pct"])
-    vu = dfy["ur"].dropna(); ly = int(vu.index[-1]); up = float(vu.iloc[-1]); gp = round(float(dfy["gp"].dropna().iloc[-3:].mean()), 2); fr3 = round(float(dfy["fr"].dropna().iloc[-3:].mean()), 2); st = 0
+    vu = dfy["ur"].dropna(); ly = int(vu.index[-1]); up = float(vu.iloc[-1]); gp = round(float(dfy["gp"].dropna().iloc[-5:].mean()), 2); fr3 = round(float(dfy["fr"].dropna().iloc[-3:].mean()), 2); st = 0
     while up > 3.0001 and st < 12:
         st += 1; er = 1 + st; un = round(max(3.0, up - 1.0), 2)
         ws4.append([str(ly + st), round(up, 2), un, gp, f"=D{er}-100*((1+C{er}/100)/(1+B{er}/100)-1)", 2.0, f"=E{er}+F{er}", fr3, f"=G{er}-H{er}"])
