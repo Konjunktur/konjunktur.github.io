@@ -4,30 +4,37 @@ on:
 permissions:
   contents: write
 jobs:
-  fix_en_excel_100pct:
+  fix_en_decimal_points:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix _write_en_copy in gp_excel.py and copy EN file in update_geldpolitik.py
+      - name: Use decimal points instead of commas for lang=en in gp_table.py
         run: |
           python3 - << 'PY'
-          # 1. gp_excel.py: read from OUT, save to static/downloads/documentation_monetary_policy_en.xlsx AND static/geldpolitik/documentation_monetary_policy_en.xlsx, call at end of main()
-          g = open("scripts/gp_excel.py", encoding="utf-8").read()
-          g = g.replace('src = "static/geldpolitik/Geldpolitik_EWU_Dokumentation.xlsx"', 'src = OUT')
-          g = g.replace('dst = "static/geldpolitik/documentation_monetary_policy_en.xlsx"', 'dst = "static/downloads/documentation_monetary_policy_en.xlsx"')
-          g = g.replace('    wb.save(dst)\n', '    os.makedirs("static/downloads", exist_ok=True); wb.save(dst)\n    os.makedirs("static/geldpolitik", exist_ok=True); wb.save("static/geldpolitik/documentation_monetary_policy_en.xlsx")\n')
-          g = g.replace('wb.save(OUT); print("SAVED:", OUT)', 'wb.save(OUT); print("SAVED:", OUT); _write_en_copy()')
-          open("scripts/gp_excel.py", "w", encoding="utf-8").write(g)
-
-          # 2. update_geldpolitik.py: remove stray _write_en_copy() and stop overwriting EN with DE file
-          u = open("scripts/update_geldpolitik.py", encoding="utf-8").read()
-          u = u.replace("    _write_en_copy()\n", "")
-          u = u.replace('    shutil.copyfile("docs/geldpolitik_entwurf/geldpolitik_daten_und_grafiken.xlsx", "static/downloads/documentation_monetary_policy_en.xlsx")\n', "")
-          open("scripts/update_geldpolitik.py", "w", encoding="utf-8").write(u)
+          p = "scripts/gp_table.py"
+          t = open(p, encoding="utf-8").read()
+          old_fmt = '''def fmt_de(v, d=1):
+              if v is None or pd.isna(v) or np.isinf(v):
+                  return "—"
+              v = round(float(v), d) + 0.0
+              return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")'''
+          new_fmt = '''def fmt_de(v, d=1, lang="de"):
+              if v is None or pd.isna(v) or np.isinf(v):
+                  return "—"
+              v = round(float(v), d) + 0.0
+              s = f"{v:,.{d}f}"
+              return s if lang == "en" else s.replace(",", "X").replace(".", ",").replace("X", ".")'''
+          assert old_fmt in t, "fmt_de signature not found"
+          t = t.replace(old_fmt, new_fmt, 1)
+          t = t.replace("fmt_de(src.loc[c, key], dec)", "fmt_de(src.loc[c, key], dec, lang)")
+          t = t.replace("fmt_de(data[c][key], 1)", "fmt_de(data[c][key], 1, lang)")
+          assert t.count("fmt_de(src.loc[c, key], dec, lang)") == 2
+          assert t.count("fmt_de(data[c][key], 1, lang)") == 2
+          open(p, "w", encoding="utf-8").write(t)
           PY
-          python3 -m py_compile scripts/gp_excel.py scripts/update_geldpolitik.py
+          python3 -m py_compile scripts/gp_table.py
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add scripts/gp_excel.py scripts/update_geldpolitik.py
-          git commit -m "Generate translated English Excel workbook without overwriting"
+          git add scripts/gp_table.py
+          git commit -m "Use decimal points for English tables in gp_table.py"
           git push
