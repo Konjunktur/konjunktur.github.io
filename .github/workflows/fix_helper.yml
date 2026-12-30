@@ -4,37 +4,32 @@ on:
 permissions:
   contents: write
 jobs:
-  restore_both_sections:
+  fix_fr5_all:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 10
-      - name: Restore Section 2 and keep refined Section 3 in DE and EN
+      - name: Switch financing relation to 5-yr average in table + excel and clean caption
         run: |
           python3 - << 'PY'
-          import subprocess, re
-          u = "https://" + "www.duncker-humblot.de/person/claus-koehler-5997/"
-          for p, marker, orient_hdr, dl_lbl in [
-              ("content/geldpolitik/_index.md", "- **Konstruktion:**", "## Orientierungsgrößen", "📥 [Methodik-"),
-              ("content/geldpolitik/_index.en.md", "- **Construction:**", "## Orientation Benchmarks", "📥 [Download Methodology"),
+          # 1. Switch fr3 -> 5-yr average in gp_table.py and gp_excel.py
+          for p in ["scripts/gp_table.py", "scripts/gp_excel.py"]:
+              t = open(p, encoding="utf-8").read()
+              t = t.replace('dy["fr"].dropna().iloc[-3:].mean()', 'dy["fr"].dropna().iloc[-5:].mean()')
+              t = t.replace("3-J.-Ø", "5-J.-Ø").replace("3-yr avg.", "5-yr avg.").replace("3-Jahres-Ø", "5-Jahres-Ø").replace("3-year average", "5-year average")
+              open(p, "w", encoding="utf-8").write(t)
+
+          # 2. Update DE & EN markdown (5-yr avg., caption asterisk, iframe height)
+          for p, old_s, new_s, old_m, new_m in [
+              ("content/geldpolitik/_index.md", "S. 62–67). *Angaben in %", "S. 62–67). Angaben in %", "3-Jahres-Durchschnitt von w(BIP nominal)", "5-Jahres-Durchschnitt von w(BIP nominal)"),
+              ("content/geldpolitik/_index.en.md", "pp. 62–67). *Figures in %", "pp. 62–67). Figures in %", "3-year average of g(nominal GDP)", "5-year average of g(nominal GDP)"),
           ]:
-              cur = open(p, encoding="utf-8").read()
-              sec3_tail = cur[cur.find(marker):]
-              commits = subprocess.check_output(["git", "log", "-n", "10", "--pretty=format:%H", "--", p]).decode().splitlines()
-              for h in commits:
-                  old = subprocess.check_output(["git", "show", f"{h}:{p}"]).decode("utf-8")
-                  if orient_hdr in old and old.count(marker) == 2:
-                      head = old[:old.find(orient_hdr)]
-                      sec3_top = old[old.find(orient_hdr):old.rfind(marker)]
-                      fixed = head + sec3_top + sec3_tail
-                      fixed = re.sub(r"\[Duncker & Humblot – Claus Köhler\]\([^)]+\)", f"[Duncker & Humblot – Claus Köhler]({u})", fixed)
-                      assert fixed.count(marker) == 2 and orient_hdr in fixed and dl_lbl in fixed
-                      open(p, "w", encoding="utf-8").write(fixed)
-                      break
+              t = open(p, encoding="utf-8").read()
+              t = t.replace(old_s, new_s).replace(old_m, new_m).replace("height:340px;", "height:295px;")
+              open(p, "w", encoding="utf-8").write(t)
           PY
+          python3 -m py_compile scripts/gp_table.py scripts/gp_excel.py
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add content/geldpolitik/_index.md content/geldpolitik/_index.en.md
-          git commit -m "Restore Section 2 and Section 3 completely in DE and EN"
+          git add scripts/gp_table.py scripts/gp_excel.py content/geldpolitik/_index.md content/geldpolitik/_index.en.md
+          git commit -m "Align 5-year financing relation across tables, Excel docs, and pages"
           git push
