@@ -48,7 +48,7 @@ def main():
     style_ws(ws3, 13, {2: "#,##0.0", 3: "#,##0.0", 4: "0.00", 5: "0.00", 6: "#,##0.0", 7: "0.00", 8: "0.00", 9: "#,##0.0", 10: "0.00", 11: "0.0", 12: "0.00", 13: "0.000"})
     ws4 = wb.create_sheet("4_Orientierungsgroessen")
     ws4.append(["Zieljahr", "ALQ_Start_pct", "ALQ_Ziel_pct", "Potenzialwachstum_pct", "Notw_reales_BIP_pct", "Unverm_Preissteigerung_pct", "Angem_nom_BIP_pct", "Finanzierungsrel_5J_pct", "Orientierungsgroesse_Kredite_pct"])
-    vu = dfy["ur"].dropna(); ly = int(vu.index[-1]); up = float(vu.iloc[-1]); gp = round(float(dfy["gp"].dropna().iloc[-5:].mean()), 2); fr3 = round(float(dfy["fr"].dropna().iloc[-3:].mean()), 2); st = 0
+    vu = dfy["ur"].dropna(); ly = int(vu.index[-1]); up = float(vu.iloc[-1]); gp = round(float(dfy["gp"].dropna().iloc[-5:].mean()), 2); fr3 = round(float(dfy["fr"].dropna().iloc[-5:].mean()), 2); st = 0
     while up > 3.0001 and st < 12:
         st += 1; er = 1 + st; un = round(max(3.0, up - 1.0), 2)
         ws4.append([str(ly + st), round(up, 2), un, gp, f"=D{er}-100*((1+C{er}/100)/(1+B{er}/100)-1)", 2.0, f"=E{er}+F{er}", fr3, f"=G{er}-H{er}"])
@@ -59,14 +59,17 @@ if __name__ == "__main__": main()
 
 def _write_en_copy():
     src = "static/geldpolitik/Geldpolitik_EWU_Dokumentation.xlsx"
-    dst = "static/geldpolitik/Monetary_Policy_EA_Documentation.xlsx"
+    dst = "static/geldpolitik/documentation_monetary_policy_en.xlsx"
     if not os.path.exists(src):
         return
     wb = openpyxl.load_workbook(src)
     sheet_map = {
-        "1_Datenquellen": "1_Data_Sources",
-        "2_Quartalsdaten": "2_Quarterly_Data",
-        "3_Jahresdaten": "3_Annual_Data",
+        "1_Amtliche_Quellen": "1_Official_Sources",
+        "1_Datenquellen": "1_Official_Sources",
+        "2_Transmission_Quartale": "2_Transmission_Quarterly",
+        "2_Quartalsdaten": "2_Transmission_Quarterly",
+        "3_Jahreswerte_EWU": "3_Annual_Values_EA",
+        "3_Jahresdaten": "3_Annual_Values_EA",
         "4_Orientierungsgroessen": "4_Orientation_Benchmarks",
     }
     for old_s, new_s in sheet_map.items():
@@ -142,7 +145,6 @@ def _write_en_copy():
         "BIP_Deflator_pct": "GDP_Deflator_pct",
         "Preiselastizitaet_Zins": "Price_Elasticity_Rate",
         "RealBIP_Elastizitaet_Zins": "RealGDP_Elasticity_Rate",
-        "g_M3_pct": "g_M3_pct",
         "Umlaufgeschwindigkeit": "Velocity_of_Money",
         "Erwerbslose_Tsd": "Unemployed_Thsd",
         "Erwerbstaetige_Tsd": "Employed_Thsd",
