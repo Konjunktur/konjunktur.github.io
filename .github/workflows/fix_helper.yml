@@ -7,39 +7,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Update gp_data, gp_charts, gp_excel
+      - name: Update DE markdown and run update_geldpolitik
         run: |
           python3 - << 'EOF'
-          with open("scripts/gp_data.py", "r", encoding="utf-8") as f:
-              c1 = f.read()
-          c1 = c1.replace(".I9.", ".U2.")
-          with open("scripts/gp_data.py", "w", encoding="utf-8") as f:
-              f.write(c1)
-
-          with open("scripts/gp_charts.py", "r", encoding="utf-8") as f:
-              c2 = f.read()
-          c2 = c2.replace('(dy["emp"] + dy["unemp"]) * dy["prod"]', '(dy["emp"] + dy["unemp"]) * (dy["gdpr"] / dy["emp"])')
-          c2 = c2.replace('(d["emp"] + d["unemp"]) * d["prod"]', '(d["emp"] + d["unemp"]) * (d["gdpr"] / d["emp"])')
-          c2 = c2.replace('rotation=45 if len(tlbl) > 10 else 0', 'rotation=45 if len(tlbl) > 12 else 0')
-          with open("scripts/gp_charts.py", "w", encoding="utf-8") as f:
-              f.write(c2)
-
-          with open("scripts/gp_excel.py", "r", encoding="utf-8") as f:
-              c3 = f.read()
-          c3 = c3.replace('(dfy["emp"] + dfy["unemp"]) * dfy["prod"]', '(dfy["emp"] + dfy["unemp"]) * (dfy["gdpr"] / dfy["emp"])')
-          c3 = c3.replace('dfy["gp"].dropna().iloc[-3:].mean()', 'dfy["gp"].dropna().iloc[-5:].mean()')
-          with open("scripts/gp_excel.py", "w", encoding="utf-8") as f:
-              f.write(c3)
-
-          import py_compile
-          for p in ["scripts/gp_data.py", "scripts/gp_charts.py", "scripts/gp_excel.py"]:
-              py_compile.compile(p, doraise=True)
-          print("Alle 3 Skripte OK")
+          p = "content/geldpolitik/_index.md"
+          t = open(p, encoding="utf-8").read()
+          t = t.replace("Köhler 2019, S. 66", "Köhler 2013, S. 66")
+          t = t.replace(
+              "Veränderungsraten gegenüber dem Vorjahreszeitraum (in %, ausgenommen Elastizitätskoeffizienten als Quotient der relativen Veränderungen).",
+              "Veränderungsraten gegenüber dem Vorjahreszeitraum (in %, ausgenommen Elastizitätskoeffizienten). Nach Claus Köhler (1971, S. 10; 2004, S. 99 f.) erfordert die Geldpolitik eine laufende monetäre Analyse, da sich Elastizitäten und Verhaltensparameter über den Konjunkturzyklus asymmetrisch verändern."
+          )
+          t = t.replace(
+              "Zeigt die Steuerung der Zentralbankgeldversorgung der Geschäftsbanken durch das Eurosystem.",
+              "Bilanzidentität nach Köhler (1968, S. 141; 2013, S. 79 f.): Entstehungsseite (Marktfaktoren + Liquiditätspolitik) und Verwendungsseite (Girokonten + Einlagenfazilität) führen zum identischen Liquiditätssaldo; abzüglich Mindestreservesoll ergibt sich die Überschussreserve."
+          )
+          open(p, "w", encoding="utf-8").write(t)
           EOF
+          python3 scripts/update_geldpolitik.py
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add scripts/gp_data.py scripts/gp_charts.py scripts/gp_excel.py
-          git commit -m "Update gp_data, gp_charts, gp_excel"
+          git add -A
+          git commit -m "Update DE texts and regenerate geldpolitik assets"
           git push
