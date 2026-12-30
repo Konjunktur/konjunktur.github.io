@@ -1,26 +1,23 @@
 name: Fix Helper
-
-on:
-  workflow_dispatch:
-
+on: workflow_dispatch
 permissions:
   contents: write
-  workflows: write
-
 jobs:
-  fix:
+  restore:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Restore original hugo.yml
+      - name: Restore original gp_data.py
         run: |
-          COMMIT=$(git log -S "Install Dart Sass" --reverse --pretty=format:"%H" -- .github/workflows/hugo.yml | head -n 1)
-          git checkout "$COMMIT" -- .github/workflows/hugo.yml
-          git config user.name "bot"
-          git config user.email "bot@example.com"
-          git add .github/workflows/hugo.yml
-          git commit -m "Restore hugo.yml"
+          FIRST=$(git log --reverse --format=%H -- scripts/gp_data.py | head -n 1)
+          git checkout "$FIRST" -- scripts/gp_data.py
+          python3 -m py_compile scripts/gp_data.py
+      - name: Commit & Push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add scripts/gp_data.py
+          git commit -m "Restore initial working scripts/gp_data.py"
           git push
