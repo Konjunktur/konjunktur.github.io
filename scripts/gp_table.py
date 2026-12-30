@@ -180,7 +180,7 @@ def build_orient_table(df, out_html, out_png, stand, lang="de"):
     ly = int(vu.index[-1])
     up = float(vu.iloc[-1])
     gp5 = float(dy["gp"].dropna().iloc[-5:].mean())
-    fr3 = float(dy["fr"].dropna().iloc[-3:].mean())
+    fr3 = float(dy["fr"].dropna().iloc[-5:].mean())
 
     g_cr_q = ((d["cr"] / d["cr"].shift(4) - 1) * 100).dropna()
     cur_q = fmt_col(g_cr_q.index[-1], lang)
@@ -212,7 +212,7 @@ def build_orient_table(df, out_html, out_png, stand, lang="de"):
         ("RES", "= Notwendige Zuwachsrate des realen BIP" if lang == "de" else "= Required real GDP growth rate", "gdpr"),
         ("ROW", "+ Unvermeidliche Preissteigerungsrate" if lang == "de" else "+ Unavoidable inflation rate", "pi"),
         ("RES", "= Angemessene Zuwachsrate des nominalen BIP" if lang == "de" else "= Appropriate nominal GDP growth rate", "gdpn"),
-        ("ROW", "− Finanzierungsrelation (3-J.-Ø, Vorleistungen usw.)" if lang == "de" else "− Financing relation (3-yr avg., intermediate inputs etc.)", "fr"),
+        ("ROW", "− Finanzierungsrelation (5-J.-Ø, Vorleistungen usw.)" if lang == "de" else "− Financing relation (5-yr avg., intermediate inputs etc.)", "fr"),
         ("RES", "= Orientierungsgröße für die Kredite (Soll vs. Ist)" if lang == "de" else "= Orientation benchmark for credit (target vs. actual)", "cr"),
     ]
 
