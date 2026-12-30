@@ -23,7 +23,7 @@ jobs:
           )
           open(p, "w", encoding="utf-8").write(t)
           EOF
-          python3 scripts/update_geldpolitik.py
+          PYTHONPATH=. python3 scripts/update_geldpolitik.py
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
@@ -31,3 +31,4 @@ jobs:
           git add -A
           git commit -m "Update DE texts and regenerate geldpolitik assets"
           git push
+
