@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Update DE markdown and run update_geldpolitik
+      - name: Update DE markdown
         run: |
           python3 - << 'EOF'
           p = "content/geldpolitik/_index.md"
@@ -23,12 +23,10 @@ jobs:
           )
           open(p, "w", encoding="utf-8").write(t)
           EOF
-          PYTHONPATH=. python3 scripts/update_geldpolitik.py
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add -A
-          git commit -m "Update DE texts and regenerate geldpolitik assets"
+          git add content/geldpolitik/_index.md
+          git commit -m "Update DE markdown texts"
           git push
-
