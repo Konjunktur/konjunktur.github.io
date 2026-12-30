@@ -7,18 +7,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Restore I9 in gp_data.py
+        with:
+          fetch-depth: 0
+      - name: Restore original gp_data.py
         run: |
-          python3 - << 'EOF'
-          p = "scripts/gp_data.py"
-          t = open(p, encoding="utf-8").read()
-          t = t.replace(".U2.", ".I9.")
-          open(p, "w", encoding="utf-8").write(t)
-          EOF
+          git checkout 7987276 -- scripts/gp_data.py
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add scripts/gp_data.py
-          git commit -m "Restore I9 series keys in gp_data.py"
+          git commit -m "Restore original gp_data.py"
           git push
