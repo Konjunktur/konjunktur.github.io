@@ -27,7 +27,7 @@ On the method of Claus Köhler—former member of the German Council of Economic
 - d) Claus Köhler, *Potentialorientierte Kreditpolitik*, Arbeitspapiere des Instituts für Empirische Wirtschaftsforschung, Issue I, Berlin 1971
 - e) Claus Köhler, *Erfahrungen mit der Geldstromanalyse*, in: Friedrich Lenz in association with Carl Föhl and Claus Köhler, *Beiträge zur Wirtschafts- und Gesellschaftsgestaltung*, Festschrift for Bruno Gleitze on his 65th birthday on August 4, 1968, Berlin 1968, pp. 137 ff.
 
-See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Köhler](https://www.duncker-humblot.de/person/claus-koehler-4784/)
+See also on the life and work of Claus Köhler: [Duncker & Humblot – Claus Köhler](https://www.duncker-humblot.de/person/claus-koehler-5997/)
 
 ---
 

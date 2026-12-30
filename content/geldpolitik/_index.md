@@ -27,7 +27,7 @@ Zu der hier zugrunde gelegten Methode Claus Köhlers – früheres Mitglied des 
 - d) Claus Köhler, *Potentialorientierte Kreditpolitik*, Arbeitspapiere des Instituts für Empirische Wirtschaftsforschung, Heft I, Berlin 1971
 - e) Claus Köhler, *Erfahrungen mit der Geldstromanalyse*, in: Friedrich Lenz in Verbindung mit Carl Föhl und Claus Köhler, *Beiträge zur Wirtschafts- und Gesellschaftsgestaltung*, Festschrift für Bruno Gleitze zum 65. Geburtstag am 4. August 1968, Berlin 1968, S. 137 ff.
 
-Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus Köhler](https://www.duncker-humblot.de/person/claus-koehler-4784/)
+Siehe zur Person und zum Werk Claus Köhlers auch: [Duncker & Humblot – Claus Köhler](https://www.duncker-humblot.de/person/claus-koehler-5997/)
 
 ---
 
