@@ -4,26 +4,16 @@ on:
 permissions:
   contents: write
 jobs:
-  fix_gp_table_indent:
+  fix_line77:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 5
-      - name: Restore upper gp_table.py and append build_orient_table cleanly
+      - name: Fix indentation in scripts/gp_table.py
         run: |
-          python3 - << 'PY'
-          import textwrap
-          p = "scripts/gp_table.py"
-          t = open(p, encoding="utf-8").read()
-          idx = t.find("def build_orient_table")
-          orient_part = t[idx:]
-          import subprocess
-          orig = subprocess.check_output(["git", "show", "HEAD~2:scripts/gp_table.py"]).decode("utf-8")
-          open(p, "w", encoding="utf-8").write(orig.rstrip() + "\n\n" + orient_part.lstrip())
-          PY
+          sed -i 's/^  empty_tds/            empty_tds/' scripts/gp_table.py
+          python3 -m py_compile scripts/gp_table.py
           git config user.name "bot"
           git config user.email "bot@example.org"
           git add scripts/gp_table.py
-          git commit -m "Fix indentation in scripts/gp_table.py"
+          git commit -m "Fix indentation on line 77"
           git push
