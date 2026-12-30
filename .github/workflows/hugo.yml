@@ -1,64 +1,130 @@
 name: Fix Helper
-on: workflow_dispatch
+
+on:
+  workflow_dispatch:
+
 permissions:
   contents: write
+  workflows: write
+
 jobs:
-  update:
+  fix:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Update gp_data, gp_table, gp_charts
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+
+      - name: Restore hugo.yml and clean duplicate Fix Helper workflows
         run: |
-          python3 - << 'EOF'
-          # 1. gp_data.py
-          t1 = open("scripts/gp_data.py", encoding="utf-8").read()
-          for k in ["gdpn", "gdpr", "emp", "prod", "unemp", "ur"]:
-              t1 = t1.replace(f'("{k}",', f'("{k}",').replace(".I9.", ".I10.")
-          t1 = t1.replace(
-              'qk = [x for x in sorted(q["gdpn"].index) if x >= "1999Q1"]',
-              'qk = [str(p) for p in pd.period_range("1999Q1", "2026Q4", freq="Q")]'
-          )
-          t1 = t1.replace(
-              'df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])',
-              'for c in ["rmro", "rmlf", "rdf"]: df[c] = df[c].ffill()\n    df["ov"] = np.where(df.index < "2022Q1", df["eon"], df["est"])'
-          )
-          open("scripts/gp_data.py", "w", encoding="utf-8").write(t1)
+          set -e
+          echo "=== Aktuelle Workflow-Dateien und deren Namen ==="
+          grep -rn "^name:" .github/workflows/ || true
 
-          # 2. gp_table.py
-          t2 = open("scripts/gp_table.py", encoding="utf-8").read()
-          t2 = t2.replace(", Eurostat", "")
-          t2 = t2.replace("[0.25] + [0.0625] * 12", "[0.29] + [0.059] * 12")
-          open("scripts/gp_table.py", "w", encoding="utf-8").write(t2)
+          # Prüfen, ob hugo.yml mit Fix Helper überschrieben wurde
+          if [ -f .github/workflows/hugo.yml ] && grep -q "^name: Fix Helper" .github/workflows/hugo.yml; then
+            echo "hugo.yml enthält 'name: Fix Helper' – suche letzten sauberen Commit..."
+            GOOD_COMMIT=$(git log -S "Deploy Hugo" -n 1 --pretty=format:"%H" -- .github/workflows/hugo.yml || true)
+            if [ -z "$GOOD_COMMIT" ]; then
+              GOOD_COMMIT=$(git log -n 1 --pretty=format:"%H" -- .github/workflows/hugo.yml~1 || true)
+            fi
+            if [ -n "$GOOD_COMMIT" ]; then
+              git checkout "$GOOD_COMMIT" -- .github/workflows/hugo.yml
+              echo "hugo.yml aus Commit $GOOD_COMMIT wiederhergestellt!"
+            else
+              echo "Kein älterer Commit für hugo.yml gefunden – schreibe Standard Deploy Hugo site to Pages..."
+              cat << 'EOF' > .github/workflows/hugo.yml
+          name: Deploy Hugo site to Pages
 
-          # 3. gp_charts.py
-          t3 = open("scripts/gp_charts.py", encoding="utf-8").read()
-          t3 = t3.replace(", Eurostat", "")
-          t3 = t3.replace(
-              'def make_charts(df):',
-              'def make_charts(df):\n    df = df.loc[:df["gdpn"].last_valid_index()]'
-          )
-          t3 = t3.replace(
-              'f"1. Q 99 – {int(df.index[-1][-1])}. Q {df.index[-1][2:4]}"',
-              'f"1. Q 1999 – {int(df.index[-1][-1])}. Q {df.index[-1][:4]}"'
-          )
-          t3 = t3.replace(
-              'f"Q1 1999 – Q{int(df.index[-1][-1])} {df.index[-1][:4]}"',
-              'f"Q1 1999 – Q{int(df.index[-1][-1])} {df.index[-1][:4]}"'
-          )
-          t3 = t3.replace('cols = d.index[-12:]', 'yrs = [str(y) for y in range(2018, 2026)]; q26 = [x for x in d.index if x.startswith("2026")]')
-          t3 = t3.replace('clbl = [qlbl(x, de) for x in cols]', 'dy1 = d.groupby(d.index.str[:4]).mean(); clbl = yrs + [qlbl(x, de) for x in q26]')
-          t3 = t3.replace('[fmt(d.loc[c, k], dec) for c in cols]', '[fmt(dy1.loc[y, k], dec) for y in yrs] + [fmt(d.loc[c, k], dec) for c in q26]')
-          open("scripts/gp_charts.py", "w", encoding="utf-8").write(t3)
+          on:
+            push:
+              branches: ["main"]
+            workflow_dispatch:
 
-          import py_compile
-          for p in ["scripts/gp_data.py", "scripts/gp_table.py", "scripts/gp_charts.py"]:
-              py_compile.compile(p, doraise=True)
-          print("Durchlauf 1 OK")
+          permissions:
+            contents: read
+            pages: write
+            id-token: write
+
+          concurrency:
+            group: "pages"
+            cancel-in-progress: false
+
+          defaults:
+            run:
+              shell: bash
+
+          jobs:
+            build:
+              runs-on: ubuntu-latest
+              env:
+                HUGO_VERSION: 0.145.0
+              steps:
+                - name: Install Hugo CLI
+                  run: |
+                    wget -O ${{ runner.temp }}/hugo.deb https://github.com{HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb \
+                    && sudo dpkg -i ${{ runner.temp }}/hugo.deb
+                - name: Install Dart Sass
+                  run: sudo snap install dart-sass
+                - name: Checkout
+                  uses: actions/checkout@v4
+                  with:
+                    submodules: recursive
+                    fetch-depth: 0
+                - name: Setup Pages
+                  id: pages
+                  uses: actions/configure-pages@v5
+                - name: Install Node.js dependencies
+                  run: "[[ -f package-lock.json || -f npm-shrinkwrap.json ]] && npm ci || true"
+                - name: Build with Hugo
+                  env:
+                    HUGO_CACHEDIR: ${{ runner.temp }}/hugo_cache
+                    HUGO_ENVIRONMENT: production
+                    TZ: Europe/Berlin
+                  run: |
+                    hugo \
+                      --gc \
+                      --minify \
+                      --baseURL "${{ steps.pages.outputs.base_url }}/"
+                - name: Upload artifact
+                  uses: actions/upload-pages-artifact@v3
+                  with:
+                    path: ./public
+
+            deploy:
+              environment:
+                name: github-pages
+                url: ${{ steps.pages.outputs.page_url }}
+              runs-on: ubuntu-latest
+              needs: build
+              steps:
+                - name: Deploy to GitHub Pages
+                  id: deployment
+                  uses: actions/deploy-pages@v4
           EOF
-      - name: Commit & Push
-        run: |
+              sed -i 's/^          //' .github/workflows/hugo.yml
+            fi
+          fi
+
+          # Falls eine weitere Datei (außer fix_helper.yml) 'name: Fix Helper' trägt, löschen
+          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -e "$f" ] || continue
+            if [ "$f" != ".github/workflows/fix_helper.yml" ] && grep -q "^name: Fix Helper" "$f"; then
+              echo "Entferne doppelte Workflow-Datei: $f"
+              git rm -f "$f"
+            fi
+          done
+
+          echo "=== Workflow-Namen nach Bereinigung ==="
+          grep -rn "^name:" .github/workflows/ || true
+
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add scripts/gp_data.py scripts/gp_table.py scripts/gp_charts.py
-          git commit -m "Update gp_data, gp_table, gp_charts"
-          git push
+          git config user.email "github-actions[bot]@https://github.com"
+          git add .github/workflows/
+          if ! git diff --cached --quiet; then
+            git commit -m "Restore Deploy Hugo site to Pages and remove duplicate Fix Helper"
+            git push
+          else
+            echo "Keine Änderungen nötig."
+          fi
