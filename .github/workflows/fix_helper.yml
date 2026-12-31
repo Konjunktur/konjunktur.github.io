@@ -4,37 +4,43 @@ on:
 permissions:
   contents: write
 jobs:
-  fix_en_decimal_points:
+  fix_all_en_links:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Use decimal points instead of commas for lang=en in gp_table.py
+      - name: Audit and fix all internal English links across content/
         run: |
           python3 - << 'PY'
-          p = "scripts/gp_table.py"
-          t = open(p, encoding="utf-8").read()
-          old_fmt = '''def fmt_de(v, d=1):
-              if v is None or pd.isna(v) or np.isinf(v):
-                  return "—"
-              v = round(float(v), d) + 0.0
-              return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")'''
-          new_fmt = '''def fmt_de(v, d=1, lang="de"):
-              if v is None or pd.isna(v) or np.isinf(v):
-                  return "—"
-              v = round(float(v), d) + 0.0
-              s = f"{v:,.{d}f}"
-              return s if lang == "en" else s.replace(",", "X").replace(".", ",").replace("X", ".")'''
-          assert old_fmt in t, "fmt_de signature not found"
-          t = t.replace(old_fmt, new_fmt, 1)
-          t = t.replace("fmt_de(src.loc[c, key], dec)", "fmt_de(src.loc[c, key], dec, lang)")
-          t = t.replace("fmt_de(data[c][key], 1)", "fmt_de(data[c][key], 1, lang)")
-          assert t.count("fmt_de(src.loc[c, key], dec, lang)") == 2
-          assert t.count("fmt_de(data[c][key], 1, lang)") == 2
-          open(p, "w", encoding="utf-8").write(t)
+          import glob
+
+          slug_fixes = {
+              "/en/exchange-rates/": "/en/wechselkurse/",
+              "/en/monetary-policy/": "/en/geldpolitik/",
+              "/en/wages/": "/en/loehne/",
+              "/en/focus-wages/": "/en/loehne/",
+              "/en/industry/": "/en/schwerpunkt-industrie/",
+              "/en/manufacturing/": "/en/schwerpunkt-industrie/",
+              "/en/potential-output/": "/en/produktionspotenzial/",
+              "/en/economic-tension-number/": "/en/spannungszahl/",
+              "/en/tension-number/": "/en/spannungszahl/",
+              "/en/business-cycle-labor-market/": "/en/konjunktur-arbeitsmarkt/",
+          }
+
+          changed = []
+          for path in sorted(glob.glob("content/**/*.en.md", recursive=True)):
+              txt = open(path, encoding="utf-8").read()
+              new_txt = txt
+              for bad, good in slug_fixes.items():
+                  if bad in new_txt:
+                      print(f"FIXED in {path}: {bad} -> {good}")
+                      new_txt = new_txt.replace(bad, good)
+              if new_txt != txt:
+                  open(path, "w", encoding="utf-8").write(new_txt)
+                  changed.append(path)
+          print("Total files updated:", len(changed))
           PY
-          python3 -m py_compile scripts/gp_table.py
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add scripts/gp_table.py
-          git commit -m "Use decimal points for English tables in gp_table.py"
+          git add content/
+          git commit -m "Fix internal English section links across all .en.md pages" || true
           git push
