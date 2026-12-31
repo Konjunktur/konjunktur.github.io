@@ -2,7 +2,7 @@
 title: "Wirtschaftsindikatoren"
 description: "Aktuelle Wirtschaftsindikatoren auf Basis amtlicher Daten."
 ---
-Dieses Dashboard zeigt aktuelle Wirtschaftsindikatoren. Alle Grafiken aktualisieren sich automatisch auf Basis amtlicher Daten.
+Dieser Wirtschaftsmonitor zeigt aktuelle Wirtschaftsindikatoren. Alle Grafiken aktualisieren sich automatisch auf Basis amtlicher Daten.
 
 <div class="overview-columns">
   <section class="overview-column">
