@@ -29,6 +29,7 @@ TEXTS = {
         "p2_h": ("Nom. BIP", "Konsum priv. HH", "Konsum Staat", "Ausrüstungen", "Bauten", "Exporte", "Importe"),
         "p3_t": "Auftragseingänge", "p3_s": "Volumenindex, Veränderung zum Vorjahr in % (kalenderbereinigte Werte)",
         "p3_l": ("Verarbeitendes Gewerbe: Insgesamt", "Verarbeitendes Gewerbe: Inland", "Verarbeitendes Gewerbe: Ausland", "Bauhauptgewerbe: Hoch- und Tiefbau"),
+        "p3_h": ("Verarb. Gew.: Insg.", "Verarb. Gew.: Inland", "Verarb. Gew.: Ausland", "Bauhauptgewerbe"),
         "p3_table_l": ("Verarbeitendes Gewerbe: Insgesamt", "Verarbeitendes Gewerbe: Inland", "Verarbeitendes Gewerbe: Ausland", "Bauhauptgewerbe: Hoch- und Tiefbau"),
         "p4_t": "Produktion und Einzelhandelsumsätze", "p4_s": "Real, Veränderung zum Vorjahr in % (kalenderbereinigte Werte)",
         "p4_l": ("Industrieproduktion (Produzierendes Gewerbe ohne Energie u. Baugewerbe)", "Bauproduktion (Baugewerbe)", "Einzelhandelsumsätze (ohne Kfz)"),
@@ -53,6 +54,7 @@ TEXTS = {
         "p2_h": ("Nom. GDP", "Household consumption", "Government consumption", "Machinery/equip.", "Construction", "Exports", "Imports"),
         "p3_t": "New Orders", "p3_s": "Volume index, year-on-year change in % (calendar-adjusted values)",
         "p3_l": ("Manufacturing: Total", "Manufacturing: Domestic", "Manufacturing: Foreign", "Main construction industry: Total"),
+        "p3_h": ("Mfg.: Total", "Mfg.: Domestic", "Mfg.: Foreign", "Main construction"),
         "p3_table_l": ("Manufacturing: Total", "Manufacturing: Domestic", "Manufacturing: Foreign", "Main construction industry: Total"),
         "p4_t": "Production and Retail Sales", "p4_s": "Real, year-on-year change in % (calendar-adjusted values)",
         "p4_l": ("Industrial production (manufacturing excl. energy and construction)", "Construction output (construction industry)", "Retail sales (excl. motor vehicles)"),
@@ -1009,7 +1011,7 @@ def build_for_lang(lang, data, bip_only=False, cache=False):
         ("s_ai", "#1B3A6B", "circle"), ("s_ai_inland", "#D97706", "square"), ("s_ai_foreign", "#059669", "triangle-up"),
         ("s_ab", "#0284C7", "diamond"),
     )
-    for (key_s, color_s, symbol_s), label_s in zip(p3_specs, t["p3_l"]):
+    for (key_s, color_s, symbol_s), label_s, hov_s in zip(p3_specs, t["p3_l"], t["p3_h"]):
         series_p = data[key_s]
         ys = [None if pd.isna(value) else float(value) for value in series_p.values]
         fp3.add_trace(go.Scatter(x=list(range(len(ys))), y=ys, customdata=fmt_arr(ys), name=label_s, mode="lines+markers", marker=dict(size=5, symbol=symbol_s), line=dict(color=color_s, width=2.0), hovertemplate=f"{hov_s}: <b>%{{customdata}} %</b><extra></extra>"))
