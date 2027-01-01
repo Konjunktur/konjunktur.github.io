@@ -7,12 +7,12 @@ Current data on wage trends, scope for distribution, real wages, collectively ag
 ### Table of contents
 
 - [Introduction](#introduction)
-- [1. Scope for Distribution, Collectively Agreed Earnings, Minimum Wage, and Real Wages](/en/loehne/distribution/)
-- [2. Wage Trends and Aggregate Demand (GDP Shares)](/en/loehne/demand/)
+- [1. Scope for Distribution, Collectively Agreed Earnings, Minimum Wage, and Real Wages](/en/wages/distribution/)
+- [2. Wage Trends and Aggregate Demand (GDP Shares)](/en/wages/demand/)
 
 ## Introduction
 
-For many years, Germany experienced weak wage growth, accompanied by low private consumption and weak investment activity—the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB's inflation target. The scope for distribution was not exhausted. The low inflation rates influenced by this led to a real depreciation against trading partners as well as high export and current account surpluses. The current international debate about China's external imbalances—weak domestic consumption, high export surpluses and the real undervaluation of the currency alleged in China's case (see the [Exchange Rates](/en/wechselkurse/) section)—thus describes, at its core, a problem that has shaped Germany itself for decades.
+For many years, Germany experienced weak wage growth, accompanied by low private consumption and weak investment activity—the main causes of weak domestic demand. In those years, wages fell behind productivity and price developments and the ECB's inflation target. The scope for distribution was not exhausted. The low inflation rates influenced by this led to a real depreciation against trading partners as well as high export and current account surpluses. The current international debate about China's external imbalances—weak domestic consumption, high export surpluses and the real undervaluation of the currency alleged in China's case (see the [Exchange Rates](/en/exchange-rates/) section)—thus describes, at its core, a problem that has shaped Germany itself for decades.
 
 Two indicators are relevant to assess whether wage development is appropriate:
 
