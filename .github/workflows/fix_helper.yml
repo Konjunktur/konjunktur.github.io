@@ -4,47 +4,24 @@ on:
 permissions:
   contents: write
 jobs:
-  fix_ppp_explanations:
+  structure_and_mark_ppp:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix EUR/CNY valuation wording and EUR/USD reference in DE and EN PPP pages
+      - name: Structure PPP notes and add dynamic markers
         run: |
           python3 - << 'PY'
-          de_p = "content/wechselkurse/ppp/_index.md"
-          de_t = open(de_p, encoding="utf-8").read()
-          assert "überbewertet bzw. der Yuan real unterbewertet" in de_t
-          assert "gegenüber der EWU eine zusätzliche" in de_t
-          de_t = de_t.replace(
-              "überbewertet bzw. der Yuan real unterbewertet",
-              "unterbewertet bzw. der Yuan real überbewertet",
-              1,
-          )
-          de_t = de_t.replace(
-              "gegenüber der EWU eine zusätzliche",
-              "gegenüber dem US-Dollar eine zusätzliche",
-              1,
-          )
-          open(de_p, "w", encoding="utf-8").write(de_t)
-
-          en_p = "content/wechselkurse/ppp/_index.en.md"
-          en_t = open(en_p, encoding="utf-8").read()
-          assert "overvalued in real terms against the yuan, i.e. the yuan has been undervalued" in en_t
-          assert "undervaluation against the Euro area" in en_t
-          en_t = en_t.replace(
-              "overvalued in real terms against the yuan, i.e. the yuan has been undervalued",
-              "undervalued in real terms against the yuan, i.e. the yuan has been overvalued",
-              1,
-          )
-          en_t = en_t.replace(
-              "undervaluation against the Euro area",
-              "undervaluation against the US dollar",
-              1,
-          )
-          open(en_p, "w", encoding="utf-8").write(en_t)
+          import re
+          for path, hdr, tag in [
+              ("content/wechselkurse/ppp/_index.md", "**Befund:** ", "DE"),
+              ("content/wechselkurse/ppp/_index.en.md", "**Key findings:** ", "EN"),
+          ]:
+              txt = open(path, encoding="utf-8").read()
+              txt = re.sub(r"(Der KKP-Kurs |The PPP rate )", r"\n  - " + hdr + r"\1", txt)
+              open(path, "w", encoding="utf-8").write(txt)
           PY
           git config user.name "bot"
           git config user.email "bot@example.org"
           git add content/wechselkurse/ppp/_index.md content/wechselkurse/ppp/_index.en.md
-          git commit -m "Fix EUR/CNY valuation sign and EUR/USD comparison in PPP texts"
+          git commit -m "Split PPP explanations into how-to-read and key findings"
           git push
