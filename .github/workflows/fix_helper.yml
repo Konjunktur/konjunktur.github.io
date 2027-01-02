@@ -4,108 +4,31 @@ on:
 permissions:
   contents: write
 jobs:
-  automate_ppp_texts:
+  add_fx_overview_orientation:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Add update_ppp_texts(data, rebased) to scripts/update_wechselkurse.py
+      - name: Add orientation sentence to DE and EN Exchange Rates overview pages
         run: |
           python3 - << 'PY'
-          import textwrap
+          # 1. German overview page
+          dp = "content/wechselkurse/_index.md"
+          dt = open(dp, encoding="utf-8").read()
+          old_de = "Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds, Kreuzwechselkurse (cross rates) und Nominal- versus Kaufkraftparitätenkurse nach Gustav Cassel."
+          new_de = old_de + " Während die SZR-Betrachtung die **multilaterale Kursentwicklung** gegenüber einem globalen Währungskorb abbildet, zeigen die Kaufkraftparitätenkurse die **preisbereinigte Wettbewerbsfähigkeit** im bilateralen Vergleich."
+          assert old_de in dt, "DE intro not found"
+          open(dp, "w", encoding="utf-8").write(dt.replace(old_de, new_de, 1))
 
-          p = "scripts/update_wechselkurse.py"
-          t = open(p, encoding="utf-8").read()
-
-          fn = '''
-          def update_ppp_texts(data, rebased):
-              valid = [idx for idx in data.index if np.isfinite(data.loc[idx, "PPP_EUR/USD"]) and np.isfinite(rebased.loc[idx, "DEU"])]
-              if not valid:
-                  return
-              per = valid[-1]
-              m_idx = int(per[5:7]) - 1
-              yr = per[:4]
-              by_yr = {}
-              for idx in valid:
-                  by_yr.setdefault(idx[:4], []).append(idx)
-              complete_yrs = sorted(y for y, lst in by_yr.items() if len(lst) == 12)
-              last_yr = complete_yrs[-1] if complete_yrs else "2025"
-
-              def fmt_s(val, d, de=True, sign=False):
-                  s = f"{val:+.{d}f}" if sign else f"{val:.{d}f}"
-                  s = s.replace("-", "\u2212")
-                  return s.replace(".", ",") if de else s
-
-              uscn_r = float(data.loc[per, "PPP_USD/CNY"])
-              eucn_r = float(data.loc[per, "PPP_EUR/CNY"])
-              euus_r = float(data.loc[per, "PPP_EUR/USD"])
-              deup_r = float(data.loc[per, "PPP_DE_EUR/USD"])
-              uscn_c = float(data.loc[per, "DEV_USD/CNY"])
-              eucn_c = float(data.loc[per, "DEV_EUR/CNY"])
-              euus_c = float(data.loc[per, "DEV_EUR/USD"])
-              uscn_y = float(data.loc[by_yr[last_yr], "DEV_USD/CNY"].mean())
-              eucn_y = float(data.loc[by_yr[last_yr], "DEV_EUR/CNY"].mean())
-              euus_y = float(data.loc[by_yr[last_yr], "DEV_EUR/USD"].mean())
-              deu_cpi = float(rebased.loc[per, "DEU"])
-              ea_cpi = float(rebased.loc[per, "EA20"])
-              deu_rel = float(data.loc[per, "DE_vs_EA"])
-              deu_gap = (deup_r / euus_r - 1.0) * 100.0
-
-              rep_de = {
-                  "PPP_MONAT_DE": f"{MONTHS_DE[m_idx]} {yr}",
-                  "PPP_LAST_YR": last_yr,
-                  "PPP_USCN_RATE_DE": fmt_s(uscn_r, 2, True),
-                  "PPP_USCN_YR_DE": f"{fmt_s(uscn_y, 0, True, True)} %",
-                  "PPP_USCN_CUR_DE": f"{fmt_s(uscn_c, 1, True, True)} %",
-                  "PPP_EUCN_RATE_DE": fmt_s(eucn_r, 2, True),
-                  "PPP_EUCN_YR_DE": f"{fmt_s(eucn_y, 0, True, True)} %",
-                  "PPP_EUCN_CUR_DE": f"{fmt_s(eucn_c, 0, True, True)} %",
-                  "PPP_EUUS_RATE_DE": fmt_s(euus_r, 2, True),
-                  "PPP_EUUS_YR_DE": f"{fmt_s(euus_y, 0, True, True)} %",
-                  "PPP_EUUS_CUR_DE": f"{fmt_s(euus_c, 0, True, True)} %",
-                  "PPP_DEU_CPI_DE": fmt_s(deu_cpi, 1, True),
-                  "PPP_EA_CPI_DE": fmt_s(ea_cpi, 1, True),
-                  "PPP_DEU_REL_DE": f"{fmt_s(deu_rel, 1, True)} %",
-                  "PPP_DEU_PPP_DE": fmt_s(deup_r, 2, True),
-                  "PPP_DEU_GAP_DE": f"{fmt_s(deu_gap, 1, True)} %",
-              }
-              rep_en = {
-                  "PPP_MONAT_EN": f"{MONTHS_EN[m_idx]} {yr}",
-                  "PPP_LAST_YR": last_yr,
-                  "PPP_USCN_RATE_EN": fmt_s(uscn_r, 2, False),
-                  "PPP_USCN_YR_EN": f"{fmt_s(uscn_y, 0, False, True)}%",
-                  "PPP_USCN_CUR_EN": f"{fmt_s(uscn_c, 1, False, True)}%",
-                  "PPP_EUCN_RATE_EN": fmt_s(eucn_r, 2, False),
-                  "PPP_EUCN_YR_EN": f"{fmt_s(eucn_y, 0, False, True)}%",
-                  "PPP_EUCN_CUR_EN": f"{fmt_s(eucn_c, 0, False, True)}%",
-                  "PPP_EUUS_RATE_EN": fmt_s(euus_r, 2, False),
-                  "PPP_EUUS_YR_EN": f"{fmt_s(euus_y, 0, False, True)}%",
-                  "PPP_EUUS_CUR_EN": f"{fmt_s(euus_c, 0, False, True)}%",
-                  "PPP_DEU_CPI_EN": fmt_s(deu_cpi, 1, False),
-                  "PPP_EA_CPI_EN": fmt_s(ea_cpi, 1, False),
-                  "PPP_DEU_REL_EN": f"{fmt_s(deu_rel, 1, False)}%",
-                  "PPP_DEU_PPP_EN": fmt_s(deup_r, 2, False),
-                  "PPP_DEU_GAP_EN": f"{fmt_s(deu_gap, 1, False)}%",
-              }
-              for fpath, rmap in [
-                  (os.path.join(ROOT, "content", "wechselkurse", "ppp", "_index.md"), rep_de),
-                  (os.path.join(ROOT, "content", "wechselkurse", "ppp", "_index.en.md"), rep_en),
-              ]:
-                  txt = open(fpath, encoding="utf-8").read()
-                  for k, v in rmap.items():
-                      pat = re.compile(r"(<!--" + k + r"-->).*?(<!--/" + k + r"-->)", re.DOTALL)
-                      txt = pat.sub(lambda m, val=v: m.group(1) + val + m.group(2), txt)
-                  open(fpath, "w", encoding="utf-8").write(txt)
-              print(f"[OK] PPP-Erläuterungen auf {per} aktualisiert")
-          '''
-
-          assert "    update_index_texts(data)\n" in t
-          t = t.replace("    update_index_texts(data)\n", "    update_index_texts(data)\n    update_ppp_texts(data, rebased)\n", 1)
-          t = t.replace("\ndef main():", "\n" + textwrap.dedent(fn).strip() + "\n\n\ndef main():", 1)
-          open(p, "w", encoding="utf-8").write(t)
+          # 2. English overview page
+          ep = "content/wechselkurse/_index.en.md"
+          et = open(ep, encoding="utf-8").read()
+          old_en = "Exchange rates of major currencies against the Special Drawing Rights (SDR) of the International Monetary Fund, cross rates and nominal versus purchasing power parity exchange rates according to Gustav Cassel."
+          new_en = old_en + " While the SDR perspective captures **multilateral exchange rate movements** against a global currency basket, the purchasing power parity rates show **price-adjusted competitiveness** in bilateral comparisons."
+          assert old_en in et, "EN intro not found"
+          open(ep, "w", encoding="utf-8").write(et.replace(old_en, new_en, 1))
           PY
-          python3 -m py_compile scripts/update_wechselkurse.py
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add scripts/update_wechselkurse.py
-          git commit -m "Automate PPP explanation numbers in update_wechselkurse.py"
+          git add content/wechselkurse/_index.md content/wechselkurse/_index.en.md
+          git commit -m "Add orientation sentence to DE and EN Exchange Rates overview pages"
           git push
