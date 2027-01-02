@@ -4,51 +4,108 @@ on:
 permissions:
   contents: write
 jobs:
-  insert_ppp_markers:
+  automate_ppp_texts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Insert dynamic HTML markers into DE and EN PPP markdown files
+      - name: Add update_ppp_texts(data, rebased) to scripts/update_wechselkurse.py
         run: |
           python3 - << 'PY'
-          dp = "content/wechselkurse/ppp/_index.md"
-          dt = open(dp, encoding="utf-8").read()
-          de_pairs = [
-              ("auf 6,63 CNY/USD im November 2026", "auf <!--PPP_USCN_RATE_DE-->6,63<!--/PPP_USCN_RATE_DE--> CNY/USD im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE-->"),
-              ("(Jahresdurchschnitt 2025 +5 %); im jüngsten Monat November 2026 liegt der Kurs mit +0,6 % nahe an der Parität.", "(Jahresdurchschnitt <!--PPP_LAST_YR-->2025<!--/PPP_LAST_YR--> <!--PPP_USCN_YR_DE-->+5 %<!--/PPP_USCN_YR_DE-->); im jüngsten Monat <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> liegt der Kurs bei <!--PPP_USCN_CUR_DE-->+0,6 %<!--/PPP_USCN_CUR_DE-->."),
-              ("auf 8,66 CNY/EUR im November 2026", "auf <!--PPP_EUCN_RATE_DE-->8,66<!--/PPP_EUCN_RATE_DE--> CNY/EUR im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE-->"),
-              ("im Jahresdurchschnitt 2025 betrug die Abweichung −9 %, im jüngsten Monat November 2026 −15 %.", "im Jahresdurchschnitt <!--PPP_LAST_YR-->2025<!--/PPP_LAST_YR--> betrug die Abweichung <!--PPP_EUCN_YR_DE-->−9 %<!--/PPP_EUCN_YR_DE-->, im jüngsten Monat <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> <!--PPP_EUCN_CUR_DE-->−15 %<!--/PPP_EUCN_CUR_DE-->."),
-              ("auf 1,31 USD/EUR im November 2026", "auf <!--PPP_EUUS_RATE_DE-->1,31<!--/PPP_EUUS_RATE_DE--> USD/EUR im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE-->"),
-              ("(Jahresdurchschnitt 2025 −14 %, jüngster Monat November 2026 −15 %)", "(Jahresdurchschnitt <!--PPP_LAST_YR-->2025<!--/PPP_LAST_YR--> <!--PPP_EUUS_YR_DE-->−14 %<!--/PPP_EUUS_YR_DE-->, jüngster Monat <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> <!--PPP_EUUS_CUR_DE-->−15 %<!--/PPP_EUUS_CUR_DE-->)"),
-              ("Im November 2026 liegt das deutsche Preisniveau bei 176,5 gegenüber 181,8 für die EWU, also bei 97,1 % des EWU-Niveaus.", "Im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> liegt das deutsche Preisniveau bei <!--PPP_DEU_CPI_DE-->176,5<!--/PPP_DEU_CPI_DE--> gegenüber <!--PPP_EA_CPI_DE-->181,8<!--/PPP_EA_CPI_DE--> für die EWU, also bei <!--PPP_DEU_REL_DE-->97,1 %<!--/PPP_DEU_REL_DE--> des EWU-Niveaus."),
-              ("Im November 2026 beträgt er 1,35 USD je EUR gegenüber 1,31 USD je EUR für die EWU, also 3,0 % mehr.", "Im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> beträgt er <!--PPP_DEU_PPP_DE-->1,35<!--/PPP_DEU_PPP_DE--> USD je EUR gegenüber <!--PPP_EUUS_RATE_DE-->1,31<!--/PPP_EUUS_RATE_DE--> USD je EUR für die EWU, also <!--PPP_DEU_GAP_DE-->3,0 %<!--/PPP_DEU_GAP_DE--> mehr."),
-              ("eine zusätzliche reale Unterbewertung von 3,0 % hinzu", "eine zusätzliche reale Unterbewertung von <!--PPP_DEU_GAP_DE-->3,0 %<!--/PPP_DEU_GAP_DE--> hinzu"),
-          ]
-          for old, new in de_pairs:
-              assert old in dt, f"Missing DE: {old}"
-              dt = dt.replace(old, new, 1)
-          open(dp, "w", encoding="utf-8").write(dt)
+          import textwrap
 
-          ep = "content/wechselkurse/ppp/_index.en.md"
-          et = open(ep, encoding="utf-8").read()
-          en_pairs = [
-              ("to 6.63 CNY/USD in November 2026", "to <!--PPP_USCN_RATE_EN-->6.63<!--/PPP_USCN_RATE_EN--> CNY/USD in <!--PPP_MONAT_EN-->November 2026<!--/PPP_MONAT_EN-->"),
-              ("(annual average 2025 +5%); in the latest month, November 2026, the rate is close to parity at +0.6%.", "(annual average <!--PPP_LAST_YR-->2025<!--/PPP_LAST_YR--> <!--PPP_USCN_YR_EN-->+5%<!--/PPP_USCN_YR_EN-->); in the latest month, <!--PPP_MONAT_EN-->November 2026<!--/PPP_MONAT_EN-->, the deviation stands at <!--PPP_USCN_CUR_EN-->+0.6%<!--/PPP_USCN_CUR_EN-->."),
-              ("to 8.66 CNY/EUR in November 2026", "to <!--PPP_EUCN_RATE_EN-->8.66<!--/PPP_EUCN_RATE_EN--> CNY/EUR in <!--PPP_MONAT_EN-->November 2026<!--/PPP_MONAT_EN-->"),
-              ("the deviation was −9% on annual average in 2025 and −15% in the latest month, November 2026.", "the deviation was <!--PPP_EUCN_YR_EN-->−9%<!--/PPP_EUCN_YR_EN--> on annual average in <!--PPP_LAST_YR-->2025<!--/PPP_LAST_YR--> and <!--PPP_EUCN_CUR_EN-->−15%<!--/PPP_EUCN_CUR_EN--> in the latest month, <!--PPP_MONAT_EN-->November 2026<!--/PPP_MONAT_EN-->."),
-              ("to 1.31 USD/EUR in November 2026", "to <!--PPP_EUUS_RATE_EN-->1.31<!--/PPP_EUUS_RATE_EN--> USD/EUR in <!--PPP_MONAT_EN-->November 2026<!--/PPP_MONAT_EN-->"),
-              ("(annual average 2025 −14%, latest month November 2026 −15%)", "(annual average <!--PPP_LAST_YR-->2025<!--/PPP_LAST_YR--> <!--PPP_EUUS_YR_EN-->−14%<!--/PPP_EUUS_YR_EN-->, latest month <!--PPP_MONAT_EN-->November 2026<!--/PPP_MONAT_EN--> <!--PPP_EUUS_CUR_EN-->−15%<!--/PPP_EUUS_CUR_EN-->)"),
-              ("In November 2026 the German price level stands at 176.5 versus 181.8 for the Euro area, i.e. at 97.1% of the Euro-area level.", "In <!--PPP_MONAT_EN-->November 2026<!--/PPP_MONAT_EN--> the German price level stands at <!--PPP_DEU_CPI_EN-->176.5<!--/PPP_DEU_CPI_EN--> versus <!--PPP_EA_CPI_EN-->181.8<!--/PPP_EA_CPI_EN--> for the Euro area, i.e. at <!--PPP_DEU_REL_EN-->97.1%<!--/PPP_DEU_REL_EN--> of the Euro-area level."),
-              ("in November 2026 it amounts to 1.35 USD per EUR versus 1.31 USD per EUR for the Euro area, i.e. 3.0% more.", "in <!--PPP_MONAT_EN-->November 2026<!--/PPP_MONAT_EN--> it amounts to <!--PPP_DEU_PPP_EN-->1.35<!--/PPP_DEU_PPP_EN--> USD per EUR versus <!--PPP_EUUS_RATE_EN-->1.31<!--/PPP_EUUS_RATE_EN--> USD per EUR for the Euro area, i.e. <!--PPP_DEU_GAP_EN-->3.0%<!--/PPP_DEU_GAP_EN--> more."),
-              ("additional real undervaluation of 3.0% comes", "additional real undervaluation of <!--PPP_DEU_GAP_EN-->3.0%<!--/PPP_DEU_GAP_EN--> comes"),
-          ]
-          for old, new in en_pairs:
-              assert old in et, f"Missing EN: {old}"
-              et = et.replace(old, new, 1)
-          open(ep, "w", encoding="utf-8").write(et)
+          p = "scripts/update_wechselkurse.py"
+          t = open(p, encoding="utf-8").read()
+
+          fn = '''
+          def update_ppp_texts(data, rebased):
+              valid = [idx for idx in data.index if np.isfinite(data.loc[idx, "PPP_EUR/USD"]) and np.isfinite(rebased.loc[idx, "DEU"])]
+              if not valid:
+                  return
+              per = valid[-1]
+              m_idx = int(per[5:7]) - 1
+              yr = per[:4]
+              by_yr = {}
+              for idx in valid:
+                  by_yr.setdefault(idx[:4], []).append(idx)
+              complete_yrs = sorted(y for y, lst in by_yr.items() if len(lst) == 12)
+              last_yr = complete_yrs[-1] if complete_yrs else "2025"
+
+              def fmt_s(val, d, de=True, sign=False):
+                  s = f"{val:+.{d}f}" if sign else f"{val:.{d}f}"
+                  s = s.replace("-", "\u2212")
+                  return s.replace(".", ",") if de else s
+
+              uscn_r = float(data.loc[per, "PPP_USD/CNY"])
+              eucn_r = float(data.loc[per, "PPP_EUR/CNY"])
+              euus_r = float(data.loc[per, "PPP_EUR/USD"])
+              deup_r = float(data.loc[per, "PPP_DE_EUR/USD"])
+              uscn_c = float(data.loc[per, "DEV_USD/CNY"])
+              eucn_c = float(data.loc[per, "DEV_EUR/CNY"])
+              euus_c = float(data.loc[per, "DEV_EUR/USD"])
+              uscn_y = float(data.loc[by_yr[last_yr], "DEV_USD/CNY"].mean())
+              eucn_y = float(data.loc[by_yr[last_yr], "DEV_EUR/CNY"].mean())
+              euus_y = float(data.loc[by_yr[last_yr], "DEV_EUR/USD"].mean())
+              deu_cpi = float(rebased.loc[per, "DEU"])
+              ea_cpi = float(rebased.loc[per, "EA20"])
+              deu_rel = float(data.loc[per, "DE_vs_EA"])
+              deu_gap = (deup_r / euus_r - 1.0) * 100.0
+
+              rep_de = {
+                  "PPP_MONAT_DE": f"{MONTHS_DE[m_idx]} {yr}",
+                  "PPP_LAST_YR": last_yr,
+                  "PPP_USCN_RATE_DE": fmt_s(uscn_r, 2, True),
+                  "PPP_USCN_YR_DE": f"{fmt_s(uscn_y, 0, True, True)} %",
+                  "PPP_USCN_CUR_DE": f"{fmt_s(uscn_c, 1, True, True)} %",
+                  "PPP_EUCN_RATE_DE": fmt_s(eucn_r, 2, True),
+                  "PPP_EUCN_YR_DE": f"{fmt_s(eucn_y, 0, True, True)} %",
+                  "PPP_EUCN_CUR_DE": f"{fmt_s(eucn_c, 0, True, True)} %",
+                  "PPP_EUUS_RATE_DE": fmt_s(euus_r, 2, True),
+                  "PPP_EUUS_YR_DE": f"{fmt_s(euus_y, 0, True, True)} %",
+                  "PPP_EUUS_CUR_DE": f"{fmt_s(euus_c, 0, True, True)} %",
+                  "PPP_DEU_CPI_DE": fmt_s(deu_cpi, 1, True),
+                  "PPP_EA_CPI_DE": fmt_s(ea_cpi, 1, True),
+                  "PPP_DEU_REL_DE": f"{fmt_s(deu_rel, 1, True)} %",
+                  "PPP_DEU_PPP_DE": fmt_s(deup_r, 2, True),
+                  "PPP_DEU_GAP_DE": f"{fmt_s(deu_gap, 1, True)} %",
+              }
+              rep_en = {
+                  "PPP_MONAT_EN": f"{MONTHS_EN[m_idx]} {yr}",
+                  "PPP_LAST_YR": last_yr,
+                  "PPP_USCN_RATE_EN": fmt_s(uscn_r, 2, False),
+                  "PPP_USCN_YR_EN": f"{fmt_s(uscn_y, 0, False, True)}%",
+                  "PPP_USCN_CUR_EN": f"{fmt_s(uscn_c, 1, False, True)}%",
+                  "PPP_EUCN_RATE_EN": fmt_s(eucn_r, 2, False),
+                  "PPP_EUCN_YR_EN": f"{fmt_s(eucn_y, 0, False, True)}%",
+                  "PPP_EUCN_CUR_EN": f"{fmt_s(eucn_c, 0, False, True)}%",
+                  "PPP_EUUS_RATE_EN": fmt_s(euus_r, 2, False),
+                  "PPP_EUUS_YR_EN": f"{fmt_s(euus_y, 0, False, True)}%",
+                  "PPP_EUUS_CUR_EN": f"{fmt_s(euus_c, 0, False, True)}%",
+                  "PPP_DEU_CPI_EN": fmt_s(deu_cpi, 1, False),
+                  "PPP_EA_CPI_EN": fmt_s(ea_cpi, 1, False),
+                  "PPP_DEU_REL_EN": f"{fmt_s(deu_rel, 1, False)}%",
+                  "PPP_DEU_PPP_EN": fmt_s(deup_r, 2, False),
+                  "PPP_DEU_GAP_EN": f"{fmt_s(deu_gap, 1, False)}%",
+              }
+              for fpath, rmap in [
+                  (os.path.join(ROOT, "content", "wechselkurse", "ppp", "_index.md"), rep_de),
+                  (os.path.join(ROOT, "content", "wechselkurse", "ppp", "_index.en.md"), rep_en),
+              ]:
+                  txt = open(fpath, encoding="utf-8").read()
+                  for k, v in rmap.items():
+                      pat = re.compile(r"(<!--" + k + r"-->).*?(<!--/" + k + r"-->)", re.DOTALL)
+                      txt = pat.sub(lambda m, val=v: m.group(1) + val + m.group(2), txt)
+                  open(fpath, "w", encoding="utf-8").write(txt)
+              print(f"[OK] PPP-Erläuterungen auf {per} aktualisiert")
+          '''
+
+          assert "    update_index_texts(data)\n" in t
+          t = t.replace("    update_index_texts(data)\n", "    update_index_texts(data)\n    update_ppp_texts(data, rebased)\n", 1)
+          t = t.replace("\ndef main():", "\n" + textwrap.dedent(fn).strip() + "\n\n\ndef main():", 1)
+          open(p, "w", encoding="utf-8").write(t)
           PY
+          python3 -m py_compile scripts/update_wechselkurse.py
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add content/wechselkurse/ppp/_index.md content/wechselkurse/ppp/_index.en.md
-          git commit -m "Insert dynamic update markers into DE and EN PPP pages"
+          git add scripts/update_wechselkurse.py
+          git commit -m "Automate PPP explanation numbers in update_wechselkurse.py"
           git push
