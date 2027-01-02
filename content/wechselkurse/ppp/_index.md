@@ -53,7 +53,7 @@ Ausgehend vom Januar 1999, dem Beginn der Europäischen Währungsunion (EWU) mit
 - [Tabelle als PNG](/wechselkurse/ppp_usd_cny_tabelle.png)
 
 - *Erläuterung* – Chinesische Yuan je 1 US-Dollar: nominaler Wechselkurs (durchgezogene Linie) gegenüber dem KKP-Wechselkurs (gestrichelte Linie), Ausgangswert Januar 1999. Liegt der nominale Kurs unter dem KKP-Wechselkurs (man erhält also weniger Yuan für 1 US-Dollar als es den Preisverhältnissen entspricht), ist der Yuan real überbewertet (US-amerikanische Waren sind preislich wettbewerbsfähiger, chinesische Waren teurer; der Yuan hat Abwertungsbedarf). Liegt der nominale Kurs über dem KKP-Wechselkurs, ist der Yuan real unterbewertet (chinesische Exporte genießen einen Preisvorteil; der Yuan hat Aufwertungsbedarf). 
-  - **Befund:** Der KKP-Kurs sinkt von 8,28 CNY/USD im Januar 1999 auf 6,63 CNY/USD im November 2026. Aus den Daten abgeleitet: 1999 bis 2007 lag der Nominalkurs über dem KKP-Kurs (höchster Jahresdurchschnitt 2003 +12 %), 2008 bis 2023 durchweg darunter (tiefster Jahresdurchschnitt 2014 −23 %). 2024 und 2025 war der Yuan erneut real unterbewertet (Jahresdurchschnitt 2025 +5 %); im jüngsten Monat November 2026 liegt der Kurs mit +0,6 % nahe an der Parität.
+  - **Befund:** Der KKP-Kurs sinkt von 8,28 CNY/USD im Januar 1999 auf <!--PPP_USCN_RATE_DE-->6,63<!--/PPP_USCN_RATE_DE--> CNY/USD im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE-->. Aus den Daten abgeleitet: 1999 bis 2007 lag der Nominalkurs über dem KKP-Kurs (höchster Jahresdurchschnitt 2003 +12 %), 2008 bis 2023 durchweg darunter (tiefster Jahresdurchschnitt 2014 −23 %). 2024 und 2025 war der Yuan erneut real unterbewertet (Jahresdurchschnitt <!--PPP_LAST_YR-->2025<!--/PPP_LAST_YR--> <!--PPP_USCN_YR_DE-->+5 %<!--/PPP_USCN_YR_DE-->); im jüngsten Monat <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> liegt der Kurs bei <!--PPP_USCN_CUR_DE-->+0,6 %<!--/PPP_USCN_CUR_DE-->.
 
 ---
 
@@ -65,7 +65,7 @@ Ausgehend vom Januar 1999, dem Beginn der Europäischen Währungsunion (EWU) mit
 - [Tabelle als PNG](/wechselkurse/ppp_eur_cny_tabelle.png)
 
 - *Erläuterung* – Chinesische Yuan je 1 Euro: nominaler Wechselkurs (durchgezogene Linie) gegenüber dem KKP-Wechselkurs (gestrichelte Linie), Ausgangswert Januar 1999. Liegt der nominale Kurs unter dem KKP-Wechselkurs (man erhält also weniger Yuan für 1 Euro als es den Preisverhältnissen entspricht), ist der Yuan real überbewertet (europäische Waren sind preislich wettbewerbsfähiger, chinesische Waren teurer; der Yuan hat Abwertungsbedarf). Liegt der nominale Kurs über dem KKP-Wechselkurs, ist der Yuan real unterbewertet (chinesische Exporte genießen einen Preisvorteil; der Yuan hat Aufwertungsbedarf). 
-  - **Befund:** Der KKP-Kurs sinkt von 9,61 CNY/EUR im Januar 1999 auf 8,66 CNY/EUR im November 2026. Aus den Daten abgeleitet: 1999 bis 2002 war der Euro gegenüber dem Yuan unterbewertet, 2003 bis 2009 überbewertet (höchster Jahresdurchschnitt 2004 +15 %). Seit 2010 ist der Euro gegenüber dem Yuan durchgehend real unterbewertet bzw. der Yuan real überbewertet (tiefster Jahresdurchschnitt 2015 −30 %); im Jahresdurchschnitt 2025 betrug die Abweichung −9 %, im jüngsten Monat November 2026 −15 %.
+  - **Befund:** Der KKP-Kurs sinkt von 9,61 CNY/EUR im Januar 1999 auf <!--PPP_EUCN_RATE_DE-->8,66<!--/PPP_EUCN_RATE_DE--> CNY/EUR im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE-->. Aus den Daten abgeleitet: 1999 bis 2002 war der Euro gegenüber dem Yuan unterbewertet, 2003 bis 2009 überbewertet (höchster Jahresdurchschnitt 2004 +15 %). Seit 2010 ist der Euro gegenüber dem Yuan durchgehend real unterbewertet bzw. der Yuan real überbewertet (tiefster Jahresdurchschnitt 2015 −30 %); im Jahresdurchschnitt <!--PPP_LAST_YR-->2025<!--/PPP_LAST_YR--> betrug die Abweichung <!--PPP_EUCN_YR_DE-->−9 %<!--/PPP_EUCN_YR_DE-->, im jüngsten Monat <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> <!--PPP_EUCN_CUR_DE-->−15 %<!--/PPP_EUCN_CUR_DE-->.
 
 ---
 
@@ -77,7 +77,7 @@ Ausgehend vom Januar 1999, dem Beginn der Europäischen Währungsunion (EWU) mit
 - [Tabelle als PNG](/wechselkurse/ppp_eur_usd_tabelle.png)
 
 - *Erläuterung* – US-Dollar je 1 Euro: nominaler Wechselkurs (durchgezogene Linie) gegenüber dem KKP-Wechselkurs (gestrichelte Linie), Ausgangswert Januar 1999. Liegt der nominale Kurs unter dem KKP-Wechselkurs (man erhält weniger US-Dollar für 1 Euro als es den Preisverhältnissen entspricht), ist der Euro real unterbewertet (europäische Exporte sind preislich günstiger als US-Waren; der Euro hat Aufwertungsbedarf). Liegt der nominale Kurs über dem KKP-Wechselkurs, ist der Euro real überbewertet (US-Waren haben einen Preisvorteil; der Euro hat Abwertungsbedarf). 
-  - **Befund:** Der KKP-Kurs steigt von 1,16 USD/EUR im Januar 1999 auf 1,31 USD/EUR im November 2026. Aus den Daten abgeleitet: 1999 bis 2003 war der Euro gegenüber dem Dollar unterbewertet (Jahresdurchschnitt 2000 −22 %), 2004 bis 2014 überbewertet (höchster Jahresdurchschnitt 2008 +19 %). Seit 2015 ist er durchgehend unterbewertet (Jahresdurchschnitt 2025 −14 %, jüngster Monat November 2026 −15 %); entsprechend ist der US-Dollar überbewertet.
+  - **Befund:** Der KKP-Kurs steigt von 1,16 USD/EUR im Januar 1999 auf <!--PPP_EUUS_RATE_DE-->1,31<!--/PPP_EUUS_RATE_DE--> USD/EUR im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE-->. Aus den Daten abgeleitet: 1999 bis 2003 war der Euro gegenüber dem Dollar unterbewertet (Jahresdurchschnitt 2000 −22 %), 2004 bis 2014 überbewertet (höchster Jahresdurchschnitt 2008 +19 %). Seit 2015 ist er durchgehend unterbewertet (Jahresdurchschnitt <!--PPP_LAST_YR-->2025<!--/PPP_LAST_YR--> <!--PPP_EUUS_YR_DE-->−14 %<!--/PPP_EUUS_YR_DE-->, jüngster Monat <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> <!--PPP_EUUS_CUR_DE-->−15 %<!--/PPP_EUUS_CUR_DE-->); entsprechend ist der US-Dollar überbewertet.
 
 ---
 
@@ -88,7 +88,7 @@ Ausgehend vom Januar 1999, dem Beginn der Europäischen Währungsunion (EWU) mit
 - [In Vollbild anzeigen](/wechselkurse/ppp_deu_real.png)
 - [Tabelle als PNG](/wechselkurse/ppp_deu_real_tabelle.png)
 
-- *Erläuterung* – Deutscher Verbraucherpreisindex (DEU, gestrichelt) im Vergleich zum EWU-Durchschnitt (durchgezogene Linie), jeweils Januar 1999 = 100. Ein schwächerer Anstieg der deutschen Preise bedeutet eine reale Abwertung Deutschlands innerhalb der Währungsunion: Im November 2026 liegt das deutsche Preisniveau bei 176,5 gegenüber 181,8 für die EWU, also bei 97,1 % des EWU-Niveaus.
+- *Erläuterung* – Deutscher Verbraucherpreisindex (DEU, gestrichelt) im Vergleich zum EWU-Durchschnitt (durchgezogene Linie), jeweils Januar 1999 = 100. Ein schwächerer Anstieg der deutschen Preise bedeutet eine reale Abwertung Deutschlands innerhalb der Währungsunion: Im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> liegt das deutsche Preisniveau bei <!--PPP_DEU_CPI_DE-->176,5<!--/PPP_DEU_CPI_DE--> gegenüber <!--PPP_EA_CPI_DE-->181,8<!--/PPP_EA_CPI_DE--> für die EWU, also bei <!--PPP_DEU_REL_DE-->97,1 %<!--/PPP_DEU_REL_DE--> des EWU-Niveaus.
 
 ---
 
@@ -99,7 +99,7 @@ Ausgehend vom Januar 1999, dem Beginn der Europäischen Währungsunion (EWU) mit
 - [In Vollbild anzeigen](/wechselkurse/ppp_deu_ppp.png)
 - [Tabelle als PNG](/wechselkurse/ppp_deu_ppp_tabelle.png)
 
-- *Erläuterung* – US-Dollar je 1 Euro: nominaler EUR/USD-Kurs (durchgezogene Linie), KKP-Wechselkurs der EWU (gestrichelt) und rechnerischer KKP-Wechselkurs auf Basis deutscher Preise (DEU, gepunktet), Ausgangswert Januar 1999. Da das deutsche Preisniveau unter dem EWU-Durchschnitt liegt, erhält man aus deutschen Preisen einen höheren KKP-Wechselkurs: Im November 2026 beträgt er 1,35 USD je EUR gegenüber 1,31 USD je EUR für die EWU, also 3,0 % mehr. Der nominale Kurs liegt unter beiden KKP-Kursen; aus deutscher Perspektive kommt zur realen Unterbewertung des Euro gegenüber dem US-Dollar eine zusätzliche reale Unterbewertung von 3,0 % hinzu (höchster Jahresdurchschnitt dieser Abweichung 2012 +5,7 %).
+- *Erläuterung* – US-Dollar je 1 Euro: nominaler EUR/USD-Kurs (durchgezogene Linie), KKP-Wechselkurs der EWU (gestrichelt) und rechnerischer KKP-Wechselkurs auf Basis deutscher Preise (DEU, gepunktet), Ausgangswert Januar 1999. Da das deutsche Preisniveau unter dem EWU-Durchschnitt liegt, erhält man aus deutschen Preisen einen höheren KKP-Wechselkurs: Im <!--PPP_MONAT_DE-->November 2026<!--/PPP_MONAT_DE--> beträgt er <!--PPP_DEU_PPP_DE-->1,35<!--/PPP_DEU_PPP_DE--> USD je EUR gegenüber <!--PPP_EUUS_RATE_DE-->1,31<!--/PPP_EUUS_RATE_DE--> USD je EUR für die EWU, also <!--PPP_DEU_GAP_DE-->3,0 %<!--/PPP_DEU_GAP_DE--> mehr. Der nominale Kurs liegt unter beiden KKP-Kursen; aus deutscher Perspektive kommt zur realen Unterbewertung des Euro gegenüber dem US-Dollar eine zusätzliche reale Unterbewertung von <!--PPP_DEU_GAP_DE-->3,0 %<!--/PPP_DEU_GAP_DE--> hinzu (höchster Jahresdurchschnitt dieser Abweichung 2012 +5,7 %).
 
 ---
 
