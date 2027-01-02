@@ -1274,6 +1274,87 @@ def workbook_ppp(lang, rebased, infl, data, stand):
     print(f"[OK] {os.path.basename(path)}")
 
 
+def update_ppp_texts(data, rebased):
+    valid = [idx for idx in data.index if np.isfinite(data.loc[idx, "PPP_EUR/USD"]) and np.isfinite(rebased.loc[idx, "DEU"])]
+    if not valid:
+        return
+    per = valid[-1]
+    m_idx = int(per[5:7]) - 1
+    yr = per[:4]
+    by_yr = {}
+    for idx in valid:
+        by_yr.setdefault(idx[:4], []).append(idx)
+    complete_yrs = sorted(y for y, lst in by_yr.items() if len(lst) == 12)
+    last_yr = complete_yrs[-1] if complete_yrs else "2025"
+
+    def fmt_s(val, d, de=True, sign=False):
+        s = f"{val:+.{d}f}" if sign else f"{val:.{d}f}"
+        s = s.replace("-", "−")
+        return s.replace(".", ",") if de else s
+
+    uscn_r = float(data.loc[per, "PPP_USD/CNY"])
+    eucn_r = float(data.loc[per, "PPP_EUR/CNY"])
+    euus_r = float(data.loc[per, "PPP_EUR/USD"])
+    deup_r = float(data.loc[per, "PPP_DE_EUR/USD"])
+    uscn_c = float(data.loc[per, "DEV_USD/CNY"])
+    eucn_c = float(data.loc[per, "DEV_EUR/CNY"])
+    euus_c = float(data.loc[per, "DEV_EUR/USD"])
+    uscn_y = float(data.loc[by_yr[last_yr], "DEV_USD/CNY"].mean())
+    eucn_y = float(data.loc[by_yr[last_yr], "DEV_EUR/CNY"].mean())
+    euus_y = float(data.loc[by_yr[last_yr], "DEV_EUR/USD"].mean())
+    deu_cpi = float(rebased.loc[per, "DEU"])
+    ea_cpi = float(rebased.loc[per, "EA20"])
+    deu_rel = float(data.loc[per, "DE_vs_EA"])
+    deu_gap = (deup_r / euus_r - 1.0) * 100.0
+
+    rep_de = {
+        "PPP_MONAT_DE": f"{MONTHS_DE[m_idx]} {yr}",
+        "PPP_LAST_YR": last_yr,
+        "PPP_USCN_RATE_DE": fmt_s(uscn_r, 2, True),
+        "PPP_USCN_YR_DE": f"{fmt_s(uscn_y, 0, True, True)} %",
+        "PPP_USCN_CUR_DE": f"{fmt_s(uscn_c, 1, True, True)} %",
+        "PPP_EUCN_RATE_DE": fmt_s(eucn_r, 2, True),
+        "PPP_EUCN_YR_DE": f"{fmt_s(eucn_y, 0, True, True)} %",
+        "PPP_EUCN_CUR_DE": f"{fmt_s(eucn_c, 0, True, True)} %",
+        "PPP_EUUS_RATE_DE": fmt_s(euus_r, 2, True),
+        "PPP_EUUS_YR_DE": f"{fmt_s(euus_y, 0, True, True)} %",
+        "PPP_EUUS_CUR_DE": f"{fmt_s(euus_c, 0, True, True)} %",
+        "PPP_DEU_CPI_DE": fmt_s(deu_cpi, 1, True),
+        "PPP_EA_CPI_DE": fmt_s(ea_cpi, 1, True),
+        "PPP_DEU_REL_DE": f"{fmt_s(deu_rel, 1, True)} %",
+        "PPP_DEU_PPP_DE": fmt_s(deup_r, 2, True),
+        "PPP_DEU_GAP_DE": f"{fmt_s(deu_gap, 1, True)} %",
+    }
+    rep_en = {
+        "PPP_MONAT_EN": f"{MONTHS_EN[m_idx]} {yr}",
+        "PPP_LAST_YR": last_yr,
+        "PPP_USCN_RATE_EN": fmt_s(uscn_r, 2, False),
+        "PPP_USCN_YR_EN": f"{fmt_s(uscn_y, 0, False, True)}%",
+        "PPP_USCN_CUR_EN": f"{fmt_s(uscn_c, 1, False, True)}%",
+        "PPP_EUCN_RATE_EN": fmt_s(eucn_r, 2, False),
+        "PPP_EUCN_YR_EN": f"{fmt_s(eucn_y, 0, False, True)}%",
+        "PPP_EUCN_CUR_EN": f"{fmt_s(eucn_c, 0, False, True)}%",
+        "PPP_EUUS_RATE_EN": fmt_s(euus_r, 2, False),
+        "PPP_EUUS_YR_EN": f"{fmt_s(euus_y, 0, False, True)}%",
+        "PPP_EUUS_CUR_EN": f"{fmt_s(euus_c, 0, False, True)}%",
+        "PPP_DEU_CPI_EN": fmt_s(deu_cpi, 1, False),
+        "PPP_EA_CPI_EN": fmt_s(ea_cpi, 1, False),
+        "PPP_DEU_REL_EN": f"{fmt_s(deu_rel, 1, False)}%",
+        "PPP_DEU_PPP_EN": fmt_s(deup_r, 2, False),
+        "PPP_DEU_GAP_EN": f"{fmt_s(deu_gap, 1, False)}%",
+    }
+    for fpath, rmap in [
+        (os.path.join(ROOT, "content", "wechselkurse", "ppp", "_index.md"), rep_de),
+        (os.path.join(ROOT, "content", "wechselkurse", "ppp", "_index.en.md"), rep_en),
+    ]:
+        txt = open(fpath, encoding="utf-8").read()
+        for k, v in rmap.items():
+            pat = re.compile(r"(<!--" + k + r"-->).*?(<!--/" + k + r"-->)", re.DOTALL)
+            txt = pat.sub(lambda m, val=v: m.group(1) + val + m.group(2), txt)
+        open(fpath, "w", encoding="utf-8").write(txt)
+    print(f"[OK] PPP-Erläuterungen auf {per} aktualisiert")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", action="store_true", help="nur lokale OECD-Caches verwenden")
@@ -1285,6 +1366,7 @@ def main():
     data = build_derived(fx, rebased)
     print(f"[OK] Abgeleitete Reihen: {len(data)} Monate, SZR 2010-Basis geprüft")
     update_index_texts(data)
+    update_ppp_texts(data, rebased)
     for lang in ("de", "en"):
         render_szr(data, lang)
         render_ppp(cpi, rebased, infl, data, lang)
