@@ -4,31 +4,24 @@ on:
 permissions:
   contents: write
 jobs:
-  add_fx_overview_orientation:
+  fix_cny_subtitle_singular:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Add orientation sentence to DE and EN Exchange Rates overview pages
+      - name: Change Chinesische Yuan to Chinesischer Yuan in update_wechselkurse.py
         run: |
           python3 - << 'PY'
-          # 1. German overview page
-          dp = "content/wechselkurse/_index.md"
-          dt = open(dp, encoding="utf-8").read()
-          old_de = "Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds, Kreuzwechselkurse (cross rates) und Nominal- versus Kaufkraftparitätenkurse nach Gustav Cassel."
-          new_de = old_de + " Während die SZR-Betrachtung die **multilaterale Kursentwicklung** gegenüber einem globalen Währungskorb abbildet, zeigen die Kaufkraftparitätenkurse die **preisbereinigte Wettbewerbsfähigkeit** im bilateralen Vergleich."
-          assert old_de in dt, "DE intro not found"
-          open(dp, "w", encoding="utf-8").write(dt.replace(old_de, new_de, 1))
-
-          # 2. English overview page
-          ep = "content/wechselkurse/_index.en.md"
-          et = open(ep, encoding="utf-8").read()
-          old_en = "Exchange rates of major currencies against the Special Drawing Rights (SDR) of the International Monetary Fund, cross rates and nominal versus purchasing power parity exchange rates according to Gustav Cassel."
-          new_en = old_en + " While the SDR perspective captures **multilateral exchange rate movements** against a global currency basket, the purchasing power parity rates show **price-adjusted competitiveness** in bilateral comparisons."
-          assert old_en in et, "EN intro not found"
-          open(ep, "w", encoding="utf-8").write(et.replace(old_en, new_en, 1))
+          p = "scripts/update_wechselkurse.py"
+          t = open(p, encoding="utf-8").read()
+          assert '"Chinesische Yuan je 1 US-Dollar"' in t
+          assert '"Chinesische Yuan je 1 Euro"' in t
+          t = t.replace('"Chinesische Yuan je 1 US-Dollar"', '"Chinesischer Yuan je 1 US-Dollar"', 1)
+          t = t.replace('"Chinesische Yuan je 1 Euro"', '"Chinesischer Yuan je 1 Euro"', 1)
+          open(p, "w", encoding="utf-8").write(t)
           PY
+          python3 -m py_compile scripts/update_wechselkurse.py
           git config user.name "bot"
           git config user.email "bot@example.org"
-          git add content/wechselkurse/_index.md content/wechselkurse/_index.en.md
-          git commit -m "Add orientation sentence to DE and EN Exchange Rates overview pages"
+          git add scripts/update_wechselkurse.py
+          git commit -m "Use singular Chinesischer Yuan in PPP chart subtitles"
           git push
