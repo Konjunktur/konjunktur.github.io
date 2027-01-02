@@ -826,7 +826,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
             "ppp_usd_cny",
             "China – USA: USD/CNY",
             "China – USA: USD/CNY",
-            "Chinesische Yuan je 1 US-Dollar"
+            "Chinesischer Yuan je 1 US-Dollar"
             if lang == "de" else
             "Chinese yuan per 1 US dollar",
             "USD/CNY", "PPP_USD/CNY",
@@ -835,7 +835,7 @@ def render_ppp(cpi, rebased, infl, data, lang):
             "ppp_eur_cny",
             "China – EWU: EUR/CNY",
             "China – Euro area: EUR/CNY",
-            "Chinesische Yuan je 1 Euro"
+            "Chinesischer Yuan je 1 Euro"
             if lang == "de" else
             "Chinese yuan per 1 Euro",
             "EUR/CNY", "PPP_EUR/CNY",
