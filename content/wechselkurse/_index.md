@@ -2,7 +2,7 @@
 title: "Wechselkurse"
 ---
 
-Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds, Kreuzwechselkurse (cross rates) und Nominal- versus Kaufkraftparitätenkurse nach Gustav Cassel.
+Wechselkurse wichtiger Währungen gegenüber den Sonderziehungsrechten (SZR) des Internationalen Währungsfonds, Kreuzwechselkurse (cross rates) und Nominal- versus Kaufkraftparitätenkurse nach Gustav Cassel. Während die SZR-Betrachtung die **multilaterale Kursentwicklung** gegenüber einem globalen Währungskorb abbildet, zeigen die Kaufkraftparitätenkurse die **preisbereinigte Wettbewerbsfähigkeit** im bilateralen Vergleich.
 
 ### Inhaltsverzeichnis
 
